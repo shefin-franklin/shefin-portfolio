@@ -14,6 +14,7 @@ declare global {
   namespace Express {
     interface Request {
       account: Account;
+      dataOwner: string;
     }
   }
 }
@@ -43,6 +44,7 @@ export const ping = () => db.command({ ping: 1 });
 export async function connect() {
   await client.connect();
   await Promise.all([
+    db.collection('applications').createIndex({ owner: 1, key: 1 }, { unique: true }),
     verifications.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     accounts.createIndex({ reset: 1 }, { sparse: true }),

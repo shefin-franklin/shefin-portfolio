@@ -1,4 +1,4 @@
-import { backend } from '@/lib/backend';
+import { backend, getApplications } from '@/lib/backend';
 import Link from 'next/link';
 import PageContainer from '@/components/layout/page-container';
 import {
@@ -36,7 +36,9 @@ export default async function OverViewLayout({
     <PageContainer>
       <div className='flex flex-1 flex-col gap-4'>
         <div>
-          <h2 className='text-2xl font-bold tracking-tight'>Shefin Dashboard</h2>
+          <h2 className='text-2xl font-bold tracking-tight'>
+            {(await getApplications()).current.name}
+          </h2>
         </div>
         <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
           {cards.map(([label, value, path]) => (

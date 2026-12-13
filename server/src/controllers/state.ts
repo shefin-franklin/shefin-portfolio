@@ -4,12 +4,12 @@ import { state } from '../config/database.ts';
 import { schemas as states } from '../schemas/state.ts';
 const stateKeys = z.enum(['chat', 'kanban', 'notifications', 'profile', 'account', 'preferences']);
 function stateId(req: Request) {
-  return req.account.owner + ':' + stateKeys.parse(req.params.key);
+  return req.dataOwner + ':' + stateKeys.parse(req.params.key);
 }
 // Load only the signed-in user's three shared dashboard stores.
 export const readDashboardState: RequestHandler = async (req, res) => {
   const keys = ['kanban', 'chat', 'notifications'];
-  const ids = keys.map((key) => req.account.owner + ':' + key);
+  const ids = keys.map((key) => req.dataOwner + ':' + key);
   const docs = await state.find({ _id: { $in: ids } }).toArray();
   const values = new Map(docs.map((doc) => [doc._id, doc.value]));
   res.json(Object.fromEntries(keys.map((key, i) => [key, values.get(ids[i]) ?? null])));

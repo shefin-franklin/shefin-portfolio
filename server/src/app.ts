@@ -24,10 +24,14 @@ app.use(
     if (
       req.method !== 'GET' &&
       (req.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
-        req.get('sec-fetch-site') === 'cross-site' ||
-        (origin && req.get('origin') !== origin))
+        req.get('sec-fetch-site') === 'cross-site')
     )
       return res.sendStatus(403);
+    if (req.method !== 'GET' && origin && req.get('origin') !== origin)
+      return res.status(403).json({
+        error:
+          'This site address is not authorized. Open the main site or ask the administrator to check APP_ORIGIN.'
+      });
     next();
   },
   cookieParser(),

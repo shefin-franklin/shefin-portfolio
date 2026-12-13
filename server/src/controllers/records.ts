@@ -10,13 +10,13 @@ export function recordController(name: keyof typeof schemas) {
     records = db.collection(name),
     singular = name.slice(0, -1);
   const key = (req: Request) => ({
-    owner: req.account.owner,
+    owner: req.dataOwner,
     id: z.coerce.number().int().positive().parse(req.params.id)
   });
   const expose = ({ _id, owner, ...row }: Document) => row;
   const ok = () => ({ success: true, time: new Date().toISOString(), message: 'OK' });
   const list: RequestHandler = async (req, res) => {
-    const { rows, total, offset, limit } = await listRecords(name, req.account.owner, req.query);
+    const { rows, total, offset, limit } = await listRecords(name, req.dataOwner, req.query);
     res.json({
       ...ok(),
       [name]: rows.map(expose),
@@ -35,7 +35,7 @@ export function recordController(name: keyof typeof schemas) {
     const row: Document = {
       ...schema.parse(req.body),
       id: randomInt(1, 2 ** 47),
-      owner: req.account.owner,
+      owner: req.dataOwner,
       created_at: now,
       updated_at: now
     };

@@ -40,10 +40,21 @@ export async function issueCode(
     await sendVerification(mail, email, code);
     return 'sent';
   } catch (error) {
+    // Keep OTPs, recipient addresses and provider response bodies out of logs.
+    const status = error instanceof MailDeliveryError ? error.status : undefined;
+    const hints: Record<number, string> = {
+      401: 'Check MAILTRAP_API_TOKEN.',
+      403: 'Check token permissions and the verified sender domain.',
+      422: 'Check MAIL_FROM and the message fields.',
+      429: 'Check sending limits and quota.'
+    };
     console.error(
       'Mailtrap verification failed',
-      error instanceof MailDeliveryError ? error.status : 'network or response error'
+      mail.sandbox ? 'sandbox' : 'live',
+      status ?? 'network or response error',
+      status ? (hints[status] ?? '') : ''
     );
+
     await verifications.deleteOne({ _id: email, nonce });
     return 'failed';
   }

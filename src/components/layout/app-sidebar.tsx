@@ -1,4 +1,6 @@
 'use client';
+import { ApplicationSwitcher } from './application-switcher';
+import type { Application } from '@/lib/applications';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
@@ -45,29 +47,22 @@ const subItemClass =
 // 4px horizontal padding on the icon rail lets 32px buttons fit the 2.375rem rail
 const railPadding = 'group-data-[collapsible=icon]:px-1';
 
-export default function AppSidebar() {
+export default function AppSidebar({
+  apps,
+  current
+}: {
+  apps: Application[];
+  current: Application;
+}) {
   const pathname = usePathname();
-  const { setOpenMobile } = useSidebar();
-  const filteredGroups = useFilteredNavGroups(navGroups);
+
+  const filteredGroups = useFilteredNavGroups(navGroups, current.id === 'portfolio');
   const activeUrl = getActiveUrl(pathname, filteredGroups);
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
       <SidebarHeader className={railPadding}>
-        <Link
-          href='/admin'
-          aria-label='Admin Dashboard'
-          title='Admin Dashboard'
-          onClick={() => setOpenMobile(false)}
-          className='hover:bg-sidebar-accent/40 focus-visible:ring-sidebar-ring flex h-14 items-center gap-3 rounded-xl px-2 outline-none focus-visible:ring-2 group-data-[collapsible=icon]:px-0'
-        >
-          <span className='bg-sidebar-primary text-sidebar-primary-foreground grid size-10 shrink-0 place-items-center rounded-xl group-data-[collapsible=icon]:size-8'>
-            <Icons.dashboard className='size-5' aria-hidden />
-          </span>
-          <span className='truncate text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden'>
-            Admin Dashboard
-          </span>
-        </Link>
+        <ApplicationSwitcher apps={apps} current={current} />
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         {filteredGroups.map((group) => (

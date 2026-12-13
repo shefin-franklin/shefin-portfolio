@@ -1,3 +1,8 @@
+import {
+  listApplications,
+  saveApplication,
+  selectApplication
+} from '../controllers/applications.ts';
 import { readPortfolio, savePortfolio } from '../controllers/portfolio.ts';
 import { readOverview } from '../controllers/overview.ts';
 import { Router } from 'express';
@@ -7,6 +12,14 @@ import { requireAccount, requireAdmin } from '../middleware/auth.ts';
 export const dashboard = Router();
 dashboard.use(requireAccount, requireAdmin);
 dashboard.get('/admin/session', (_req, res) => res.sendStatus(204));
+dashboard.route('/admin/applications').get(listApplications).post(saveApplication);
+dashboard.patch('/admin/applications/:id', saveApplication);
+dashboard.use(selectApplication);
+dashboard.use('/admin/portfolio', (req, res, next) => {
+  if (req.dataOwner !== req.account.owner)
+    return res.status(403).json({ error: 'Switch to Portfolio to edit the public site.' });
+  next();
+});
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
 dashboard.get('/overview', readOverview);
 for (const name of ['products', 'users'] as const) {

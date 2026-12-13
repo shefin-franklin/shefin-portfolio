@@ -1,3 +1,4 @@
+import { getApplications } from '@/lib/backend';
 import PageContainer from '@/components/layout/page-container';
 import UserListingPage from '@/features/users/components/user-listing';
 import { searchParamsCache } from '@/lib/searchparams';
@@ -20,7 +21,7 @@ export default async function UsersPage(props: PageProps) {
   return (
     <PageContainer
       pageTitle='Users'
-      pageDescription='Manage users (React Query + nuqs table pattern.)'
+      pageDescription={'Manage users for ' + (await getApplications()).current.name}
       infoContent={usersInfoContent}
       pageHeaderAction={<UserFormSheetTrigger />}
     >

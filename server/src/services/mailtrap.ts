@@ -13,7 +13,8 @@ export function mailtrapConfig({
   const from = raw?.match(/^[^<>\r\n]*<([^<>]+)>$/)?.[1]?.trim() ?? raw;
   const inbox = MAILTRAP_INBOX_ID?.trim();
   const origin =
-    APP_ORIGIN?.trim() || (NODE_ENV === 'production' ? undefined : 'http://localhost:3000');
+    APP_ORIGIN?.trim().replace(/\/$/, '') ||
+    (NODE_ENV === 'production' ? undefined : 'http://localhost:3000');
   if (
     !token ||
     !from ||

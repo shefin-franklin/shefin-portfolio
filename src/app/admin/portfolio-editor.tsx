@@ -1,5 +1,6 @@
 'use client';
 
+import { applicationHeaders } from '@/lib/applications';
 import { useState, useEffect } from 'react';
 import { IconArrowUpRight, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
     try {
       const res = await fetch('/api/admin/portfolio', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify(site)
       });
       if (res.status === 401 || res.status === 403) {

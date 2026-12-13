@@ -1,5 +1,5 @@
 import { DashboardState } from '@/components/layout/dashboard-state';
-import { backend } from '@/lib/backend';
+import { backend, getApplications } from '@/lib/backend';
 import KBar from '@/components/kbar';
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { apps, current } = await getApplications();
   const {
     kanban: board,
     chat,
@@ -31,11 +32,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
   return (
-    <KBar>
+    <KBar portfolio={current.id === 'portfolio'}>
       {/* Fixed-height shell: the sidebar sits on the --sidebar canvas and the page is an
           inset panel with a single scroller, so nothing needs calc(100vh - header) maths.
           The 2.375rem icon rail leaves 12px either side of the 32px icons. */}
       <SidebarProvider
+        data-application-id={current.id}
         defaultOpen={defaultOpen}
         className='h-dvh'
         style={{ '--sidebar-width-icon': '2.375rem' } as CSSProperties}
@@ -47,7 +49,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           Skip to content
         </a>
         <DashboardState board={board} chat={chat} notifications={notifications} />
-        <AppSidebar />
+        <AppSidebar apps={apps} current={current} />
         <SidebarInset
           id='main-content'
           tabIndex={-1}

@@ -16,7 +16,7 @@ The server directory is a standalone Node.js service. The browser uses the Next.
 | --- | --- |
 | JWT_SECRET | Blueprint generates this automatically for new services. For manual or existing services generate with `openssl rand -hex 32` and store only on Render. |
 | ADMIN_EMAILS | Comma-separated verified email addresses allowed to access /admin. An empty list denies all access. |
-| APP_ORIGIN | Exact frontend HTTPS origin, e.g. https://next-shadcn-dashboard-starter-tan.vercel.app with no trailing slash. Use the canonical domain visitors open. |
+| APP_ORIGIN | Exact frontend HTTPS origin, e.g. https://shefin-portfolio-swart.vercel.app with no trailing slash. Use the canonical domain visitors open. |
 | MONGODB_URI | Atlas URI ending in /dashboard followed by any connection options |
 | MAILTRAP_API_TOKEN | Mailtrap Email Sending API token |
 | MAIL_FROM | Bare sender address on a verified domain |
@@ -25,6 +25,15 @@ The server directory is a standalone Node.js service. The browser uses the Next.
 For a manual Render Web Service use Node 24, root directory `server`, build `npm run build && npm prune --omit=dev`, start `npm start`, health path `/health` and NODE_ENV=production. Render assigns PORT automatically. With a standalone copy of this directory use the repository root instead.
 
 The build script installs the locked backend dependencies including TypeScript and type declarations even when NODE_ENV is production. Use `npm run compile` for repeat local builds with dependencies already installed.
+
+## Troubleshooting verification
+
+In the browser Network panel, inspect the status of the POST to `/api/auth/request-code`. Do not share request bodies, cookies or verification codes.
+
+- **403 from the site** — Check that the address in the browser matches the API’s `APP_ORIGIN`, including the subdomain. Preview domains and custom domains differ. Restart the API after changing this setting.
+- **404 or 502 with a non-JSON response** — Check `API_ORIGIN` in the frontend deployment and rebuild the frontend. The portfolio can render fallback content even when the API is offline. Check the API’s `/health` endpoint separately.
+- **429** — Wait before requesting another code. If a code was already sent, use the most recent one.
+- **503 with a JSON error** — Check the API logs for missing email settings or a Mailtrap delivery failure. A Mailtrap 403 in server logs means the request reached the provider. Verify sending permissions and the sender domain.
 
 ## Local checks
 

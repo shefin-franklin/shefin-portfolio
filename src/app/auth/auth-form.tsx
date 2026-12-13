@@ -82,8 +82,18 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
         body: JSON.stringify({ email })
       });
       const result = await response.json().catch(() => ({}));
-      if ((!response.ok || result.ok !== true) && !result.cooldown) {
-        fail(result.error || 'Unable to send your code.');
+      if ((!response.ok || result?.ok !== true) && !result?.cooldown) {
+        const fallback =
+          response.status === 403
+            ? 'The verification request was blocked. Open the main site and try again.'
+            : response.status === 429
+              ? 'Too many requests. Please wait before requesting another code.'
+              : 'The verification service is unavailable. Please try again shortly.';
+        fail(
+          typeof result?.error === 'string'
+            ? result.error
+            : fallback + ' (HTTP ' + response.status + ')'
+        );
         return;
       }
       setSandbox(result.sandbox === true);

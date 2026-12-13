@@ -21,7 +21,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
       return Response.json({success:true})
     }
   `);
-  const origin = 'http://localhost:3000';
+  const origin = 'https://shefin-portfolio-swart.vercel.app';
   const api = spawn(
     process.execPath,
     ['--import', mock, fileURLToPath(new URL('./dist/index.js', import.meta.url))],
@@ -32,7 +32,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
         ADMIN_EMAILS: 'alex@example.org, other@example.org',
         MONGODB_URI: uri,
         NODE_ENV: 'test',
-        APP_ORIGIN: origin,
+        APP_ORIGIN: origin + '/',
         MAIL_FROM: 'support@example.org',
         MAILTRAP_API_TOKEN: 'test-only',
         MAILTRAP_INBOX_ID: ''
@@ -55,10 +55,22 @@ test('accounts, private records, preferences and session revocation', async (t) 
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: 'ok' });
   const one = { name: 'Alex Test', email: 'alex@example.org', password: randomUUID() };
-  async function request(path, method = 'GET', body, cookie = '', expected = 200) {
+  async function request(
+    path,
+    method = 'GET',
+    body,
+    cookie = '',
+    expected = 200,
+    application = 'portfolio'
+  ) {
     const res = await fetch('http://127.0.0.1:4098/api/' + path, {
       method,
-      headers: { origin, cookie, 'Content-Type': 'application/json' },
+      headers: {
+        origin,
+        cookie,
+        'X-Application-Id': application,
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify(body)
     });
     assert.equal(res.status, expected, method + ' ' + path);
@@ -66,6 +78,13 @@ test('accounts, private records, preferences and session revocation', async (t) 
     if (header) assert.match(header, /HttpOnly; SameSite=Lax/i);
     return { body: await res.json(), cookie: header?.split(';')[0] };
   }
+  const blocked = await fetch('http://127.0.0.1:4098/api/auth/request-code', {
+    method: 'POST',
+    headers: { origin: 'https://other.example.org', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: one.email })
+  });
+  assert.equal(blocked.status, 403);
+  assert.match((await blocked.json()).error, /APP_ORIGIN/);
   await request('products', 'GET', undefined, '', 401);
   await request('auth/signup', 'POST', { ...one, password: 'short' }, '', 400);
   async function issue(email) {
@@ -205,10 +224,59 @@ test('accounts, private records, preferences and session revocation', async (t) 
     await request(path, 'DELETE', undefined, alice.cookie);
     await request(path, 'GET', undefined, session.cookie, 404);
   }
+  const apps = 'admin/applications';
+  await request(apps, 'POST', { name: 'Test' }, visitor.cookie, 403);
+  await request(apps, 'POST', { name: 'Portfolio' }, alice.cookie, 409);
+  const app = (await request(apps, 'POST', { name: 'Notes' }, alice.cookie, 201)).body;
+  await request(apps, 'POST', { name: ' notes ' }, alice.cookie, 409);
+  await request(apps + '/' + app.id, 'PATCH', { name: 'Private notes' }, other.cookie, 404);
+  await request(apps + '/' + app.id, 'PATCH', { name: 'My notes' }, alice.cookie);
+  assert.deepEqual(
+    (await request(apps, 'GET', undefined, session.cookie)).body.map((item) => item.name),
+    ['Portfolio', 'My notes']
+  );
+  assert.equal((await request(apps, 'GET', undefined, other.cookie)).body.length, 1);
+  await request('users', 'GET', undefined, other.cookie, 404, app.id);
+  await request('admin/portfolio', 'GET', undefined, alice.cookie, 403, app.id);
+  const directoryUser = {
+    first_name: 'User',
+    last_name: 'One',
+    role: 'Developer',
+    email: 'test@example.org',
+    phone: '123',
+    status: 'Active'
+  };
+  const created = (await request('users', 'POST', directoryUser, alice.cookie, 201, app.id)).body
+    .user;
+  const second = (await request(apps, 'POST', { name: 'Calendar' }, alice.cookie, 201)).body;
+  for (const id of ['portfolio', second.id]) {
+    assert.equal(
+      (await request('users', 'GET', undefined, alice.cookie, 200, id)).body.users.length,
+      0
+    );
+    await request('users/' + created.id, 'PUT', directoryUser, alice.cookie, 404, id);
+    await request('users/' + created.id, 'DELETE', undefined, alice.cookie, 404, id);
+  }
+  assert.equal(
+    (await request('overview', 'GET', undefined, session.cookie, 200, app.id)).body.users,
+    1
+  );
+  assert.equal(
+    (await request('users', 'GET', undefined, session.cookie, 200, app.id)).body.users[0].id,
+    created.id
+  );
   const state = {
     columns: { backlog: [{ title: 'Test', id: '1', priority: 'low' }], inProgress: [], done: [] }
   };
   await request('state/kanban', 'PUT', state, alice.cookie);
+  assert.equal(
+    (await request('state', 'GET', undefined, alice.cookie, 200, app.id)).body.kanban,
+    null
+  );
+  assert.equal(
+    (await request('overview', 'GET', undefined, alice.cookie, 200, app.id)).body.openTasks,
+    0
+  );
   await request('state', 'GET', undefined, '', 401);
   assert.deepEqual((await request('state', 'GET', undefined, session.cookie)).body, {
     kanban: state,
