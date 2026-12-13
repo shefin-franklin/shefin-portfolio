@@ -17,10 +17,13 @@ export default async function Page() {
     <Frame site={site}>
       <div id='about' className={[styles.hero, styles.wrap].join(' ')}>
         <Art />
-        <h1>Hi, I’m {site.name}</h1>
+        <a className={styles.student} href='#education'>
+          <IconSchool size={18} /> {site.degree}
+        </a>
+        <h1>{site.name}</h1>
         <p>{site.bio}</p>
         <div className={styles.actions}>
-          <Link href='/projects' className={buttonVariants({ size: 'lg' })}>
+          <Link href='#projects' className={buttonVariants({ size: 'lg' })}>
             View projects <IconArrowRight />
           </Link>
           <Link href='/blog' className={buttonVariants({ variant: 'outline', size: 'lg' })}>
@@ -29,7 +32,9 @@ export default async function Page() {
         </div>
       </div>
       <div className={styles.wrap}>
-        <Entries section='projects' site={site} home />
+        <div id='projects' className={styles.work}>
+          <Entries section='projects' site={site} home />
+        </div>
         {site.blog.length > 0 && <Entries section='blog' site={site} home />}
         <div className={styles.personal}>
           <section id='education'>

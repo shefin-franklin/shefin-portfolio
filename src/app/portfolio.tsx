@@ -2,6 +2,7 @@ import { cache, type ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { IconArrowUpRight, IconArrowRight, IconCode, IconNotes } from '@tabler/icons-react';
+import { initial } from '../../server/src/portfolio-defaults';
 import { apiOrigin } from '@/lib/api-origin';
 import { buttonVariants } from '@/components/ui/button';
 import type { Portfolio } from '../../server/src/portfolio-schema';
@@ -9,9 +10,16 @@ import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
 
 export const getSite = cache(async (): Promise<Portfolio> => {
-  const res = await fetch(apiOrigin + '/api/portfolio', { cache: 'no-store' });
-  if (!res.ok) throw Error('Unable to load portfolio');
-  return res.json();
+  try {
+    const res = await fetch(apiOrigin + '/api/portfolio', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000)
+    });
+    if (res.ok) return await res.json();
+  } catch {
+    // Public pages can still render while the API starts up.
+  }
+  return initial;
 });
 type Section = 'projects' | 'blog';
 const labels = { projects: 'Projects', blog: 'Blog' };
@@ -65,7 +73,7 @@ export function Entries({
     <div className={styles.entries}>
       {home && (
         <div className={styles.sectionTitle}>
-          <h2>{labels[section]}</h2>
+          <h2>{section === 'projects' ? 'Selected projects' : 'Latest writing'}</h2>
           <Link href={'/' + section}>
             All {section === 'projects' ? 'projects' : 'posts'} <IconArrowRight size={17} />
           </Link>
@@ -74,12 +82,23 @@ export function Entries({
       {items.length === 0 && (
         <p>{section === 'projects' ? 'No projects published yet.' : 'No posts published yet.'}</p>
       )}
-      {items.map((item) => (
+      {items.map((item, index) => (
         <Link className={styles.entry} href={'/' + section + '/' + item.slug} key={item.slug}>
-          <Icon size={24} />
+          {home && section === 'projects' && index === 0 ? (
+            <span className={styles.cover} aria-hidden='true'>
+              <Icon size={42} stroke={1.5} />
+            </span>
+          ) : (
+            <Icon size={24} />
+          )}
           <div>
             <h3>{item.title}</h3>
             <p>{item.summary}</p>
+            {home && section === 'projects' && index === 0 && (
+              <span className={styles.readMore}>
+                Explore project <IconArrowRight size={16} />
+              </span>
+            )}
           </div>
           <IconArrowUpRight size={20} />
         </Link>
