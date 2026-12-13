@@ -6,10 +6,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export const SETTINGS_SECTIONS = [
-  { title: 'Profile', url: '/dashboard/settings/profile', icon: Icons.user },
-  { title: 'Account', url: '/dashboard/settings/account', icon: Icons.settings },
-  { title: 'Appearance', url: '/dashboard/settings/appearance', icon: Icons.palette },
-  { title: 'Notifications', url: '/dashboard/settings/notifications', icon: Icons.notification }
+  { title: 'Profile', url: '/admin/settings/profile', icon: Icons.user },
+  { title: 'Account', url: '/admin/settings/account', icon: Icons.settings },
+  { title: 'Appearance', url: '/admin/settings/appearance', icon: Icons.palette },
+  { title: 'Notifications', url: '/admin/settings/notifications', icon: Icons.notification }
 ] as const;
 
 /** Vertical list beside the form on desktop, a scrollable row of tabs above it on smaller screens. */

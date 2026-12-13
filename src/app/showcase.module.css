@@ -911,3 +911,140 @@
     transform-origin: right center;
   }
 }
+
+.showcase .hero {
+  scroll-margin-top: 64px;
+}
+.personal {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.personal > section > svg {
+  margin: auto;
+}
+.personal a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.personal a:hover,
+.showcase nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 639px) {
+  .personal {
+    grid-template-columns: 1fr;
+  }
+  .personal section {
+    padding: 40px 0;
+  }
+}
+.showcase header .palette {
+  position: static;
+  width: 32px;
+  height: 32px;
+  box-shadow: none;
+}
+.showcase[data-auth='false'] main {
+  overflow-x: clip;
+}
+.entries,
+.reading,
+.personal {
+  overflow-wrap: anywhere;
+}
+.entries {
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sectionTitle,
+.entry,
+.sectionTitle a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sectionTitle {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.sectionTitle a {
+  color: var(--sub);
+  font-size: 14px;
+}
+.showcase .sectionTitle h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.entry {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 1.5);
+  padding: 24px;
+  gap: 20px;
+}
+.entry + .entry {
+  margin-top: 12px;
+}
+.entry svg {
+  flex-shrink: 0;
+  color: var(--sub);
+}
+.entry svg:last-child {
+  margin-left: auto;
+}
+.entry:hover {
+  border-color: var(--sub);
+}
+.entry h3 {
+  font-weight: 600;
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+.entry p {
+  font-size: 15px;
+}
+.reading {
+  max-width: 48rem;
+  margin: auto;
+  padding: 64px 20px;
+  min-height: 65vh;
+}
+.reading h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  margin: 28px 0 14px;
+  line-height: 1.15;
+}
+.reading > p {
+  font-size: 19px;
+}
+.prose {
+  white-space: pre-wrap;
+  font-size: 17px;
+  line-height: 1.8;
+  margin: 32px 0;
+}
+.showcase .hero h1,
+.showcase .hero p,
+.showcase .brand {
+  overflow-wrap: anywhere;
+}
+.showcase .brand span {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .entry {
+    gap: 12px;
+    padding: 16px;
+  }
+  .entry > svg:first-child {
+    display: none;
+  }
+  .personal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

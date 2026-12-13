@@ -1,3 +1,4 @@
+import { publishedPortfolio } from './controllers/portfolio.ts';
 import express from 'express';
 import { z } from 'zod';
 import cookieParser from 'cookie-parser';
@@ -38,6 +39,7 @@ app.use(
   rateLimit({ windowMs: 60000, limit: 120, skip: (req) => req.method === 'GET' })
 );
 app.use('/api/auth', authRoutes);
+app.get('/api/portfolio', publishedPortfolio);
 app.use('/api', dashboard);
 const handleError: express.ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof z.ZodError || err.status === 400)

@@ -21,6 +21,17 @@
   <img src="https://img.shields.io/badge/Next.js-16-black" alt="Next.js" />
 </p>
 
+## Managing the portfolio
+
+The public pages at `/`, `/projects` and `/blog` load published content from the Express API. Start both services with `bun run dev` and keep MongoDB running. Deploy the API and frontend together when updating from the dashboard starter.
+
+1. Set `ADMIN_EMAILS` to your own email address on the API server. Use the root `.env.local` for local development or Render environment variables for production. Restart the API after changes. Separate multiple addresses with commas. All listed accounts can edit the same site. An unset list denies access to everyone.
+2. Sign in at `/auth/sign-in`. New accounts must first complete email verification at `/auth/sign-up` with Mailtrap configured. Signing up alone grants no admin rights.
+3. Open `/admin` to edit your profile, education, links, projects and blog. The existing dashboard tools are under `/admin/overview` and the other admin routes.
+4. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Leave Published unchecked to save a draft. Save all changes writes all three tabs to MongoDB. Changing a slug changes the public URL immediately and the previous URL returns 404.
+5. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
+
+
 ## Overview
 
 A free, open source (MIT) admin dashboard starter built with Next.js 16, shadcn/ui on Base UI primitives, TypeScript, and Tailwind CSS v4.

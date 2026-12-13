@@ -29,7 +29,7 @@ export default function ProductForm({
     ...productMutations.create(),
     onSuccess: () => {
       toast.success('Product created');
-      router.push('/dashboard/product');
+      router.push('/admin/product');
     },
     onError: () => {
       toast.error("Couldn't create product. Try again.");
@@ -41,7 +41,7 @@ export default function ProductForm({
     ...productMutations.update(),
     onSuccess: () => {
       toast.success('Product updated');
-      router.push('/dashboard/product');
+      router.push('/admin/product');
     },
     onError: () => {
       toast.error("Couldn't update product. Try again.");

@@ -1,1 +1,2 @@
-export const repo = 'https://github.com/shefin-franklin/next-shadcn-dashboard-starter';
+export const profile = 'https://github.com/shefin-franklin';
+export const repo = profile + '/shefin-portfolio';

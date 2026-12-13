@@ -1,7 +1,7 @@
 import PageContainer from '@/components/layout/page-container';
 import { NotFoundState } from '@/components/status-states';
 
-// notFound() anywhere under /dashboard renders here, inside the sidebar and header.
+// notFound() anywhere under /admin renders here, inside the sidebar and header.
 export default function DashboardNotFound() {
   return (
     <PageContainer>

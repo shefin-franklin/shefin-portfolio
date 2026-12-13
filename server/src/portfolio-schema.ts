@@ -1,0 +1,41 @@
+import { z } from 'zod';
+
+const line = z.string().trim().min(1).max(160);
+const link = z.url({ protocol: /^https?$/ }).max(2048);
+const entry = z.object({
+  title: line,
+  slug: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  summary: z.string().trim().min(1).max(500),
+  content: z.string().trim().max(50000),
+  url: z.union([link, z.literal('')]),
+  published: z.boolean()
+});
+const entries = z
+  .array(entry)
+  .max(100)
+  .refine(
+    (items) => new Set(items.map((item) => item.slug)).size === items.length,
+    'Each slug must be unique within its section.'
+  );
+export const portfolioSchema = z.object({
+  revision: z.int().nonnegative(),
+  name: line,
+  bio: z.string().trim().min(1).max(1000),
+  github: link,
+  college: line,
+  degree: line,
+  contact: line,
+  contactUrl: z.union([
+    link,
+    z
+      .string()
+      .regex(/^mailto:[^\s@]+@[^\s@]+$/)
+      .max(320)
+  ]),
+  projects: entries,
+  blog: entries
+});
+export type Portfolio = z.infer<typeof portfolioSchema>;

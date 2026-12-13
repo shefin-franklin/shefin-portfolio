@@ -10,15 +10,15 @@ import { cn } from '@/lib/utils';
 // The copy and actions for each full-page state, shared by the route files
 // (not-found.tsx, error.tsx, maintenance), access fallbacks and the Elements showcase.
 
-const dashboardLink = (
-  <Link href='/dashboard/overview' className={cn(buttonVariants())}>
-    Back to dashboard
+const homeLink = (
+  <Link href='/' className={cn(buttonVariants())}>
+    Back to portfolio
   </Link>
 );
 
 export function NotFoundState({
   title = 'Page not found',
-  description = 'The page you’re looking for doesn’t exist or has moved. Check the address, or head back to the dashboard.',
+  description = 'The page you’re looking for doesn’t exist or has moved. Check the address, or head back to the portfolio.',
   className
 }: {
   title?: string;
@@ -34,7 +34,7 @@ export function NotFoundState({
       actions={
         <>
           <GoBackButton />
-          {dashboardLink}
+          {homeLink}
         </>
       }
     />
@@ -67,8 +67,8 @@ export function ErrorState({
               {retrying ? 'Retrying…' : 'Try again'}
             </Button>
           )}
-          <Link href='/dashboard/overview' className={cn(buttonVariants({ variant: 'outline' }))}>
-            Back to dashboard
+          <Link href='/' className={cn(buttonVariants({ variant: 'outline' }))}>
+            Back to portfolio
           </Link>
         </>
       }
@@ -93,7 +93,7 @@ export function ForbiddenState({ className }: { className?: string }) {
       actions={
         <>
           <GoBackButton />
-          {dashboardLink}
+          {homeLink}
         </>
       }
     />

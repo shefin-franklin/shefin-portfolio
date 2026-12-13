@@ -42,7 +42,7 @@ export default async function OverViewLayout({
           {cards.map(([label, value, path]) => (
             <Link
               key={label}
-              href={'/dashboard/' + path}
+              href={'/admin/' + path}
               className='bg-card hover:bg-accent rounded-xl border p-4'
             >
               <span className='text-muted-foreground text-sm'>{label}</span>

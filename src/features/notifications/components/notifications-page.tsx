@@ -16,11 +16,11 @@ import { useRouter } from 'next/navigation';
 import { useNotificationStore } from '../utils/store';
 
 const actionRoutes: Record<string, string> = {
-  view: '/dashboard/overview',
-  'view-product': '/dashboard/product',
-  billing: '/dashboard/overview',
-  open: '/dashboard/kanban',
-  'open-chat': '/dashboard/chat'
+  view: '/admin/overview',
+  'view-product': '/admin/product',
+  billing: '/admin/overview',
+  open: '/admin/kanban',
+  'open-chat': '/admin/chat'
 };
 
 export default function NotificationsPage() {

@@ -10,11 +10,12 @@ The server directory is a standalone Node.js service. The browser uses the Next.
 4. In the Render service's **Connect → Outbound** panel, copy the outbound IP ranges into Atlas Network Access. Redeploy if the first connection timed out.
 5. Open the service URL followed by /health. Expect HTTP 200 and `{"status":"ok"}` after the database indexes are ready. The root path is not a UI.
 6. In the Vercel frontend's production environment set **API_ORIGIN** to the actual Render URL, for example `https://shefin-api.onrender.com`. Omit the trailing slash and /api. Redeploy the frontend so the build and server runtime both use this value. Keep NEXT_PUBLIC_APP_URL set to the frontend origin.
-7. From the frontend, sign up with a test account, reload the dashboard, sign out and sign back in. Test recovery with a Mailtrap sandbox before enabling live delivery.
+7. From the frontend, sign up with an address listed in ADMIN_EMAILS, verify the email code and open `/admin`. Test recovery with a Mailtrap sandbox before enabling live delivery.
 
 | Render variable | Value |
 | --- | --- |
 | JWT_SECRET | Blueprint generates this automatically for new services. For manual or existing services generate with `openssl rand -hex 32` and store only on Render. |
+| ADMIN_EMAILS | Comma-separated verified email addresses allowed to access /admin. An empty list denies all access. |
 | APP_ORIGIN | Exact frontend HTTPS origin, e.g. https://next-shadcn-dashboard-starter-tan.vercel.app with no trailing slash. Use the canonical domain visitors open. |
 | MONGODB_URI | Atlas URI ending in /dashboard followed by any connection options |
 | MAILTRAP_API_TOKEN | Mailtrap Email Sending API token |

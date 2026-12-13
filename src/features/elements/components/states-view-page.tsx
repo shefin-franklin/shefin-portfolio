@@ -32,13 +32,13 @@ import { cn } from '@/lib/utils';
 const PAGES = [
   {
     title: 'Not found',
-    file: 'app/not-found.tsx, app/dashboard/not-found.tsx',
-    href: '/dashboard/this-page-does-not-exist',
+    file: 'app/not-found.tsx, app/admin/not-found.tsx',
+    href: '/admin/this-page-does-not-exist',
     state: <NotFoundState />
   },
   {
     title: 'Something went wrong',
-    file: 'app/dashboard/error.tsx, app/error.tsx',
+    file: 'app/admin/error.tsx, app/error.tsx',
     state: <ErrorState digest='4183057621' onRetry={() => toast.info('Retrying…')} />
   },
   {
@@ -105,7 +105,7 @@ export default function StatesViewPage() {
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent className='flex-row justify-center'>
-                <Link href='/dashboard/product/new' className={cn(buttonVariants({ size: 'sm' }))}>
+                <Link href='/admin/product/new' className={cn(buttonVariants({ size: 'sm' }))}>
                   <Icons.add />
                   Add product
                 </Link>
@@ -143,7 +143,7 @@ export default function StatesViewPage() {
               </EmptyHeader>
               <EmptyContent>
                 <Link
-                  href='/dashboard/kanban'
+                  href='/admin/kanban'
                   className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}
                 >
                   Open the board

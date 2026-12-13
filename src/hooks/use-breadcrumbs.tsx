@@ -10,14 +10,14 @@ type BreadcrumbItem = {
 
 // This allows to add custom title as well
 const routeMapping: Record<string, BreadcrumbItem[]> = {
-  '/dashboard': [{ title: 'Dashboard', link: '/dashboard/overview' }],
-  '/dashboard/employee': [
-    { title: 'Dashboard', link: '/dashboard/overview' },
-    { title: 'Employee', link: '/dashboard/employee' }
+  '/admin': [{ title: 'Edit portfolio', link: '/admin' }],
+  '/admin/employee': [
+    { title: 'Dashboard', link: '/admin/overview' },
+    { title: 'Employee', link: '/admin/employee' }
   ],
-  '/dashboard/product': [
-    { title: 'Dashboard', link: '/dashboard/overview' },
-    { title: 'Product', link: '/dashboard/product' }
+  '/admin/product': [
+    { title: 'Dashboard', link: '/admin/overview' },
+    { title: 'Product', link: '/admin/product' }
   ]
   // Add more custom mappings as needed
 };
@@ -38,10 +38,10 @@ export function useBreadcrumbs() {
       return {
         title: segment.charAt(0).toUpperCase() + segment.slice(1),
         link:
-          path === '/dashboard'
-            ? '/dashboard/overview'
-            : path === '/dashboard/settings'
-              ? '/dashboard/settings/profile'
+          path === '/admin'
+            ? '/admin'
+            : path === '/admin/settings'
+              ? '/admin/settings/profile'
               : path
       };
     });

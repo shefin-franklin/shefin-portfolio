@@ -4,14 +4,11 @@ import { buttonVariants } from '@/components/ui/button';
 import styles from './showcase.module.css';
 import Link from 'next/link';
 import { ThemePicker, useShowcaseTheme } from './showcase-theme';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import {
   IconBrandGithub,
   IconCommand,
   IconArrowRight,
-  IconStar,
-  IconCopy,
-  IconCheck,
   IconBrandReact,
   IconBrandNextjs,
   IconBrandTypescript,
@@ -22,16 +19,14 @@ import {
   IconSlashes
 } from '@tabler/icons-react';
 
-import { repo } from './repository';
-export function Brand() {
+import type { Portfolio } from '../../server/src/portfolio-schema';
+export function Brand({ name }: { name: string }) {
   return (
-    <Link className={styles.brand} href='/' aria-label='Shadcn Dashboard by Shefin home'>
+    <Link className={styles.brand} href='/' aria-label={name + ' home'}>
       <b>
         <IconCommand size={20} />
       </b>
-      <span>
-        Shadcn Dashboard <small>by Shefin</small>
-      </span>
+      <span>{name}</span>
     </Link>
   );
 }
@@ -55,70 +50,22 @@ export function Art() {
     </div>
   );
 }
-export function CloneCommand() {
-  const [copied, setCopied] = useState(false);
-  const command = 'git clone ' + repo + '.git';
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    } catch {
-      window.prompt('Copy this command', command);
-    }
-  }
-  return (
-    <button
-      type='button'
-      className={buttonVariants({ variant: 'secondary', className: styles.clone })}
-      onClick={copy}
-      aria-label={copied ? 'Copied' : 'Copy clone command'}
-    >
-      <code>{command}</code>
-      {copied ? <IconCheck size={17} /> : <IconCopy size={17} />}
-    </button>
-  );
-}
-export function Actions({ final = false }: { final?: boolean }) {
-  if (final)
-    return (
-      <div className={styles.actions}>
-        <a className={buttonVariants({ size: 'lg', className: styles.solid })} href={repo}>
-          <IconBrandGithub size={17} />
-          View on GitHub
-        </a>
-        <Link
-          className={buttonVariants({ variant: 'outline', size: 'lg' })}
-          href='/dashboard/overview'
-        >
-          Live demo <IconArrowRight size={17} />
-        </Link>
-      </div>
-    );
-
-  return (
-    <div className={styles.actions}>
-      <Link
-        className={buttonVariants({ size: 'lg', className: styles.solid })}
-        href='/dashboard/overview'
-      >
-        Live demo <IconArrowRight size={18} />
-      </Link>
-      <a className={buttonVariants({ variant: 'outline', size: 'lg' })} href={repo}>
-        <IconBrandGithub size={17} />
-        Star on GitHub
-      </a>
-    </div>
-  );
-}
-export function Showcase({ children, auth = false }: { children: ReactNode; auth?: boolean }) {
+export function Showcase({
+  children,
+  auth,
+  name,
+  github
+}: { children: ReactNode } & (
+  | { auth: true; name?: never; github?: never }
+  | ({ auth?: false } & Pick<Portfolio, 'name' | 'github'>)
+)) {
   const theme = useShowcaseTheme();
   return (
     <div
       className={theme.dark ? styles.showcase + ' dark' : styles.showcase}
       data-theme={theme.palette}
       data-mode={theme.dark ? 'dark' : 'light'}
-      data-auth={auth}
+      data-auth={auth ?? false}
     >
       <header>
         <div className={styles.wrap}>
@@ -127,49 +74,35 @@ export function Showcase({ children, auth = false }: { children: ReactNode; auth
               ← Back to home
             </Link>
           ) : (
-            <Brand />
+            <Brand name={name} />
           )}
           {!auth && (
             <nav>
-              <a href='#features'>Features</a>
-              <a href='#why'>Why this template</a>
-              <a href='#faq'>FAQ</a>
+              <Link href='/#about'>About</Link>
+              <Link href='/projects'>Projects</Link>
+              <Link href='/blog'>Blog</Link>
+              <Link href='/#education'>Education</Link>
             </nav>
           )}
           {!auth && (
             <div className={styles.links}>
+              <ThemePicker {...theme} />
               <a
-                className={buttonVariants({
-                  variant: 'outline',
-                  size: 'sm',
-                  className: styles.github
-                })}
-                href='https://github.com/shefin-franklin/next-shadcn-dashboard-starter'
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                href={github}
+                aria-label='GitHub'
               >
                 <IconBrandGithub size={16} /> <span className={styles.githubLabel}>GitHub</span>
-                <span className={styles.stars}>
-                  <IconStar size={16} />
-                  Star
-                </span>
               </a>
-              <Link
-                className={buttonVariants({ variant: 'ghost', className: styles.signIn })}
-                href='/auth/sign-in'
-              >
-                Sign in
-              </Link>
-              <Link
-                className={buttonVariants({ className: styles.solid })}
-                href='/dashboard/overview'
-              >
-                Live demo <IconArrowRight size={17} />
+              <Link className={buttonVariants({ className: styles.solid })} href='/#contact'>
+                Get in touch <IconArrowRight size={17} />
               </Link>
             </div>
           )}
         </div>
       </header>
       {children}
-      <ThemePicker {...theme} />
+      {auth && <ThemePicker {...theme} />}
     </div>
   );
 }

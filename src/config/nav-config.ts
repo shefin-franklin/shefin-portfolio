@@ -38,8 +38,15 @@ export const navGroups: NavGroup[] = [
     label: 'Overview',
     items: [
       {
+        title: 'Edit portfolio',
+        url: '/admin',
+        icon: 'edit',
+        isActive: false,
+        items: []
+      },
+      {
         title: 'Dashboard',
-        url: '/dashboard/overview',
+        url: '/admin/overview',
         icon: 'dashboard',
         isActive: false,
         shortcut: ['d', 'd'],
@@ -47,7 +54,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         title: 'Product',
-        url: '/dashboard/product',
+        url: '/admin/product',
         icon: 'product',
         shortcut: ['p', 'p'],
         isActive: false,
@@ -55,7 +62,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         title: 'Users',
-        url: '/dashboard/users',
+        url: '/admin/users',
         icon: 'teams',
         shortcut: ['u', 'u'],
         isActive: false,
@@ -63,7 +70,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         title: 'Kanban',
-        url: '/dashboard/kanban',
+        url: '/admin/kanban',
         icon: 'kanban',
         shortcut: ['k', 'k'],
         isActive: false,
@@ -71,7 +78,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         title: 'Chat',
-        url: '/dashboard/chat',
+        url: '/admin/chat',
         icon: 'chat',
         shortcut: ['c', 'c'],
         isActive: false,
@@ -79,7 +86,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         title: 'AI Chat',
-        url: '/dashboard/ai-chat',
+        url: '/admin/ai-chat',
         icon: 'sparkles',
         shortcut: ['a', 'i'],
         isActive: false,
@@ -98,44 +105,44 @@ export const navGroups: NavGroup[] = [
         items: [
           {
             title: 'Basic Form',
-            url: '/dashboard/forms/basic',
+            url: '/admin/forms/basic',
             icon: 'forms',
             shortcut: ['f', 'f']
           },
           {
             title: 'Multi-Step Form',
-            url: '/dashboard/forms/multi-step',
+            url: '/admin/forms/multi-step',
             icon: 'forms'
           },
           {
             title: 'Sheet & Dialog',
-            url: '/dashboard/forms/sheet-form',
+            url: '/admin/forms/sheet-form',
             icon: 'forms'
           },
           {
             title: 'Advanced Patterns',
-            url: '/dashboard/forms/advanced',
+            url: '/admin/forms/advanced',
             icon: 'forms'
           }
         ]
       },
       {
         title: 'React Query',
-        url: '/dashboard/react-query',
+        url: '/admin/react-query',
         icon: 'code',
         isActive: false,
         items: []
       },
       {
         title: 'Icons',
-        url: '/dashboard/elements/icons',
+        url: '/admin/elements/icons',
         icon: 'palette',
         isActive: false,
         items: []
       },
       {
         title: 'Error & Empty States',
-        url: '/dashboard/elements/states',
+        url: '/admin/elements/states',
         icon: 'warning',
         isActive: false,
         items: []
@@ -153,13 +160,13 @@ export const navGroups: NavGroup[] = [
         items: [
           {
             title: 'Notifications',
-            url: '/dashboard/notifications',
+            url: '/admin/notifications',
             icon: 'notification',
             shortcut: ['n', 'n']
           },
           {
             title: 'Settings',
-            url: '/dashboard/settings/profile',
+            url: '/admin/settings/profile',
             icon: 'settings',
             shortcut: ['s', 's']
           },

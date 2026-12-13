@@ -55,7 +55,7 @@ export default function AppSidebar() {
     <Sidebar collapsible='icon' variant='inset'>
       <SidebarHeader className={railPadding}>
         <Link
-          href='/dashboard/overview'
+          href='/admin'
           aria-label='Admin Dashboard'
           title='Admin Dashboard'
           onClick={() => setOpenMobile(false)}
@@ -98,8 +98,8 @@ function matchesPath(pathname: string, url: string) {
   return pathname === url || (url !== '/' && url !== '#' && pathname.startsWith(`${url}/`));
 }
 
-// The current page's nav link: the longest URL that matches, so /dashboard/workspaces/team
-// highlights Teams only, not Workspaces too, while /dashboard/product/1 still highlights Product.
+// The current page's nav link: the longest URL that matches, so /admin/workspaces/team
+// highlights Teams only, not Workspaces too, while /admin/product/1 still highlights Product.
 function getActiveUrl(pathname: string, groups: NavGroup[]) {
   const urls = groups.flatMap((group) =>
     group.items.flatMap((item) => [item.url, ...(item.items ?? []).map((child) => child.url)])
@@ -288,7 +288,7 @@ function NavUser() {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel>Account</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => router.push('/dashboard/settings/account')}>
+              <DropdownMenuItem onClick={() => router.push('/admin/settings/account')}>
                 Password and security
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -304,11 +304,11 @@ function NavUser() {
               >
                 Sign out
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/dashboard/notifications')}>
+              <DropdownMenuItem onClick={() => router.push('/admin/notifications')}>
                 <Icons.notification />
                 Notifications
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/dashboard/settings/profile')}>
+              <DropdownMenuItem onClick={() => router.push('/admin/settings/profile')}>
                 <Icons.settings />
                 Settings
               </DropdownMenuItem>

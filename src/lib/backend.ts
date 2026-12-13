@@ -12,6 +12,7 @@ export async function backend<T>(path: string): Promise<T> {
     headers: { cookie: key + '=' + encodeURIComponent(session) }
   });
   if (res.status === 401) redirect('/auth/sign-in');
+  if (res.status === 403) redirect('/access-denied');
   if (!res.ok && res.status !== 404) throw Error('Dashboard service unavailable');
   return res.json();
 }

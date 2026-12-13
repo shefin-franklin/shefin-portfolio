@@ -19,11 +19,11 @@ import {
 const MAX_VISIBLE = 5;
 
 const actionRoutes: Record<string, string> = {
-  view: '/dashboard/overview',
-  'view-product': '/dashboard/product',
-  billing: '/dashboard/overview',
-  open: '/dashboard/kanban',
-  'open-chat': '/dashboard/chat'
+  view: '/admin/overview',
+  'view-product': '/admin/product',
+  billing: '/admin/overview',
+  open: '/admin/kanban',
+  'open-chat': '/admin/chat'
 };
 
 export function NotificationCenter() {
@@ -53,7 +53,7 @@ export function NotificationCenter() {
       </PopoverTrigger>
       <PopoverContent align='end' className='w-[calc(100vw-2rem)] p-0 sm:w-[380px]' sideOffset={8}>
         <div className='flex h-11 items-center justify-between border-b px-3'>
-          <Link href='/dashboard/notifications' className='group flex items-center gap-1'>
+          <Link href='/admin/notifications' className='group flex items-center gap-1'>
             <h4 className='text-sm font-semibold group-hover:underline'>Notifications</h4>
             <Icons.chevronRight className='text-muted-foreground h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5' />
           </Link>

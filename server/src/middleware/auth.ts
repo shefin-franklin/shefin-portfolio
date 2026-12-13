@@ -9,3 +9,16 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
   req.account = account;
   next();
 };
+
+const admins = new Set(
+  (process.env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+);
+export const requireAdmin: RequestHandler = (req, res, next) => {
+  const { _id: email, emailVerifiedAt } = req.account;
+  if (!emailVerifiedAt || !admins.has(email.toLowerCase()))
+    return res.status(403).json({ error: 'Administrator access required.' });
+  next();
+};

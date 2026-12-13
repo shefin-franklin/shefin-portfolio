@@ -145,7 +145,7 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
       else if (change) {
         form.reset();
         inform('Password updated. Other sessions have ended.');
-      } else window.location.replace(mode === 'reset' ? '/auth/sign-in' : '/dashboard/overview');
+      } else window.location.replace(mode === 'reset' ? '/auth/sign-in' : '/admin');
     } catch {
       fail('Unable to connect. Please try again.');
     } finally {

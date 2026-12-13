@@ -109,7 +109,7 @@ function PreviewSearch() {
         </div>
         {results.length ? (
           results.map(([label, path]) => (
-            <Link key={path} href={'/dashboard/' + path}>
+            <Link key={path} href={'/admin/' + path}>
               {label}
             </Link>
           ))
@@ -177,8 +177,8 @@ export function DashboardPreview({ host }: { host: string }) {
             <i />
             <i />
           </span>
-          <Link href='/dashboard/overview'>
-            <span>{host}/dashboard/overview</span>
+          <Link href='/admin/overview'>
+            <span>{host}/admin/overview</span>
           </Link>
         </div>
         <div className={styles.viewport}>
@@ -196,7 +196,7 @@ export function DashboardPreview({ host }: { host: string }) {
                 <Link
                   key={path}
                   aria-current={path === 'overview' ? 'page' : undefined}
-                  href={'/dashboard/' + path}
+                  href={'/admin/' + path}
                 >
                   <Icon size={16} />
                   {label}
@@ -211,14 +211,14 @@ export function DashboardPreview({ host }: { host: string }) {
                 </summary>
                 <div>
                   {forms.map(([label, path]) => (
-                    <Link key={path} href={'/dashboard/' + path}>
+                    <Link key={path} href={'/admin/' + path}>
                       {label}
                     </Link>
                   ))}
                 </div>
               </details>
               {elements.map(([Icon, label, path]) => (
-                <Link key={path} href={'/dashboard/' + path}>
+                <Link key={path} href={'/admin/' + path}>
                   <Icon size={16} />
                   {label}
                 </Link>
@@ -230,7 +230,7 @@ export function DashboardPreview({ host }: { host: string }) {
                   <IconChevronDown size={16} />
                 </summary>
                 <div>
-                  <Link href='/dashboard/ai-chat'>AI Chat</Link>
+                  <Link href='/admin/ai-chat'>AI Chat</Link>
                 </div>
               </details>
               <details open>
@@ -240,9 +240,9 @@ export function DashboardPreview({ host }: { host: string }) {
                   <IconChevronDown size={16} />
                 </summary>
                 <div>
-                  <Link href='/dashboard/settings/profile'>Profile</Link>
-                  <Link href='/dashboard/notifications'>Notifications</Link>
-                  <Link href='/dashboard/settings/profile'>Settings</Link>
+                  <Link href='/admin/settings/profile'>Profile</Link>
+                  <Link href='/admin/notifications'>Notifications</Link>
+                  <Link href='/admin/settings/profile'>Settings</Link>
                 </div>
               </details>
             </aside>
@@ -274,7 +274,7 @@ export function DashboardPreview({ host }: { host: string }) {
                 </button>
                 <Link
                   className={styles.bell}
-                  href='/dashboard/notifications'
+                  href='/admin/notifications'
                   aria-label='Notifications, 3 in preview'
                 >
                   <IconBell size={16} />

@@ -1,10 +1,13 @@
+import { readPortfolio, savePortfolio } from '../controllers/portfolio.ts';
 import { readOverview } from '../controllers/overview.ts';
 import { Router } from 'express';
 import { recordController } from '../controllers/records.ts';
 import * as state from '../controllers/state.ts';
-import { requireAccount } from '../middleware/auth.ts';
+import { requireAccount, requireAdmin } from '../middleware/auth.ts';
 export const dashboard = Router();
-dashboard.use(requireAccount);
+dashboard.use(requireAccount, requireAdmin);
+dashboard.get('/admin/session', (_req, res) => res.sendStatus(204));
+dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
 dashboard.get('/overview', readOverview);
 for (const name of ['products', 'users'] as const) {
   const c = recordController(name);

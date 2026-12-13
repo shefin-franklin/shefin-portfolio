@@ -29,6 +29,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
       env: {
         ...process.env,
         PORT: '4098',
+        ADMIN_EMAILS: 'alex@example.org, other@example.org',
         MONGODB_URI: uri,
         NODE_ENV: 'test',
         APP_ORIGIN: origin,
@@ -123,6 +124,43 @@ test('accounts, private records, preferences and session revocation', async (t) 
     code: await issue('other@example.org'),
     email: 'other@example.org'
   });
+  const visitor = await request('auth/signup', 'POST', {
+    ...one,
+    email: 'visitor@example.org',
+    code: await issue('visitor@example.org')
+  });
+  for (const path of [
+    'admin/session',
+    'admin/portfolio',
+    'overview',
+    'state',
+    'users',
+    'products'
+  ]) {
+    await request(path, 'GET', undefined, visitor.cookie, 403);
+  }
+  const edit = 'admin/portfolio';
+  await request(edit, 'PUT', {}, visitor.cookie, 403);
+  await request(edit, 'PUT', {}, '', 401);
+  const site = (await request(edit, 'GET', undefined, alice.cookie)).body;
+  const item = site.projects[0];
+  await request(edit, 'PUT', { ...site, projects: [item, item] }, alice.cookie, 400);
+  await request(edit, 'PUT', { ...site, github: 'javascript:alert(1)' }, alice.cookie, 400);
+  await request(edit, 'PUT', { ...site, blog: [{ ...item, slug: 'bad slug' }] }, alice.cookie, 400);
+  const post = { ...item, slug: 'first-post', published: false };
+  const saved = (await request(edit, 'PUT', { ...site, blog: [post] }, alice.cookie)).body;
+  assert.deepEqual((await request('portfolio')).body.blog, []);
+  assert.deepEqual((await request(edit, 'GET', undefined, alice.cookie)).body.blog, [post]);
+  await request(edit, 'PUT', site, alice.cookie, 409);
+  await request(
+    edit,
+    'PUT',
+    { ...saved, projects: [], blog: [{ ...post, published: true }] },
+    alice.cookie
+  );
+  const published = (await request('portfolio')).body;
+  assert.equal(published.blog[0].slug, 'first-post');
+  assert.deepEqual(published.projects, []);
   const session = await request('auth/login', 'POST', one);
   assert.equal(session.cookie.split('.').length, 3);
   await request('auth/me', 'GET', undefined, session.cookie + 'x', 401);
