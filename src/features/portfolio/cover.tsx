@@ -1,4 +1,5 @@
-import type { Entry } from './entries';
+import { PostCover } from './post-cover';
+import type { Entry, Section } from './entries';
 import styles from './collection.module.css';
 
 // Shared print colours for the three project illustrations.
@@ -87,11 +88,39 @@ function Envelope() {
   );
 }
 
-export function Cover({ kind = 'code' }: { kind?: Entry['cover'] }) {
+type CoverItem = Pick<Entry, 'title' | 'slug' | 'cover'>;
+
+function automaticCover(section: Section, item: CoverItem) {
+  if (section === 'projects') return 'code';
+  const topic = item.title + ' ' + item.slug;
+  if (/palette|colou?r|theme/i.test(topic)) return 'palette';
+  if (/\b(urls?|links?|slugs?|routing)\b/i.test(topic)) return 'links';
+  return 'landscape';
+}
+
+export function Cover({
+  section,
+  item,
+  thumbnail = false
+}: {
+  section: Section;
+  item: CoverItem;
+  thumbnail?: boolean;
+}) {
+  const kind = item.cover ?? automaticCover(section, item);
+  const className = thumbnail ? styles.coverThumb : styles.cover;
+  if (kind === 'palette' || kind === 'links' || kind === 'landscape') {
+    return (
+      <div className={className} aria-hidden>
+        <PostCover kind={kind} slug={item.slug} />
+      </div>
+    );
+  }
+
   const Illustration = { code: Editor, workspace: Workspace, mail: Envelope }[kind];
   return (
     <div
-      className={styles.cover}
+      className={className}
       style={{ backgroundColor: { code: '#efad86', workspace: '#9bcfc2', mail: '#bbb6e7' }[kind] }}
       aria-hidden
     >

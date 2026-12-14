@@ -39,6 +39,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
   if (editing)
     return (
       <EntryEditor
+        author={site.name}
         section={section}
         original={editing === 'new' ? undefined : editing}
         items={items}

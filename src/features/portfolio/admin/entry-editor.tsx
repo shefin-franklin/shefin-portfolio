@@ -1,7 +1,7 @@
 'use client';
 import { z } from 'zod';
 import { useState } from 'react';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-form';
 import { useAppForm } from '@/lib/form';
 import { Icons } from '@/components/icons';
 import PageContainer from '@/components/layout/page-container';
@@ -11,12 +11,24 @@ import { LoadingButton } from '@/components/ui/loading-button';
 import { FieldGroup } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
 import { entrySchema } from '../../../../server/src/portfolio-schema';
-import { summarize, type Entry, type Section } from '../entries';
-import { PostCover } from '../post-cover';
+import { type Entry, type Section } from '../entries';
+import { Detail } from '../detail';
+import showcase from '@/app/showcase.module.css';
 import { Cover } from '../cover';
 import { useUnsavedChanges } from './use-portfolio';
 
+const illustrations: { label: string; value: Entry['cover'] }[] = [
+  { label: 'Automatic', value: undefined },
+  { label: 'Colour palette', value: 'palette' },
+  { label: 'Links', value: 'links' },
+  { label: 'Landscape', value: 'landscape' },
+  { label: 'Code window', value: 'code' },
+  { label: 'Workspace', value: 'workspace' },
+  { label: 'Secure email', value: 'mail' }
+];
+
 type Props = {
+  author: string;
   section: Section;
   items: Entry[];
   original?: Entry;
@@ -38,6 +50,7 @@ function slugify(title: string) {
 }
 
 export function EntryEditor({
+  author,
   section,
   items,
   original,
@@ -68,8 +81,8 @@ export function EntryEditor({
     validators: { onSubmit: schema },
     onSubmit: ({ value }) => save({ ...value, date: value.date || undefined })
   });
-  const dirty = useStore(form.store, (state) => state.isDirty);
-  const published = useStore(form.store, (state) => state.values.published);
+  const dirty = useSelector(form.store, (state) => state.isDirty);
+  const published = useSelector(form.store, (state) => state.values.published);
   useUnsavedChanges(dirty);
   function back() {
     if (!dirty || window.confirm('Discard unsaved changes?')) cancel();
@@ -163,6 +176,44 @@ export function EntryEditor({
                     />
                   )}
                 </form.AppField>
+                <form.Subscribe
+                  selector={(state) => ({ title: state.values.title, slug: state.values.slug })}
+                >
+                  {(item) => (
+                    <form.Field name='cover'>
+                      {(field) => (
+                        <fieldset>
+                          <legend className='mb-3 text-sm font-medium'>Cover illustration</legend>
+                          <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7'>
+                            {illustrations.map(({ label, value }) => (
+                              <label
+                                key={label}
+                                className='cursor-pointer rounded-lg border p-1 text-center text-xs has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-2'
+                              >
+                                <input
+                                  className='sr-only'
+                                  type='radio'
+                                  name={field.name}
+                                  value={value ?? 'auto'}
+                                  checked={field.state.value === value}
+                                  onChange={() => field.handleChange(value)}
+                                />
+                                <div className='overflow-hidden rounded-md'>
+                                  <Cover
+                                    thumbnail
+                                    section={section}
+                                    item={{ ...item, cover: value }}
+                                  />
+                                </div>
+                                <span className='block py-2'>{label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      )}
+                    </form.Field>
+                  )}
+                </form.Subscribe>
                 <Separator />
                 <div>
                   <h2 className='text-base font-semibold'>
@@ -202,27 +253,13 @@ export function EntryEditor({
                       />
                     )}
                   </form.AppField>
-                  {blog ? (
+                  {blog && (
                     <form.AppField name='date'>
                       {(field) => (
                         <field.TextField
                           label='Post date'
                           type='date'
                           description='Display only. This does not schedule publication.'
-                        />
-                      )}
-                    </form.AppField>
-                  ) : (
-                    <form.AppField name='cover'>
-                      {(field) => (
-                        <field.SelectField
-                          label='Project illustration'
-                          placeholder='Code window'
-                          options={[
-                            { value: 'code', label: 'Code window' },
-                            { value: 'workspace', label: 'Workspace' },
-                            { value: 'mail', label: 'Secure email' }
-                          ]}
                         />
                       )}
                     </form.AppField>
@@ -264,24 +301,19 @@ export function EntryEditor({
                   <p className='text-muted-foreground'>
                     {published ? 'Published' : 'Draft'} · /{section}/{entry.slug}
                   </p>
-                  <h2 className='text-3xl font-semibold'>{entry.title || 'Untitled ' + noun}</h2>
-                  {blog && (
-                    <p>
-                      {entry.date} {summarize(entry).minutes} min read
-                    </p>
-                  )}
-                  <p className='text-muted-foreground text-lg'>{entry.summary}</p>
-                  <p>{entry.tags}</p>
-                  {blog ? (
-                    <div className='max-w-xs rounded-xl'>
-                      <PostCover slug={entry.slug} title={entry.title} />
-                    </div>
-                  ) : (
-                    <div className='overflow-hidden rounded-xl border [--bg:var(--background)] [--ink:var(--foreground)] [--line:var(--border)] [--panel:var(--card)]'>
-                      <Cover kind={entry.cover} />
-                    </div>
-                  )}
-                  <p className='text-base leading-8 whitespace-pre-wrap'>{entry.content}</p>
+                  <div className={showcase.showcase} style={{ minHeight: 0 }}>
+                    <Detail
+                      section={section}
+                      author={author}
+                      items={[]}
+                      preview
+                      item={{
+                        ...entry,
+                        title: entry.title || 'Untitled ' + noun,
+                        date: entrySchema.shape.date.safeParse(entry.date).data
+                      }}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             )}

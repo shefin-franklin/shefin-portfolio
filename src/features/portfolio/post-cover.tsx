@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 // Keep the illustration inks consistent across light and dark themes.
 const art = {
   paper: '#fff3d8',
@@ -8,8 +6,7 @@ const art = {
   shadow: '#172331',
   cream: '#fff0cc',
   spark: '#fcedcc',
-  sun: '#ffe1a1',
-  grain: '#110f1a'
+  sun: '#ffe1a1'
 };
 
 function Swatches() {
@@ -96,30 +93,29 @@ function Landscape({ seed }: { seed: number }) {
   );
 }
 
-export function PostCover({ slug, title }: { slug: string; title: string }) {
-  const id = useId();
-  const topic = title + ' ' + slug;
-  const palette = /palette|colou?r|theme/i.test(topic);
-  const links = /\b(urls?|links?|slugs?|routing)\b/i.test(topic);
+export function PostCover({
+  kind,
+  slug
+}: {
+  kind: 'palette' | 'links' | 'landscape';
+  slug: string;
+}) {
   const seed = Array.from(slug).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0);
   return (
     <svg
-      aria-hidden='true'
+      aria-hidden
       viewBox='0 0 320 200'
-      className='block w-full overflow-hidden rounded-[inherit]'
+      preserveAspectRatio={kind === 'landscape' ? 'xMidYMid slice' : 'xMidYMid meet'}
+      style={{
+        backgroundColor:
+          kind === 'palette'
+            ? '#edcfa2'
+            : kind === 'links'
+              ? '#304659'
+              : `hsl(${seed % 360} 35% 62%)`
+      }}
     >
-      <defs>
-        <pattern id={id} width='6' height='6' patternUnits='userSpaceOnUse'>
-          <circle cx='3' cy='3' r='1' fill={art.grain} opacity='.16' />
-        </pattern>
-      </defs>
-      <rect
-        width='320'
-        height='200'
-        fill={palette ? '#edcfa2' : links ? '#304659' : `hsl(${seed % 360} 35% 62%)`}
-      />
-      {palette ? <Swatches /> : links ? <Links /> : <Landscape seed={seed} />}
-      <rect width='320' height='200' fill={`url(#${id})`} />
+      {kind === 'palette' ? <Swatches /> : kind === 'links' ? <Links /> : <Landscape seed={seed} />}
     </svg>
   );
 }

@@ -11,25 +11,29 @@ export function Detail({
   section,
   items,
   item,
-  author
+  author,
+  preview = false
 }: {
   section: Section;
   items: Entry[];
   item: Entry;
   author: string;
+  preview?: boolean;
 }) {
   const blog = section === 'blog';
   const { topics, date, minutes } = summarize(item);
   const next = items.length > 1 ? items[(items.indexOf(item) + 1) % items.length] : null;
-  const source = item.url && new URL(item.url).hostname === 'github.com';
+  const source = URL.canParse(item.url) && new URL(item.url).hostname === 'github.com';
   // Older saved samples contain escaped paragraph separators.
   const paragraphs = item.content.split(/(?:\r?\n){2,}|\\n\\n/).filter(Boolean);
   return (
     <div className={cn(s.page, s.detail)}>
-      <Link href={'/' + section} className={s.back}>
-        <Icons.chevronLeft size={16} aria-hidden />
-        {blog ? 'All posts' : 'All projects'}
-      </Link>
+      {!preview && (
+        <Link href={'/' + section} className={s.back}>
+          <Icons.chevronLeft size={16} aria-hidden />
+          {blog ? 'All posts' : 'All projects'}
+        </Link>
+      )}
       <div role='article' aria-labelledby='entry-title'>
         <h1 id='entry-title'>{item.title}</h1>
         {blog && (
@@ -42,14 +46,18 @@ export function Detail({
         <p className={s.lead}>{item.summary}</p>
         {topics.length > 0 && (
           <div className={s.tags}>
-            {topics.map((t) => (
-              <Link key={t} href={{ pathname: '/' + section, query: { tag: t } }}>
-                {t}
-              </Link>
-            ))}
+            {topics.map((t) =>
+              preview ? (
+                <span key={t}>{t}</span>
+              ) : (
+                <Link key={t} href={{ pathname: '/' + section, query: { tag: t } }}>
+                  {t}
+                </Link>
+              )
+            )}
           </div>
         )}
-        <Cover kind={item.cover ?? (blog ? 'workspace' : undefined)} />
+        <Cover item={item} section={section} />
         <div className={s.prose}>
           {paragraphs.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
@@ -57,17 +65,20 @@ export function Detail({
         </div>
         <div className='flex flex-wrap items-center gap-3'>
           {!blog && item.demo && (
-            <a className={cn(buttonVariants())} href={item.demo}>
+            <a className={cn(buttonVariants())} href={preview ? undefined : item.demo}>
               Live demo <Icons.externalLink />
             </a>
           )}
           {item.url && (
-            <a className={cn(buttonVariants({ variant: 'outline' }))} href={item.url}>
+            <a
+              className={cn(buttonVariants({ variant: 'outline' }))}
+              href={preview ? undefined : item.url}
+            >
               {blog ? 'Related link' : source ? 'View on GitHub' : 'View project'}{' '}
               {source ? <Icons.github /> : <Icons.externalLink />}
             </a>
           )}
-          <CopyLink />
+          {!preview && <CopyLink />}
         </div>
       </div>
       {next && (

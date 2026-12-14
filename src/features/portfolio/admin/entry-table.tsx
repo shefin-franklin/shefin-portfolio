@@ -10,7 +10,6 @@ import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { PostCover } from '../post-cover';
 import { Cover } from '../cover';
 import { postDate, type Entry, type Section } from '../entries';
 
@@ -59,15 +58,9 @@ function makeColumns(section: Section, edit: Props['edit']): ColumnDef<DataTable
           className='flex w-full min-w-0 cursor-pointer items-center gap-3 text-left'
           onClick={() => edit(row.original)}
         >
-          {blog ? (
-            <span className='w-16 shrink-0 rounded-md'>
-              <PostCover slug={row.original.slug} title={row.original.title} />
-            </span>
-          ) : (
-            <div className='w-16 shrink-0 overflow-hidden rounded-md border [--bg:var(--background)] [--ink:var(--foreground)] [--line:var(--border)] [--panel:var(--card)] [&>div]:h-10!'>
-              <Cover kind={row.original.cover} />
-            </div>
-          )}
+          <div className='w-16 shrink-0 overflow-hidden rounded-md'>
+            <Cover item={row.original} section={section} thumbnail />
+          </div>
           <span className='min-w-0'>
             <span className='block truncate font-medium hover:underline'>{row.original.title}</span>
             <span className='text-muted-foreground block truncate text-xs'>

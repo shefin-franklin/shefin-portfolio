@@ -6,7 +6,6 @@ import { Cover } from '@/features/portfolio/cover';
 import { Browse } from '@/features/portfolio/browser';
 import { Detail } from '@/features/portfolio/detail';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
-import { PostCover } from '@/features/portfolio/post-cover';
 import { postDate, summarize, type Section } from '@/features/portfolio/entries';
 import { initial } from '../../server/src/portfolio-defaults';
 import { apiOrigin } from '@/lib/api-origin';
@@ -101,10 +100,10 @@ export function Entries({
           return (
             <Link className={styles.entry} href={'/' + section + '/' + item.slug} key={item.slug}>
               {projects ? (
-                <Cover kind={item.cover} />
+                <Cover item={item} section={section} />
               ) : (
                 <div className={styles.thumbnail}>
-                  <PostCover title={item.title} slug={item.slug} />
+                  <Cover item={item} section={section} thumbnail />
                 </div>
               )}
               <div className={projects ? styles.projectBody : styles.story}>
