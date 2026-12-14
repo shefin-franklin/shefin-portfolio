@@ -8,7 +8,6 @@ import { ThemePicker, useShowcaseTheme } from './showcase-theme';
 import { type ReactNode } from 'react';
 import {
   IconBrandGithub,
-  IconCommand,
   IconArrowRight,
   IconBrandReact,
   IconBrandNextjs,
@@ -24,8 +23,10 @@ import type { Portfolio } from '../../server/src/portfolio-schema';
 export function Brand({ name }: { name: string }) {
   return (
     <Link className={styles.brand} href='/' aria-label={name + ' home'}>
-      <b>
-        <IconCommand size={20} />
+      <b aria-hidden='true'>
+        <svg width='22' height='22' viewBox='0 0 24 24' fill='currentColor'>
+          <path d='M22 2H8L2 8v2l4 4h10l-4 4H6l-4 4h14l6-6v-2l-4-4H8l4-4h6Z' />
+        </svg>
       </b>
       <span>{name}</span>
     </Link>
