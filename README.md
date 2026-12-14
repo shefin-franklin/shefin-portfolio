@@ -48,9 +48,9 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 
 1. Set `ADMIN_EMAILS` to your own email address on the API server. Use the root `.env.local` for local development or Render environment variables for production. Restart the API after changes. Separate multiple addresses with commas. All listed accounts can edit the same site. An unset list denies access to everyone.
 2. Sign in at `/auth/sign-in`. New accounts must first complete email verification at `/auth/sign-up` with Mailtrap configured. Signing up alone grants no admin rights.
-3. Open `/admin` to edit your profile, education, links, projects and blog. The existing dashboard tools are under `/admin/overview` and the other admin routes.
-4. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Leave Published unchecked to save a draft. Save all changes writes all three tabs to MongoDB. Changing a slug changes the public URL immediately and the previous URL returns 404.
-5. New portfolios start with three projects and two posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to add missing slugs. Review the entries before saving.
+3. Edit your profile, education and links at `/admin`. Open `/admin/projects` or `/admin/blog` to search entries by title, filter by publication status or update selected entries together.
+4. Select a title or **Edit** to open the editor. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Preview and save entries individually. Leave Published off to save a draft. Changing a published slug changes the public URL when saved and the previous URL returns 404.
+5. New portfolios start with three projects and two posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
 

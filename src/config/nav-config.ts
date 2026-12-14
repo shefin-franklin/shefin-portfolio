@@ -45,6 +45,20 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
+        title: 'Projects',
+        url: '/admin/projects',
+        icon: 'code',
+        isActive: false,
+        items: []
+      },
+      {
+        title: 'Blog',
+        url: '/admin/blog',
+        icon: 'post',
+        isActive: false,
+        items: []
+      },
+      {
         title: 'Dashboard',
         url: '/admin/overview',
         icon: 'dashboard',

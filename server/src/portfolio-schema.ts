@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const line = z.string().trim().min(1).max(160);
 const link = z.url({ protocol: /^https?$/ }).max(2048);
-const entry = z.object({
+export const entrySchema = z.object({
   title: line,
   slug: z
     .string()
@@ -18,7 +18,7 @@ const entry = z.object({
   published: z.boolean()
 });
 const entries = z
-  .array(entry)
+  .array(entrySchema)
   .max(100)
   .refine(
     (items) => new Set(items.map((item) => item.slug)).size === items.length,

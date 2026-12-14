@@ -14,7 +14,9 @@ export function useFilteredNavGroups(groups: NavGroup[], portfolio = true) {
         ? groups
         : groups.map((group) => ({
             ...group,
-            items: group.items.filter((item) => item.url !== '/admin')
+            items: group.items.filter(
+              (item) => !['/admin', '/admin/projects', '/admin/blog'].includes(item.url)
+            )
           })),
     [groups, portfolio]
   );

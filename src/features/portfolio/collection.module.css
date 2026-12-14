@@ -136,6 +136,17 @@
   gap: 1.5rem;
   padding: 2rem 0;
 }
+.postCover {
+  flex: 0 0 29%;
+  align-self: center;
+  border-radius: calc(var(--radius) * 1.5);
+  overflow: hidden;
+}
+.posts .body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .posts .entry h2 {
   font-size: clamp(1.375rem, 3vw, 1.75rem);
 }
@@ -219,7 +230,13 @@
   .grid li {
     max-width: none;
   }
+  .postCover {
+    grid-column: 1 / -1;
+    margin-bottom: 0.75rem;
+  }
   .posts .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
     padding: 1.5rem 0;
   }

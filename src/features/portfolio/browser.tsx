@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
+import { PostCover } from './post-cover';
 import { Cover } from './cover';
 import { postDate, type Summary, type Section } from './entries';
 import s from './collection.module.css';
@@ -112,7 +113,13 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
           {results.map((item) => (
             <li key={item.slug}>
               <Link className={s.entry} href={'/' + section + '/' + item.slug}>
-                {!blog && <Cover kind={item.cover} />}
+                {blog ? (
+                  <div className={s.postCover}>
+                    <PostCover slug={item.slug} title={item.title} />
+                  </div>
+                ) : (
+                  <Cover kind={item.cover} />
+                )}
                 <div className={s.body}>
                   {blog && (
                     <div className={s.meta}>
