@@ -15,7 +15,39 @@ export function coverSeed({
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
   return hash >>> 0;
 }
-export function summarize({ slug, title, summary, tags, date, cover, content }: Entry) {
+const themes: [NonNullable<Entry['cover']>, RegExp][] = [
+  ['palette', /\b(palettes?|colou?rs?|themes?|typography|figma|design)\b/i],
+  ['mail', /\b(e?mail|passwords?|verification|authentication|inbox|login|oauth|sign.in)\b/i],
+  ['links', /\b(urls?|links?|slugs?|routing|redirects?|navigation|seo)\b/i],
+  ['network', /\b(ai|machine learning|models?|agents?|neural|networks?|llm|chatbots?)\b/i],
+  ['cloud', /\b(cloud|hosting|deploy(?:ment|ing)?|aws|docker|vercel|kubernetes|devops|sync)\b/i],
+  ['workspace', /\b(analytics|dashboard|workspace|reports?|metrics|charts?)\b/i],
+  ['database', /\b(data|database[s]?|mongo(?:db)?|postgres(?:ql)?|sql|redis|storage|queries)\b/i],
+  [
+    'code',
+    /\b(react|next\.?js|typescript|javascript|python|coding|code|programming|apis?|developer)\b/i
+  ],
+  ['landscape', /\b(nature|travel|mountains?|journey|outdoors?)\b/i]
+];
+export function recommendCover(item: Entry) {
+  const fields = [item.title, item.tags ?? '', item.summary, item.slug, item.content];
+  const weights = [16, 8, 4, 2, 1];
+  let best = 0,
+    kind: Entry['cover'];
+  for (const [candidate, pattern] of themes) {
+    const score = fields.reduce(
+      (total, field, i) => total + (pattern.test(field) ? weights[i] : 0),
+      0
+    );
+    if (score > best) {
+      best = score;
+      kind = candidate;
+    }
+  }
+  return kind;
+}
+export function summarize(item: Entry) {
+  const { slug, title, summary, tags, date, cover, content, coverVariant } = item;
   const topics = Array.from(
     new Set(
       tags
@@ -32,7 +64,9 @@ export function summarize({ slug, title, summary, tags, date, cover, content }: 
     topics,
     date,
     cover,
-    seed: coverSeed({ title, summary, content, tags }),
+    coverVariant,
+    recommendation: recommendCover(item),
+    seed: coverSeed(item),
     minutes: Math.ceil(words / 220)
   };
 }

@@ -11,8 +11,6 @@ export async function proxy(req: NextRequest) {
     if (res.ok) {
       const role = res.headers.get('X-Portfolio-Role');
       const path = req.nextUrl.pathname;
-      if (role === 'Admin' && path.startsWith('/admin/authentication'))
-        return NextResponse.redirect(new URL('/admin', req.url));
       if (
         role !== 'Owner' &&
         role !== 'Admin' &&

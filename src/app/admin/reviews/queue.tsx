@@ -9,6 +9,7 @@ import { Cover } from '@/features/portfolio/cover';
 import { applicationHeaders } from '@/lib/applications';
 import type { Portfolio } from '../../../../server/src/portfolio-schema';
 import {
+  isAdmin,
   canEdit,
   mayReview,
   type ReviewData,
@@ -121,8 +122,10 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
         </Button>
       </div>
       <p className='text-muted-foreground'>
-        {role} · Changes go live only after a team lead and a different manager approve them.
-        Editing a section restarts its review.
+        {role} ·{' '}
+        {isAdmin(role)
+          ? 'Save directly in the editor, or apply a pending submission here without further review.'
+          : 'Editor changes need team lead and manager approval unless an admin applies them directly.'}
       </p>
       {error && (
         <p role='alert' className='text-destructive'>
@@ -162,7 +165,7 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
                 />
                 <div className='flex flex-wrap gap-2'>
                   <Button disabled={pending} onClick={() => decide(r.id, 'approve')}>
-                    {r.lead ? 'Approve and apply' : 'Approve for manager'}
+                    {isAdmin(role) || r.lead ? 'Approve and apply' : 'Approve for manager'}
                   </Button>
                   <Button
                     variant='outline'
@@ -175,7 +178,7 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
               </>
             )}
             <div className='flex items-center gap-4'>
-              {'area' in r && canEdit(role, r.area) && (
+              {'area' in r && !isAdmin(role) && canEdit(role, r.area) && (
                 <Link
                   className='underline'
                   href={r.area === 'profile' ? '/admin' : '/admin/' + r.area}
@@ -183,7 +186,7 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
                   Edit section
                 </Link>
               )}
-              {(r.author === email || role === 'Owner') && (
+              {(r.author === email || isAdmin(role)) && (
                 <Button
                   variant='outline'
                   disabled={pending}

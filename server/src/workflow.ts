@@ -12,10 +12,10 @@ export const roles = [
 export type Role = (typeof roles)[number] | 'Owner';
 export type Area = 'blog' | 'projects' | 'profile';
 export const areas: Area[] = ['blog', 'projects', 'profile'];
+export const isAdmin = (role: Role) => role === 'Owner' || role === 'Admin';
 export function canEdit(role: Role, area: Area) {
   return (
-    role === 'Owner' ||
-    role === 'Admin' ||
+    isAdmin(role) ||
     (area !== 'profile' &&
       (role === 'Editor' || role === (area === 'blog' ? 'Blog editor' : 'Projects editor')))
   );
@@ -29,7 +29,11 @@ export type Signoff = {
   feedback?: string;
 };
 export type AccessRequest = Signoff & { access: (typeof roles)[number] };
-export type WorkingCopy = Portfolio & { pending?: Partial<Record<'blog' | 'projects', string[]>> };
+export type WorkingCopy = Portfolio & {
+  direct?: boolean;
+  conflicts?: Partial<Record<Area, string>>;
+  pending?: Partial<Record<'blog' | 'projects', string[]>>;
+};
 export type Submission = Signoff & { area: Area; proposed: Portfolio };
 export type ReviewData = {
   role: Role;
@@ -47,6 +51,7 @@ export type ReviewData = {
   }[];
 };
 export function mayReview(role: Role, email: string, request: Signoff, target?: string) {
+  if (isAdmin(role)) return email !== target;
   return (
     !request.feedback &&
     email !== request.author &&

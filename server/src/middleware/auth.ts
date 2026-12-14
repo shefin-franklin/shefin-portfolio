@@ -1,5 +1,6 @@
 import type { RequestHandler, Response } from 'express';
-import { administrator, sessionCookie } from '../services/identity.ts';
+import { isAdmin } from '../workflow.ts';
+import { teamRole, sessionCookie } from '../services/identity.ts';
 import { authenticate } from '../services/session.ts';
 export const unauthorized = (res: Response) =>
   res.status(401).json({ error: 'Please sign in again.' });
@@ -12,7 +13,7 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
 };
 
 export const requireAdmin: RequestHandler = (req, res, next) => {
-  if (!administrator(req.account))
+  if (!isAdmin(teamRole(req.account)))
     return res.status(403).json({ error: 'Administrator access required.' });
   next();
 };

@@ -14,6 +14,7 @@ import { Cover } from '../cover';
 import { postDate, type Entry, type Section } from '../entries';
 
 type Props = {
+  direct: boolean;
   section: Section;
   pending: string[];
   items: Entry[];
@@ -156,7 +157,7 @@ function makeColumns(
     }
   ];
 }
-export function EntryTable({ section, items, edit, saving, save, pending }: Props) {
+export function EntryTable({ direct, section, items, edit, saving, save, pending }: Props) {
   const blog = section === 'blog';
   const [columns] = useState(() => makeColumns(section, edit, pending));
   const { table } = useDataTable({
@@ -169,7 +170,13 @@ export function EntryTable({ section, items, edit, saving, save, pending }: Prop
     const selected = new Set(table.getSelectedRowIds());
     if (
       !window.confirm(
-        (published ? 'Request publication of ' : 'Request draft status: ') +
+        (direct
+          ? published
+            ? 'Publish '
+            : 'Move to drafts: '
+          : published
+            ? 'Request publication of '
+            : 'Request draft status: ') +
           selected.size +
           ' selected entries, including any hidden by filters?'
       )
@@ -188,9 +195,11 @@ export function EntryTable({ section, items, edit, saving, save, pending }: Prop
               Clear selection
             </Button>
             <Button variant='outline' onClick={() => setPublished(false)}>
-              Request draft status
+              {direct ? 'Move to drafts' : 'Request draft status'}
             </Button>
-            <Button onClick={() => setPublished(true)}>Request publication</Button>
+            <Button onClick={() => setPublished(true)}>
+              {direct ? 'Publish selected' : 'Request publication'}
+            </Button>
           </div>
         }
       >

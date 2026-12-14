@@ -11,14 +11,17 @@ import { LoadingButton } from '@/components/ui/loading-button';
 import { FieldGroup } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
 import { entrySchema } from '../../../../server/src/portfolio-schema';
-import { type Entry, type Section } from '../entries';
+import { summarize, type Entry, type Section } from '../entries';
 import { Detail } from '../detail';
 import showcase from '@/app/showcase.module.css';
-import { Cover } from '../cover';
+import { Cover, automaticCover } from '../cover';
 import { useUnsavedChanges } from './use-portfolio';
 
 const illustrations: { label: string; value: Entry['cover'] }[] = [
   { label: 'Automatic', value: undefined },
+  { label: 'Cloud', value: 'cloud' },
+  { label: 'Database', value: 'database' },
+  { label: 'Neural network', value: 'network' },
   { label: 'Orbit', value: 'orbit' },
   { label: 'Mosaic', value: 'tiles' },
   { label: 'Waves', value: 'waves' },
@@ -31,6 +34,7 @@ const illustrations: { label: string; value: Entry['cover'] }[] = [
 ];
 
 type Props = {
+  direct?: boolean;
   author: string;
   section: Section;
   items: Entry[];
@@ -53,6 +57,7 @@ function slugify(title: string) {
 }
 
 export function EntryEditor({
+  direct = false,
   author,
   section,
   items,
@@ -180,44 +185,81 @@ export function EntryEditor({
                   )}
                 </form.AppField>
                 <form.Subscribe selector={(state) => state.values}>
-                  {(item) => (
-                    <form.Field name='cover'>
-                      {(field) => (
-                        <fieldset>
-                          <legend className='mb-3 text-sm font-medium'>Cover illustration</legend>
-                          <p className='mb-3 text-sm text-muted-foreground'>
-                            Orbit, Mosaic and Waves are generated from your title, summary, tags and
-                            content. Choose a design or let Automatic pick one.
-                          </p>
-                          <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5'>
-                            {illustrations.map(({ label, value }) => (
-                              <label
-                                key={label}
-                                className='cursor-pointer rounded-lg border p-1 text-center text-xs has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-2'
-                              >
-                                <input
-                                  className='sr-only'
-                                  type='radio'
-                                  name={field.name}
-                                  value={value ?? 'auto'}
-                                  checked={field.state.value === value}
-                                  onChange={() => field.handleChange(value)}
-                                />
-                                <div className='overflow-hidden rounded-md'>
-                                  <Cover
-                                    thumbnail
-                                    section={section}
-                                    item={{ ...item, cover: value }}
+                  {(values) => {
+                    const item = summarize(values);
+                    return (
+                      <form.Field name='cover'>
+                        {(field) => (
+                          <fieldset>
+                            <legend className='mb-3 text-sm font-medium'>Cover illustration</legend>
+                            <div className='mb-4 overflow-hidden rounded-xl border'>
+                              <Cover item={item} section={section} />
+                            </div>
+                            <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
+                              <p className='text-muted-foreground text-sm'>
+                                Suggested from your text ·{' '}
+                                {
+                                  illustrations.find(
+                                    (i) => i.value === automaticCover(section, item, item.seed)
+                                  )?.label
+                                }
+                              </p>
+                              <div className='flex gap-2'>
+                                {!!item.coverVariant && (
+                                  <Button
+                                    type='button'
+                                    variant='ghost'
+                                    size='sm'
+                                    onClick={() => form.setFieldValue('coverVariant', 0)}
+                                  >
+                                    Reset variation
+                                  </Button>
+                                )}
+                                <Button
+                                  variant='outline'
+                                  size='sm'
+                                  type='button'
+                                  onClick={() =>
+                                    form.setFieldValue(
+                                      'coverVariant',
+                                      ((item.coverVariant ?? 0) + 1) % 10000
+                                    )
+                                  }
+                                >
+                                  New variation
+                                </Button>
+                              </div>
+                            </div>
+                            <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5'>
+                              {illustrations.map(({ label, value }) => (
+                                <label
+                                  key={label}
+                                  className='cursor-pointer rounded-lg border p-1 text-center text-xs has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-2'
+                                >
+                                  <input
+                                    className='sr-only'
+                                    type='radio'
+                                    name={field.name}
+                                    value={value ?? 'auto'}
+                                    checked={field.state.value === value}
+                                    onChange={() => field.handleChange(value)}
                                   />
-                                </div>
-                                <span className='block py-2'>{label}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                      )}
-                    </form.Field>
-                  )}
+                                  <div className='overflow-hidden rounded-md'>
+                                    <Cover
+                                      thumbnail
+                                      section={section}
+                                      item={{ ...item, cover: value }}
+                                    />
+                                  </div>
+                                  <span className='block py-2'>{label}</span>
+                                </label>
+                              ))}
+                            </div>
+                          </fieldset>
+                        )}
+                      </form.Field>
+                    );
+                  }}
                 </form.Subscribe>
                 <Separator />
                 <div>
@@ -289,8 +331,12 @@ export function EntryEditor({
                 <form.AppField name='published'>
                   {(field) => (
                     <field.SwitchField
-                      label='Publish after approval'
-                      description='Team lead and manager approval is required for all changes, including drafts and deletions.'
+                      label={direct ? 'Published' : 'Publish after approval'}
+                      description={
+                        direct
+                          ? 'Saving updates the site immediately. Turn off to keep this entry private.'
+                          : 'Submit for team review before changes go live.'
+                      }
                     />
                   )}
                 </form.AppField>
@@ -304,7 +350,8 @@ export function EntryEditor({
               <Card>
                 <CardContent className='mx-auto w-full max-w-3xl space-y-5 py-4 wrap-anywhere'>
                   <p className='text-muted-foreground'>
-                    {published ? 'Proposed for publication' : 'Draft'} · /{section}/{entry.slug}
+                    {published ? (direct ? 'Public on save' : 'Proposed for publication') : 'Draft'}{' '}
+                    · /{section}/{entry.slug}
                   </p>
                   <div className={showcase.showcase} style={{ minHeight: 0 }}>
                     <Detail
@@ -336,7 +383,14 @@ export function EntryEditor({
               variant='destructive'
               disabled={saving}
               onClick={() => {
-                if (window.confirm('Request deletion of “' + original.title + '”?')) remove();
+                if (
+                  window.confirm(
+                    (direct ? 'Delete immediately: “' : 'Request deletion of “') +
+                      original.title +
+                      '”?'
+                  )
+                )
+                  remove();
               }}
             >
               <Icons.trash />
@@ -350,7 +404,15 @@ export function EntryEditor({
             Cancel
           </Button>
           <LoadingButton type='submit' loading={saving}>
-            Submit for review
+            {direct
+              ? published
+                ? original?.published
+                  ? 'Save changes'
+                  : 'Publish now'
+                : original?.published
+                  ? 'Move to drafts'
+                  : 'Save draft'
+              : 'Submit for review'}
           </LoadingButton>
         </div>
       </form>

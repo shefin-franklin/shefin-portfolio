@@ -48,7 +48,7 @@ export function AccountSheet({
       firstName: member?.firstName ?? first,
       lastName: member?.lastName ?? rest.join(' '),
       email: member?.email ?? '',
-      access: String(member?.requestedAccess ?? member?.access ?? 'Member'),
+      access: String(member?.access ?? 'Member'),
       role: member?.role ?? '',
       status: 'Active'
     },
@@ -165,7 +165,7 @@ export function AccountSheet({
                     <field.SelectField
                       label='Portfolio role'
                       options={teamOptions}
-                      description='Member removes team access immediately. The owner appoints the first lead and manager. Other grants need both approvals.'
+                      description='Role changes take effect immediately and end existing sessions. Member removes dashboard access.'
                     />
                   )}
                 </form.AppField>

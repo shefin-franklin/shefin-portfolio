@@ -69,7 +69,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           Skip to content
         </a>
         <DashboardState board={board} chat={chat} notifications={notifications} />
-        <AppSidebar owner={role === 'Owner'} apps={apps} current={current} />
+        <AppSidebar apps={apps} current={current} />
         <SidebarInset
           id='main-content'
           tabIndex={-1}

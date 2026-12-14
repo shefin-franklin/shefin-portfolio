@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { teamRole } from '../services/identity.ts';
 import {
+  isAdmin,
   areas,
   canEdit,
   mayReview,
@@ -46,6 +47,12 @@ function working(data: Awaited<ReturnType<typeof load>>, role: Role) {
   );
 }
 function editorView(data: State, role: Role): WorkingCopy {
+  if (isAdmin(role))
+    return {
+      ...data.approved,
+      direct: true,
+      conflicts: Object.fromEntries(data.submissions.map((s) => [s.area, s.id]))
+    };
   const site = working(data, role);
   const pending: WorkingCopy['pending'] = {};
   for (const area of ['blog', 'projects'] as const) {
@@ -141,7 +148,7 @@ export const savePortfolio: RequestHandler = async (req, res) => {
   if (reviewer(role)) return res.status(403).json({ error: 'Reviewers cannot edit submissions.' });
   const site = portfolioSchema.parse(req.body);
   const state = await load();
-  const current = working(state, role);
+  const current = isAdmin(role) ? state.approved : working(state, role);
   if (site.revision !== current.revision) return res.status(409).json(stale);
   const changed = areas.filter(
     (area) => !isDeepStrictEqual(mergeArea(current, site, area), current)
@@ -152,7 +159,27 @@ export const savePortfolio: RequestHandler = async (req, res) => {
     return res.status(400).json({ error: 'Submit changes to one section at a time.' });
   const area = changed[0];
   const previous = state.submissions.find((s) => s.area === area);
-  if (previous && previous.author !== req.account.email && role !== 'Owner')
+  if (isAdmin(role)) {
+    if (previous && req.body.supersede !== previous.id)
+      return res
+        .status(409)
+        .json({ error: 'A review is open in this section. Refresh before replacing it.' });
+    state.approved = mergeArea(state.approved, site, area);
+    state.submissions = state.submissions.filter((s) => s.area !== area);
+    state.history.unshift({
+      area,
+      author: req.account.email,
+      by: req.account.email,
+      at: new Date().toISOString(),
+      decision: previous
+        ? 'Saved directly, replacing the submission by ' + previous.author
+        : 'Saved directly'
+    });
+    state.history = state.history.slice(0, 50);
+    if (!(await commit(state))) return res.status(409).json(stale);
+    return res.json(editorView(state, role));
+  }
+  if (previous && previous.author !== req.account.email)
     return res.status(409).json({ error: 'Another editor has this section in review.' });
   // Store only this section. Changes always invalidate earlier approvals.
   const proposed = {
@@ -177,7 +204,7 @@ export const savePortfolio: RequestHandler = async (req, res) => {
 export const reviews: RequestHandler = async (req, res) => {
   const role = teamRole(req.account);
   const data = await load();
-  const all = reviewer(role) || role === 'Owner';
+  const all = reviewer(role) || isAdmin(role);
   const access = all
     ? await accounts
         .find(
@@ -218,13 +245,15 @@ export const decide: RequestHandler = async (req, res) => {
     : await accounts.findOne({ 'accessRequest.id': id, appId: { $exists: false } });
   const request = submission ?? target?.accessRequest;
   if (!request) return res.status(409).json(stale);
+  if (target && teamRole(target) === 'Owner')
+    return res.status(403).json({ error: 'Owner accounts are protected.' });
   if (
     action === 'withdraw'
-      ? request.author !== email && role !== 'Owner'
+      ? request.author !== email && !isAdmin(role)
       : !mayReview(role, email, request, target?.email)
   )
     return res.status(403).json({ error: 'You cannot make this decision.' });
-  if (action === 'approve') {
+  if (action === 'approve' && !isAdmin(role)) {
     const author = await activeRole(request.author);
     if (
       (submission ? !canEdit(author, submission.area) : author !== 'Owner') ||
@@ -232,7 +261,7 @@ export const decide: RequestHandler = async (req, res) => {
     )
       return res.status(409).json({ error: 'A required role changed. Withdraw and resubmit.' });
   }
-  const final = action === 'approve' && role === 'Manager';
+  const final = action === 'approve' && (isAdmin(role) || role === 'Manager');
   // Rotate the decision id so stale tabs cannot repeat a transition.
   const update = action === 'return' ? { feedback: note } : { lead: email };
   if (submission) {
@@ -270,7 +299,7 @@ export const decide: RequestHandler = async (req, res) => {
         ? {
             $set: {
               access: target.accessRequest.access,
-              grantedBy: request.lead + ' and ' + email,
+              grantedBy: isAdmin(role) ? email : request.lead + ' and ' + email,
               version: randomUUID()
             },
             $unset: { accessRequest: 1 }

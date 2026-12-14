@@ -223,14 +223,11 @@ test('accounts, private records, preferences and session revocation', async (t) 
   const portfolioChange = request('portfolio/updates?since=' + site.revision);
   const saved = (await request(edit, 'PUT', { ...site, blog: [post] }, alice.cookie)).body;
   assert.deepEqual((await portfolioChange).body, { revision: saved.revision });
-  assert.deepEqual(
-    (await request('portfolio')).body.blog,
-    site.blog.filter((p) => p.published)
-  );
+  assert.deepEqual((await request('portfolio')).body.blog, []);
   assert.deepEqual((await request(edit, 'GET', undefined, alice.cookie)).body.blog, [post]);
   await request(edit, 'PUT', site, alice.cookie, 409);
   async function reviewerLogin(access) {
-    const email = access === 'Manager' ? 'manager@example.org' : 'lead@example.org';
+    const email = access.toLowerCase().replace(' ', '-') + '@example.org';
     const password = randomUUID();
     await existing.insertOne({
       _id: randomUUID(),
@@ -255,13 +252,16 @@ test('accounts, private records, preferences and session revocation', async (t) 
     const [secondStage] = await queue();
     await request(reviewPath, 'POST', { id: secondStage.id, action: 'approve' }, managerCookie);
   }
-  await approve();
+  const adminCookie = await reviewerLogin('Admin');
+  const editorCookie = await reviewerLogin('Blog editor');
+  await request('admin/accounts', 'GET', undefined, adminCookie);
+  await request('admin/accounts', 'GET', undefined, editorCookie, 403);
+  await request(edit, 'PUT', { ...saved, projects: [] }, adminCookie);
+  assert.deepEqual((await request('portfolio')).body.projects, []);
+  const draft = (await request(edit, 'GET', undefined, editorCookie)).body;
+  await request(edit, 'PUT', { ...draft, blog: [{ ...post, published: true }] }, editorCookie);
   assert.deepEqual((await request('portfolio')).body.blog, []);
-  for (const patch of [{ projects: [] }, { blog: [{ ...post, published: true }] }]) {
-    const current = (await request(edit, 'GET', undefined, alice.cookie)).body;
-    await request(edit, 'PUT', { ...current, ...patch }, alice.cookie);
-    await approve();
-  }
+  await approve();
   const published = (await request('portfolio')).body;
   assert.equal(published.blog[0].slug, 'first-post');
   assert.deepEqual(published.projects, []);

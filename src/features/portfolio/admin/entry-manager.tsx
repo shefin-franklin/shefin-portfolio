@@ -16,6 +16,8 @@ import { EntryEditor } from './entry-editor';
 export function EntryManager({ initial, section }: { initial: Portfolio; section: Section }) {
   const { site, mutation } = usePortfolio(initial);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
+  const direct = !!site.direct;
+  const supersede = site.conflicts?.[section];
   const items = site[section];
   const blog = section === 'blog';
   const missing = samples[section]
@@ -27,15 +29,24 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
     document.querySelector('[data-slot=page-scroller]')?.scrollTo(0, 0);
   }
   function save(next: Entry[], title?: string) {
+    if (
+      supersede &&
+      !window.confirm(
+        'This save will discard the open ' +
+          section +
+          ' submission and apply your changes immediately. Continue?'
+      )
+    )
+      return;
     const request = mutation.mutateAsync(
-      { ...site, [section]: next },
+      { ...site, [section]: next, supersede },
       { onSuccess: () => open(null) }
     );
     toast.promise(request, {
       loading: blog ? 'Saving posts…' : 'Saving projects…',
       success: {
-        message: 'Sent for review',
-        description: title ?? 'Awaiting team lead and manager approval.'
+        message: direct ? 'Changes saved' : 'Sent for review',
+        description: title ?? (direct ? undefined : 'Awaiting team lead and manager approval.')
       },
       error: (error: Error) => error.message
     });
@@ -43,6 +54,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
   if (editing)
     return (
       <EntryEditor
+        direct={direct}
         author={site.name}
         section={section}
         original={editing === 'new' ? undefined : editing}
@@ -68,7 +80,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
         items.length +
         ' total · ' +
         items.filter((item) => item.published).length +
-        ' marked for publication · ' +
+        (direct ? ' published · ' : ' marked for publication · ') +
         items.filter((item) => !item.published).length +
         ' drafts'
       }
@@ -101,11 +113,14 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
       }
     >
       <p className='mb-4 text-sm text-muted-foreground'>
-        Working copy · Submitting replaces the pending review for this section. Check{' '}
+        {direct
+          ? supersede
+            ? 'A submission is pending in this section. Saving will replace it.'
+            : 'Admin changes take effect immediately.'
+          : 'Working copy · Submitting replaces the pending review for this section.'}{' '}
         <Link className='underline' href='/admin/reviews'>
           Reviews
-        </Link>{' '}
-        for feedback and approvals.
+        </Link>
       </p>
       {mutation.error && (
         <p className='text-destructive mb-3 text-sm' role='alert'>
@@ -119,6 +134,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
       )}
       <EntryTable
         key={site.revision}
+        direct={direct}
         pending={site.pending?.[section] ?? []}
         section={section}
         items={items}

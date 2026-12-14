@@ -330,7 +330,7 @@ export function AccountManager({
                         aria-expanded={open}
                         onClick={() => expand(open ? '' : member.id)}
                       >
-                        {member.admin ? 'Details' : 'Manage'}
+                        {member.admin || member.self ? 'Details' : 'Manage'}
                         {open ? <Icons.chevronUp /> : <Icons.chevronDown />}
                       </Button>
                     </TableCell>
@@ -364,7 +364,7 @@ export function AccountManager({
                               </div>
                             ))}
                           </dl>
-                          {member.admin ? (
+                          {member.admin || member.self ? (
                             <p className='text-muted-foreground'>
                               Administrator accounts are protected.
                             </p>

@@ -37,15 +37,11 @@ dashboard.get('/admin/applications', (req, res, next) => {
   if (['Owner', 'Admin'].includes(teamRole(req.account))) return next();
   res.json([{ id: 'portfolio', name: 'Portfolio' }]);
 });
-dashboard.use((req, res, next) => {
-  if (!['Owner', 'Admin'].includes(teamRole(req.account)))
-    return res.status(403).json({ error: 'Administrator access required.' });
-  next();
-});
+dashboard.use(requireAdmin);
 dashboard.route('/admin/applications').get(listApplications).post(saveApplication);
 dashboard.patch('/admin/applications/:id', saveApplication);
 dashboard.use(selectApplication);
-dashboard.use(['/admin/accounts', '/admin/registration'], requireAdmin);
+
 dashboard.get('/admin/accounts', listAccounts);
 dashboard.post('/admin/accounts', adminLimit, createAccount);
 dashboard.patch('/admin/registration', adminLimit, changeRegistration);

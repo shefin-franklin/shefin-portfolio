@@ -3,8 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { accounts, accessSettings, sessions, type Account } from '../config/database.ts';
-import { randomUUID } from 'node:crypto';
-import { roles, reviewer } from '../workflow.ts';
+import { roles } from '../workflow.ts';
 import { reserved } from '../services/identity.ts';
 import { email } from '../schemas/input.ts';
 import { token, digest } from '../utils/crypto.ts';
@@ -148,6 +147,7 @@ export const listAccounts: RequestHandler = async (req, res) => {
       role: a.role,
       email: a.email,
       verified: !!a.emailVerifiedAt,
+      self: a.owner === req.account.owner,
       admin: reserved(a.email, a.appId),
       suspended: !!a.suspended,
       invited: !!a.invited,
@@ -165,26 +165,8 @@ function invitation(email: string) {
   return { code, setup: { email, hash: digest(code), until: new Date(Date.now() + 86400000) } };
 }
 
-// Only the configured owner can appoint the first reviewer for a vacant seat.
-async function grant(req: Request, requested: Account['access']) {
-  if (!requested || requested === 'Member') return {};
-  if (
-    reviewer(requested) &&
-    !(await accounts.findOne({
-      appId: { $exists: false },
-      access: requested,
-      suspended: { $ne: true }
-    }))
-  )
-    return { access: requested, grantedBy: req.account.email + ' (initial reviewer)' };
-  return {
-    accessRequest: {
-      id: randomUUID(),
-      author: req.account.email,
-      submitted: new Date().toISOString(),
-      access: requested
-    }
-  };
+function grant(req: Request, access: Account['access']) {
+  return access && access !== 'Member' ? { access, grantedBy: req.account.email } : {};
 }
 export const createAccount: RequestHandler = async (req, res) => {
   const { status, access, ...input } = creation.parse(req.body);
@@ -201,7 +183,7 @@ export const createAccount: RequestHandler = async (req, res) => {
       _id: token(),
       owner,
       ...input,
-      ...(await grant(req, access)),
+      ...grant(req, access),
       ...(req.application && { appId: req.application.id }),
       createdAt: new Date(),
       invited: true,
@@ -301,13 +283,10 @@ export const manageAccount: RequestHandler = async (req, res) => {
       return res
         .status(409)
         .json({ error: 'Remove team access and pending requests before changing email.' });
-    if (
-      input.access &&
-      input.access !== (account.accessRequest?.access ?? account.access ?? 'Member')
-    ) {
+    if (input.access && (account.accessRequest || input.access !== (account.access ?? 'Member'))) {
       if (account.setup && account.setup.email !== account.email)
         return res.status(409).json({ error: 'Resolve the pending email change first.' });
-      const rights = await grant(req, input.access);
+      const rights = grant(req, input.access);
       const remove = input.access === 'Member';
       const result = await accounts.updateOne(
         {
@@ -317,12 +296,8 @@ export const manageAccount: RequestHandler = async (req, res) => {
           'accessRequest.id': account.accessRequest?.id ?? { $exists: false }
         },
         {
-          $set: { ...changes, ...rights, ...(remove || rights.access ? { version: token() } : {}) },
-          ...(remove
-            ? { $unset: { access: 1, accessRequest: 1, grantedBy: 1 } }
-            : rights.access
-              ? { $unset: { accessRequest: 1 } }
-              : {})
+          $set: { ...changes, ...rights, version: token() },
+          $unset: remove ? { access: 1, grantedBy: 1, accessRequest: 1 } : { accessRequest: 1 }
         }
       );
       if (!result.matchedCount) return stale(res);

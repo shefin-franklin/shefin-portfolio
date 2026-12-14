@@ -19,8 +19,14 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
     defaultValues: schema.parse(initial),
     validators: { onSubmit: schema },
     onSubmit: ({ value }) => {
+      const supersede = site.conflicts?.profile;
+      if (
+        supersede &&
+        !window.confirm('Replace the pending profile submission and save immediately?')
+      )
+        return;
       mutation.mutate(
-        { ...site, ...value },
+        { ...site, ...value, supersede },
         { onSuccess: (result) => form.reset(schema.parse(result)) }
       );
     }
@@ -92,14 +98,10 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
           <CardFooter className='flex-wrap justify-between gap-2'>
             <span role='status'>
               {mutation.error?.message ||
-                (dirty
-                  ? 'Unsaved changes'
-                  : mutation.isSuccess
-                    ? 'Sent for team lead and manager approval.'
-                    : '')}
+                (dirty ? 'Unsaved changes' : mutation.isSuccess ? 'Profile saved.' : '')}
             </span>
             <LoadingButton type='submit' disabled={!dirty} loading={mutation.isPending}>
-              Submit profile for review
+              Save profile
             </LoadingButton>
           </CardFooter>
         </Card>

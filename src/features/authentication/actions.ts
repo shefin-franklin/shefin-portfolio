@@ -12,6 +12,7 @@ export type Member = {
   email: string;
   name: string;
   verified: boolean;
+  self?: boolean;
   admin: boolean;
   suspended: boolean;
   invited: boolean;
