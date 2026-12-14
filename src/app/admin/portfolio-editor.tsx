@@ -5,6 +5,7 @@ import { applicationHeaders } from '@/lib/applications';
 import { useState, useEffect } from 'react';
 import { IconArrowUpRight, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Portfolio } from '../../../server/src/portfolio-schema';
@@ -206,6 +207,56 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                       onChange={(e) => edit({ summary: e.target.value })}
                     />
                   </label>
+                  <div className='grid gap-4 sm:grid-cols-2'>
+                    <label htmlFor='entry-tags' className='grid gap-2 text-sm'>
+                      {section === 'blog' ? 'Topics' : 'Technologies'} (comma-separated)
+                      <Input
+                        id='entry-tags'
+                        value={item.tags ?? ''}
+                        maxLength={180}
+                        placeholder={
+                          section === 'blog' ? 'Design, Accessibility' : 'Next.js, TypeScript'
+                        }
+                        onChange={(e) => edit({ tags: e.target.value })}
+                      />
+                    </label>
+                    {section === 'blog' ? (
+                      <label htmlFor='entry-date' className='grid gap-2 text-sm'>
+                        Post date (optional)
+                        <Input
+                          type='date'
+                          id='entry-date'
+                          value={item.date ?? ''}
+                          onChange={(e) => edit({ date: e.target.value || undefined })}
+                        />
+                      </label>
+                    ) : (
+                      <label htmlFor='entry-demo' className='grid gap-2 text-sm'>
+                        Live demo URL (optional)
+                        <Input
+                          type='url'
+                          id='entry-demo'
+                          value={item.demo ?? ''}
+                          placeholder='https://'
+                          onChange={(e) => edit({ demo: e.target.value })}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {section === 'projects' && (
+                    <label className='grid gap-2 text-sm' htmlFor='entry-cover'>
+                      Project illustration
+                      <NativeSelect
+                        id='entry-cover'
+                        value={item.cover ?? 'code'}
+                        onChange={(e) => edit({ cover: e.target.value as Entry['cover'] })}
+                      >
+                        <NativeSelectOption value='code'>Code window</NativeSelectOption>
+                        <NativeSelectOption value='workspace'>Workspace</NativeSelectOption>
+                        <NativeSelectOption value='mail'>Secure email</NativeSelectOption>
+                      </NativeSelect>
+                    </label>
+                  )}
                   <label htmlFor='entry-content' className='grid gap-2 text-sm'>
                     Content
                     <Textarea
@@ -216,7 +267,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                     />
                   </label>
                   <label htmlFor='entry-url' className='grid gap-2 text-sm'>
-                    External URL (optional)
+                    {section === 'projects' ? 'Project or source URL' : 'Related URL'} (optional)
                     <Input
                       id='entry-url'
                       value={item.url}

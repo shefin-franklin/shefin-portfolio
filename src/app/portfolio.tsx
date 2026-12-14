@@ -1,10 +1,13 @@
 import { cache, type ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { IconArrowUpRight, IconArrowRight, IconCode, IconNotes } from '@tabler/icons-react';
+import { Icons } from '@/components/icons';
+import { Browse } from '@/features/portfolio/browser';
+import { Detail } from '@/features/portfolio/detail';
+import { summarize, type Section } from '@/features/portfolio/entries';
 import { initial } from '../../server/src/portfolio-defaults';
 import { apiOrigin } from '@/lib/api-origin';
-import { buttonVariants } from '@/components/ui/button';
+
 import type { Portfolio } from '../../server/src/portfolio-schema';
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
@@ -21,7 +24,7 @@ export const getSite = cache(async (): Promise<Portfolio> => {
   }
   return initial;
 });
-type Section = 'projects' | 'blog';
+
 const labels = { projects: 'Projects', blog: 'Blog' };
 export async function details(section?: Section, slug?: string) {
   const site = await getSite();
@@ -30,7 +33,13 @@ export async function details(section?: Section, slug?: string) {
   const title = section
     ? (item?.title ?? labels[section]) + ' | ' + site.name
     : site.name + ' | Portfolio';
-  const description = item?.summary ?? site.bio;
+  const description =
+    item?.summary ??
+    (section === 'blog'
+      ? 'Writing by ' + site.name + ' on design and web development.'
+      : section === 'projects'
+        ? 'Explore projects by ' + site.name + ' and the technologies behind them.'
+        : site.bio);
   return {
     title: { absolute: title },
     description,
@@ -67,7 +76,7 @@ export function Entries({
   section: Section;
   home?: boolean;
 }) {
-  const Icon = section === 'projects' ? IconCode : IconNotes;
+  const Icon = section === 'projects' ? Icons.code : Icons.post;
   const items = home ? site[section].slice(0, 3) : site[section];
   return (
     <div className={styles.entries}>
@@ -75,7 +84,7 @@ export function Entries({
         <div className={styles.sectionTitle}>
           <h2>{section === 'projects' ? 'Selected projects' : 'Latest writing'}</h2>
           <Link href={'/' + section}>
-            All {section === 'projects' ? 'projects' : 'posts'} <IconArrowRight size={17} />
+            All {section === 'projects' ? 'projects' : 'posts'} <Icons.arrowRight size={17} />
           </Link>
         </div>
       )}
@@ -96,11 +105,11 @@ export function Entries({
             <p>{item.summary}</p>
             {home && section === 'projects' && index === 0 && (
               <span className={styles.readMore}>
-                Explore project <IconArrowRight size={16} />
+                Explore project <Icons.arrowRight size={16} />
               </span>
             )}
           </div>
-          <IconArrowUpRight size={20} />
+          <Icons.externalLink size={20} />
         </Link>
       ))}
     </div>
@@ -112,23 +121,11 @@ export async function Collection({ section, slug }: { section: Section; slug?: s
   if (slug && !item) notFound();
   return (
     <Frame site={site}>
-      <div className={styles.reading}>
-        <Link href={item ? '/' + section : '/'}>← {item ? labels[section] : 'Home'}</Link>
-        <h1>{item?.title ?? labels[section]}</h1>
-        {item ? (
-          <>
-            <p>{item.summary}</p>
-            <div className={styles.prose}>{item.content}</div>
-            {item.url && (
-              <a className={buttonVariants({ variant: 'outline' })} href={item.url}>
-                {section === 'projects' ? 'View project' : 'Related link'} <IconArrowUpRight />
-              </a>
-            )}
-          </>
-        ) : (
-          <Entries section={section} site={site} />
-        )}
-      </div>
+      {item ? (
+        <Detail section={section} item={item} items={site[section]} author={site.name} />
+      ) : (
+        <Browse section={section} items={site[section].map(summarize)} />
+      )}
     </Frame>
   );
 }

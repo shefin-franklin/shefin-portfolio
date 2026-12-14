@@ -3,6 +3,7 @@ import { buttonVariants } from '@/components/ui/button';
 
 import styles from './showcase.module.css';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ThemePicker, useShowcaseTheme } from './showcase-theme';
 import { type ReactNode } from 'react';
 import {
@@ -60,6 +61,7 @@ export function Showcase({
   | ({ auth?: false } & Pick<Portfolio, 'name' | 'github'>)
 )) {
   const theme = useShowcaseTheme();
+  const section = usePathname().split('/')[1];
   return (
     <div
       className={styles.showcase}
@@ -78,8 +80,12 @@ export function Showcase({
           {!auth && (
             <nav>
               <Link href='/#about'>About</Link>
-              <Link href='/projects'>Projects</Link>
-              <Link href='/blog'>Blog</Link>
+              <Link href='/projects' aria-current={section === 'projects' ? 'location' : undefined}>
+                Projects
+              </Link>
+              <Link href='/blog' aria-current={section === 'blog' ? 'location' : undefined}>
+                Blog
+              </Link>
               <Link href='/#education'>Education</Link>
             </nav>
           )}

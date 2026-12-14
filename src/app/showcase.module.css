@@ -299,7 +299,10 @@
   min-height: 110px;
 }
 @media (max-width: 1023px) {
-  .showcase header nav,
+  .showcase header nav {
+    gap: 1rem;
+  }
+  .showcase header nav a[href^='/#'],
   .showcase .orbit {
     display: none;
   }
@@ -911,7 +914,6 @@
   overflow-x: clip;
 }
 .entries,
-.reading,
 .personal {
   overflow-wrap: anywhere;
 }
@@ -965,26 +967,6 @@
 }
 .entry p {
   font-size: 15px;
-}
-.reading {
-  max-width: 48rem;
-  margin: auto;
-  padding: 64px 20px;
-  min-height: 65vh;
-}
-.reading h1 {
-  font-size: clamp(32px, 5vw, 48px);
-  margin: 28px 0 14px;
-  line-height: 1.15;
-}
-.reading > p {
-  font-size: 19px;
-}
-.prose {
-  white-space: pre-wrap;
-  font-size: 17px;
-  line-height: 1.8;
-  margin: 32px 0;
 }
 .showcase .hero h1,
 .showcase .hero p,
@@ -1105,5 +1087,22 @@
   .sectionTitle a {
     gap: 4px;
     font-size: 13px;
+  }
+}
+
+.showcase header nav [aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+@media (max-width: 800px) {
+  .showcase header .links .solid {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .showcase header .brand span,
+  .showcase header .githubLabel {
+    display: none;
   }
 }

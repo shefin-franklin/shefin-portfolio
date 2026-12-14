@@ -168,7 +168,27 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await request(edit, 'PUT', { ...site, projects: [item, item] }, alice.cookie, 400);
   await request(edit, 'PUT', { ...site, github: 'javascript:alert(1)' }, alice.cookie, 400);
   await request(edit, 'PUT', { ...site, blog: [{ ...item, slug: 'bad slug' }] }, alice.cookie, 400);
-  const post = { ...item, slug: 'first-post', published: false };
+  await request(
+    edit,
+    'PUT',
+    { ...site, projects: [{ ...item, demo: 'javascript:alert(1)' }] },
+    alice.cookie,
+    400
+  );
+  await request(
+    edit,
+    'PUT',
+    { ...site, blog: [{ ...item, date: '2026-02-30' }] },
+    alice.cookie,
+    400
+  );
+  const post = {
+    ...item,
+    slug: 'first-post',
+    tags: 'Next.js, Design',
+    date: '2026-02-14',
+    published: false
+  };
   const saved = (await request(edit, 'PUT', { ...site, blog: [post] }, alice.cookie)).body;
   assert.deepEqual((await request('portfolio')).body.blog, []);
   assert.deepEqual((await request(edit, 'GET', undefined, alice.cookie)).body.blog, [post]);

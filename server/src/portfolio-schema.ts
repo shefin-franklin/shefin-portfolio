@@ -11,6 +11,10 @@ const entry = z.object({
   summary: z.string().trim().min(1).max(500),
   content: z.string().trim().max(50000),
   url: z.union([link, z.literal('')]),
+  cover: z.enum(['code', 'workspace', 'mail']).optional(),
+  tags: z.string().trim().max(180).optional(),
+  date: z.iso.date().optional(),
+  demo: z.union([link, z.literal('')]).optional(),
   published: z.boolean()
 });
 const entries = z

@@ -1,0 +1,244 @@
+.page {
+  max-width: 70rem;
+  width: calc(100% - 2.5rem);
+  min-height: 72vh;
+  margin: auto;
+  padding: clamp(2.5rem, 7vw, 5.5rem) 0;
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.intro,
+.toolbar,
+.next,
+.action,
+.meta,
+.tags,
+.back {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.intro,
+.toolbar,
+.next {
+  justify-content: space-between;
+}
+.intro {
+  align-items: flex-end;
+  margin-bottom: 2rem;
+}
+.intro p {
+  margin-top: 0.75rem;
+  font-size: 1.0625rem;
+}
+.toolbar {
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem;
+}
+.grid li {
+  max-width: 32rem;
+}
+.entry {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+}
+.grid .entry {
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 1.5);
+  overflow: hidden;
+}
+.cover {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 12%, transparent) 0.8px, transparent 1px)
+      center/14px 14px,
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--primary) 14%, var(--bg)),
+      var(--bg)
+    );
+  color: var(--primary);
+  height: clamp(10rem, 15vw, 12rem);
+}
+.cover svg {
+  height: 100%;
+  width: 100%;
+  max-height: inherit;
+  min-height: 0;
+}
+.grid .cover {
+  border-bottom: 1px solid var(--line);
+}
+.grid .body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem 1.4rem 0;
+}
+.page .entry h2,
+.page .next h2 {
+  font-size: 1.32rem;
+  line-height: 1.28;
+  margin: 0;
+  max-width: none;
+}
+.entry p {
+  font-size: 0.95rem;
+  margin: 0.6rem 0 1.25rem;
+}
+.tags {
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.tags > * {
+  border-radius: calc(var(--radius)*0.75);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.8rem;
+}
+.tags a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.grid .action {
+  padding: 1.5rem 1.4rem;
+  font-weight: 500;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.grid .entry:hover {
+  border-color: var(--ring);
+}
+.blog {
+  max-width: 53rem;
+}
+.posts li {
+  border-top: 1px solid var(--line);
+}
+.posts .entry {
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 2rem 0;
+}
+.posts .entry h2 {
+  font-size: clamp(1.375rem, 3vw, 1.75rem);
+}
+.posts .action {
+  align-self: flex-start;
+  margin-top: 2.25rem;
+}
+.meta,
+.back {
+  font-size: 0.875rem;
+  color: var(--sub);
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.posts .meta {
+  margin-bottom: 0.65rem;
+}
+.posts .entry:hover h2,
+.next:hover h2,
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.detail {
+  max-width: 44rem;
+  padding-top: 3rem;
+}
+.back {
+  gap: 0.3rem;
+  width: fit-content;
+  margin-bottom: 2.25rem;
+}
+.detail h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.15;
+}
+.detail .meta {
+  margin-top: 1rem;
+}
+.detail .lead {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  margin: 1.25rem 0;
+}
+.detail .cover {
+  margin: 2rem 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  height: 13rem;
+}
+.prose {
+  margin: 2rem 0;
+  white-space: pre-wrap;
+}
+.prose p {
+  font-size: 1.0625rem;
+  line-height: 1.85;
+  color: var(--ink);
+}
+.prose p + p {
+  margin-top: 1.35em;
+}
+.next {
+  border-top: 1px solid var(--line);
+  padding-top: 2rem;
+  margin-top: 3rem;
+}
+.next svg {
+  flex: none;
+}
+.page .next h2 {
+  margin-top: 0.45rem;
+}
+@media (max-width: 640px) {
+  .intro {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 1rem;
+  }
+  .grid li {
+    max-width: none;
+  }
+  .posts .entry {
+    gap: 0.5rem;
+    padding: 1.5rem 0;
+  }
+  .detail {
+    padding-top: 2rem;
+  }
+  .back {
+    margin-bottom: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover svg,
+  .action svg {
+    transition: transform 0.2s ease;
+  }
+  .entry:hover .cover svg {
+    transform: translateY(-3px);
+  }
+  .entry:hover .action svg {
+    transform: translateX(4px);
+  }
+}
