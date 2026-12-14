@@ -280,3 +280,10 @@ free react admin dashboard, nextjs 16 dashboard starter, working crud dashboard
 
 -->
 
+
+### Covers, account support and discovery
+
+- On the API server, set `OPENAI_API_KEY` to enable **Generate 3 covers**. Optional `OPENAI_IMAGE_MODEL` defaults to `gpt-image-1-mini` and needs support for three landscape JPEG results. Each click sends the title, summary, tags and up to 1,800 characters of content to OpenAI and can incur charges. Editors have five batches per hour per API instance. Local covers work without a key. MongoDB holds the images separately from portfolio documents. Unselected choices expire after 24 hours. Saved images are retained and accessible to anyone with their random URL, so avoid confidential artwork.
+- In Authentication, owners and admins manage accounts. Managers can verify ordinary portfolio accounts, send password resets or warnings, and issue demo codes. Staff approval requires independent identity checks. It permits account messages but never proves mailbox ownership. Invitations require password setup and team permissions require a confirmed mailbox. Password reset links expire after 15 minutes. Configure Mailtrap as described above.
+- **Create demo code** issues a single-use code valid for 15 minutes at `/auth/demo`. Demo edits affect only local sample data and disappear on reload. Demo visitors have no live dashboard session or paid image generation.
+- On the frontend, set `NEXT_PUBLIC_APP_URL` to the canonical HTTPS origin before building. Optional `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` take the verification meta tag content values. Verify the domain in Google Search Console and Bing Webmaster Tools and submit `/sitemap.xml`. Check `/robots.txt` and inspect a published URL after deployment. Keep duplicate staging domains private. Crawlers determine indexing and ranking.

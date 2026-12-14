@@ -15,10 +15,12 @@ import { summarize, type Entry, type Section } from '../entries';
 import { Detail } from '../detail';
 import showcase from '@/app/showcase.module.css';
 import { Cover, automaticCover } from '../cover';
+import { AiCovers } from './ai-covers';
 import { useUnsavedChanges } from './use-portfolio';
 
 const illustrations: { label: string; value: Entry['cover'] }[] = [
   { label: 'Automatic', value: undefined },
+  { label: 'Default', value: 'default' },
   { label: 'Cloud', value: 'cloud' },
   { label: 'Database', value: 'database' },
   { label: 'Neural network', value: 'network' },
@@ -35,6 +37,7 @@ const illustrations: { label: string; value: Entry['cover'] }[] = [
 
 type Props = {
   direct?: boolean;
+  demo?: boolean;
   author: string;
   section: Section;
   items: Entry[];
@@ -45,7 +48,15 @@ type Props = {
   save: (entry: Entry) => void;
   remove: () => void;
 };
-const empty: Entry = { title: '', slug: '', summary: '', content: '', published: false, url: '' };
+const empty: Entry = {
+  cover: 'default',
+  title: '',
+  slug: '',
+  summary: '',
+  content: '',
+  published: false,
+  url: ''
+};
 function slugify(title: string) {
   return title
     .normalize('NFKD')
@@ -58,6 +69,7 @@ function slugify(title: string) {
 
 export function EntryEditor({
   direct = false,
+  demo = false,
   author,
   section,
   items,
@@ -118,8 +130,8 @@ export function EntryEditor({
         noValidate
         className={
           original
-            ? 'flex flex-1 flex-col gap-5'
-            : 'flex flex-1 flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-75 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 motion-safe:ease-out'
+            ? 'flex min-w-0 flex-none flex-col gap-5'
+            : 'flex min-w-0 flex-none flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-75 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 motion-safe:ease-out'
         }
         onSubmit={(event) => {
           event.preventDefault();
@@ -133,7 +145,7 @@ export function EntryEditor({
         }}
       >
         <fieldset disabled={saving} className='min-w-0' hidden={preview}>
-          <Card>
+          <Card className='shrink-0'>
             <CardHeader>
               <CardTitle className='text-xl font-semibold'>
                 {blog ? 'Post details' : 'Project details'}
@@ -190,11 +202,18 @@ export function EntryEditor({
                     return (
                       <form.Field name='cover'>
                         {(field) => (
-                          <fieldset>
+                          <fieldset className='min-w-0'>
                             <legend className='mb-3 text-sm font-medium'>Cover illustration</legend>
                             <div className='mb-4 overflow-hidden rounded-xl border'>
                               <Cover item={item} section={section} />
                             </div>
+                            {!demo && (
+                              <AiCovers
+                                section={section}
+                                entry={values}
+                                select={(id) => form.setFieldValue('coverImage', id)}
+                              />
+                            )}
                             <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
                               <p className='text-muted-foreground text-sm'>
                                 Suggested from your text ·{' '}
@@ -204,51 +223,56 @@ export function EntryEditor({
                                   )?.label
                                 }
                               </p>
-                              <div className='flex gap-2'>
-                                {!!item.coverVariant && (
+                              {!item.coverImage && (
+                                <div className='flex gap-2'>
+                                  {!!item.coverVariant && (
+                                    <Button
+                                      type='button'
+                                      variant='ghost'
+                                      size='sm'
+                                      onClick={() => form.setFieldValue('coverVariant', 0)}
+                                    >
+                                      Reset variation
+                                    </Button>
+                                  )}
                                   <Button
-                                    type='button'
-                                    variant='ghost'
+                                    variant='outline'
                                     size='sm'
-                                    onClick={() => form.setFieldValue('coverVariant', 0)}
+                                    type='button'
+                                    onClick={() =>
+                                      form.setFieldValue(
+                                        'coverVariant',
+                                        ((item.coverVariant ?? 0) + 1) % 10000
+                                      )
+                                    }
                                   >
-                                    Reset variation
+                                    New variation
                                   </Button>
-                                )}
-                                <Button
-                                  variant='outline'
-                                  size='sm'
-                                  type='button'
-                                  onClick={() =>
-                                    form.setFieldValue(
-                                      'coverVariant',
-                                      ((item.coverVariant ?? 0) + 1) % 10000
-                                    )
-                                  }
-                                >
-                                  New variation
-                                </Button>
-                              </div>
+                                </div>
+                              )}
                             </div>
                             <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5'>
                               {illustrations.map(({ label, value }) => (
                                 <label
                                   key={label}
-                                  className='cursor-pointer rounded-lg border p-1 text-center text-xs has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-2'
+                                  className='relative min-w-0 cursor-pointer rounded-lg border p-1 text-center text-xs has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-2'
                                 >
                                   <input
-                                    className='sr-only'
+                                    className='sr-only top-1/2 left-1/2'
                                     type='radio'
                                     name={field.name}
                                     value={value ?? 'auto'}
-                                    checked={field.state.value === value}
-                                    onChange={() => field.handleChange(value)}
+                                    checked={!item.coverImage && field.state.value === value}
+                                    onChange={() => {
+                                      form.setFieldValue('coverImage', undefined);
+                                      field.handleChange(value);
+                                    }}
                                   />
                                   <div className='overflow-hidden rounded-md'>
                                     <Cover
                                       thumbnail
                                       section={section}
-                                      item={{ ...item, cover: value }}
+                                      item={{ ...item, coverImage: undefined, cover: value }}
                                     />
                                   </div>
                                   <span className='block py-2'>{label}</span>
@@ -347,7 +371,7 @@ export function EntryEditor({
         {preview && (
           <form.Subscribe selector={(state) => state.values}>
             {(entry) => (
-              <Card>
+              <Card className='shrink-0'>
                 <CardContent className='mx-auto w-full max-w-3xl space-y-5 py-4 wrap-anywhere'>
                   <p className='text-muted-foreground'>
                     {published ? (direct ? 'Public on save' : 'Proposed for publication') : 'Draft'}{' '}
@@ -371,7 +395,7 @@ export function EntryEditor({
             )}
           </form.Subscribe>
         )}
-        <div className='bg-background sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-2 border-t py-3'>
+        <div className='bg-background sticky bottom-0 z-20 mt-auto flex flex-wrap items-center gap-2 border-t py-3'>
           {error && (
             <p role='alert' className='text-destructive w-full text-sm'>
               {error}
@@ -404,15 +428,17 @@ export function EntryEditor({
             Cancel
           </Button>
           <LoadingButton type='submit' loading={saving}>
-            {direct
-              ? published
-                ? original?.published
-                  ? 'Save changes'
-                  : 'Publish now'
-                : original?.published
-                  ? 'Move to drafts'
-                  : 'Save draft'
-              : 'Submit for review'}
+            {demo
+              ? 'Save in demo'
+              : direct
+                ? published
+                  ? original?.published
+                    ? 'Save changes'
+                    : 'Publish now'
+                  : original?.published
+                    ? 'Move to drafts'
+                    : 'Save draft'
+                : 'Submit for review'}
           </LoadingButton>
         </div>
       </form>

@@ -37,6 +37,7 @@ type Props = AccountList & {
 };
 export function AccountManager({
   current,
+  limited,
   items,
   page,
   pageSize,
@@ -52,6 +53,7 @@ export function AccountManager({
   const { base } = authPaths(current);
   const router = useRouter();
   const [intent, setIntent] = useState<Intent>();
+  const [demo, setDemo] = useState('');
   const [notice, setNotice] = useState('');
   const [expanded, expand] = useState('');
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -106,10 +108,16 @@ export function AccountManager({
               </p>
             </div>
           </div>
-          <Button size='sm' variant='outline' onClick={() => setIntent({ action: 'registration' })}>
-            <Icons.settings />
-            Registration settings
-          </Button>
+          {!limited && (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => setIntent({ action: 'registration' })}
+            >
+              <Icons.settings />
+              Registration settings
+            </Button>
+          )}
         </div>
         <div className='flex flex-wrap gap-x-5 gap-y-2 border-t px-4 py-2'>
           {(inviteOnly ? ['sign-in', 'forgot'] : ['sign-in', 'sign-up', 'forgot']).map((path) => {
@@ -141,10 +149,46 @@ export function AccountManager({
       </div>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <h2 className='text-lg font-semibold'>Login accounts</h2>
-        <Button disabled={disabled} onClick={() => setIntent({ action: 'create' })}>
-          <Icons.add />
-          Create account
-        </Button>
+        {current.id === 'portfolio' && (
+          <div className='flex flex-wrap items-center gap-3'>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={async () => {
+                try {
+                  const response = await fetch('/api/admin/demo', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}'
+                  });
+                  if (!response.ok) throw Error();
+                  setDemo((await response.json()).code);
+                } catch {
+                  setNotice('Cannot issue a demo code. Try again later.');
+                }
+              }}
+            >
+              Create demo code
+            </Button>
+            {demo && (
+              <div role='status' className='text-sm'>
+                <code className='select-all'>{demo}</code>
+                <p>
+                  One use within 15 minutes at{' '}
+                  <Link className='underline' href='/auth/demo'>
+                    Demo login
+                  </Link>
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+        {!limited && (
+          <Button disabled={disabled} onClick={() => setIntent({ action: 'create' })}>
+            <Icons.add />
+            Create account
+          </Button>
+        )}
       </div>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex flex-wrap gap-1'>
@@ -265,22 +309,48 @@ export function AccountManager({
                     (member.requestedAccess ? ' → ' + member.requestedAccess + ' (pending)' : '')
                   : member.role || '—';
               const actions: Action[] = ['edit'];
-              if (member.verified && !member.invited) actions.push('message');
+              if (member.verified && !member.invited) actions.push('message', 'warning');
+              if (
+                !member.verified &&
+                !member.suspended &&
+                (!member.pendingEmail || member.pendingEmail === member.email)
+              )
+                actions.push('verify');
               if (!member.suspended) {
                 if (member.invited || member.pendingEmail) actions.push('resend');
                 if (!member.invited && member.pendingEmail) actions.push('cancel');
-                if (member.verified && !member.invited) actions.push('reset');
+                if (!member.invited) actions.push('reset');
                 if (member.sessions) actions.push('revoke');
               }
               actions.push(member.suspended ? 'restore' : 'suspend', 'delete');
+              if (limited) {
+                const protectedRole =
+                  !!member.requestedAccess || ['Admin', 'Manager'].includes(member.access ?? '');
+                actions.splice(
+                  0,
+                  actions.length,
+                  ...actions.filter(
+                    (a) =>
+                      !protectedRole &&
+                      (['verify', 'reset', 'warning'].includes(a) ||
+                        (a === 'resend' &&
+                          member.invited &&
+                          (!member.pendingEmail || member.pendingEmail === member.email)))
+                  )
+                );
+              }
               const badge = (
                 <Badge variant={member.suspended ? 'destructive' : 'secondary'}>
                   {member.suspended
                     ? 'Suspended'
                     : member.invited
-                      ? 'Pending'
+                      ? member.approvedBy
+                        ? 'Verified · setup pending'
+                        : 'Pending'
                       : member.verified
-                        ? 'Verified'
+                        ? member.approvedBy
+                          ? 'Staff verified'
+                          : 'Verified'
                         : 'Unverified'}
                 </Badge>
               );
@@ -330,7 +400,7 @@ export function AccountManager({
                         aria-expanded={open}
                         onClick={() => expand(open ? '' : member.id)}
                       >
-                        {member.admin || member.self ? 'Details' : 'Manage'}
+                        {member.admin || member.self || !actions.length ? 'Details' : 'Manage'}
                         {open ? <Icons.chevronUp /> : <Icons.chevronDown />}
                       </Button>
                     </TableCell>
@@ -346,7 +416,13 @@ export function AccountManager({
                               ['Sessions', String(member.sessions)],
                               ['Created', displayDate(member.createdAt)],
                               ['Last sign-in', displayDate(member.lastLogin)],
-                              ['Email', member.verified ? 'Verified' : 'Unverified'],
+                              [
+                                'Email',
+                                member.verified && !member.approvedBy ? 'Verified' : 'Unconfirmed'
+                              ],
+                              ...(member.approvedBy
+                                ? [['Account verified by', member.approvedBy]]
+                                : []),
                               ...(member.expires
                                 ? [
                                     [
@@ -364,9 +440,9 @@ export function AccountManager({
                               </div>
                             ))}
                           </dl>
-                          {member.admin || member.self ? (
+                          {member.admin || member.self || !actions.length ? (
                             <p className='text-muted-foreground'>
-                              Administrator accounts are protected.
+                              No actions available for this account.
                             </p>
                           ) : (
                             <div className='flex flex-wrap gap-2'>
@@ -376,7 +452,8 @@ export function AccountManager({
                                   size='sm'
                                   variant={action === 'delete' ? 'destructive' : 'outline'}
                                   disabled={
-                                    disabled && ['message', 'resend', 'reset'].includes(action)
+                                    disabled &&
+                                    ['message', 'warning', 'resend', 'reset'].includes(action)
                                   }
                                   onClick={() => setIntent({ action, member })}
                                 >

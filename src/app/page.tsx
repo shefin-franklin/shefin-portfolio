@@ -9,12 +9,13 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import styles from './showcase.module.css';
 import { Art } from './showcase';
-import { Frame, Entries, getSite, details } from './portfolio';
+import { StructuredData, Frame, Entries, getSite, details } from './portfolio';
 export const generateMetadata = () => details();
 export default async function Page() {
   const site = await getSite();
   return (
     <Frame site={site}>
+      <StructuredData site={site} />
       <div id='about' className={[styles.hero, styles.wrap].join(' ')}>
         <Art />
         <a className={styles.student} href='#education'>

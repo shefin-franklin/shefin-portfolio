@@ -33,8 +33,12 @@ export function AccountDialog({
 } & Pick<AccountList, 'delivery' | 'inviteOnly'>) {
   const { member, action } = intent;
   const profile = action === 'create' || action === 'edit';
-  const sending = action === 'message';
+  const sending = action === 'message' || action === 'warning';
   const hints = {
+    verify:
+      'Confirm that you verified this person independently. This signs them out. Invitations still require password setup and team access requires email confirmation.',
+    warning:
+      'Describe what happened and what the recipient should do. Never ask for a password or access code.',
     message: 'Send a plain-text message to this account using the configured Mailtrap sender.',
     reset: 'Email a single-use link valid for 15 minutes. Setting a password ends all sessions.',
     resend: 'The new link replaces the previous one and expires in 24 hours.',
@@ -71,7 +75,7 @@ export function AccountDialog({
   });
   const form = useAppForm({
     defaultValues: {
-      subject: '',
+      subject: action === 'warning' ? 'Action required' : '',
       message: '',
       confirm: ''
     },

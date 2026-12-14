@@ -12,6 +12,7 @@ export type Member = {
   email: string;
   name: string;
   verified: boolean;
+  approvedBy?: string;
   self?: boolean;
   admin: boolean;
   suspended: boolean;
@@ -24,6 +25,7 @@ export type Member = {
 };
 export type AccountList = {
   items: Member[];
+  limited: boolean;
   more: boolean;
   total: number;
   inviteOnly: boolean;
@@ -34,6 +36,8 @@ export const labels = {
   create: 'Create account',
   edit: 'Edit details',
   message: 'Send email',
+  verify: 'Verify account',
+  warning: 'Send warning email',
   reset: 'Send password reset',
   resend: 'Resend setup link',
   cancel: 'Cancel email change',
@@ -78,5 +82,5 @@ export async function perform({
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.ok)
     throw Error(result?.error ?? 'Could not complete the request. Please retry.');
-  return !!result.emailed || ['reset', 'message', 'resend'].includes(action);
+  return !!result.emailed || ['reset', 'warning', 'message', 'resend'].includes(action);
 }

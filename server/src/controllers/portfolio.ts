@@ -1,3 +1,4 @@
+import { keepCovers } from './covers.ts';
 import { initial } from '../portfolio-defaults.ts';
 import type { RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
@@ -158,6 +159,13 @@ export const savePortfolio: RequestHandler = async (req, res) => {
   if (changed.length !== 1)
     return res.status(400).json({ error: 'Submit changes to one section at a time.' });
   const area = changed[0];
+  if (
+    area !== 'profile' &&
+    !(await keepCovers(site[area].flatMap((entry) => (entry.coverImage ? [entry.coverImage] : []))))
+  )
+    return res
+      .status(409)
+      .json({ error: 'Cover expired. Generate a new image or choose a local illustration.' });
   const previous = state.submissions.find((s) => s.area === area);
   if (isAdmin(role)) {
     if (previous && req.body.supersede !== previous.id)

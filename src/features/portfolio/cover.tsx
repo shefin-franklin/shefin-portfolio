@@ -113,6 +113,41 @@ export function Cover({
   const filter = variant ? 'hue-rotate(' + ((variant * 137) % 360) + 'deg)' : undefined;
   const kind = item.cover ?? automaticCover(section, item, baseSeed);
   const className = thumbnail ? styles.coverThumb : styles.cover;
+  if (item.coverImage)
+    return (
+      <div
+        className={className}
+        aria-hidden
+        style={{
+          backgroundImage: 'url(/api/covers/' + item.coverImage + ')',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        }}
+      />
+    );
+  if (kind === 'default')
+    return (
+      <div className={className} aria-hidden style={{ filter, backgroundColor: '#eae5d6' }}>
+        <svg viewBox='0 0 320 160' fill='none'>
+          <rect x='125' y='46' width='78' height='78' rx='22' fill={ink} />
+          <rect
+            x='121'
+            y='41'
+            width='78'
+            height='78'
+            rx='22'
+            fill={mint}
+            stroke={ink}
+            strokeWidth='3'
+          />
+          <path
+            d='M149 70h22v20h-22z M149 70h-8a8 8 0 1 1 8-8z M171 70h8a8 8 0 1 0-8-8z M149 90h-8a8 8 0 1 0 8 8z M171 90h8a8 8 0 1 1-8 8z'
+            stroke={ink}
+            strokeWidth='4'
+          />
+        </svg>
+      </div>
+    );
   if (
     kind === 'orbit' ||
     kind === 'tiles' ||

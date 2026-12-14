@@ -11,9 +11,11 @@ export const entrySchema = z.object({
   summary: z.string().trim().min(1).max(500),
   content: z.string().trim().max(50000),
   url: z.union([link, z.literal('')]),
+  coverImage: z.uuid().optional(),
   coverVariant: z.number().int().min(0).max(9999).optional(),
   cover: z
     .enum([
+      'default',
       'code',
       'workspace',
       'mail',

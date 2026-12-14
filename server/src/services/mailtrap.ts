@@ -37,8 +37,7 @@ export function mailtrapConfig({
   };
 }
 
-// Match the dashboard's dark Zen palette and keep a fallback for clients without web fonts.
-const emailFont = "'Inter Variable',Inter,'Segoe UI',Arial,sans-serif";
+const emailFont = "'Segoe UI',Arial,sans-serif";
 
 function emailFrame({
   brand = 'Shefin Dashboard',
@@ -52,26 +51,18 @@ function emailFrame({
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>
-<meta name="color-scheme" content="dark">
-<style>
-@font-face {
-  font-family:'Inter Variable';
-  src:local('Inter Variable'),url('https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/files/inter-latin-wght-normal.woff2') format('woff2');
-  font-weight:100 900;
-  font-display:swap;
-}
-</style></head>
-<body style="margin:0;background:#141414">
+</head>
+<body style="margin:0;background:#f6f6f4">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${preview}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#141414">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f6f4">
 <tr><td align="center" style="padding:40px 22px">
 <!--[if mso]><table role="presentation" width="460"><tr><td><![endif]-->
-<div style="max-width:460px;text-align:left;font-family:${emailFont};color:#e9e3da">
-<p style="margin:0 0 24px;color:#b6b0a6;font-size:14px;font-weight:600">${brand.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>
+<div style="max-width:460px;background:white;padding:28px;border:1px solid #e7e5e4;border-radius:14px;overflow-wrap:anywhere;text-align:left;font-family:${emailFont};color:#141414">
+<p style="margin:0 0 24px;color:#615d57;font-size:14px;font-weight:600">${brand.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>
 <h1 style="margin:0 0 10px;font-size:24px;line-height:30px;letter-spacing:-.5px;font-weight:600">${title}</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:23px">${intro}</p>
 ${action}
-<p style="margin:24px 0 0;color:#b6b0a6;font-size:13px;line-height:20px">${footer}</p>
+<p style="margin:24px 0 0;border-top:1px solid #e7e5e4;padding-top:16px;color:#615d57;font-size:13px;line-height:20px">${footer}</p>
 </div>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
@@ -125,8 +116,8 @@ export function resetMessage(
         : 'Your reset link expires in 15 minutes.',
       intro,
       action: `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td bgcolor="#d2cebf" style="border-radius:8px;mso-padding-alt:13px 22px">
-<a href="${url}" style="display:inline-block;padding:13px 22px;font-family:${emailFont};color:#232323;font-size:15px;line-height:20px;font-weight:600;text-decoration:none">${setup ? 'Set password' : 'Reset password'}</a>
+<td bgcolor="#141414" style="border-radius:8px;mso-padding-alt:13px 22px">
+<a href="${url}" style="display:inline-block;padding:13px 22px;font-family:${emailFont};color:#ffffff;font-size:15px;line-height:20px;font-weight:600;text-decoration:none">${setup ? 'Set password' : 'Reset password'}</a>
 </td></tr></table>`,
       footer
     })

@@ -57,8 +57,8 @@ export async function resetPassword(input: { code: string; password: string }, a
           : { reset: hash, until: { $gt: now } })
       },
       {
-        $set: { ...change, ...(target && { email: target, emailVerifiedAt: now }) },
-        $unset: { setup: 1, invited: 1, reset: 1, until: 1 }
+        $set: { ...change, emailVerifiedAt: now, ...(target && { email: target }) },
+        $unset: { approval: 1, setup: 1, invited: 1, reset: 1, until: 1 }
       }
     );
     return !!result.matchedCount;

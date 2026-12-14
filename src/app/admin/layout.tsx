@@ -30,6 +30,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <nav className='flex flex-wrap items-center gap-5 border-b p-4 text-sm font-medium'>
           <strong>{role}</strong>
           <Link href='/admin/reviews'>Reviews</Link>
+          {role === 'Manager' && <Link href='/admin/authentication'>Authentication</Link>}
           {canEdit(role, 'blog') && <Link href='/admin/blog'>Blog</Link>}
           {canEdit(role, 'projects') && <Link href='/admin/projects'>Projects</Link>}
           <Link className='ml-auto' href='/auth/account'>

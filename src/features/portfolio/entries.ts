@@ -64,6 +64,7 @@ export function summarize(item: Entry) {
     topics,
     date,
     cover,
+    coverImage: item.coverImage,
     coverVariant,
     recommendation: recommendCover(item),
     seed: coverSeed(item),

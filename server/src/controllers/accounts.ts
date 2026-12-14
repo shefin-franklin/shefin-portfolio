@@ -4,7 +4,7 @@ import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { accounts, accessSettings, sessions, type Account } from '../config/database.ts';
 import { roles } from '../workflow.ts';
-import { reserved } from '../services/identity.ts';
+import { reserved, teamRole } from '../services/identity.ts';
 import { email } from '../schemas/input.ts';
 import { token, digest } from '../utils/crypto.ts';
 import { mailtrapConfig, sendAccountMail } from '../services/mailtrap.ts';
@@ -97,6 +97,7 @@ export const listAccounts: RequestHandler = async (req, res) => {
           owner: 1,
           appId: 1,
           emailVerifiedAt: 1,
+          approval: 1,
           suspended: 1,
           invited: 1,
           createdAt: 1,
@@ -130,6 +131,7 @@ export const listAccounts: RequestHandler = async (req, res) => {
     .toArray();
   const online = new Map(counts.map(({ _id, count }) => [_id, count]));
   res.json({
+    limited: teamRole(req.account) === 'Manager',
     total,
     more: rows.length > pageSize,
     counts: { active, pending, suspended },
@@ -146,7 +148,8 @@ export const listAccounts: RequestHandler = async (req, res) => {
       requestedAccess: a.accessRequest?.access,
       role: a.role,
       email: a.email,
-      verified: !!a.emailVerifiedAt,
+      verified: !!a.emailVerifiedAt || !!a.approval,
+      approvedBy: a.approval?.by,
       self: a.owner === req.account.owner,
       admin: reserved(a.email, a.appId),
       suspended: !!a.suspended,
@@ -210,7 +213,7 @@ export const createAccount: RequestHandler = async (req, res) => {
 const command = z.discriminatedUnion('action', [
   profile.extend({ access, action: z.literal('edit') }),
   z.object({
-    action: z.literal('message'),
+    action: z.enum(['message', 'warning']),
     subject: z
       .string()
       .trim()
@@ -220,7 +223,16 @@ const command = z.discriminatedUnion('action', [
     message: z.string().trim().min(1).max(5000)
   }),
   z.object({
-    action: z.enum(['resend', 'reset', 'cancel', 'suspend', 'restore', 'revoke', 'delete'])
+    action: z.enum([
+      'verify',
+      'resend',
+      'reset',
+      'cancel',
+      'suspend',
+      'restore',
+      'revoke',
+      'delete'
+    ])
   })
 ]);
 
@@ -253,7 +265,8 @@ async function sendSetup(
   }
   try {
     const result = await accounts.updateOne(filter, {
-      $set: { ...changes, setup, ...(account.invited && { email: target }) }
+      $set: { ...changes, setup, ...(account.invited && { email: target }) },
+      ...(account.invited && target !== account.email && { $unset: { approval: 1 } })
     });
     if (!result.matchedCount) return stale(res);
   } catch (error) {
@@ -271,7 +284,43 @@ export const manageAccount: RequestHandler = async (req, res) => {
   if (!account) return res.status(404).json({ error: 'Account not found.' });
   if (reserved(account.email, account.appId) || account.owner === req.account.owner)
     return res.status(403).json({ error: 'Administrator accounts are protected.' });
+  if (
+    teamRole(req.account) === 'Manager' &&
+    (req.application ||
+      (!['verify', 'reset', 'warning'].includes(action) &&
+        !(
+          action === 'resend' &&
+          account.invited &&
+          (!account.setup || account.setup.email === account.email)
+        )) ||
+      ['Admin', 'Manager'].includes(account.access ?? '') ||
+      account.accessRequest)
+  )
+    return res.status(403).json({ error: 'Outside manager permissions.' });
   const filter = { ...scopeFilter, version: account.version };
+  if (action === 'verify') {
+    if (
+      account.suspended ||
+      account.emailVerifiedAt ||
+      account.approval ||
+      (account.setup && account.setup.email !== account.email)
+    )
+      return stale(res);
+    const result = await accounts.updateOne(
+      {
+        ...filter,
+        email: account.email,
+        approval: { $exists: false },
+        'setup.email': account.setup?.email ?? { $exists: false }
+      },
+      {
+        $set: { approval: { by: req.account.email, at: new Date() }, version: token() },
+        $unset: { reset: 1, until: 1 }
+      }
+    );
+    if (!result.matchedCount) return stale(res);
+    return res.json({ ok: true });
+  }
   if (action === 'edit') {
     const { email: target, ...changes } = profile.parse(input);
     if (input.access && req.application)
@@ -313,12 +362,18 @@ export const manageAccount: RequestHandler = async (req, res) => {
   } else if (action === 'cancel') {
     if (account.invited) return stale(res);
     await accounts.updateOne(filter, { $unset: { setup: 1 } });
-  } else if (action === 'message' || action === 'reset') {
+  } else if (action === 'warning' || action === 'message' || action === 'reset') {
     if (!mail) return unavailable(res);
-    if (account.invited || !account.emailVerifiedAt)
+    if (account.invited || (action !== 'reset' && !account.emailVerifiedAt && !account.approval))
       return res.status(409).json({ error: 'The account must be verified first.' });
     try {
-      if (action === 'message') await sendAccountMail(mail, account.email, req.application, input);
+      if (action === 'warning')
+        await sendAccountMail(mail, account.email, req.application, {
+          subject: 'Account warning · ' + input.subject.slice(0, 115),
+          message: input.message
+        });
+      else if (action === 'message')
+        await sendAccountMail(mail, account.email, req.application, input);
       else if (!(await requestReset(mail, account.email, req.application, account.owner)))
         return stale(res);
     } catch {

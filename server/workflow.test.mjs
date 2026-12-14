@@ -79,6 +79,7 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
     }
   };
   t.mock.method(db, 'collection', (name) => {
+    if (name === 'cover_art') return {};
     assert.equal(name, 'portfolio');
     return storage;
   });
@@ -175,4 +176,66 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
   assert.equal(target.grantedBy, admin.email);
   await assign('Member');
   assert.equal(teamRole(target), 'Member');
+});
+
+test('manual verification records staff approval without granting an unconfirmed team role', async (t) => {
+  const { manageAccount } = await import('./dist/controllers/accounts.js');
+  const target = { ...user('new', 'Editor'), emailVerifiedAt: undefined };
+  t.mock.method(accounts, 'findOne', async () => target);
+  t.mock.method(accounts, 'updateOne', async (filter, update) => {
+    assert.equal(filter.version, target.version);
+    Object.assign(target, update.$set);
+    return { matchedCount: 1 };
+  });
+  await call(manageAccount, manager, { action: 'delete' }, 403);
+  await call(manageAccount, manager, { action: 'verify' });
+  assert.equal(target.approval.by, manager.email);
+  assert.equal(teamRole(target), 'Member');
+  await call(manageAccount, manager, { action: 'verify' }, 409);
+  target.access = 'Admin';
+  await call(manageAccount, manager, { action: 'reset' }, 403);
+});
+
+test('a demo code is time limited, stored hashed and only redeems once', async (t) => {
+  let ticket;
+  t.mock.method(db, 'collection', (name) => {
+    assert.equal(name, 'demo_codes');
+    return {
+      insertOne: async (value) => {
+        ticket = value;
+      },
+      findOneAndDelete: async (filter) => {
+        if (!ticket || filter._id !== ticket._id || ticket.expires <= filter.expires.$gt)
+          return null;
+        const found = ticket;
+        ticket = null;
+        return found;
+      }
+    };
+  });
+  const { issueDemo, enterDemo } = await import('./dist/controllers/demo.js');
+  const { code } = await call(issueDemo, manager);
+  assert.notEqual(code, ticket._id);
+  assert.deepEqual(await call(enterDemo, null, { code }), {
+    blog: initial.blog,
+    projects: initial.projects
+  });
+  await call(enterDemo, null, { code }, 401);
+  const second = await call(issueDemo, owner);
+  ticket.expires = new Date(0);
+  await call(enterDemo, null, second, 401);
+});
+
+test('AI batches request three landscape JPEG covers and reject incomplete results', async () => {
+  const { images } = await import('./dist/controllers/covers.js');
+  const context = { section: 'projects', title: 'Ocean', summary: 'Tides', content: 'Moon phases' };
+  const reply = (count) => async (url, options) => {
+    const request = JSON.parse(options.body);
+    assert.equal(request.n, 3);
+    assert.match(request.prompt, /Ocean.*Tides.*Moon phases/);
+    assert.equal(request.output_format, 'jpeg');
+    return Response.json({ data: Array(count).fill({ b64_json: '/9j/test' }) });
+  };
+  assert.equal((await images(context, 'test', reply(3))).length, 3);
+  await assert.rejects(images(context, 'test', reply(1)));
 });
