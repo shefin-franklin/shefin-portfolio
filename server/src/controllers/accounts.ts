@@ -55,9 +55,10 @@ export const changeRegistration: RequestHandler = async (req, res) => {
 };
 
 export const listAccounts: RequestHandler = async (req, res) => {
-  const { q, page, status, pageSize } = z
+  const { q, page, status, pageSize, order } = z
     .object({
       q: z.string().trim().max(254).default(''),
+      order: z.enum(['asc', 'desc']).default('asc'),
       pageSize: z.coerce.number().int().min(1).max(50).default(25),
       page: z.coerce.number().int().min(1).max(100000).default(1),
       status: z.enum(['all', 'active', 'pending', 'suspended']).default('all')
@@ -97,7 +98,7 @@ export const listAccounts: RequestHandler = async (req, res) => {
           version: 1
         }
       })
-      .sort({ name: 1, _id: 1 })
+      .sort({ name: order === 'desc' ? -1 : 1, _id: 1 })
       .skip((page - 1) * pageSize)
       .limit(pageSize + 1)
       .toArray(),

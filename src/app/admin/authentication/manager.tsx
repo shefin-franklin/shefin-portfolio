@@ -1,5 +1,13 @@
 'use client';
-import { useState } from 'react';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell
+} from '@/components/ui/table';
+import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Icons } from '@/components/icons';
@@ -25,6 +33,7 @@ type Props = AccountList & {
   pageSize: number;
   q: string;
   status: string;
+  order: 'asc' | 'desc';
 };
 export function AccountManager({
   current,
@@ -33,6 +42,7 @@ export function AccountManager({
   pageSize,
   q,
   status,
+  order,
   counts,
   total,
   delivery,
@@ -57,8 +67,15 @@ export function AccountManager({
     });
   }
   const disabled = delivery === 'off';
-  const href = (filter: string, n = 1, size = pageSize) =>
-    '?' + new URLSearchParams({ status: filter, page: String(n), pageSize: String(size), q });
+  const href = (filter: string, n = 1, size = pageSize, sort = order) =>
+    '?' +
+    new URLSearchParams({
+      order: sort,
+      status: filter,
+      page: String(n),
+      pageSize: String(size),
+      q
+    });
   const totals = { all: counts.active + counts.pending + counts.suspended, ...counts };
   async function copy(path: string) {
     try {
@@ -147,6 +164,7 @@ export function AccountManager({
         </div>
         <form role='search' className='flex min-w-0 gap-2'>
           <input type='hidden' name='pageSize' value={pageSize} />
+          <input type='hidden' name='order' value={order} />
           <input type='hidden' name='status' value={status} />
           <Input
             aria-label='Search accounts'
@@ -162,164 +180,222 @@ export function AccountManager({
           {q && (
             <Link
               className={cn(buttonVariants({ variant: 'ghost' }))}
-              href={'?status=' + status + '&pageSize=' + pageSize}
+              href={'?status=' + status + '&pageSize=' + pageSize + '&order=' + order}
             >
               Clear
             </Link>
           )}
         </form>
       </div>
-      <div role='status' className='text-muted-foreground text-sm wrap-anywhere'>
-        {notice || 'Login accounts are separate from the Users directory.'}
+      <div className='flex flex-wrap gap-2 justify-between items-center text-sm text-muted-foreground'>
+        <span role='status'>{notice || total + (total === 1 ? ' account' : ' accounts')}</span>
+        {selected.size > 0 && (
+          <Button size='sm' variant='ghost' onClick={() => setSelected(new Set())}>
+            Clear selection
+          </Button>
+        )}
       </div>
-      <div className='bg-card divide-y rounded-xl border'>
-        {items.length > 0 && (
-          <div className='bg-muted/50 flex items-center gap-3 rounded-t-xl px-4 py-2 text-sm'>
-            <Checkbox
-              id='select-accounts'
-              checked={visible === items.length}
-              indeterminate={visible > 0 && visible < items.length}
-              onCheckedChange={(checked) =>
-                toggle(
-                  items.map((item) => item.id),
-                  checked
-                )
-              }
-            />
-            <label htmlFor='select-accounts'>Select page</label>
-            <span className='text-muted-foreground ml-auto'>
-              {total} {total === 1 ? 'account' : 'accounts'}
-            </span>
-            {selected.size > 0 && (
-              <Button size='sm' variant='ghost' onClick={() => setSelected(new Set())}>
-                Clear selection
-              </Button>
-            )}
-          </div>
-        )}
-        {!items.length && (
-          <div className='text-muted-foreground grid justify-items-center gap-2 p-8 text-center text-sm'>
-            <Icons.teams size={28} />
-            {totals.all
-              ? 'No matching accounts.'
-              : 'Create an account to send your first invitation.'}
-          </div>
-        )}
-        {items.map((member) => {
-          const open = expanded === member.id;
-          const actions: Action[] = ['edit'];
-          if (member.verified && !member.invited) actions.push('message');
-          if (!member.suspended) {
-            if (member.invited || member.pendingEmail) actions.push('resend');
-            if (!member.invited && member.pendingEmail) actions.push('cancel');
-            if (member.verified && !member.invited) actions.push('reset');
-            if (member.sessions) actions.push('revoke');
-          }
-          actions.push(member.suspended ? 'restore' : 'suspend', 'delete');
-          return (
-            <div key={member.id} className='p-4 text-sm'>
-              <div className='flex flex-wrap items-center justify-between gap-3'>
-                <div className='flex min-w-0 items-center gap-3'>
-                  <Checkbox
-                    aria-label={'Select ' + member.email}
-                    checked={selected.has(member.id)}
-                    onCheckedChange={(checked) => toggle([member.id], checked)}
-                  />
-                  <div
-                    className='bg-muted grid size-9 shrink-0 place-items-center rounded-full font-medium'
-                    aria-hidden
-                  >
-                    {member.name.slice(0, 1).toUpperCase()}
-                  </div>
-                  <div className='wrap-anywhere'>
-                    <div className='flex flex-wrap items-center gap-2 font-medium'>
-                      {member.name}
-                      <Badge variant={member.suspended ? 'destructive' : 'secondary'}>
-                        {member.admin
-                          ? 'Administrator'
-                          : member.suspended
-                            ? 'Suspended'
-                            : member.invited
-                              ? 'Pending'
-                              : member.verified
-                                ? 'Verified'
-                                : 'Unverified'}
-                      </Badge>
-                    </div>
-                    <p className='text-muted-foreground mt-1'>{member.email}</p>
-                    {member.pendingEmail && !member.invited && (
-                      <p className='text-muted-foreground text-xs'>
-                        Awaiting confirmation · {member.pendingEmail}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className='flex flex-wrap items-center gap-3'>
-                  <span className='text-muted-foreground text-xs'>
-                    {member.sessions} {member.sessions === 1 ? 'session' : 'sessions'}
-                  </span>
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    aria-expanded={open}
-                    onClick={() => expand(open ? '' : member.id)}
-                  >
-                    {member.admin ? 'Details' : 'Manage'}
-                    {open ? <Icons.chevronUp /> : <Icons.chevronDown />}
-                  </Button>
-                </div>
-              </div>
-              {open && (
-                <div className='bg-muted/40 mt-4 space-y-4 rounded-lg border p-3'>
-                  <dl className='flex flex-wrap gap-x-8 gap-y-3 text-xs'>
-                    {[
-                      ['Phone', member.phone || '—'],
-                      ['Role', member.role || '—'],
-                      ['Created', displayDate(member.createdAt)],
-                      ['Last sign-in', displayDate(member.lastLogin)],
-                      ['Email', member.verified ? 'Verified' : 'Unverified'],
-                      ...(member.expires
-                        ? [
-                            [
-                              'Setup link expires',
-                              new Date(member.expires).toLocaleString('en-GB', {
-                                timeZone: 'UTC'
-                              }) + ' UTC'
-                            ]
-                          ]
-                        : [])
-                    ].map(([key, value]) => (
-                      <div key={key}>
-                        <dt className='text-muted-foreground'>{key}</dt>
-                        <dd className='mt-1 font-medium'>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {member.admin ? (
-                    <p className='text-muted-foreground'>Administrator accounts are protected.</p>
+      <div className='overflow-hidden rounded-lg border'>
+        <Table aria-label='Login accounts'>
+          <TableHeader className='bg-muted'>
+            <TableRow>
+              <TableHead scope='col' className='w-10 pl-4'>
+                <Checkbox
+                  aria-label='Select page'
+                  disabled={!items.length}
+                  checked={items.length > 0 && visible === items.length}
+                  indeterminate={visible > 0 && visible < items.length}
+                  onCheckedChange={(checked) =>
+                    toggle(
+                      items.map((item) => item.id),
+                      checked
+                    )
+                  }
+                />
+              </TableHead>
+              <TableHead scope='col' aria-sort={order === 'asc' ? 'ascending' : 'descending'}>
+                <Link
+                  href={href(status, 1, pageSize, order === 'asc' ? 'desc' : 'asc')}
+                  className='inline-flex items-center gap-2'
+                >
+                  Name{' '}
+                  {order === 'asc' ? (
+                    <Icons.chevronUp size={15} />
                   ) : (
-                    <div className='flex flex-wrap gap-2'>
-                      {actions.map((action) => (
-                        <Button
-                          key={action}
-                          size='sm'
-                          variant={action === 'delete' ? 'destructive' : 'outline'}
-                          disabled={disabled && ['message', 'resend', 'reset'].includes(action)}
-                          onClick={() => setIntent({ action, member })}
-                        >
-                          {action === 'message' && <Icons.mail />}
-                          {action === 'edit' && <Icons.edit />}
-                          {action === 'delete' && <Icons.trash />}
-                          {labels[action]}
-                        </Button>
-                      ))}
-                    </div>
+                    <Icons.chevronDown size={15} />
                   )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+                </Link>
+              </TableHead>
+              <TableHead scope='col' className='hidden lg:table-cell'>
+                Phone
+              </TableHead>
+              <TableHead scope='col' className='hidden md:table-cell'>
+                Role
+              </TableHead>
+              <TableHead scope='col' className='hidden sm:table-cell'>
+                Status
+              </TableHead>
+              <TableHead scope='col' className='hidden xl:table-cell'>
+                Last sign-in
+              </TableHead>
+              <TableHead scope='col' className='hidden lg:table-cell text-center'>
+                Sessions
+              </TableHead>
+              <TableHead scope='col' className='text-right pr-4'>
+                Actions
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {!items.length && (
+              <TableRow>
+                <TableCell
+                  colSpan={8}
+                  className='text-muted-foreground py-10 text-center whitespace-normal'
+                >
+                  {totals.all
+                    ? 'No matching accounts.'
+                    : 'Create an account to send your first invitation.'}
+                </TableCell>
+              </TableRow>
+            )}
+            {items.map((member) => {
+              const open = expanded === member.id;
+              const actions: Action[] = ['edit'];
+              if (member.verified && !member.invited) actions.push('message');
+              if (!member.suspended) {
+                if (member.invited || member.pendingEmail) actions.push('resend');
+                if (!member.invited && member.pendingEmail) actions.push('cancel');
+                if (member.verified && !member.invited) actions.push('reset');
+                if (member.sessions) actions.push('revoke');
+              }
+              actions.push(member.suspended ? 'restore' : 'suspend', 'delete');
+              const badge = (
+                <Badge variant={member.suspended ? 'destructive' : 'secondary'}>
+                  {member.suspended
+                    ? 'Suspended'
+                    : member.invited
+                      ? 'Pending'
+                      : member.verified
+                        ? 'Verified'
+                        : 'Unverified'}
+                </Badge>
+              );
+              return (
+                <Fragment key={member.id}>
+                  <TableRow data-state={selected.has(member.id) ? 'selected' : undefined}>
+                    <TableCell className='pl-4'>
+                      <Checkbox
+                        aria-label={'Select ' + member.email}
+                        checked={selected.has(member.id)}
+                        onCheckedChange={(checked) => toggle([member.id], checked)}
+                      />
+                    </TableCell>
+                    <TableCell className='py-3 whitespace-normal'>
+                      <div className='flex gap-3 items-center'>
+                        <span
+                          className='bg-muted hidden sm:grid size-9 shrink-0 place-items-center rounded-full font-medium'
+                          aria-hidden
+                        >
+                          {member.name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <div className='wrap-anywhere'>
+                          <div className='font-medium'>{member.name}</div>
+                          <div className='text-muted-foreground text-xs'>{member.email}</div>
+                          {member.pendingEmail && !member.invited && (
+                            <div className='text-muted-foreground text-xs'>
+                              Awaiting confirmation · {member.pendingEmail}
+                            </div>
+                          )}
+                          <div className='sm:hidden mt-1'>{badge}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className='hidden lg:table-cell'>{member.phone || '—'}</TableCell>
+                    <TableCell className='hidden md:table-cell capitalize'>
+                      {member.admin ? 'Administrator' : member.role || '—'}
+                    </TableCell>
+                    <TableCell className='hidden sm:table-cell'>{badge}</TableCell>
+                    <TableCell className='hidden xl:table-cell'>
+                      {displayDate(member.lastLogin)}
+                    </TableCell>
+                    <TableCell className='hidden lg:table-cell text-center'>
+                      {member.sessions}
+                    </TableCell>
+                    <TableCell className='text-right pr-4'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        aria-expanded={open}
+                        onClick={() => expand(open ? '' : member.id)}
+                      >
+                        {member.admin ? 'Details' : 'Manage'}
+                        {open ? <Icons.chevronUp /> : <Icons.chevronDown />}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                  {open && (
+                    <TableRow>
+                      <TableCell colSpan={8} className='whitespace-normal'>
+                        <div className='bg-muted/40 space-y-4 rounded-lg border p-3'>
+                          <dl className='flex flex-wrap gap-x-8 gap-y-3 text-xs'>
+                            {[
+                              ['Phone', member.phone || '—'],
+                              ['Role', member.admin ? 'Administrator' : member.role || '—'],
+                              ['Sessions', String(member.sessions)],
+                              ['Created', displayDate(member.createdAt)],
+                              ['Last sign-in', displayDate(member.lastLogin)],
+                              ['Email', member.verified ? 'Verified' : 'Unverified'],
+                              ...(member.expires
+                                ? [
+                                    [
+                                      'Setup link expires',
+                                      new Date(member.expires).toLocaleString('en-GB', {
+                                        timeZone: 'UTC'
+                                      }) + ' UTC'
+                                    ]
+                                  ]
+                                : [])
+                            ].map(([key, value]) => (
+                              <div key={key}>
+                                <dt className='text-muted-foreground'>{key}</dt>
+                                <dd className='mt-1 font-medium'>{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {member.admin ? (
+                            <p className='text-muted-foreground'>
+                              Administrator accounts are protected.
+                            </p>
+                          ) : (
+                            <div className='flex flex-wrap gap-2'>
+                              {actions.map((action) => (
+                                <Button
+                                  key={action}
+                                  size='sm'
+                                  variant={action === 'delete' ? 'destructive' : 'outline'}
+                                  disabled={
+                                    disabled && ['message', 'resend', 'reset'].includes(action)
+                                  }
+                                  onClick={() => setIntent({ action, member })}
+                                >
+                                  {action === 'message' && <Icons.mail />}
+                                  {action === 'edit' && <Icons.edit />}
+                                  {action === 'delete' && <Icons.trash />}
+                                  {labels[action]}
+                                </Button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
       <PaginationControls
         pageIndex={page - 1}

@@ -219,7 +219,10 @@ test('accounts, private records, preferences and session revocation', async (t) 
     date: '2026-02-14',
     published: false
   };
+  await request('portfolio/updates?since=bad', 'GET', undefined, '', 400);
+  const portfolioChange = request('portfolio/updates?since=' + site.revision);
   const saved = (await request(edit, 'PUT', { ...site, blog: [post] }, alice.cookie)).body;
+  assert.deepEqual((await portfolioChange).body, { revision: saved.revision });
   assert.deepEqual((await request('portfolio')).body.blog, []);
   assert.deepEqual((await request(edit, 'GET', undefined, alice.cookie)).body.blog, [post]);
   await request(edit, 'PUT', site, alice.cookie, 409);
@@ -332,7 +335,8 @@ test('accounts, private records, preferences and session revocation', async (t) 
   );
   await request(list + '?pageSize=51', 'GET', undefined, alice.cookie, 400);
   const firstPage = (await request(list + '?pageSize=1', 'GET', undefined, alice.cookie)).body;
-  const nextPage = (await request(list + '?pageSize=1&page=2', 'GET', undefined, alice.cookie)).body;
+  const nextPage = (await request(list + '?pageSize=1&page=2', 'GET', undefined, alice.cookie))
+    .body;
   assert.equal(firstPage.items.length, 1);
   assert.equal(firstPage.more, true);
   assert.equal(nextPage.total, firstPage.total);

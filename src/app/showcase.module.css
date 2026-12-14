@@ -568,7 +568,7 @@
   border: 0;
   padding-bottom: 0;
 }
-.showcase section:first-of-type + section {
+.showcase :where(section:first-of-type + section) {
   padding-top: 80px;
 }
 .showcase section:not([id='why']) .wrap:not(.quick) > p {
@@ -881,13 +881,39 @@
 }
 .personal {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding: 2rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.showcase .personal > section {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 0.25rem 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius)*1.5);
 }
 .personal > section > svg {
-  margin: auto;
+  grid-row: 1 / span 3;
+  background: var(--muted);
+  color: var(--primary);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.65rem;
+  border-radius: var(--radius);
+}
+.showcase .personal h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.35rem;
+  line-height: 1.35;
 }
 .personal a {
   display: inline-flex;
+  width: fit-content;
   align-items: center;
   gap: 4px;
 }
@@ -899,9 +925,6 @@
 @media (max-width: 639px) {
   .personal {
     grid-template-columns: 1fr;
-  }
-  .personal section {
-    padding: 40px 0;
   }
 }
 .showcase header .palette {
@@ -1131,5 +1154,70 @@
   .showcase header .brand span,
   .showcase header .githubLabel {
     display: none;
+  }
+}
+
+.writing .entry {
+  padding: 1rem;
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+.thumbnail {
+  flex: 0 0 10rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.story {
+  min-width: 0;
+}
+.story h3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.byline,
+.byline span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.byline {
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  color: var(--sub);
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+}
+.byline strong {
+  color: var(--primary);
+  font-weight: 500;
+}
+.writing .entry > svg {
+  margin-right: 0.75rem;
+}
+.writing .entry:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .writing .entry svg {
+    transition: transform 0.25s ease;
+  }
+  .writing .entry:hover .thumbnail svg {
+    transform: scale(1.05);
+  }
+  .writing .entry:hover > svg {
+    transform: translateX(4px);
+  }
+}
+@media (max-width: 639px) {
+  .writing .entry {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+  .thumbnail {
+    grid-column: 1/-1;
+  }
+  .writing .entry > svg {
+    margin: 0;
   }
 }

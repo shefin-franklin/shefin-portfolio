@@ -7,7 +7,13 @@ import { AccountManager } from './manager';
 export default async function Authentication({
   searchParams
 }: {
-  searchParams: Promise<{ q?: string; page?: string; pageSize?: string; status?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    order?: string;
+    page?: string;
+    pageSize?: string;
+    status?: string;
+  }>;
 }) {
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q.trim().slice(0, 254) : '';
@@ -19,7 +25,14 @@ export default async function Authentication({
   const pageSize = [10, 20, 30, 40, 50].includes(Number(params.pageSize))
     ? Number(params.pageSize)
     : 10;
-  const query = new URLSearchParams({ q, status, page: String(page), pageSize: String(pageSize) });
+  const order = params.order === 'desc' ? 'desc' : 'asc';
+  const query = new URLSearchParams({
+    order,
+    q,
+    status,
+    page: String(page),
+    pageSize: String(pageSize)
+  });
   const { current } = await getApplications();
   const result = await backend<AccountList>('/admin/accounts?' + query);
   const last = Math.max(1, Math.ceil(result.total / pageSize));
@@ -35,6 +48,7 @@ export default async function Authentication({
       <AccountManager
         key={JSON.stringify([current.id, q, status])}
         status={status}
+        order={order}
         current={current}
         q={q}
         page={page}

@@ -19,6 +19,50 @@ export const publishedPortfolio: RequestHandler = async (_req, res) => {
     blog: site.blog.filter((item) => item.published)
   });
 };
+// Long polling works through the frontend proxy without streaming support.
+// Notify local readers on commit and check for writes from other API instances.
+const waiting = new Set<(revision: number) => void>();
+let timer: ReturnType<typeof setInterval> | undefined;
+function notify(revision: number) {
+  for (const send of waiting) send(revision);
+}
+async function latestRevision() {
+  const site = await collection.findOne({ _id: 'site' }, { projection: { revision: 1 } });
+  return site?.revision ?? initial.revision;
+}
+export const watchPortfolio: RequestHandler = async (req, res) => {
+  const since = Number(req.query.since);
+  if (!Number.isSafeInteger(since) || since < 0)
+    return res.status(400).json({ error: 'Invalid revision.' });
+  function finish(revision: number) {
+    if (!waiting.delete(send)) return;
+    clearTimeout(timeout);
+    if (!waiting.size) {
+      clearInterval(timer);
+      timer = undefined;
+    }
+    if (!res.destroyed) res.json({ revision });
+  }
+  function send(revision: number) {
+    if (revision !== since) finish(revision);
+  }
+  const timeout = setTimeout(() => finish(since), 20000);
+  res.once('close', () => finish(since));
+  waiting.add(send);
+  timer ??= setInterval(() => {
+    latestRevision()
+      .then(notify)
+      .catch(() => {
+        // Allow outstanding requests to time out and reconnect.
+      });
+  }, 5000);
+  try {
+    send(await latestRevision());
+  } catch {
+    finish(since);
+  }
+};
+
 export const savePortfolio: RequestHandler = async (req, res) => {
   const result = portfolioSchema.safeParse(req.body);
   if (!result.success) {
@@ -32,7 +76,10 @@ export const savePortfolio: RequestHandler = async (req, res) => {
     const write = await collection.replaceOne({ _id: 'site', revision }, saved, {
       upsert: revision === 0
     });
-    if (write.matchedCount || write.upsertedCount) return res.json(saved);
+    if (write.matchedCount || write.upsertedCount) {
+      notify(saved.revision);
+      return res.json(saved);
+    }
   } catch (error) {
     if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
   }
