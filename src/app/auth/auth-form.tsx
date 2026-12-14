@@ -1,4 +1,5 @@
 'use client';
+import { authPaths, type Application } from '@/lib/applications';
 import { buttonVariants } from '@/components/ui/button';
 
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
@@ -22,7 +23,7 @@ const copy = {
     'Change password'
   ]
 };
-type FieldProps = ComponentProps<'input'> & { label: string; recovery?: boolean };
+type FieldProps = ComponentProps<'input'> & { label: string; recovery?: string };
 function Field({ label, recovery, type = 'text', ...props }: FieldProps) {
   const id = useId();
   const [visible, setVisible] = useState(false);
@@ -31,7 +32,7 @@ function Field({ label, recovery, type = 'text', ...props }: FieldProps) {
     <div className={styles.field}>
       <div className={styles.row}>
         <label htmlFor={id}>{label}</label>
-        {recovery && <Link href='/auth/forgot'>Forgot password?</Link>}
+        {recovery && <Link href={recovery}>Forgot password?</Link>}
       </div>
       <div className={styles.control}>
         <input {...props} id={id} required type={secret && visible ? 'text' : type} />
@@ -51,7 +52,14 @@ function Field({ label, recovery, type = 'text', ...props }: FieldProps) {
   );
 }
 
-export function AuthForm({ mode }: { mode: keyof typeof copy }) {
+export function AuthForm({
+  mode,
+  application
+}: {
+  mode: keyof typeof copy;
+  application?: Application;
+}) {
+  const { api, base } = authPaths(application);
   const [busy, pending] = useState(false);
   const [error, fail] = useState('');
   const [notice, inform] = useState('');
@@ -76,7 +84,7 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
     fail('');
     inform('');
     try {
-      const response = await fetch('/api/auth/request-code', {
+      const response = await fetch(api + '/request-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email })
@@ -135,7 +143,7 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
     if (mode === 'reset') data.code = window.location.hash.slice(1);
     pending(true);
     try {
-      const res = await fetch('/api/auth/' + mode, {
+      const res = await fetch(api + '/' + mode, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
@@ -155,7 +163,10 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
       else if (change) {
         form.reset();
         inform('Password updated. Other sessions have ended.');
-      } else window.location.replace(mode === 'reset' ? '/auth/sign-in' : '/admin');
+      } else
+        window.location.replace(
+          mode === 'reset' ? base + '/sign-in' : result.admin ? '/admin' : base + '/account'
+        );
     } catch {
       fail('Unable to connect. Please try again.');
     } finally {
@@ -167,6 +178,11 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
       {!change && (
         <div className={styles.mark}>
           <IconCommand size={25} aria-hidden />
+        </div>
+      )}
+      {application && !change && (
+        <div className='mb-3 text-center font-medium wrap-anywhere text-muted-foreground'>
+          {application.name}
         </div>
       )}
       <h1>{verifying ? 'Verify your email' : title}</h1>
@@ -221,7 +237,7 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
           </div>
         </>
       ) : (
-        <p>{description}</p>
+        <p>{application && login ? 'Enter your email and password to continue.' : description}</p>
       )}
       <fieldset hidden={verifying} disabled={busy} className='min-w-0'>
         {register && (
@@ -257,7 +273,7 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
             label={login || register ? 'Password' : 'New password'}
             name='password'
             type='password'
-            recovery={login}
+            recovery={login ? base + '/forgot' : undefined}
             autoComplete={login ? 'current-password' : 'new-password'}
             minLength={12}
             maxLength={128}
@@ -299,7 +315,7 @@ export function AuthForm({ mode }: { mode: keyof typeof copy }) {
       {!change && (
         <p className={styles.switch}>
           {login ? 'Don’t have an account? ' : register ? 'Already have an account? ' : ''}
-          <Link href={login ? '/auth/sign-up' : '/auth/sign-in'}>
+          <Link href={base + (login ? '/sign-up' : '/sign-in')}>
             {login ? 'Sign up' : 'Sign in'}
           </Link>
         </p>

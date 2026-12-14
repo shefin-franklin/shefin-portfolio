@@ -2,15 +2,23 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { Request, Response } from 'express';
 import { accounts, sessions, type Account } from '../config/database.ts';
 import { digest, token } from '../utils/crypto.ts';
+import { administrator, address, sessionCookie } from './identity.ts';
 import { production } from '../config/env.ts';
 const secret = process.env.JWT_SECRET || (production ? '' : token());
 if (Buffer.byteLength(secret) < 32) throw Error('JWT_SECRET must contain at least 32 random bytes');
 const key = new TextEncoder().encode(secret);
 const issuer = 'shefin-api',
   audience = 'shefin-dashboard';
-export const cookie = production ? '__Host-dashboard' : 'dashboard';
+
 export const options = { httpOnly: true, sameSite: 'lax', secure: production, path: '/' } as const;
+export async function endSession(req: Request) {
+  const appId = req.application?.id;
+  const jwt = req.cookies[sessionCookie(appId)];
+  if (typeof jwt === 'string')
+    await sessions.deleteOne({ _id: digest(jwt), appId: appId ?? { $exists: false } });
+}
 export async function signIn(req: Request, res: Response, account: Account) {
+  const cookie = sessionCookie(account.appId);
   const maxAge = 7 * 86400000;
   const jwt = await new SignJWT()
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -21,16 +29,20 @@ export async function signIn(req: Request, res: Response, account: Account) {
     .setIssuedAt()
     .setExpirationTime('7d')
     .sign(key);
-  if (req.cookies[cookie]) await sessions.deleteOne({ _id: digest(req.cookies[cookie]) });
+  await endSession(req);
+  const { _id: email } = account;
   await sessions.insertOne({
     _id: digest(jwt),
-    email: account._id,
+    email,
+    ...(account.appId && { appId: account.appId }),
     version: account.version,
     expires: new Date(Date.now() + maxAge)
   });
-  res.cookie(cookie, jwt, { ...options, maxAge }).json({ name: account.name, email: account._id });
+  res
+    .cookie(cookie, jwt, { ...options, maxAge })
+    .json({ name: account.name, email: address(account), admin: administrator(account) });
 }
-export async function authenticate(jwt: string) {
+export async function authenticate(jwt: string, appId?: string) {
   const verified = await jwtVerify(jwt, key, {
     issuer,
     audience,
@@ -55,6 +67,8 @@ export async function authenticate(jwt: string) {
       {
         $match: {
           'account.owner': verified.payload.sub,
+          'account.appId': appId ?? null,
+          'account.suspended': { $ne: true },
           $expr: { $eq: ['$account.version', '$version'] }
         }
       },

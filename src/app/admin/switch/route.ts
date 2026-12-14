@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     return new Response(null, { status: 404 });
   // Retain lists, but never carry a record ID, search or pagination to a different app.
   const destination =
-    path === '/admin/users' || path === '/admin/product'
+    path === '/admin/authentication' || path === '/admin/users' || path === '/admin/product'
       ? path
       : id === 'portfolio'
         ? '/admin'

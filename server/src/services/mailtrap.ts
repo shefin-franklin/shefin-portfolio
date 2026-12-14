@@ -41,12 +41,13 @@ export function mailtrapConfig({
 const emailFont = "'Inter Variable',Inter,'Segoe UI',Arial,sans-serif";
 
 function emailFrame({
+  brand = 'Shefin Dashboard',
   title,
   preview,
   intro,
   action,
   footer
-}: Record<'title' | 'preview' | 'intro' | 'action' | 'footer', string>) {
+}: Record<'title' | 'preview' | 'intro' | 'action' | 'footer', string> & { brand?: string }) {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -66,7 +67,7 @@ function emailFrame({
 <tr><td align="center" style="padding:40px 22px">
 <!--[if mso]><table role="presentation" width="460"><tr><td><![endif]-->
 <div style="max-width:460px;text-align:left;font-family:${emailFont};color:#e9e3da">
-<p style="margin:0 0 24px;color:#b6b0a6;font-size:14px;font-weight:600">Shefin Dashboard</p>
+<p style="margin:0 0 24px;color:#b6b0a6;font-size:14px;font-weight:600">${brand.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>
 <h1 style="margin:0 0 10px;font-size:24px;line-height:30px;letter-spacing:-.5px;font-weight:600">${title}</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:23px">${intro}</p>
 ${action}
@@ -76,13 +77,14 @@ ${action}
 </td></tr></table></body></html>`;
 }
 
-export function verificationMessage(code: string) {
-  const subject = 'Verify your Shefin Dashboard email';
+export function verificationMessage(code: string, brand?: string) {
+  const subject = brand ? 'Verify your email' : 'Verify your Shefin Dashboard email';
   const footer = 'Never share this code. If you didn’t request it, ignore this email.';
   return {
     subject,
     text: `${subject}\n\nYour verification code is ${code}. It expires in 10 minutes.\n\n${footer}`,
     html: emailFrame({
+      brand,
       title: 'Verify your email',
       preview: 'Your sign-up code expires in 10 minutes.',
       intro: 'Enter this code to finish signing up. It expires in 10 minutes.',
@@ -92,11 +94,15 @@ export function verificationMessage(code: string) {
   };
 }
 
-export function resetMessage(origin: string, code: string) {
-  const link = new URL('/auth/reset', origin);
+export function resetMessage(
+  origin: string,
+  code: string,
+  application?: { id: string; name: string }
+) {
+  const link = new URL(application ? '/apps/' + application.id + '/reset' : '/auth/reset', origin);
   link.hash = code;
   const url = link.href;
-  const subject = 'Reset your Shefin Dashboard password';
+  const subject = application ? 'Reset your password' : 'Reset your Shefin Dashboard password';
   const intro =
     'This one-time link expires in 15 minutes. Changing your password signs you out on every device.';
   const footer = 'If you didn’t request a password reset, ignore this email.';
@@ -104,6 +110,7 @@ export function resetMessage(origin: string, code: string) {
     subject,
     text: [subject, intro, url, footer].join('\n\n'),
     html: emailFrame({
+      brand: application?.name,
       title: 'Reset your password',
       preview: 'Your reset link expires in 15 minutes.',
       intro,
@@ -120,17 +127,25 @@ export async function sendReset(
   config: NonNullable<ReturnType<typeof mailtrapConfig>>,
   email: string,
   code: string,
-  send = fetch
+  send = fetch,
+  application?: { id: string; name: string }
 ) {
-  await sendMessage(config, email, 'Password recovery', resetMessage(config.origin, code), send);
+  await sendMessage(
+    config,
+    email,
+    'Password recovery',
+    resetMessage(config.origin, code, application),
+    send
+  );
 }
 
 export async function sendVerification(
   config: NonNullable<ReturnType<typeof mailtrapConfig>>,
   email: string,
-  code: string
+  code: string,
+  brand?: string
 ) {
-  await sendMessage(config, email, 'Email verification', verificationMessage(code));
+  await sendMessage(config, email, 'Email verification', verificationMessage(code, brand));
 }
 
 async function sendMessage(

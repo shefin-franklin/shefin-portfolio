@@ -62,8 +62,7 @@ export function Showcase({
   const theme = useShowcaseTheme();
   return (
     <div
-      className={theme.dark ? styles.showcase + ' dark' : styles.showcase}
-      data-theme={theme.palette}
+      className={styles.showcase}
       data-mode={theme.dark ? 'dark' : 'light'}
       data-auth={auth ?? false}
     >

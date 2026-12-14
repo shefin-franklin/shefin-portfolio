@@ -1,0 +1,91 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { authPaths, type Application } from '@/lib/applications';
+import { Showcase } from '@/app/showcase';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { AuthForm } from '../auth-form';
+
+export function Account({ application }: { application?: Application }) {
+  const { api, base } = authPaths(application);
+  const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(api + '/me', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (response.status === 401) return window.location.replace(base + '/sign-in');
+        if (!response.ok) throw Error();
+        setProfile(await response.json());
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMessage('Unable to load your account. Reload to retry.');
+      });
+    return () => controller.abort();
+  }, [api, base]);
+  async function save(name?: string) {
+    setBusy(true);
+    try {
+      const logout = name === undefined;
+      const response = await fetch(api + (logout ? '/logout' : '/me'), {
+        method: logout ? 'POST' : 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      if (response.status === 401 || (response.ok && logout))
+        return window.location.replace(base + '/sign-in');
+      setMessage(response.ok ? 'Name updated.' : 'Could not update your account. Try again.');
+    } catch {
+      setMessage('Connection failed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Showcase auth>
+      <main className='mx-auto max-w-lg space-y-6 px-6 py-10'>
+        <div className='flex items-center justify-between gap-3'>
+          <div>
+            <p className='text-muted-foreground text-sm wrap-anywhere'>
+              {application?.name ?? 'Portfolio'}
+            </p>
+            <h1 className='text-2xl font-semibold'>My account</h1>
+          </div>
+          <Button variant='outline' disabled={busy} onClick={() => save()}>
+            Sign out
+          </Button>
+        </div>
+        {profile && (
+          <form
+            className='space-y-4 border-y py-6'
+            onSubmit={(e) => {
+              e.preventDefault();
+              save(String(new FormData(e.currentTarget).get('name')));
+            }}
+          >
+            <p className='text-sm wrap-anywhere'>{profile.email}</p>
+            <label htmlFor='account-name' className='grid gap-2 text-sm'>
+              Full name
+              <Input
+                id='account-name'
+                name='name'
+                required
+                minLength={2}
+                maxLength={50}
+                defaultValue={profile.name}
+              />
+            </label>
+            <Button disabled={busy} type='submit'>
+              Save name
+            </Button>
+          </form>
+        )}
+        <div role='status' className='text-muted-foreground text-sm'>
+          {message || (!profile ? 'Loading account…' : '')}
+        </div>
+        {profile && <AuthForm mode='password' application={application} />}
+      </main>
+    </Showcase>
+  );
+}

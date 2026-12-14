@@ -1,6 +1,7 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { MongoServerError } from 'mongodb';
 import { verifications } from '../config/database.ts';
+import { accountKey } from './identity.ts';
 import { token } from '../utils/crypto.ts';
 import { MailDeliveryError, sendVerification, type mailtrapConfig } from './mailtrap.ts';
 
@@ -13,8 +14,10 @@ function signature(email: string, nonce: string, code: string) {
 
 export async function issueCode(
   mail: NonNullable<ReturnType<typeof mailtrapConfig>>,
-  email: string
+  recipient: string,
+  application?: { id: string; name: string }
 ) {
+  const email = accountKey(recipient, application?.id);
   const code = randomInt(1000000).toString().padStart(6, '0');
   const nonce = token();
   const now = Date.now();
@@ -37,7 +40,7 @@ export async function issueCode(
     throw error;
   }
   try {
-    await sendVerification(mail, email, code);
+    await sendVerification(mail, recipient, code, application?.name);
     return 'sent';
   } catch (error) {
     // Keep OTPs, recipient addresses and provider response bodies out of logs.

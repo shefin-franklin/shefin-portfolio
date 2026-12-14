@@ -8,6 +8,14 @@ const apps = db.collection<{ _id: string; owner: string; name: string; key: stri
   'applications'
 );
 const input = z.object({ name: z.string().trim().min(1).max(60) });
+export const resolveApplication: RequestHandler = async (req, res, next) => {
+  const result = z.uuid().safeParse(req.params.appId);
+  if (!result.success) return res.status(404).json({ error: 'Application not found.' });
+  const app = await apps.findOne({ _id: result.data });
+  if (!app) return res.status(404).json({ error: 'Application not found.' });
+  req.application = { id: result.data, name: app.name };
+  next();
+};
 export const listApplications: RequestHandler = async (req, res) => {
   const items = await apps.find({ owner: req.account.owner }).sort({ key: 1 }).toArray();
   res.json([
@@ -46,8 +54,9 @@ export const selectApplication: RequestHandler = async (req, res, next) => {
   if (id === 'portfolio') {
     req.dataOwner = owner;
   } else {
-    if (!z.uuid().safeParse(id).success || !(await apps.findOne({ _id: id, owner })))
-      return res.status(404).json({ error: 'Application not found.' });
+    const app = z.uuid().safeParse(id).success ? await apps.findOne({ _id: id, owner }) : null;
+    if (!app) return res.status(404).json({ error: 'Application not found.' });
+    req.application = { id, name: app.name };
     req.dataOwner = owner + ':app:' + id;
   }
   next();

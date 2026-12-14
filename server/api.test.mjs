@@ -87,10 +87,10 @@ test('accounts, private records, preferences and session revocation', async (t) 
   assert.match((await blocked.json()).error, /APP_ORIGIN/);
   await request('products', 'GET', undefined, '', 401);
   await request('auth/signup', 'POST', { ...one, password: 'short' }, '', 400);
-  async function issue(email) {
+  async function issue(email, base = 'auth') {
     const [[{ body: message }], response] = await Promise.all([
       once(api, 'message'),
-      request('auth/request-code', 'POST', { email })
+      request(base + '/request-code', 'POST', { email })
     ]);
     assert.equal(response.cookie, undefined);
     assert.deepEqual(response.body, { ok: true });
@@ -149,6 +149,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
     code: await issue('visitor@example.org')
   });
   for (const path of [
+    'admin/accounts',
     'admin/session',
     'admin/portfolio',
     'overview',
@@ -162,6 +163,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await request(edit, 'PUT', {}, visitor.cookie, 403);
   await request(edit, 'PUT', {}, '', 401);
   const site = (await request(edit, 'GET', undefined, alice.cookie)).body;
+  assert.ok(site.projects.length >= 3 && site.blog.length >= 2);
   const item = site.projects[0];
   await request(edit, 'PUT', { ...site, projects: [item, item] }, alice.cookie, 400);
   await request(edit, 'PUT', { ...site, github: 'javascript:alert(1)' }, alice.cookie, 400);
@@ -249,6 +251,67 @@ test('accounts, private records, preferences and session revocation', async (t) 
   const created = (await request('users', 'POST', directoryUser, alice.cookie, 201, app.id)).body
     .user;
   const second = (await request(apps, 'POST', { name: 'Calendar' }, alice.cookie, 201)).body;
+
+  const base = 'apps/' + app.id + '/auth';
+  const calendar = 'apps/' + second.id + '/auth';
+  const member = { ...one, password: randomUUID(), code: await issue(one.email, base) };
+  await request(calendar + '/signup', 'POST', member, '', 400);
+  const joined = await request(base + '/signup', 'POST', member);
+  assert.equal(joined.body.admin, false);
+  assert.equal(joined.body.email, one.email);
+  await request(
+    'admin/accounts',
+    'GET',
+    undefined,
+    joined.cookie.replace('app-' + app.id, 'dashboard'),
+    401
+  );
+  await request(calendar + '/me', 'GET', undefined, joined.cookie.replace(app.id, second.id), 401);
+  await request(calendar + '/logout', 'POST', {}, joined.cookie.replace(app.id, second.id));
+  await request(base + '/me', 'PATCH', { name: 'Updated name' }, joined.cookie);
+  const list = 'admin/accounts';
+  await request(list, 'GET', undefined, other.cookie, 404, app.id);
+  const records = (await request(list + '?q=Updated', 'GET', undefined, alice.cookie, 200, app.id))
+    .body.items;
+  assert.equal(records.length, 1);
+  assert.equal(records[0].email, one.email);
+  assert.equal(records[0].hash, undefined);
+  assert.equal(
+    (await request(list, 'GET', undefined, alice.cookie, 200, second.id)).body.items.length,
+    0
+  );
+  const protectedAdmin = (await request(list, 'GET', undefined, alice.cookie)).body.items.find(
+    (a) => a.email === one.email
+  );
+  await request(list + '/' + protectedAdmin.id, 'POST', { action: 'delete' }, alice.cookie, 403);
+  const manage = (action, id = app.id, status = 200) =>
+    request(list + '/' + records[0].id, 'POST', { action }, alice.cookie, status, id);
+  await manage('delete', second.id, 404);
+  await manage('revoke');
+  await request(base + '/me', 'GET', undefined, joined.cookie, 401);
+  const signedIn = await request(base + '/login', 'POST', member);
+  await manage('suspend');
+  await request(base + '/me', 'GET', undefined, signedIn.cookie, 401);
+  await request(base + '/login', 'POST', member, '', 401);
+  await manage('restore');
+  const [[{ body: recovery }]] = await Promise.all([
+    once(api, 'message'),
+    request(base + '/forgot', 'POST', { email: member.email })
+  ]);
+  assert.ok(recovery.text.includes('/apps/' + app.id + '/reset#'));
+  const newCredentials = {
+    code: recovery.text.match(/reset#([a-f0-9]{64})/)[1],
+    password: randomUUID()
+  };
+  await request(calendar + '/reset', 'POST', newCredentials, '', 400);
+  await request(base + '/reset', 'POST', newCredentials);
+  const restored = await request(base + '/login', 'POST', {
+    email: member.email,
+    password: newCredentials.password
+  });
+  await manage('delete');
+  await request(base + '/me', 'GET', undefined, restored.cookie, 401);
+  await request('auth/me', 'GET', undefined, alice.cookie);
   for (const id of ['portfolio', second.id]) {
     assert.equal(
       (await request('users', 'GET', undefined, alice.cookie, 200, id)).body.users.length,

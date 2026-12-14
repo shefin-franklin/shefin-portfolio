@@ -1,7 +1,7 @@
 'use client';
 import { buttonVariants } from '@/components/ui/button';
 
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useSyncExternalStore, type MouseEvent } from 'react';
 import { useTheme } from 'next-themes';
 import { useThemeConfig } from '@/components/themes/active-theme';
 import { flushSync } from 'react-dom';
@@ -17,11 +17,15 @@ const modes = [
 ] as const;
 type Mode = (typeof modes)[number]['label'];
 type Choice = { palette: string; mode: Mode };
+const subscribe = () => () => {};
 export function useShowcaseTheme() {
   const { activeTheme: palette, setActiveTheme } = useThemeConfig();
   const { theme, resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  );
   const mode: Mode = !mounted
     ? 'Dark'
     : theme === 'system'
@@ -72,7 +76,7 @@ export function ThemePicker({ palette, mode, choose }: ReturnType<typeof useShow
         aria-label='Appearance'
       >
         <strong>Make it yours</strong>
-        <p>Every theme re-skins this page live. Pick one.</p>
+        <p>Choose a palette and appearance for all pages.</p>
         <div className={styles.choices}>
           {THEMES.map(({ value, name }) => (
             <button

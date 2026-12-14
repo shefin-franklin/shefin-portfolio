@@ -27,6 +27,12 @@ Open the application menu at the top of the admin sidebar. Choose **Create appli
 
 Portfolio retains the existing records and is the only workspace with the public site editor. Each additional application belongs to the admin who created it and has its own directory, products, Kanban board, chat, notifications and settings. Directory entries are managed records. Adding one does not create a login or grant access. Connecting a separate service to sync its users requires an integration with that service.
 
+## Application authentication
+
+Choose **Authentication** at `/admin/authentication` to copy the selected app’s registration and login links. These pages run on the portfolio domain. Additional apps use `/apps/<id>/sign-up`, `/apps/<id>/sign-in` and `/apps/<id>/account`. Portfolio keeps its existing `/auth` paths. Each app has separate verification codes, passwords, reset links and sessions. Configure Mailtrap and APP_ORIGIN on the API for email delivery.
+
+Members can update their name, change their password and sign out. Admins can search accounts, end all sessions, suspend or restore access, and delete logins. Administrator accounts are protected. Only verified Portfolio accounts listed in ADMIN_EMAILS can open the dashboard. Registering the same address in another app creates an ordinary member.
+
 ## Managing the portfolio
 
 The public pages at `/`, `/projects` and `/blog` load published content from the Express API. Start both services with `bun run dev` and keep MongoDB running. Deploy the API and frontend together when updating from the dashboard starter.
@@ -35,7 +41,8 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 2. Sign in at `/auth/sign-in`. New accounts must first complete email verification at `/auth/sign-up` with Mailtrap configured. Signing up alone grants no admin rights.
 3. Open `/admin` to edit your profile, education, links, projects and blog. The existing dashboard tools are under `/admin/overview` and the other admin routes.
 4. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Leave Published unchecked to save a draft. Save all changes writes all three tabs to MongoDB. Changing a slug changes the public URL immediately and the previous URL returns 404.
-5. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
+5. New portfolios start with three projects and two posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to add missing slugs. Review the entries before saving.
+6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
 
 ## Overview

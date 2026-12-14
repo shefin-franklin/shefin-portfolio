@@ -1,5 +1,7 @@
 import { MongoClient, type Document } from 'mongodb';
 export interface Account {
+  appId?: string;
+  suspended?: boolean;
   _id: string;
   name: string;
   owner: string;
@@ -15,6 +17,7 @@ declare global {
     interface Request {
       account: Account;
       dataOwner: string;
+      application?: { id: string; name: string };
     }
   }
 }
@@ -34,6 +37,7 @@ export const verifications = db.collection<{
   expires: Date;
 }>('signup_codes');
 export const sessions = db.collection<{
+  appId?: string;
   _id: string;
   email: string;
   version: string;
@@ -45,6 +49,7 @@ export async function connect() {
   await client.connect();
   await Promise.all([
     db.collection('applications').createIndex({ owner: 1, key: 1 }, { unique: true }),
+    accounts.createIndex({ appId: 1, owner: 1 }),
     verifications.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     accounts.createIndex({ reset: 1 }, { sparse: true }),

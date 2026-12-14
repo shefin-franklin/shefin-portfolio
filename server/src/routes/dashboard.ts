@@ -1,3 +1,4 @@
+import { listAccounts, manageAccount } from '../controllers/accounts.ts';
 import {
   listApplications,
   saveApplication,
@@ -15,6 +16,8 @@ dashboard.get('/admin/session', (_req, res) => res.sendStatus(204));
 dashboard.route('/admin/applications').get(listApplications).post(saveApplication);
 dashboard.patch('/admin/applications/:id', saveApplication);
 dashboard.use(selectApplication);
+dashboard.get('/admin/accounts', listAccounts);
+dashboard.post('/admin/accounts/:id', manageAccount);
 dashboard.use('/admin/portfolio', (req, res, next) => {
   if (req.dataOwner !== req.account.owner)
     return res.status(403).json({ error: 'Switch to Portfolio to edit the public site.' });

@@ -11,3 +11,4 @@ authRoutes.post('/reset', throttle, auth.reset);
 authRoutes.post('/logout', auth.logout);
 authRoutes.get('/me', requireAccount, auth.me);
 authRoutes.post('/password', requireAccount, throttle, auth.changePassword);
+authRoutes.patch('/me', requireAccount, auth.profile);

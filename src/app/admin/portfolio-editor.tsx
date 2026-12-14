@@ -1,5 +1,6 @@
 'use client';
 
+import { initial as samples } from '../../../server/src/portfolio-defaults';
 import { applicationHeaders } from '@/lib/applications';
 import { useState, useEffect } from 'react';
 import { IconArrowUpRight, IconPlus, IconTrash } from '@tabler/icons-react';
@@ -30,6 +31,12 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState('');
   const items = section === 'profile' ? [] : site[section];
+  const missing =
+    section === 'profile'
+      ? []
+      : samples[section]
+          .filter((sample) => !items.some((item) => item.slug === sample.slug))
+          .slice(0, 100 - items.length);
   const item = items[index];
   const noun = section === 'projects' ? 'project' : 'post';
 
@@ -147,6 +154,17 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                     </option>
                   ))}
                 </select>
+                {missing.length > 0 && (
+                  <Button
+                    variant='outline'
+                    onClick={() => {
+                      update({ [section]: [...items, ...missing] });
+                      setIndex(items.length);
+                    }}
+                  >
+                    Add sample entries
+                  </Button>
+                )}
                 <Button
                   variant='outline'
                   onClick={() => {

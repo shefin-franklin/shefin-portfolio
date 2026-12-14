@@ -5,3 +5,11 @@ export function applicationHeaders() {
   if (!id) throw Error('No active application');
   return { 'X-Application-Id': id };
 }
+
+export function authPaths(app?: Application) {
+  const scoped = app && app.id !== 'portfolio';
+  return {
+    base: scoped ? '/apps/' + app.id : '/auth',
+    api: scoped ? '/api/apps/' + app.id + '/auth' : '/api/auth'
+  };
+}

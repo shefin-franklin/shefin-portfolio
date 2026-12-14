@@ -61,6 +61,13 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
+        title: 'Authentication',
+        url: '/admin/authentication',
+        icon: 'lock',
+        isActive: false,
+        items: []
+      },
+      {
         title: 'Users',
         url: '/admin/users',
         icon: 'teams',
