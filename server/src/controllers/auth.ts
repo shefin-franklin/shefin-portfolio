@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { timingSafeEqual } from 'node:crypto';
 import { accounts, accessSettings } from '../config/database.ts';
 import { mailtrapConfig } from '../services/mailtrap.ts';
-import { accountKey, address, sessionCookie, administrator } from '../services/identity.ts';
+import { accountKey, address, sessionCookie, teamRole } from '../services/identity.ts';
 import { signIn, options, endSession } from '../services/session.ts';
 import { unauthorized } from '../middleware/auth.ts';
 import { credentials, derive, token } from '../utils/crypto.ts';
@@ -106,7 +106,8 @@ export const me: RequestHandler = (req, res) =>
   res.json({
     name: req.account.name,
     email: address(req.account),
-    admin: administrator(req.account)
+    admin: ['Owner', 'Admin'].includes(teamRole(req.account)),
+    teamRole: teamRole(req.account)
   });
 export const changePassword: RequestHandler = async (req, res) => {
   const input = z.object({ current: password, password }).parse(req.body),

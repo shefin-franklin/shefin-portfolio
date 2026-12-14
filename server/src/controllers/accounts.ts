@@ -3,6 +3,8 @@ import { rateLimit } from 'express-rate-limit';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { accounts, accessSettings, sessions, type Account } from '../config/database.ts';
+import { randomUUID } from 'node:crypto';
+import { roles, reviewer } from '../workflow.ts';
 import { reserved } from '../services/identity.ts';
 import { email } from '../schemas/input.ts';
 import { token, digest } from '../utils/crypto.ts';
@@ -29,7 +31,11 @@ const profile = z.object({
     .optional(),
   role: z.enum(['Developer', 'Designer', 'Manager', 'QA', 'DevOps', 'Product Owner']).optional()
 });
-const creation = profile.extend({ status: z.enum(['Active', 'Inactive']).default('Active') });
+const access = z.enum(roles).optional();
+const creation = profile.extend({
+  access,
+  status: z.enum(['Active', 'Inactive']).default('Active')
+});
 type Profile = z.infer<typeof profile>;
 const scope = (req: Request) => ({ appId: req.application?.id ?? { $exists: false } });
 const settingsKey = (req: Request) => req.application?.id ?? 'portfolio';
@@ -85,6 +91,9 @@ export const listAccounts: RequestHandler = async (req, res) => {
           firstName: 1,
           lastName: 1,
           phone: 1,
+          grantedBy: 1,
+          access: 1,
+          accessRequest: 1,
           role: 1,
           owner: 1,
           appId: 1,
@@ -133,6 +142,9 @@ export const listAccounts: RequestHandler = async (req, res) => {
       firstName: a.firstName,
       lastName: a.lastName,
       phone: a.phone,
+      grantedBy: a.grantedBy,
+      access: a.access,
+      requestedAccess: a.accessRequest?.access,
       role: a.role,
       email: a.email,
       verified: !!a.emailVerifiedAt,
@@ -153,8 +165,31 @@ function invitation(email: string) {
   return { code, setup: { email, hash: digest(code), until: new Date(Date.now() + 86400000) } };
 }
 
+// Only the configured owner can appoint the first reviewer for a vacant seat.
+async function grant(req: Request, requested: Account['access']) {
+  if (!requested || requested === 'Member') return {};
+  if (
+    reviewer(requested) &&
+    !(await accounts.findOne({
+      appId: { $exists: false },
+      access: requested,
+      suspended: { $ne: true }
+    }))
+  )
+    return { access: requested, grantedBy: req.account.email + ' (initial reviewer)' };
+  return {
+    accessRequest: {
+      id: randomUUID(),
+      author: req.account.email,
+      submitted: new Date().toISOString(),
+      access: requested
+    }
+  };
+}
 export const createAccount: RequestHandler = async (req, res) => {
-  const { status, ...input } = creation.parse(req.body);
+  const { status, access, ...input } = creation.parse(req.body);
+  if (access && req.application)
+    return res.status(400).json({ error: 'Team roles are portfolio only.' });
   const suspended = status === 'Inactive';
   if (reserved(input.email, req.application?.id))
     return res.status(403).json({ error: 'Administrator addresses are protected.' });
@@ -166,6 +201,7 @@ export const createAccount: RequestHandler = async (req, res) => {
       _id: token(),
       owner,
       ...input,
+      ...(await grant(req, access)),
       ...(req.application && { appId: req.application.id }),
       createdAt: new Date(),
       invited: true,
@@ -190,7 +226,7 @@ export const createAccount: RequestHandler = async (req, res) => {
 };
 
 const command = z.discriminatedUnion('action', [
-  profile.extend({ action: z.literal('edit') }),
+  profile.extend({ access, action: z.literal('edit') }),
   z.object({
     action: z.literal('message'),
     subject: z
@@ -219,7 +255,14 @@ async function sendSetup(
   if (await accounts.findOne({ ...scope(req), email: target, owner: { $ne: account.owner } }))
     return conflict(res);
   const { code, setup } = invitation(target);
-  const filter = { owner: account.owner, version: account.version, ...scope(req) };
+  const filter = {
+    owner: account.owner,
+    version: account.version,
+    ...scope(req),
+    ...(target !== account.email
+      ? { access: { $exists: false }, accessRequest: { $exists: false } }
+      : {})
+  };
   // Only activate the new link after the provider accepts the email.
   try {
     await sendAccountMail(mail, target, req.application, { code });
@@ -249,6 +292,42 @@ export const manageAccount: RequestHandler = async (req, res) => {
   const filter = { ...scopeFilter, version: account.version };
   if (action === 'edit') {
     const { email: target, ...changes } = profile.parse(input);
+    if (input.access && req.application)
+      return res.status(400).json({ error: 'Team roles are portfolio only.' });
+    if (
+      target !== account.email &&
+      (account.access || account.accessRequest || (input.access && input.access !== 'Member'))
+    )
+      return res
+        .status(409)
+        .json({ error: 'Remove team access and pending requests before changing email.' });
+    if (
+      input.access &&
+      input.access !== (account.accessRequest?.access ?? account.access ?? 'Member')
+    ) {
+      if (account.setup && account.setup.email !== account.email)
+        return res.status(409).json({ error: 'Resolve the pending email change first.' });
+      const rights = await grant(req, input.access);
+      const remove = input.access === 'Member';
+      const result = await accounts.updateOne(
+        {
+          ...filter,
+          email: account.email,
+          'setup.email': account.setup?.email ?? { $exists: false },
+          'accessRequest.id': account.accessRequest?.id ?? { $exists: false }
+        },
+        {
+          $set: { ...changes, ...rights, ...(remove || rights.access ? { version: token() } : {}) },
+          ...(remove
+            ? { $unset: { access: 1, accessRequest: 1, grantedBy: 1 } }
+            : rights.access
+              ? { $unset: { accessRequest: 1 } }
+              : {})
+        }
+      );
+      if (!result.matchedCount) return stale(res);
+      return res.json({ ok: true, emailed: false });
+    }
     if (target !== account.email) return sendSetup(req, res, account, target, changes);
     if (!(await accounts.updateOne(filter, { $set: changes })).matchedCount) return stale(res);
   } else if (action === 'resend') {

@@ -1,4 +1,5 @@
 'use client';
+import { roles } from '../../../server/src/workflow';
 import { z } from 'zod';
 import { useAppForm } from '@/lib/form';
 import { Button } from '@/components/ui/button';
@@ -16,13 +17,10 @@ import { ROLE_OPTIONS } from '@/features/users/components/users-table/options';
 import type { Member } from './actions';
 
 const statuses = ['Active', 'Inactive'].map((value) => ({ value, label: value }));
-const phone = z
-  .string()
-  .trim()
-  .regex(/^[+()0-9 .-]{5,30}$/, 'Enter a valid phone number.')
-  .refine((value) => value.replace(/\D/g, '').length >= 5, 'Enter at least five digits.');
 
+const teamOptions = roles.map((value) => ({ value, label: value }));
 type Props = {
+  portfolio: boolean;
   member?: Member;
   open: boolean;
   afterClose: () => void;
@@ -34,6 +32,7 @@ type Props = {
 };
 
 export function AccountSheet({
+  portfolio,
   open,
   afterClose,
   member,
@@ -49,7 +48,7 @@ export function AccountSheet({
       firstName: member?.firstName ?? first,
       lastName: member?.lastName ?? rest.join(' '),
       email: member?.email ?? '',
-      phone: member?.phone ?? '',
+      access: String(member?.requestedAccess ?? member?.access ?? 'Member'),
       role: member?.role ?? '',
       status: 'Active'
     },
@@ -62,8 +61,8 @@ export function AccountSheet({
             .trim()
             .min(member ? 0 : 1, 'Enter a last name.'),
           email: z.email('Enter a valid email.').max(254),
-          phone: member && !member.phone ? phone.or(z.literal('')) : phone,
-          role: z.string().min(member && !member.role ? 0 : 1, 'Select a role.'),
+          access: z.string(),
+          role: z.string().min(portfolio || (member && !member.role) ? 0 : 1, 'Select a role.'),
           status: z.string()
         })
         .refine(
@@ -82,8 +81,7 @@ export function AccountSheet({
         firstName,
         lastName,
         email: value.email,
-        ...(value.phone && { phone: value.phone }),
-        ...(value.role && { role: value.role }),
+        ...(portfolio ? { access: value.access } : value.role ? { role: value.role } : {}),
         ...(!member && { status: value.status })
       });
     }
@@ -161,28 +159,28 @@ export function AccountSheet({
                   />
                 )}
               </form.AppField>
-              <form.AppField name='phone'>
-                {(field) => (
-                  <field.TextField
-                    label='Phone'
-                    required={!member || !!member.phone}
-                    type='tel'
-                    placeholder='(555) 123-4567'
-                    autoComplete='tel'
-                    maxLength={30}
-                  />
-                )}
-              </form.AppField>
-              <form.AppField name='role'>
-                {(field) => (
-                  <field.SelectField
-                    label='Role'
-                    required={!member || !!member.role}
-                    options={ROLE_OPTIONS}
-                    placeholder='Select role'
-                  />
-                )}
-              </form.AppField>
+              {portfolio ? (
+                <form.AppField name='access'>
+                  {(field) => (
+                    <field.SelectField
+                      label='Portfolio role'
+                      options={teamOptions}
+                      description='Member removes team access immediately. The owner appoints the first lead and manager. Other grants need both approvals.'
+                    />
+                  )}
+                </form.AppField>
+              ) : (
+                <form.AppField name='role'>
+                  {(field) => (
+                    <field.SelectField
+                      label='Role'
+                      required={!member || !!member.role}
+                      options={ROLE_OPTIONS}
+                      placeholder='Select role'
+                    />
+                  )}
+                </form.AppField>
+              )}
               {!member && (
                 <form.AppField name='status'>
                   {(field) => (

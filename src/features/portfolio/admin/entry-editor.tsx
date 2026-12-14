@@ -19,6 +19,9 @@ import { useUnsavedChanges } from './use-portfolio';
 
 const illustrations: { label: string; value: Entry['cover'] }[] = [
   { label: 'Automatic', value: undefined },
+  { label: 'Orbit', value: 'orbit' },
+  { label: 'Mosaic', value: 'tiles' },
+  { label: 'Waves', value: 'waves' },
   { label: 'Colour palette', value: 'palette' },
   { label: 'Links', value: 'links' },
   { label: 'Landscape', value: 'landscape' },
@@ -176,15 +179,17 @@ export function EntryEditor({
                     />
                   )}
                 </form.AppField>
-                <form.Subscribe
-                  selector={(state) => ({ title: state.values.title, slug: state.values.slug })}
-                >
+                <form.Subscribe selector={(state) => state.values}>
                   {(item) => (
                     <form.Field name='cover'>
                       {(field) => (
                         <fieldset>
                           <legend className='mb-3 text-sm font-medium'>Cover illustration</legend>
-                          <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7'>
+                          <p className='mb-3 text-sm text-muted-foreground'>
+                            Orbit, Mosaic and Waves are generated from your title, summary, tags and
+                            content. Choose a design or let Automatic pick one.
+                          </p>
+                          <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5'>
                             {illustrations.map(({ label, value }) => (
                               <label
                                 key={label}
@@ -284,8 +289,8 @@ export function EntryEditor({
                 <form.AppField name='published'>
                   {(field) => (
                     <field.SwitchField
-                      label='Published'
-                      description='Show this entry on your public site after saving.'
+                      label='Publish after approval'
+                      description='Team lead and manager approval is required for all changes, including drafts and deletions.'
                     />
                   )}
                 </form.AppField>
@@ -299,7 +304,7 @@ export function EntryEditor({
               <Card>
                 <CardContent className='mx-auto w-full max-w-3xl space-y-5 py-4 wrap-anywhere'>
                   <p className='text-muted-foreground'>
-                    {published ? 'Published' : 'Draft'} · /{section}/{entry.slug}
+                    {published ? 'Proposed for publication' : 'Draft'} · /{section}/{entry.slug}
                   </p>
                   <div className={showcase.showcase} style={{ minHeight: 0 }}>
                     <Detail
@@ -331,7 +336,7 @@ export function EntryEditor({
               variant='destructive'
               disabled={saving}
               onClick={() => {
-                if (window.confirm('Permanently delete “' + original.title + '”?')) remove();
+                if (window.confirm('Request deletion of “' + original.title + '”?')) remove();
               }}
             >
               <Icons.trash />
@@ -345,7 +350,7 @@ export function EntryEditor({
             Cancel
           </Button>
           <LoadingButton type='submit' loading={saving}>
-            {published ? (original?.published ? 'Save changes' : 'Publish ' + noun) : 'Save draft'}
+            Submit for review
           </LoadingButton>
         </div>
       </form>

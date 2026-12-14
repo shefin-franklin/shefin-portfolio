@@ -3,7 +3,9 @@ import { applicationHeaders } from '@/lib/applications';
 export type Member = {
   firstName?: string;
   lastName?: string;
-  phone?: string;
+  access?: string;
+  grantedBy?: string;
+  requestedAccess?: string;
   role?: string;
 
   id: string;

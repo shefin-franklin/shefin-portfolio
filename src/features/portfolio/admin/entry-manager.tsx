@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Icons } from '@/components/icons';
@@ -25,14 +26,17 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
     setEditing(item);
     document.querySelector('[data-slot=page-scroller]')?.scrollTo(0, 0);
   }
-  function save(next: Entry[], notice: string, title?: string) {
+  function save(next: Entry[], title?: string) {
     const request = mutation.mutateAsync(
       { ...site, [section]: next },
       { onSuccess: () => open(null) }
     );
     toast.promise(request, {
       loading: blog ? 'Saving posts…' : 'Saving projects…',
-      success: { message: notice, description: title },
+      success: {
+        message: 'Sent for review',
+        description: title ?? 'Awaiting team lead and manager approval.'
+      },
       error: (error: Error) => error.message
     });
   }
@@ -51,16 +55,10 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
             editing === 'new'
               ? [entry, ...items]
               : items.map((item) => (item === editing ? entry : item)),
-            entry.published ? 'Published changes saved.' : 'Draft saved.',
             entry.title
           )
         }
-        remove={() =>
-          save(
-            items.filter((item) => item !== editing),
-            'Entry deleted.'
-          )
-        }
+        remove={() => save(items.filter((item) => item !== editing))}
       />
     );
   return (
@@ -70,7 +68,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
         items.length +
         ' total · ' +
         items.filter((item) => item.published).length +
-        ' published · ' +
+        ' marked for publication · ' +
         items.filter((item) => !item.published).length +
         ' drafts'
       }
@@ -89,10 +87,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
               variant='outline'
               disabled={mutation.isPending}
               onClick={() =>
-                save(
-                  [...items, ...missing.map((item) => ({ ...item, published: false }))],
-                  'Samples added as drafts.'
-                )
+                save([...items, ...missing.map((item) => ({ ...item, published: false }))])
               }
             >
               Add sample entries
@@ -105,6 +100,13 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
         </>
       }
     >
+      <p className='mb-4 text-sm text-muted-foreground'>
+        Working copy · Submitting replaces the pending review for this section. Check{' '}
+        <Link className='underline' href='/admin/reviews'>
+          Reviews
+        </Link>{' '}
+        for feedback and approvals.
+      </p>
       {mutation.error && (
         <p className='text-destructive mb-3 text-sm' role='alert'>
           {mutation.error.message}
@@ -117,6 +119,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
       )}
       <EntryTable
         key={site.revision}
+        pending={site.pending?.[section] ?? []}
         section={section}
         items={items}
         edit={open}

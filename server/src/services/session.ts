@@ -2,7 +2,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { Request, Response } from 'express';
 import { accounts, sessions, type Account } from '../config/database.ts';
 import { digest, token } from '../utils/crypto.ts';
-import { administrator, address, sessionCookie } from './identity.ts';
+import { teamRole, address, sessionCookie } from './identity.ts';
 import { production } from '../config/env.ts';
 const secret = process.env.JWT_SECRET || (production ? '' : token());
 if (Buffer.byteLength(secret) < 32) throw Error('JWT_SECRET must contain at least 32 random bytes');
@@ -42,9 +42,12 @@ export async function signIn(req: Request, res: Response, account: Account) {
     version: account.version,
     expires: new Date(Date.now() + maxAge)
   });
-  res
-    .cookie(cookie, jwt, { ...options, maxAge })
-    .json({ name: account.name, email: address(account), admin: administrator(account) });
+  res.cookie(cookie, jwt, { ...options, maxAge }).json({
+    name: account.name,
+    email: address(account),
+    admin: ['Owner', 'Admin'].includes(teamRole(account)),
+    teamRole: teamRole(account)
+  });
 }
 export async function authenticate(jwt: string, appId?: string) {
   const verified = await jwtVerify(jwt, key, {

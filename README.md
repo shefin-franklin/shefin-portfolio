@@ -31,7 +31,14 @@ Portfolio retains the existing records and is the only workspace with the public
 
 Choose **Authentication** at `/admin/authentication` to copy the selected app’s registration and login links. These pages run on the portfolio domain. Additional apps use `/apps/<id>/sign-up`, `/apps/<id>/sign-in` and `/apps/<id>/account`. Portfolio keeps its existing `/auth` paths. Each app has separate verification codes, passwords, reset links and sessions. Configure Mailtrap and APP_ORIGIN on the API for email delivery.
 
-Members can update their name, change their password and sign out. Admins can search accounts, end all sessions, suspend or restore access, and delete logins. Administrator accounts are protected. Only verified Portfolio accounts listed in ADMIN_EMAILS can open the dashboard. Registering the same address in another app creates an ordinary member.
+Members can update their name, change their password and sign out. Verified Portfolio accounts in `ADMIN_EMAILS` are protected owners. Owners manage logins and portfolio roles under **Authentication**. A job title in the Users directory or a login in another application never grants team access.
+
+### Team access and reviews
+
+1. Sign in as an owner, select Portfolio and open **Authentication**. Create or edit two separate accounts. Assign **Team lead** to one and **Manager** to the other. The owner can fill a vacant reviewer role directly. Finish email setup before reviewing.
+2. Choose **Blog editor** or **Projects editor** for one section, **Editor** for both, or **Admin** for both sections, profile editing and dashboard tools. Only owners manage Portfolio logins. Choose **Member** to revoke team access immediately. Changing roles ends active sessions.
+3. Other grants and all portfolio submissions go to [Reviews](/admin/reviews). A team lead checks the request, then a different manager approves and applies it. Neither the author nor the recipient of a role grant can approve it. Reviewers can request changes with feedback. Withdraw a returned role request before requesting it again.
+4. Each section (profile, blog, projects) has one working copy. Coordinate edits within a section. The submitter or owner can revise it, restarting approval, or withdraw it to restore the last approved version. Reload stale pages before resubmitting. Public pages keep their approved content throughout review.
 
 ### Account management
 
@@ -46,10 +53,10 @@ Members can update their name, change their password and sign out. Admins can se
 
 The public pages at `/`, `/projects` and `/blog` load published content from the Express API. Start both services with `bun run dev` and keep MongoDB running. Deploy the API and frontend together when updating from the dashboard starter.
 
-1. Set `ADMIN_EMAILS` to your own email address on the API server. Use the root `.env.local` for local development or Render environment variables for production. Restart the API after changes. Separate multiple addresses with commas. All listed accounts can edit the same site. An unset list denies access to everyone.
+1. Set `ADMIN_EMAILS` to your own email address on the API server. Use the root `.env.local` for local development or Render environment variables for production. Restart the API after changes. Separate multiple addresses with commas. All listed accounts can edit the same site. Keep at least one owner configured to manage team access.
 2. Sign in at `/auth/sign-in`. New accounts must first complete email verification at `/auth/sign-up` with Mailtrap configured. Signing up alone grants no admin rights.
 3. Edit your profile, education and links at `/admin`. Open `/admin/projects` or `/admin/blog` to search entries by title, filter by publication status or update selected entries together.
-4. Select a title or **Edit** to open the editor. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Preview and save entries individually. Leave Published off to save a draft. Changing a published slug changes the public URL when saved and the previous URL returns 404.
+4. Select a title or **Edit** to open the editor. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Choose **Automatic**, a preset illustration, or a generated Orbit, Mosaic or Waves cover. Generated artwork uses the title, summary, tags and body locally and changes as you edit. Preview the entry and submit it for review. Leave **Publish after approval** off for drafts. Changing a published slug changes the public URL after both approvals.
 5. New portfolios start with three projects and two posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 

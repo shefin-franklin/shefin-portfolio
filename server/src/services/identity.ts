@@ -1,3 +1,4 @@
+import { roles, type Role } from '../workflow.ts';
 import type { Account } from '../config/database.ts';
 import { production } from '../config/env.ts';
 
@@ -23,4 +24,11 @@ export function administrator(account: Pick<Account, 'email' | 'appId' | 'emailV
 }
 export function sessionCookie(appId?: string) {
   return (production ? '__Host-' : '') + (appId ? 'app-' + appId : 'dashboard');
+}
+
+export function teamRole(account: Account): Role {
+  if (account.appId || account.invited || account.suspended || !account.emailVerifiedAt)
+    return 'Member';
+  if (administrator(account)) return 'Owner';
+  return roles.find((role) => role === account.access) ?? 'Member';
 }

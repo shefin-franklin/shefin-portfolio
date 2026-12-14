@@ -1,0 +1,69 @@
+import type { Portfolio } from './portfolio-schema.ts';
+
+export const roles = [
+  'Member',
+  'Blog editor',
+  'Projects editor',
+  'Editor',
+  'Team lead',
+  'Manager',
+  'Admin'
+] as const;
+export type Role = (typeof roles)[number] | 'Owner';
+export type Area = 'blog' | 'projects' | 'profile';
+export const areas: Area[] = ['blog', 'projects', 'profile'];
+export function canEdit(role: Role, area: Area) {
+  return (
+    role === 'Owner' ||
+    role === 'Admin' ||
+    (area !== 'profile' &&
+      (role === 'Editor' || role === (area === 'blog' ? 'Blog editor' : 'Projects editor')))
+  );
+}
+export const reviewer = (role: Role) => role === 'Team lead' || role === 'Manager';
+export type Signoff = {
+  id: string;
+  author: string;
+  submitted: string;
+  lead?: string;
+  feedback?: string;
+};
+export type AccessRequest = Signoff & { access: (typeof roles)[number] };
+export type WorkingCopy = Portfolio & { pending?: Partial<Record<'blog' | 'projects', string[]>> };
+export type Submission = Signoff & { area: Area; proposed: Portfolio };
+export type ReviewData = {
+  role: Role;
+  email: string;
+  approved: Portfolio;
+  submissions: Submission[];
+  access: (AccessRequest & { target: string })[];
+  history: {
+    area: Area;
+    author: string;
+    lead?: string;
+    by: string;
+    at: string;
+    decision: string;
+  }[];
+};
+export function mayReview(role: Role, email: string, request: Signoff, target?: string) {
+  return (
+    !request.feedback &&
+    email !== request.author &&
+    email !== request.lead &&
+    email !== target &&
+    (request.lead ? role === 'Manager' : role === 'Team lead')
+  );
+}
+export function mergeArea(live: Portfolio, proposal: Portfolio, area: Area): Portfolio {
+  if (area === 'profile')
+    return { ...proposal, blog: live.blog, projects: live.projects, revision: live.revision };
+  return { ...live, [area]: proposal[area] };
+}
+export function visibleSite(site: Portfolio, role: Role): Portfolio {
+  return {
+    ...site,
+    blog: role === 'Projects editor' ? [] : site.blog,
+    projects: role === 'Blog editor' ? [] : site.projects
+  };
+}

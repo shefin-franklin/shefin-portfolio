@@ -3,22 +3,21 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { applicationHeaders } from '@/lib/applications';
-import type { Portfolio } from '../../../../server/src/portfolio-schema';
+import type { WorkingCopy } from '../../../../server/src/workflow';
 
-async function save(site: Portfolio): Promise<Portfolio> {
+async function save(site: WorkingCopy): Promise<WorkingCopy> {
   const response = await fetch('/api/admin/portfolio', {
     method: 'PUT',
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify(site)
+    body: JSON.stringify({ ...site, pending: undefined })
   });
-  if (response.status === 401 || response.status === 403)
-    throw Error('Admin session required. Sign in again in another tab.');
+  if (response.status === 401) throw Error('Admin session required. Sign in again in another tab.');
   if (response.status === 413) throw Error('Content exceeds the 1 MB limit. Shorten your entries.');
   const data = await response.json();
   if (!response.ok) throw Error(data.error || 'Could not save. Check the fields and try again.');
   return data;
 }
-export function usePortfolio(initial: Portfolio) {
+export function usePortfolio(initial: WorkingCopy) {
   const [site, setSite] = useState(initial);
   const router = useRouter();
   const mutation = useMutation({
@@ -36,7 +35,6 @@ export function useUnsavedChanges(dirty: boolean) {
     if (!dirty) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
-      event.returnValue = true;
     }
     function guard(event: MouseEvent) {
       const link = event.target instanceof Element ? event.target.closest('a') : null;

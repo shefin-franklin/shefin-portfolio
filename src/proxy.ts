@@ -8,7 +8,21 @@ export async function proxy(req: NextRequest) {
       headers: { cookie: key + '=' + encodeURIComponent(session) },
       cache: 'no-store'
     });
-    if (res.ok) return NextResponse.next();
+    if (res.ok) {
+      const role = res.headers.get('X-Portfolio-Role');
+      const path = req.nextUrl.pathname;
+      if (role === 'Admin' && path.startsWith('/admin/authentication'))
+        return NextResponse.redirect(new URL('/admin', req.url));
+      if (
+        role !== 'Owner' &&
+        role !== 'Admin' &&
+        path !== '/admin/reviews' &&
+        !(path === '/admin/blog' && (role === 'Editor' || role === 'Blog editor')) &&
+        !(path === '/admin/projects' && (role === 'Editor' || role === 'Projects editor'))
+      )
+        return NextResponse.redirect(new URL('/admin/reviews', req.url));
+      return NextResponse.next();
+    }
     if (res.status === 403) return NextResponse.redirect(new URL('/access-denied', req.url));
   }
   return NextResponse.redirect(new URL('/auth/sign-in', req.url));

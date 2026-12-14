@@ -1,18 +1,71 @@
 import { initial } from '../portfolio-defaults.ts';
 import type { RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
-import { db } from '../config/database.ts';
+import { accounts, db } from '../config/database.ts';
 import { portfolioSchema, type Portfolio } from '../portfolio-schema.ts';
 
-const collection = db.collection<Portfolio & { _id: string }>('portfolio');
-async function read(): Promise<Portfolio> {
-  return (await collection.findOne({ _id: 'site' }, { projection: { _id: 0 } })) ?? initial;
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+
+import { teamRole } from '../services/identity.ts';
+import {
+  areas,
+  canEdit,
+  mayReview,
+  mergeArea,
+  reviewer,
+  visibleSite,
+  type ReviewData,
+  type Role,
+  type WorkingCopy,
+  type Submission
+} from '../workflow.ts';
+
+type Stored = Portfolio & {
+  _id: string;
+  submissions?: Submission[];
+  history?: ReviewData['history'];
+};
+const collection = db.collection<Stored>('portfolio');
+async function load() {
+  const doc = await collection.findOne({ _id: 'site' });
+  return {
+    approved: portfolioSchema.parse(doc ?? initial),
+    submissions: doc?.submissions ?? [],
+    history: doc?.history ?? []
+  };
 }
-export const readPortfolio: RequestHandler = async (_req, res) => {
-  res.json(await read());
+function working(data: Awaited<ReturnType<typeof load>>, role: Role) {
+  return visibleSite(
+    data.submissions.reduce(
+      (site, request) => mergeArea(site, request.proposed, request.area),
+      data.approved
+    ),
+    role
+  );
+}
+function editorView(data: State, role: Role): WorkingCopy {
+  const site = working(data, role);
+  const pending: WorkingCopy['pending'] = {};
+  for (const area of ['blog', 'projects'] as const) {
+    if (!canEdit(role, area) || !data.submissions.some((s) => s.area === area)) continue;
+    const previous = new Map(data.approved[area].map((entry) => [entry.slug, entry]));
+    pending[area] = site[area]
+      .filter((entry) => !isDeepStrictEqual(entry, previous.get(entry.slug)))
+      .map((entry) => entry.slug);
+  }
+  return { ...site, pending };
+}
+export const readPortfolio: RequestHandler = async (req, res) => {
+  res.json(editorView(await load(), teamRole(req.account)));
 };
 export const publishedPortfolio: RequestHandler = async (_req, res) => {
-  const site = await read();
+  const live = await collection.findOne(
+    { _id: 'site' },
+    { projection: { submissions: 0, history: 0 } }
+  );
+  const site = portfolioSchema.parse(live ?? initial);
   res.json({
     ...site,
     projects: site.projects.filter((item) => item.published),
@@ -63,27 +116,170 @@ export const watchPortfolio: RequestHandler = async (req, res) => {
   }
 };
 
-export const savePortfolio: RequestHandler = async (req, res) => {
-  const result = portfolioSchema.safeParse(req.body);
-  if (!result.success) {
-    const issue = result.error.issues[0];
-    return res.status(400).json({ error: issue.path.join('.') + ' — ' + issue.message });
-  }
-  const { revision, ...content } = result.data;
-  const saved = { ...content, revision: revision + 1 };
-  // Match the loaded revision so a stale editor cannot overwrite another save.
+type State = Awaited<ReturnType<typeof load>>;
+async function commit(state: State) {
+  const { revision } = state.approved;
+  state.approved.revision++;
   try {
-    const write = await collection.replaceOne({ _id: 'site', revision }, saved, {
-      upsert: revision === 0
-    });
+    const write = await collection.replaceOne(
+      { _id: 'site', revision },
+      { ...state.approved, submissions: state.submissions, history: state.history },
+      { upsert: revision === 0 }
+    );
     if (write.matchedCount || write.upsertedCount) {
-      notify(saved.revision);
-      return res.json(saved);
+      notify(revision + 1);
+      return true;
     }
   } catch (error) {
     if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
   }
-  res.status(409).json({
-    error: 'The portfolio changed in another session. Copy your changes and reload before editing.'
+  return false;
+}
+const stale = { error: 'This request has changed. Refresh before continuing.' };
+export const savePortfolio: RequestHandler = async (req, res) => {
+  const role = teamRole(req.account);
+  if (reviewer(role)) return res.status(403).json({ error: 'Reviewers cannot edit submissions.' });
+  const site = portfolioSchema.parse(req.body);
+  const state = await load();
+  const current = working(state, role);
+  if (site.revision !== current.revision) return res.status(409).json(stale);
+  const changed = areas.filter(
+    (area) => !isDeepStrictEqual(mergeArea(current, site, area), current)
+  );
+  if (changed.some((area) => !canEdit(role, area)))
+    return res.status(403).json({ error: 'This section is outside your role.' });
+  if (changed.length !== 1)
+    return res.status(400).json({ error: 'Submit changes to one section at a time.' });
+  const area = changed[0];
+  const previous = state.submissions.find((s) => s.area === area);
+  if (previous && previous.author !== req.account.email && role !== 'Owner')
+    return res.status(409).json({ error: 'Another editor has this section in review.' });
+  // Store only this section. Changes always invalidate earlier approvals.
+  const proposed = {
+    ...site,
+    blog: area === 'blog' ? site.blog : [],
+    projects: area === 'projects' ? site.projects : []
+  };
+  state.submissions = state.submissions.filter((s) => s.area !== area);
+  state.submissions.push({
+    id: randomUUID(),
+    area,
+    author: req.account.email,
+    submitted: new Date().toISOString(),
+    proposed
   });
+  if (Buffer.byteLength(JSON.stringify(working(state, 'Owner'))) > 1024 * 1024)
+    return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
+  if (!(await commit(state))) return res.status(409).json(stale);
+  res.json(editorView(state, role));
+};
+
+export const reviews: RequestHandler = async (req, res) => {
+  const role = teamRole(req.account);
+  const data = await load();
+  const all = reviewer(role) || role === 'Owner';
+  const access = all
+    ? await accounts
+        .find(
+          { appId: { $exists: false }, accessRequest: { $exists: true } },
+          { projection: { email: 1, accessRequest: 1 } }
+        )
+        .toArray()
+    : [];
+  res.json({
+    role,
+    email: req.account.email,
+    approved: visibleSite(data.approved, role),
+    submissions: data.submissions.filter((s) => all || canEdit(role, s.area)),
+    history: data.history.filter((s) => all || canEdit(role, s.area)),
+    access: access.map((a) => ({ ...a.accessRequest!, target: a.email }))
+  } satisfies ReviewData);
+};
+async function activeRole(email: string) {
+  const account = await accounts.findOne({ email, appId: { $exists: false } });
+  return account ? teamRole(account) : 'Member';
+}
+export const decide: RequestHandler = async (req, res) => {
+  const { id, action, note } = z
+    .object({
+      id: z.uuid(),
+      action: z.enum(['approve', 'return', 'withdraw']),
+      note: z.string().trim().max(500).default('')
+    })
+    .parse(req.body);
+  if (action === 'return' && !note)
+    return res.status(400).json({ error: 'Explain what needs to change.' });
+  const role = teamRole(req.account),
+    email = req.account.email;
+  const state = await load();
+  const submission = state.submissions.find((s) => s.id === id);
+  const target = submission
+    ? null
+    : await accounts.findOne({ 'accessRequest.id': id, appId: { $exists: false } });
+  const request = submission ?? target?.accessRequest;
+  if (!request) return res.status(409).json(stale);
+  if (
+    action === 'withdraw'
+      ? request.author !== email && role !== 'Owner'
+      : !mayReview(role, email, request, target?.email)
+  )
+    return res.status(403).json({ error: 'You cannot make this decision.' });
+  if (action === 'approve') {
+    const author = await activeRole(request.author);
+    if (
+      (submission ? !canEdit(author, submission.area) : author !== 'Owner') ||
+      (request.lead && (await activeRole(request.lead)) !== 'Team lead')
+    )
+      return res.status(409).json({ error: 'A required role changed. Withdraw and resubmit.' });
+  }
+  const final = action === 'approve' && role === 'Manager';
+  // Rotate the decision id so stale tabs cannot repeat a transition.
+  const update = action === 'return' ? { feedback: note } : { lead: email };
+  if (submission) {
+    if (final) state.approved = mergeArea(state.approved, submission.proposed, submission.area);
+    state.history = [
+      {
+        area: submission.area,
+        author: submission.author,
+        lead: submission.lead,
+        by: email,
+        at: new Date().toISOString(),
+        decision: final
+          ? 'Approved'
+          : action === 'approve'
+            ? 'Lead approved'
+            : action === 'return'
+              ? 'Changes requested: ' + note
+              : 'Withdrawn'
+      },
+      ...state.history
+    ].slice(0, 50);
+    if (final || action === 'withdraw')
+      state.submissions = state.submissions.filter((s) => s.id !== id);
+    else Object.assign(submission, update, { id: randomUUID() });
+    if (!(await commit(state))) return res.status(409).json(stale);
+  } else if (target?.accessRequest) {
+    const { matchedCount } = await accounts.updateOne(
+      {
+        owner: target.owner,
+        appId: { $exists: false },
+        email: target.email,
+        'accessRequest.id': id
+      },
+      final
+        ? {
+            $set: {
+              access: target.accessRequest.access,
+              grantedBy: request.lead + ' and ' + email,
+              version: randomUUID()
+            },
+            $unset: { accessRequest: 1 }
+          }
+        : action === 'withdraw'
+          ? { $unset: { accessRequest: 1 } }
+          : { $set: { accessRequest: { ...target.accessRequest, ...update, id: randomUUID() } } }
+    );
+    if (!matchedCount) return res.status(409).json(stale);
+  }
+  res.json({ ok: true });
 };

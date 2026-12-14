@@ -1,0 +1,165 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { db, accounts } from './dist/config/database.js';
+import { initial } from './dist/portfolio-defaults.js';
+import { canEdit, mayReview, visibleSite } from './dist/workflow.js';
+
+process.env.ADMIN_EMAILS = 'owner@example.org';
+const { teamRole } = await import('./dist/services/identity.js');
+const user = (name, access) => ({
+  email: name + '@example.org',
+  owner: name,
+  _id: name,
+  version: 'original',
+  emailVerifiedAt: new Date(),
+  access
+});
+const lead = user('lead', 'Team lead'),
+  manager = user('manager', 'Manager'),
+  writer = user('writer', 'Blog editor'),
+  owner = user('owner');
+test('job titles, unverified, suspended and application accounts do not grant team privileges', () => {
+  assert.equal(teamRole({ ...user('guest'), role: 'Manager' }), 'Member');
+  for (const bad of [
+    { appId: 'app' },
+    { suspended: true },
+    { invited: true },
+    { emailVerifiedAt: undefined }
+  ]) {
+    assert.equal(teamRole({ ...owner, ...bad }), 'Member');
+    assert.equal(teamRole({ ...lead, ...bad }), 'Member');
+  }
+  assert.equal(teamRole(owner), 'Owner');
+  assert.equal(canEdit('Projects editor', 'blog'), false);
+  assert.equal(canEdit('Editor', 'profile'), false);
+  assert.equal(canEdit('Admin', 'profile'), true);
+  assert.deepEqual(visibleSite(initial, 'Blog editor').projects, []);
+});
+
+test('reviewers cannot approve their own requests, grants or both stages', () => {
+  const request = { author: writer.email };
+  assert.equal(mayReview('Team lead', writer.email, request), false);
+  assert.equal(mayReview('Team lead', lead.email, request, lead.email), false);
+  assert.equal(mayReview('Manager', manager.email, request), false);
+  assert.equal(mayReview('Manager', lead.email, { ...request, lead: lead.email }), false);
+  assert.equal(mayReview('Owner', owner.email, request), false);
+});
+
+async function call(handler, account, body, status = 200) {
+  let actual = 200,
+    result;
+  await handler(
+    { account, body, params: { id: 'new' } },
+    {
+      status(s) {
+        actual = s;
+        return this;
+      },
+      json(data) {
+        result = data;
+        return data;
+      }
+    }
+  );
+  assert.equal(actual, status, JSON.stringify(result).slice(0, 180));
+  return result;
+}
+
+// Exercise the real controllers against an isolated, revision-checked document.
+test('publication, returns, re-edits, access grants and withdrawals', async (t) => {
+  let document;
+  const people = [owner, lead, manager, writer, user('new')];
+  const storage = {
+    findOne: async () => structuredClone(document),
+    replaceOne: async (filter, value) => {
+      if (filter.revision !== (document?.revision ?? 0)) return { matchedCount: 0 };
+      document = structuredClone(value);
+      return { matchedCount: 1 };
+    }
+  };
+  t.mock.method(db, 'collection', (name) => {
+    assert.equal(name, 'portfolio');
+    return storage;
+  });
+  t.mock.method(accounts, 'findOne', async (q) =>
+    people.find((p) =>
+      q.email
+        ? p.email === q.email
+        : q.owner
+          ? p.owner === q.owner
+          : q.access
+            ? p.access === q.access
+            : p.accessRequest?.id === q['accessRequest.id']
+    )
+  );
+  t.mock.method(accounts, 'updateOne', async (q, update) => {
+    const person = people.find((p) => p.owner === q.owner);
+    Object.assign(person, update.$set);
+    for (const field of Object.keys(update.$unset ?? {})) delete person[field];
+    return { matchedCount: 1 };
+  });
+  const { savePortfolio, readPortfolio, publishedPortfolio, decide } =
+    await import('./dist/controllers/portfolio.js');
+  const { manageAccount } = await import('./dist/controllers/accounts.js');
+  const review = (who, id, status = 200, action = 'approve') =>
+    call(decide, who, { id, action, note: 'Improve the summary' }, status);
+  const live = () => call(publishedPortfolio);
+  const current = await call(readPortfolio, writer);
+  await call(savePortfolio, writer, { ...current, name: 'Changed' }, 403);
+  await call(savePortfolio, writer, { ...current, projects: initial.projects }, 403);
+  await call(savePortfolio, lead, current, 403);
+  const post = { ...current.blog[0], title: 'Pending', cover: 'tiles' };
+  const staged = await call(savePortfolio, writer, { ...current, blog: [post] });
+  assert.deepEqual(staged.pending.blog, [post.slug]);
+  assert.deepEqual((await live()).blog, initial.blog);
+  assert.equal('submissions' in (await live()), false);
+  await call(savePortfolio, writer, current, 409);
+  const first = document.submissions[0].id;
+  await review(manager, first, 403);
+  await review(lead, first);
+  const stale = document.submissions[0].id;
+  await call(savePortfolio, writer, staged, 409);
+  const edited = await call(savePortfolio, writer, {
+    ...(await call(readPortfolio, writer)),
+    blog: [{ ...post, title: 'Revised' }]
+  });
+  await review(manager, stale, 409);
+  await review(lead, document.submissions[0].id, 200, 'return');
+  await review(lead, document.submissions[0].id, 403);
+  await call(savePortfolio, writer, { ...edited, revision: document.revision, blog: [post] });
+  await review(lead, document.submissions[0].id);
+  assert.deepEqual((await live()).blog, initial.blog);
+  lead.suspended = true;
+  await review(manager, document.submissions[0].id, 409);
+  lead.suspended = false;
+  await review(manager, document.submissions[0].id);
+  assert.deepEqual((await live()).blog, [post]);
+  assert.deepEqual((await live()).projects, initial.projects);
+  await call(savePortfolio, writer, { ...(await call(readPortfolio, writer)), blog: [] });
+  await review(writer, document.submissions[0].id, 200, 'withdraw');
+  assert.deepEqual((await live()).blog, [post]);
+  const profile = await call(readPortfolio, owner);
+  await call(savePortfolio, owner, { ...profile, name: 'Revised profile' });
+  const concurrent = await call(readPortfolio, writer);
+  await call(savePortfolio, writer, { ...concurrent, blog: [] });
+  await review(lead, document.submissions[0].id);
+  await review(manager, document.submissions[0].id);
+  assert.equal((await live()).name, 'Revised profile');
+  assert.deepEqual((await live()).blog, [post]);
+  await review(lead, document.submissions[0].id);
+  await review(manager, document.submissions[0].id);
+  assert.deepEqual((await live()).blog, []);
+  const target = people.at(-1);
+  const assign = (access) =>
+    call(manageAccount, owner, { action: 'edit', name: 'New person', email: target.email, access });
+  await assign('Admin');
+  assert.equal(teamRole(target), 'Member');
+  await review(lead, target.accessRequest.id);
+  assert.equal(teamRole(target), 'Member');
+  await review(manager, target.accessRequest.id);
+  assert.equal(teamRole(target), 'Admin');
+  assert.notEqual(target.version, 'original');
+  assert.equal(target.grantedBy, lead.email + ' and ' + manager.email);
+  await assign('Member');
+  assert.equal(teamRole(target), 'Member');
+});

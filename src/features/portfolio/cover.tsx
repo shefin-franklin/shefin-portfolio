@@ -1,5 +1,6 @@
 import { PostCover } from './post-cover';
-import type { Entry, Section } from './entries';
+import { GeneratedCover } from './generated-cover';
+import { coverSeed, type Entry, type Section } from './entries';
 import styles from './collection.module.css';
 
 // Shared print colours for the three project illustrations.
@@ -88,14 +89,15 @@ function Envelope() {
   );
 }
 
-type CoverItem = Pick<Entry, 'title' | 'slug' | 'cover'>;
+type CoverItem = Entry | (Pick<Entry, 'title' | 'slug' | 'cover'> & { seed: number });
 
-function automaticCover(section: Section, item: CoverItem) {
-  if (section === 'projects') return 'code';
+function automaticCover(section: Section, item: CoverItem, seed: number) {
   const topic = item.title + ' ' + item.slug;
   if (/palette|colou?r|theme/i.test(topic)) return 'palette';
   if (/\b(urls?|links?|slugs?|routing)\b/i.test(topic)) return 'links';
-  return 'landscape';
+  if (/mail|password|verification/i.test(topic)) return 'mail';
+  if (/analytics|dashboard|workspace/i.test(topic)) return 'workspace';
+  return (['tiles', 'orbit', 'waves'] as const)[(seed + Number(section === 'projects')) % 3];
 }
 
 export function Cover({
@@ -107,8 +109,15 @@ export function Cover({
   item: CoverItem;
   thumbnail?: boolean;
 }) {
-  const kind = item.cover ?? automaticCover(section, item);
+  const seed = 'seed' in item ? item.seed : coverSeed(item);
+  const kind = item.cover ?? automaticCover(section, item, seed);
   const className = thumbnail ? styles.coverThumb : styles.cover;
+  if (kind === 'orbit' || kind === 'tiles' || kind === 'waves')
+    return (
+      <div className={className} aria-hidden>
+        <GeneratedCover design={kind} seed={seed} />
+      </div>
+    );
   if (kind === 'palette' || kind === 'links' || kind === 'landscape') {
     return (
       <div className={className} aria-hidden>

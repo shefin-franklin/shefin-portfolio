@@ -100,6 +100,7 @@ export function AccountDialog({
   if (profile)
     return (
       <AccountSheet
+        portfolio={current.id === 'portfolio'}
         member={member}
         open={closing === undefined}
         close={() => setClosing('')}

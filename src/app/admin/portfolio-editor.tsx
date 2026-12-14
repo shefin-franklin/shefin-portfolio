@@ -1,5 +1,5 @@
 'use client';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-form';
 import Link from 'next/link';
 import PageContainer from '@/components/layout/page-container';
 import { Icons } from '@/components/icons';
@@ -25,7 +25,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
       );
     }
   });
-  const dirty = useStore(form.store, (state) => state.isDirty);
+  const dirty = useSelector(form.store, (state) => state.isDirty);
   useUnsavedChanges(dirty);
   return (
     <PageContainer
@@ -92,10 +92,14 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
           <CardFooter className='flex-wrap justify-between gap-2'>
             <span role='status'>
               {mutation.error?.message ||
-                (dirty ? 'Unsaved changes' : mutation.isSuccess ? 'Changes saved.' : '')}
+                (dirty
+                  ? 'Unsaved changes'
+                  : mutation.isSuccess
+                    ? 'Sent for team lead and manager approval.'
+                    : '')}
             </span>
             <LoadingButton type='submit' disabled={!dirty} loading={mutation.isPending}>
-              Save profile
+              Submit profile for review
             </LoadingButton>
           </CardFooter>
         </Card>

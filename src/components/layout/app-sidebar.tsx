@@ -49,14 +49,22 @@ const railPadding = 'group-data-[collapsible=icon]:px-1';
 
 export default function AppSidebar({
   apps,
-  current
+  current,
+  owner
 }: {
+  owner: boolean;
   apps: Application[];
   current: Application;
 }) {
   const pathname = usePathname();
 
-  const filteredGroups = useFilteredNavGroups(navGroups, current.id === 'portfolio');
+  const groups = useFilteredNavGroups(navGroups, current.id === 'portfolio');
+  const filteredGroups = owner
+    ? groups
+    : groups.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => item.url !== '/admin/authentication')
+      }));
   const activeUrl = getActiveUrl(pathname, filteredGroups);
 
   return (

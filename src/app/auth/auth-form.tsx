@@ -176,7 +176,13 @@ export function AuthForm({
         inform('Password updated. Other sessions have ended.');
       } else
         window.location.replace(
-          mode === 'reset' ? base + '/sign-in' : result.admin ? '/admin' : base + '/account'
+          mode === 'reset'
+            ? base + '/sign-in'
+            : result.admin
+              ? '/admin'
+              : result.teamRole && result.teamRole !== 'Member'
+                ? '/admin/reviews'
+                : base + '/account'
         );
     } catch {
       fail('Unable to connect. Please try again.');

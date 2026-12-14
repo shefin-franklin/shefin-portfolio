@@ -15,13 +15,20 @@ import { postDate, type Entry, type Section } from '../entries';
 
 type Props = {
   section: Section;
+  pending: string[];
   items: Entry[];
   edit: (item: Entry) => void;
   saving: boolean;
-  save: (items: Entry[], message: string) => void;
+  save: (items: Entry[]) => void;
 };
-function makeColumns(section: Section, edit: Props['edit']): ColumnDef<DataTableFeatures, Entry>[] {
+function makeColumns(
+  section: Section,
+  edit: Props['edit'],
+  pending: string[]
+): ColumnDef<DataTableFeatures, Entry>[] {
   const blog = section === 'blog';
+  const status = (item: Entry) =>
+    pending.includes(item.slug) ? 'In review' : item.published ? 'Published' : 'Draft';
   return [
     {
       id: 'select',
@@ -72,19 +79,19 @@ function makeColumns(section: Section, edit: Props['edit']): ColumnDef<DataTable
     },
     {
       id: 'status',
-      accessorFn: (entry) => (entry.published ? 'Published' : 'Draft'),
+      accessorFn: status,
       enableColumnFilter: true,
       meta: {
         label: 'Status',
         variant: 'multiSelect',
-        options: ['Published', 'Draft'].map((value) => ({ value, label: value }))
+        options: ['In review', 'Published', 'Draft'].map((value) => ({ value, label: value }))
       },
-      size: 125,
+      size: 150,
       header: ({ column }) => <DataTableColumnHeader column={column} label='Status' />,
       cell: ({ row }) => (
         <Badge variant={row.original.published ? 'secondary' : 'outline'}>
           {row.original.published ? <Icons.circleCheck /> : <Icons.edit />}
-          {row.original.published ? 'Published' : 'Draft'}
+          {status(row.original)}
         </Badge>
       )
     },
@@ -133,7 +140,7 @@ function makeColumns(section: Section, edit: Props['edit']): ColumnDef<DataTable
             <Icons.edit />
             Edit
           </Button>
-          {row.original.published && (
+          {status(row.original) === 'Published' && (
             <a
               className='p-1'
               target='_blank'
@@ -149,9 +156,9 @@ function makeColumns(section: Section, edit: Props['edit']): ColumnDef<DataTable
     }
   ];
 }
-export function EntryTable({ section, items, edit, saving, save }: Props) {
+export function EntryTable({ section, items, edit, saving, save, pending }: Props) {
   const blog = section === 'blog';
-  const [columns] = useState(() => makeColumns(section, edit));
+  const [columns] = useState(() => makeColumns(section, edit, pending));
   const { table } = useDataTable({
     mode: 'client',
     columns,
@@ -162,16 +169,13 @@ export function EntryTable({ section, items, edit, saving, save }: Props) {
     const selected = new Set(table.getSelectedRowIds());
     if (
       !window.confirm(
-        (published ? 'Publish ' : 'Move to drafts: ') +
+        (published ? 'Request publication of ' : 'Request draft status: ') +
           selected.size +
           ' selected entries, including any hidden by filters?'
       )
     )
       return;
-    save(
-      items.map((entry) => (selected.has(entry.slug) ? { ...entry, published } : entry)),
-      'Publication status updated.'
-    );
+    save(items.map((entry) => (selected.has(entry.slug) ? { ...entry, published } : entry)));
   }
   return (
     <div className='flex min-h-96 flex-1 flex-col [&_table]:table-fixed' inert={saving}>
@@ -184,9 +188,9 @@ export function EntryTable({ section, items, edit, saving, save }: Props) {
               Clear selection
             </Button>
             <Button variant='outline' onClick={() => setPublished(false)}>
-              Move to drafts
+              Request draft status
             </Button>
-            <Button onClick={() => setPublished(true)}>Publish selected</Button>
+            <Button onClick={() => setPublished(true)}>Request publication</Button>
           </div>
         }
       >

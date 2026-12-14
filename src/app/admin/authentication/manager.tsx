@@ -226,9 +226,6 @@ export function AccountManager({
                   )}
                 </Link>
               </TableHead>
-              <TableHead scope='col' className='hidden lg:table-cell'>
-                Phone
-              </TableHead>
               <TableHead scope='col' className='hidden md:table-cell'>
                 Role
               </TableHead>
@@ -250,7 +247,7 @@ export function AccountManager({
             {!items.length && (
               <TableRow>
                 <TableCell
-                  colSpan={8}
+                  colSpan={7}
                   className='text-muted-foreground py-10 text-center whitespace-normal'
                 >
                   {totals.all
@@ -261,6 +258,12 @@ export function AccountManager({
             )}
             {items.map((member) => {
               const open = expanded === member.id;
+              const roleLabel = member.admin
+                ? 'Owner'
+                : current.id === 'portfolio'
+                  ? (member.access ?? 'Member') +
+                    (member.requestedAccess ? ' → ' + member.requestedAccess + ' (pending)' : '')
+                  : member.role || '—';
               const actions: Action[] = ['edit'];
               if (member.verified && !member.invited) actions.push('message');
               if (!member.suspended) {
@@ -311,10 +314,8 @@ export function AccountManager({
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className='hidden lg:table-cell'>{member.phone || '—'}</TableCell>
-                    <TableCell className='hidden md:table-cell capitalize'>
-                      {member.admin ? 'Administrator' : member.role || '—'}
-                    </TableCell>
+
+                    <TableCell className='hidden md:table-cell capitalize'>{roleLabel}</TableCell>
                     <TableCell className='hidden sm:table-cell'>{badge}</TableCell>
                     <TableCell className='hidden xl:table-cell'>
                       {displayDate(member.lastLogin)}
@@ -336,12 +337,12 @@ export function AccountManager({
                   </TableRow>
                   {open && (
                     <TableRow>
-                      <TableCell colSpan={8} className='whitespace-normal'>
+                      <TableCell colSpan={7} className='whitespace-normal'>
                         <div className='bg-muted/40 space-y-4 rounded-lg border p-3'>
                           <dl className='flex flex-wrap gap-x-8 gap-y-3 text-xs'>
                             {[
-                              ['Phone', member.phone || '—'],
-                              ['Role', member.admin ? 'Administrator' : member.role || '—'],
+                              ['Role', roleLabel],
+                              ...(member.grantedBy ? [['Approved by', member.grantedBy]] : []),
                               ['Sessions', String(member.sessions)],
                               ['Created', displayDate(member.createdAt)],
                               ['Last sign-in', displayDate(member.lastLogin)],

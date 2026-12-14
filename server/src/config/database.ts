@@ -4,6 +4,9 @@ export interface Account {
   lastName?: string;
   phone?: string;
   role?: string;
+  access?: import('../workflow.ts').AccessRequest['access'];
+  grantedBy?: string;
+  accessRequest?: import('../workflow.ts').AccessRequest;
 
   email: string;
   createdAt?: Date;
