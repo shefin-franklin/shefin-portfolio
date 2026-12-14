@@ -2,6 +2,7 @@ import { cache, type ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Icons } from '@/components/icons';
+import { Cover } from '@/features/portfolio/cover';
 import { Browse } from '@/features/portfolio/browser';
 import { Detail } from '@/features/portfolio/detail';
 import { summarize, type Section } from '@/features/portfolio/entries';
@@ -76,7 +77,7 @@ export function Entries({
   section: Section;
   home?: boolean;
 }) {
-  const Icon = section === 'projects' ? Icons.code : Icons.post;
+  const projects = section === 'projects';
   const items = home ? site[section].slice(0, 3) : site[section];
   return (
     <div className={styles.entries}>
@@ -91,27 +92,33 @@ export function Entries({
       {items.length === 0 && (
         <p>{section === 'projects' ? 'No projects published yet.' : 'No posts published yet.'}</p>
       )}
-      {items.map((item, index) => (
-        <Link className={styles.entry} href={'/' + section + '/' + item.slug} key={item.slug}>
-          {home && section === 'projects' && index === 0 ? (
-            <span className={styles.cover} aria-hidden='true'>
-              <Icon size={42} stroke={1.5} />
-            </span>
-          ) : (
-            <Icon size={24} />
-          )}
-          <div>
-            <h3>{item.title}</h3>
-            <p>{item.summary}</p>
-            {home && section === 'projects' && index === 0 && (
-              <span className={styles.readMore}>
-                Explore project <Icons.arrowRight size={16} />
-              </span>
-            )}
-          </div>
-          <Icons.externalLink size={20} />
-        </Link>
-      ))}
+      <div className={projects ? styles.projectGrid : undefined}>
+        {items.map((item) => {
+          const topics = projects ? summarize(item).topics : [];
+          return (
+            <Link className={styles.entry} href={'/' + section + '/' + item.slug} key={item.slug}>
+              {projects ? <Cover kind={item.cover} /> : <Icons.post size={24} />}
+              <div className={projects ? styles.projectBody : undefined}>
+                <h3>{item.title}</h3>
+                <p>{item.summary}</p>
+                {topics.length > 0 && (
+                  <div className={styles.projectTags}>
+                    {topics.map((topic) => (
+                      <span key={topic}>{topic}</span>
+                    ))}
+                  </div>
+                )}
+                {projects && (
+                  <span className={styles.readMore}>
+                    Explore project <Icons.arrowRight size={16} />
+                  </span>
+                )}
+              </div>
+              {!projects && <Icons.externalLink size={20} />}
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }
