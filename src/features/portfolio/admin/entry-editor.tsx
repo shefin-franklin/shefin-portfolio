@@ -10,19 +10,16 @@ import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { FieldGroup } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
-import { entrySchema } from '../../../../server/src/portfolio-schema';
-import { printKeys, summarize, type Entry, type Section } from '../entries';
+import { entrySchema, illustrationSchema } from '../../../../server/src/portfolio-schema';
+import { summarize, type Entry, type Section } from '../entries';
 import { Detail } from '../detail';
 import showcase from '@/app/showcase.module.css';
 import { Cover, automaticCover } from '../cover';
-import { AiCovers } from './ai-covers';
 import { useUnsavedChanges } from './use-portfolio';
 
 const illustrations: { label: string; value: Entry['cover'] }[] = [
   { label: 'Automatic', value: undefined },
-  ...printKeys.map((value) => ({ value, label: value[6].toUpperCase() + value.slice(7) })),
   { label: 'Default', value: 'default' },
-  { label: 'Trivandrum studio', value: 'studio' },
   { label: 'Cloud', value: 'cloud' },
   { label: 'Database', value: 'database' },
   { label: 'Neural network', value: 'network' },
@@ -87,6 +84,7 @@ export function EntryEditor({
   const [preview, setPreview] = useState(false);
   const [custom, setCustom] = useState(!!original);
   const schema = entrySchema.extend({
+    cover: illustrationSchema.optional(),
     date: entrySchema.shape.date.or(z.literal('')),
     slug: z
       .string()
@@ -209,49 +207,40 @@ export function EntryEditor({
                             <div className='mb-4 overflow-hidden rounded-xl border'>
                               <Cover item={item} section={section} />
                             </div>
-                            {!demo && (
-                              <AiCovers
-                                section={section}
-                                entry={values}
-                                select={(id) => form.setFieldValue('coverImage', id)}
-                              />
-                            )}
                             <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
                               <p className='text-muted-foreground text-sm'>
-                                Free automatic match ·{' '}
+                                Suggested illustration ·{' '}
                                 {
                                   illustrations.find(
                                     (i) => i.value === automaticCover(section, item, item.seed)
                                   )?.label
                                 }
                               </p>
-                              {!item.coverImage && item.cover !== 'studio' && (
-                                <div className='flex gap-2'>
-                                  {!!item.coverVariant && (
-                                    <Button
-                                      type='button'
-                                      variant='ghost'
-                                      size='sm'
-                                      onClick={() => form.setFieldValue('coverVariant', 0)}
-                                    >
-                                      Reset variation
-                                    </Button>
-                                  )}
+                              <div className='flex gap-2'>
+                                {!!item.coverVariant && (
                                   <Button
-                                    variant='outline'
-                                    size='sm'
                                     type='button'
-                                    onClick={() =>
-                                      form.setFieldValue(
-                                        'coverVariant',
-                                        ((item.coverVariant ?? 0) + 1) % 10000
-                                      )
-                                    }
+                                    variant='ghost'
+                                    size='sm'
+                                    onClick={() => form.setFieldValue('coverVariant', 0)}
                                   >
-                                    New variation
+                                    Reset variation
                                   </Button>
-                                </div>
-                              )}
+                                )}
+                                <Button
+                                  variant='outline'
+                                  size='sm'
+                                  type='button'
+                                  onClick={() =>
+                                    form.setFieldValue(
+                                      'coverVariant',
+                                      ((item.coverVariant ?? 0) + 1) % 10000
+                                    )
+                                  }
+                                >
+                                  New variation
+                                </Button>
+                              </div>
                             </div>
                             <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5'>
                               {illustrations.map(({ label, value }) => (
@@ -264,17 +253,14 @@ export function EntryEditor({
                                     type='radio'
                                     name={field.name}
                                     value={value ?? 'auto'}
-                                    checked={!item.coverImage && field.state.value === value}
-                                    onChange={() => {
-                                      form.setFieldValue('coverImage', undefined);
-                                      field.handleChange(value);
-                                    }}
+                                    checked={field.state.value === value}
+                                    onChange={() => field.handleChange(value)}
                                   />
                                   <div className='overflow-hidden rounded-md'>
                                     <Cover
                                       thumbnail
                                       section={section}
-                                      item={{ ...item, coverImage: undefined, cover: value }}
+                                      item={{ ...item, cover: value }}
                                     />
                                   </div>
                                   <span className='block py-2'>{label}</span>

@@ -1,4 +1,3 @@
-import { serveCover } from './controllers/covers.ts';
 import { enterDemo } from './controllers/demo.ts';
 import { resolveApplication } from './controllers/applications.ts';
 import { publishedPortfolio, watchPortfolio } from './controllers/portfolio.ts';
@@ -50,7 +49,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/apps/:appId/auth', resolveApplication, authRoutes);
 app.get('/api/apps/:appId', resolveApplication, (req, res) => res.json(req.application));
 app.get('/api/portfolio/updates', watchPortfolio);
-app.get('/api/covers/:id', serveCover);
 app.get('/api/portfolio', publishedPortfolio);
 app.use('/api', dashboard);
 const handleError: express.ErrorRequestHandler = (err, _req, res, _next) => {

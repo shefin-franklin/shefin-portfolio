@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import { credentials } from './dist/utils/crypto.js';
 import { fileURLToPath } from 'node:url';
 import { mailtrapConfig, sendReset } from './dist/services/mailtrap.js';
@@ -201,18 +200,19 @@ test('accounts, private records, preferences and session revocation', async (t) 
       entries.every((entry) => entry.published && entry.cover && entry.content.includes('\n\n'))
     );
   }
-  assert.equal(new Set([...site.projects, ...site.blog].map((x) => x.cover)).size, 20);
-  const uploadPath = 'admin/covers/upload';
-  const jpeg = (
-    await sharp({ create: { width: 64, height: 32, channels: 3, background: 'orange' } })
-      .jpeg()
-      .toBuffer()
-  ).toString('base64');
-  const payload = { section: 'projects', jpeg };
-  await request(uploadPath, 'POST', payload, visitor.cookie, 403);
-  await request(uploadPath, 'POST', { ...payload, jpeg: '/9j/broken' }, alice.cookie, 400);
-  const uploaded = await request(uploadPath, 'POST', payload, alice.cookie, 201);
-  assert.equal((await fetch('http://127.0.0.1:4098/api/covers/' + uploaded.body.id)).status, 404);
+  assert.ok([...site.projects, ...site.blog].every((item) => !item.cover.startsWith('print-')));
+  for (const [method, path] of [
+    ['POST', 'admin/covers'],
+    ['POST', 'admin/covers/upload'],
+    ['GET', 'covers/' + randomUUID()],
+    ['GET', 'admin/covers/' + randomUUID()]
+  ]) {
+    const response = await fetch('http://127.0.0.1:4098/api/' + path, {
+      method,
+      headers: { origin, cookie: alice.cookie, 'Content-Type': 'application/json' }
+    });
+    assert.equal(response.status, 404);
+  }
   const item = site.projects[0];
   await request(edit, 'PUT', { ...site, projects: [item, item] }, alice.cookie, 400);
   await request(edit, 'PUT', { ...site, github: 'javascript:alert(1)' }, alice.cookie, 400);

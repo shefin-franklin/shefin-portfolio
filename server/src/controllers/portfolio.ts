@@ -1,4 +1,3 @@
-import { keepCovers } from './covers.ts';
 import { initial } from '../portfolio-defaults.ts';
 import type { RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
@@ -34,7 +33,10 @@ async function load() {
   const doc = await collection.findOne({ _id: 'site' });
   return {
     approved: portfolioSchema.parse(doc ?? initial),
-    submissions: doc?.submissions ?? [],
+    submissions: (doc?.submissions ?? []).map((submission) => ({
+      ...submission,
+      proposed: portfolioSchema.parse(submission.proposed)
+    })),
     history: doc?.history ?? []
   };
 }
@@ -185,18 +187,6 @@ export const savePortfolio: RequestHandler = async (req, res) => {
   }
   if (largest > 1024 * 1024 - 256)
     return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
-  if (area !== 'profile') {
-    const existing = new Set(
-      [...current[area], ...state.approved[area]].map((entry) => entry.coverImage)
-    );
-    const added = site[area].flatMap((entry) =>
-      entry.coverImage && !existing.has(entry.coverImage) ? [entry.coverImage] : []
-    );
-    if (!(await keepCovers(added, req.account.owner, area)))
-      return res
-        .status(409)
-        .json({ error: 'Cover unavailable. Generate a new image or choose a local illustration.' });
-  }
   if (isAdmin(role)) {
     state.approved = next;
     state.submissions = state.submissions.filter((s) => s.area !== area);

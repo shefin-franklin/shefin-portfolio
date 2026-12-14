@@ -37,8 +37,7 @@ export default function Terms() {
       <p>
         You retain your rights to your submissions and allow the site to store, review and display
         them as needed to provide the service. Check facts, links and image rights before
-        publishing. Use bundled illustrations for sensitive drafts. Optional AI generation sends
-        draft text to an external provider and can incur API charges.
+        publishing.
       </p>
       <h2>Demo and availability</h2>
       <p>

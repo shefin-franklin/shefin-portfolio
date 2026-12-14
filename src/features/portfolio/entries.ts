@@ -15,31 +15,7 @@ export function coverSeed({
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
   return hash >>> 0;
 }
-export const prints = {
-  'print-studio': /\b(?:portfolio)\b/i,
-  'print-switcher': /\b(?:workspace|switcher|applications?)\b/i,
-  'print-verification': /\b(?:verification|security|passwords?)\b/i,
-  'print-approval': /\b(?:review|approval|editorial)\b/i,
-  'print-sync': /\b(?:updates?|sync|realtime)\b/i,
-  'print-shapes': /\b(?:illustrations?|svg|geometric)\b/i,
-  'print-archive': /\b(?:archive|catalogue)\b/i,
-  'print-sitemap': /\b(?:sitemaps?|seo)\b/i,
-  'print-accounts': /\b(?:directory|accounts?|profiles?)\b/i,
-  'print-previews': /\b(?:social|previews?)\b/i,
-  'print-swatches': /\b(?:palettes?|colou?rs?|themes?)\b/i,
-  'print-addresses': /\b(?:slugs?|urls?|links?)\b/i,
-  'print-collaboration': /\b(?:editors?|collaboration|conflict)\b/i,
-  'print-bookmarks': /\b(?:bookmarks?|search|filters?)\b/i,
-  'print-artwork': /\b(?:drawing|illustrators?|artwork)\b/i,
-  'print-timer': /\b(?:sign.up|resend|timer)\b/i,
-  'print-outage': /\b(?:outages?|errors?|unavailable)\b/i,
-  'print-layout': /\b(?:layout|responsive|accessibility)\b/i,
-  'print-polling': /\b(?:polling|refresh)\b/i,
-  'print-notebook': /\b(?:notes?|writing|documentation)\b/i
-} satisfies Partial<Record<NonNullable<Entry['cover']>, RegExp>>;
-export const printKeys = Object.keys(prints) as (keyof typeof prints)[];
 const themes: [NonNullable<Entry['cover']>, RegExp][] = [
-  ...printKeys.map((key): [typeof key, RegExp] => [key, prints[key]]),
   ['palette', /\b(palettes?|colou?rs?|themes?|typography|figma|design)\b/i],
   ['mail', /\b(e?mail|passwords?|verification|authentication|inbox|login|oauth|sign.in)\b/i],
   ['links', /\b(urls?|links?|slugs?|routing|redirects?|navigation|seo)\b/i],
@@ -88,7 +64,6 @@ export function summarize(item: Entry) {
     topics,
     date,
     cover,
-    coverImage: item.coverImage,
     coverVariant,
     recommendation: recommendCover(item),
     seed: coverSeed(item),

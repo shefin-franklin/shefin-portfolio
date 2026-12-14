@@ -249,78 +249,21 @@ test('a demo code is time limited, stored hashed and only redeems once', async (
   await call(enterDemo, null, second, 401);
 });
 
-test('AI batches request three landscape JPEG covers and reject incomplete results', async () => {
-  const { images } = await import('./dist/controllers/covers.js');
-  const context = { section: 'projects', title: 'Ocean', summary: 'Tides', content: 'Moon phases' };
-  const reply = (count) => async (url, options) => {
-    const request = JSON.parse(options.body);
-    assert.equal(request.n, 3);
-    assert.match(request.prompt, /Ocean.*Tides.*Moon phases/);
-    assert.equal(request.output_format, 'jpeg');
-    return Response.json({ data: Array(count).fill({ b64_json: '/9j/test' }) });
+test('older entries use built-in covers and ignore retired image IDs', async () => {
+  const { entrySchema } = await import('./dist/portfolio-schema.js');
+  const item = {
+    ...initial.blog[0],
+    cover: 'print-collaboration',
+    coverImage: crypto.randomUUID()
   };
-  assert.equal((await images(context, 'test', reply(3))).length, 3);
-  await assert.rejects(images(context, 'test', reply(1)));
+  assert.deepEqual(entrySchema.parse(item), { ...initial.blog[0], cover: 'workspace' });
+  assert.equal(entrySchema.parse({ ...item, cover: 'studio' }).cover, 'code');
+  assert.equal(entrySchema.safeParse({ ...item, cover: 'unknown' }).success, false);
 });
 
-test('unpublished images stay private and expired or unrelated choices cannot be retained', async (t) => {
-  const { serveCover, keepCovers } = await import('./dist/controllers/covers.js');
-  const id = crypto.randomUUID();
-  let published = false,
-    pins = 0;
-  const images = {
-    findOne: async (filter) => {
-      assert.equal(filter._id, id);
-      assert.ok(filter.$or[1].expires.$gt instanceof Date);
-      return { jpeg: '/9j/test', section: 'blog', owner: 'writer' };
-    },
-    countDocuments: async (filter) => {
-      assert.ok(filter.$or[1].expires.$gt instanceof Date);
-      return filter.owner === 'writer' && filter.section === 'blog' && filter._id.$in.includes(id)
-        ? 1
-        : 0;
-    },
-    updateMany: async () => {
-      pins++;
-      return { matchedCount: 1 };
-    }
-  };
-  t.mock.method(db, 'collection', (name) =>
-    name === 'cover_art'
-      ? images
-      : {
-          findOne: async (query) => {
-            assert.equal(query.$or[0].blog.$elemMatch.coverImage, id);
-            assert.equal(query.$or[0].blog.$elemMatch.published, true);
-            return published ? { _id: 'site' } : null;
-          }
-        }
-  );
-  const request = { params: { id }, cookies: {} };
-  const response = {
-    sendStatus(status) {
-      return status;
-    },
-    type() {
-      return this;
-    },
-    set() {
-      return this;
-    },
-    send(body) {
-      this.body = body;
-    }
-  };
-  assert.equal(await serveCover(request, response), 404);
-  published = true;
-  await serveCover(request, response);
-  assert.ok(Buffer.isBuffer(response.body));
-  published = false;
-  assert.equal(await serveCover(request, response), 404);
-  assert.equal(await keepCovers([id], 'other', 'blog'), false);
-  assert.equal(await keepCovers([id], 'writer', 'projects'), false);
-  assert.equal(await keepCovers([id, crypto.randomUUID()], 'writer', 'blog'), false);
-  assert.equal(pins, 0);
-  assert.equal(await keepCovers([id, id], 'writer', 'blog'), true);
-  assert.equal(pins, 1);
+test('entries with only an old upload fall back to automatic illustration', async () => {
+  const { entrySchema } = await import('./dist/portfolio-schema.js');
+  const { cover, ...entry } = initial.projects[0];
+  assert.ok(cover);
+  assert.deepEqual(entrySchema.parse({ ...entry, coverImage: crypto.randomUUID() }), entry);
 });

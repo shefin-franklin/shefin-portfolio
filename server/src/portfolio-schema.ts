@@ -2,6 +2,51 @@ import { z } from 'zod';
 
 const line = z.string().trim().min(1).max(160);
 const link = z.url({ protocol: /^https?$/ }).max(2048);
+// Map retired artwork to built-in illustrations when reading older portfolios.
+const legacyCovers = {
+  'print-studio': 'code',
+  'print-switcher': 'workspace',
+  'print-verification': 'mail',
+  'print-approval': 'tiles',
+  'print-sync': 'cloud',
+  'print-shapes': 'orbit',
+  'print-archive': 'links',
+  'print-sitemap': 'network',
+  'print-accounts': 'database',
+  'print-previews': 'landscape',
+  'print-swatches': 'palette',
+  'print-addresses': 'links',
+  'print-collaboration': 'workspace',
+  'print-bookmarks': 'tiles',
+  'print-artwork': 'landscape',
+  'print-timer': 'mail',
+  'print-outage': 'network',
+  'print-layout': 'code',
+  'print-polling': 'cloud',
+  'print-notebook': 'waves',
+  studio: 'code'
+} as const;
+export const illustrationSchema = z.enum([
+  'default',
+  'code',
+  'workspace',
+  'mail',
+  'palette',
+  'links',
+  'landscape',
+  'orbit',
+  'tiles',
+  'waves',
+  'cloud',
+  'database',
+  'network'
+]);
+const coverSchema = z.union([
+  illustrationSchema,
+  z
+    .enum(Object.keys(legacyCovers) as (keyof typeof legacyCovers)[])
+    .transform((key) => legacyCovers[key])
+]);
 export const entrySchema = z.object({
   title: line,
   slug: z
@@ -11,46 +56,8 @@ export const entrySchema = z.object({
   summary: z.string().trim().min(1).max(500),
   content: z.string().trim().max(50000),
   url: z.union([link, z.literal('')]),
-  coverImage: z.uuid().optional(),
   coverVariant: z.number().int().min(0).max(9999).optional(),
-  cover: z
-    .enum([
-      'default',
-      'studio',
-      'print-studio',
-      'print-switcher',
-      'print-verification',
-      'print-approval',
-      'print-sync',
-      'print-shapes',
-      'print-archive',
-      'print-sitemap',
-      'print-accounts',
-      'print-previews',
-      'print-swatches',
-      'print-addresses',
-      'print-collaboration',
-      'print-bookmarks',
-      'print-artwork',
-      'print-timer',
-      'print-outage',
-      'print-layout',
-      'print-polling',
-      'print-notebook',
-      'code',
-      'workspace',
-      'mail',
-      'palette',
-      'links',
-      'landscape',
-      'orbit',
-      'tiles',
-      'waves',
-      'cloud',
-      'database',
-      'network'
-    ])
-    .optional(),
+  cover: coverSchema.optional(),
   tags: z.string().trim().max(180).optional(),
   date: z.iso.date().optional(),
   demo: z.union([link, z.literal('')]).optional(),

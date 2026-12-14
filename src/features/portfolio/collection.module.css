@@ -197,18 +197,10 @@
   line-height: 1.6;
   margin: 1.25rem 0;
 }
-.articleCover {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.detail .articleCover,
 .detail .cover {
   margin: 2rem 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-}
-.detail .cover {
   height: 13rem;
 }
 .prose {

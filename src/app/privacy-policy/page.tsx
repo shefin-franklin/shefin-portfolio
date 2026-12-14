@@ -42,12 +42,8 @@ export default function PrivacyPolicy() {
       </p>
       <h2>Cover images</h2>
       <p>
-        Choosing a bundled illustration keeps your draft on this site. The ChatGPT prompt is built
-        in your browser. If you paste it into ChatGPT, its privacy settings apply. Uploaded covers
-        are cropped and stored on this site. If an editor requests paid AI covers, the service sends
-        the title, tags, summary and up to the first 1,800 characters of the entry to OpenAI. Leave
-        private information out of those fields. Unselected suggestions expire after 24 hours. Saved
-        images can remain with editorial records.
+        Blog and project covers use built-in illustrations. Automatic selection runs locally without
+        sending draft text to an external image service.
       </p>
       <h2>Retention and requests</h2>
       <p>

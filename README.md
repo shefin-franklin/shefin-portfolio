@@ -87,7 +87,7 @@ Follow the [Render API and Vercel frontend guide](server/README.md) or [host Nex
 | Location | Variables |
 | --- | --- |
 | Next.js | `NEXT_PUBLIC_APP_URL`, `API_ORIGIN` for a separate backend, `GOOGLE_SITE_VERIFICATION` for Google HTML verification and optionally `BING_SITE_VERIFICATION` |
-| Express | `APP_ORIGIN`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAILS`, Mailtrap settings and optional OpenAI credentials |
+| Express | `APP_ORIGIN`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAILS`, Mailtrap settings |
 
 ## Managing the portfolio
 
@@ -97,18 +97,12 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 2. Sign in at `/auth/sign-in`. New accounts must first complete email verification at `/auth/sign-up` with Mailtrap configured. Signing up alone grants no admin rights.
 3. Edit your profile, education and links at `/admin`. Open `/admin/projects` or `/admin/blog` to search entries by title, filter by publication status or update selected entries together.
 4. Select a title or **Edit** to open the editor. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Choose **Automatic** for a suggestion based on title, tags, summary, slug and body. Select an illustration or use **New variation** to change the colours or composition. The chosen variation is saved with the entry. Preview the result, then save directly as an admin or submit for review as an editor. Keep the publish switch off for private drafts.
-5. New portfolios start with ten project case studies and ten blog posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing. Choose **Trivandrum studio** in either cover picker for the bundled illustration. It works without an API key.
+5. New portfolios start with ten project case studies and ten blog posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
-### Free covers
+### Covers
 
-New posts and projects default to **Automatic**. The editor matches the title, body, summary, tags and slug to bundled prints and SVG illustrations locally. Use **New variation** to adjust the result or select a specific illustration. The 20 sample entries have individual prints.
-
-To create original artwork with a ChatGPT account, review and copy the prompt in the editor, paste it into ChatGPT, then download and upload the image. This manual option depends on your account’s image limits. The editor crops to 2:1 and accepts PNG, JPEG and WebP up to 12 MB. Save the entry to keep the cover. Unused uploads expire after 24 hours.
-
-### Optional paid AI covers
-
-On the API server, set `OPENAI_API_KEY` to enable **Generate 3 covers**. Optional `OPENAI_IMAGE_MODEL` defaults to `gpt-image-1-mini` and needs support for three landscape JPEG results. Each click sends the title, summary, tags and up to 1,800 characters of content to OpenAI and can incur charges. Editors have five batches per hour per API instance. Local covers work without a key. MongoDB holds the images separately from portfolio documents. Unselected choices expire after 24 hours. Only covers referenced by a published entry are public. Draft and review artwork requires an authorized dashboard session.
+Choose a built-in illustration or leave **Automatic** selected to match the entry’s text locally. **New variation** adjusts the artwork. Older entries with retired cover references use a built-in illustration.
 
 ## Switching applications
 
@@ -138,7 +132,7 @@ Members can update their name, change their password and sign out. Verified Port
 - Set MAIL_FROM, MAILTRAP_API_TOKEN and APP_ORIGIN on the API. MAILTRAP_INBOX_ID routes messages to a sandbox. A successful submission means the provider accepted the message. Check Mailtrap for final delivery.
 - Deploy the API with the dashboard. On startup it fills missing email fields from existing account IDs and creates a unique index per application. Existing IDs stay unchanged. Historical creation and login dates may be unavailable.
 - In Authentication, owners and admins manage accounts. Managers can verify ordinary portfolio accounts, send password resets or warnings, and issue demo codes. Staff approval requires independent identity checks. It permits account messages but never proves mailbox ownership. Invitations require password setup and team permissions require a confirmed mailbox. Password reset links expire after 15 minutes. Configure Mailtrap as described above.
-- **Create demo code** issues a single-use code valid for 15 minutes at `/auth/demo`. Demo edits affect only local sample data and disappear on reload. Demo visitors have no live dashboard session or paid image generation.
+- **Create demo code** issues a single-use code valid for 15 minutes at `/auth/demo`. Demo edits affect only local sample data and disappear on reload. Demo visitors have no live dashboard session.
 
 ## Maintenance and license
 

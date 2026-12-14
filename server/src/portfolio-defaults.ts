@@ -14,7 +14,7 @@ export const initial: Portfolio = {
     {
       title: 'Personal portfolio',
       slug: 'personal-portfolio',
-      cover: 'print-studio',
+      cover: 'code',
       tags: 'Next.js, TypeScript, MongoDB',
       summary:
         'A home for my projects and writing, with a custom publishing tool built using Next.js, TypeScript and MongoDB.',
@@ -26,7 +26,7 @@ export const initial: Portfolio = {
     {
       title: 'Application workspace',
       slug: 'application-workspace',
-      cover: 'print-switcher',
+      cover: 'workspace',
       tags: 'Next.js, MongoDB',
       summary:
         'One dashboard for managing separate user directories, products and login accounts across apps.',
@@ -38,7 +38,7 @@ export const initial: Portfolio = {
     {
       title: 'Email verification flow',
       slug: 'email-verification',
-      cover: 'print-verification',
+      cover: 'mail',
       tags: 'Express, TypeScript',
       summary:
         'A six-digit sign-up flow with email delivery, resend timers and one-time password reset links.',
@@ -50,7 +50,7 @@ export const initial: Portfolio = {
     {
       title: 'Editorial review queue',
       slug: 'editorial-review',
-      cover: 'print-approval',
+      cover: 'tiles',
       tags: 'Publishing, TypeScript, React',
       summary: 'A review screen that separates proposed edits from the version visitors can read.',
       content:
@@ -61,7 +61,7 @@ export const initial: Portfolio = {
     {
       title: 'Live portfolio updates',
       slug: 'live-portfolio',
-      cover: 'print-sync',
+      cover: 'cloud',
       tags: 'Next.js, Express, MongoDB',
       summary: 'A small revision number keeps open pages in sync with the publishing dashboard.',
       content:
@@ -72,7 +72,7 @@ export const initial: Portfolio = {
     {
       title: 'Illustration generator',
       slug: 'illustration-generator',
-      cover: 'print-shapes',
+      cover: 'orbit',
       tags: 'SVG, Design, TypeScript',
       summary: 'Repeatable SVG compositions for posts and projects that have no screenshot.',
       content:
@@ -83,7 +83,7 @@ export const initial: Portfolio = {
     {
       title: 'Searchable reading archive',
       slug: 'reading-archive',
-      cover: 'print-archive',
+      cover: 'links',
       tags: 'React, Next.js, Search',
       summary: 'Topic filters and a search field that turn a reading list into a shareable link.',
       content:
@@ -94,7 +94,7 @@ export const initial: Portfolio = {
     {
       title: 'Publishing sitemap',
       slug: 'publishing-sitemap',
-      cover: 'print-sitemap',
+      cover: 'network',
       tags: 'SEO, Next.js, Publishing',
       summary: 'A sitemap built from the same published records readers see in the archives.',
       content:
@@ -105,7 +105,7 @@ export const initial: Portfolio = {
     {
       title: 'Account directory',
       slug: 'account-directory',
-      cover: 'print-accounts',
+      cover: 'database',
       tags: 'React, Authentication, TypeScript',
       summary:
         'An application-specific account table with invitation, editing and access controls.',
@@ -117,11 +117,11 @@ export const initial: Portfolio = {
     {
       title: 'Social preview cards',
       slug: 'social-preview-cards',
-      cover: 'print-previews',
+      cover: 'landscape',
       tags: 'SEO, Design, Next.js',
       summary: 'Page-specific previews for links shared outside the portfolio.',
       content:
-        'A link to an article should tell the recipient more than the name of the site. Each page builds a title, a short description and an image from its own entry.\n\nThe metadata follows the public URL. A selected cover can travel with the article, while entries without a custom image use a generated preview. The illustrated studio scene introduces the home page.\n\nTo check the result, compare the image and description in the page source for two different articles. That also helps separate a metadata mistake from an old preview cached by a messaging app.',
+        'A link to an article should tell the recipient more than the name of the site. Each page builds a title, a short description and an image from its own entry.\n\nThe metadata follows the public URL. Each shared link gets a preview card with the entry title and section.\n\nTo check the result, compare the image and description in the page source for two different articles. That also helps separate a metadata mistake from an old preview cached by a messaging app.',
       url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/app/portfolio.tsx',
       published: true
     }
@@ -130,7 +130,7 @@ export const initial: Portfolio = {
     {
       title: 'Keeping a colour palette across pages',
       slug: 'one-palette-across-pages',
-      cover: 'print-swatches',
+      cover: 'palette',
       tags: 'Design, Next.js',
       summary:
         'How the portfolio remembers a colour choice when you open a post or refresh the page.',
@@ -142,7 +142,7 @@ export const initial: Portfolio = {
     {
       title: 'What makes a useful project URL?',
       slug: 'useful-project-urls',
-      cover: 'print-addresses',
+      cover: 'links',
       tags: 'Publishing, Next.js',
       summary:
         'A small publishing decision that lets me rewrite a project title without breaking a shared link.',
@@ -154,7 +154,7 @@ export const initial: Portfolio = {
     {
       title: 'When two editors open the same draft',
       slug: 'two-editors-one-draft',
-      cover: 'print-collaboration',
+      cover: 'workspace',
       tags: 'MongoDB, Publishing',
       summary: 'Why a save button needs to know which version of a document you started with.',
       content:
@@ -165,7 +165,7 @@ export const initial: Portfolio = {
     {
       title: 'A search worth bookmarking',
       slug: 'bookmarkable-search',
-      cover: 'print-bookmarks',
+      cover: 'tiles',
       tags: 'Search, React, Design',
       summary: 'Try the copy-and-paste test before deciding where a filter should live.',
       content:
@@ -176,7 +176,7 @@ export const initial: Portfolio = {
     {
       title: 'How a title becomes an illustration',
       slug: 'title-to-illustration',
-      cover: 'print-artwork',
+      cover: 'landscape',
       tags: 'SVG, Design, TypeScript',
       summary: 'Drawing repeatable artwork for a list and a detail page with one small number.',
       content:
@@ -187,7 +187,7 @@ export const initial: Portfolio = {
     {
       title: 'Designing the minute after sign-up',
       slug: 'after-sign-up',
-      cover: 'print-timer',
+      cover: 'mail',
       tags: 'Authentication, Design',
       summary: 'What a verification screen can do while someone is looking for an email.',
       content:
@@ -198,7 +198,7 @@ export const initial: Portfolio = {
     {
       title: 'What an empty sitemap says',
       slug: 'empty-sitemap',
-      cover: 'print-outage',
+      cover: 'network',
       tags: 'SEO, Next.js',
       summary: 'An empty collection and an unreachable database need different responses.',
       content:
@@ -209,7 +209,7 @@ export const initial: Portfolio = {
     {
       title: 'Testing a layout with difficult text',
       slug: 'difficult-text',
-      cover: 'print-layout',
+      cover: 'code',
       tags: 'Design, Accessibility',
       summary: 'Three small edits that reveal where a card or form will break on a narrow screen.',
       content:
@@ -220,7 +220,7 @@ export const initial: Portfolio = {
     {
       title: 'A quieter way to refresh a page',
       slug: 'quiet-page-updates',
-      cover: 'print-polling',
+      cover: 'cloud',
       tags: 'Express, Next.js',
       summary:
         'How a waiting request can keep an article current without repeatedly downloading the whole page.',
@@ -232,7 +232,7 @@ export const initial: Portfolio = {
     {
       title: 'Writing a project page someone can use',
       slug: 'writing-project-notes',
-      cover: 'print-notebook',
+      cover: 'waves',
       tags: 'Writing, Publishing',
       summary:
         'A practical outline for explaining a small build while the decisions are still fresh.',

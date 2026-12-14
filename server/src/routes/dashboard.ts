@@ -1,4 +1,3 @@
-import { generate, status, coverLimit, upload, uploadLimit } from '../controllers/covers.ts';
 import { issueDemo } from '../controllers/demo.ts';
 import {
   createAccount,
@@ -29,17 +28,10 @@ dashboard.use((req, res, next) => {
 });
 dashboard.get('/admin/session', (_req, res) => res.sendStatus(204));
 dashboard.get('/admin/team', (req, res) => res.json({ role: teamRole(req.account) }));
-dashboard.use(
-  ['/admin/portfolio', '/admin/covers', '/admin/reviews'],
-  selectApplication,
-  (req, res, next) => {
-    if (req.application) return res.status(403).json({ error: 'Switch to Portfolio first.' });
-    next();
-  }
-);
-dashboard.post('/admin/covers/upload', uploadLimit, upload);
-dashboard.post('/admin/covers', coverLimit, generate);
-dashboard.get('/admin/covers/:id', status);
+dashboard.use(['/admin/portfolio', '/admin/reviews'], selectApplication, (req, res, next) => {
+  if (req.application) return res.status(403).json({ error: 'Switch to Portfolio first.' });
+  next();
+});
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
 dashboard.route('/admin/reviews').get(reviews).post(adminLimit, decide);
 dashboard.get('/admin/applications', (req, res, next) => {

@@ -74,7 +74,6 @@ export async function connect() {
     accounts.createIndex({ appId: 1, email: 1 }, { unique: true }),
     accounts.createIndex({ 'setup.hash': 1 }, { sparse: true }),
     db.collection('demo_codes').createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
-    db.collection('cover_art').createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     sessions.createIndex({ version: 1, expires: 1 }),
     verifications.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
