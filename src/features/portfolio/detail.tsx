@@ -49,7 +49,7 @@ export function Detail({
             ))}
           </div>
         )}
-        {!blog && <Cover kind={item.cover} />}
+        <Cover kind={item.cover ?? (blog ? 'workspace' : undefined)} />
         <div className={s.prose}>
           {paragraphs.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
