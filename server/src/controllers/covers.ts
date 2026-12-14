@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
@@ -23,6 +24,38 @@ export const coverLimit = rateLimit({
   keyGenerator: (req) => req.account.owner,
   message: { error: 'Five batches per hour. Please try later.' }
 });
+export const uploadLimit = rateLimit({
+  windowMs: 3600000,
+  limit: 30,
+  keyGenerator: (req) => req.account.owner,
+  message: { error: 'Upload limit reached. Please try again later.' }
+});
+
+export const upload: RequestHandler = async (req, res) => {
+  const { section, jpeg } = z
+    .object({
+      section: z.enum(['blog', 'projects']),
+      jpeg: z.string().startsWith('/9j/').max(950000)
+    })
+    .parse(req.body);
+  if (!canEdit(teamRole(req.account), section)) return res.sendStatus(403);
+  const bytes = await sharp(Buffer.from(jpeg, 'base64'), { limitInputPixels: 2000000 })
+    .resize(1536, 768, { fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 90 })
+    .toBuffer()
+    .catch(() => null);
+  if (!bytes) return res.status(400).json({ error: 'Choose a valid cover image.' });
+  const id = randomUUID();
+  await art().insertOne({
+    _id: id,
+    section,
+    owner: req.account.owner,
+    jpeg: bytes.toString('base64'),
+    expires: new Date(Date.now() + 86400000)
+  });
+  res.status(201).json({ id });
+};
+
 const context = z.object({
   section: z.enum(['blog', 'projects']),
   title: z.string().trim().min(1).max(160),

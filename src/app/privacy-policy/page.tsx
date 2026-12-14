@@ -1,41 +1,61 @@
+import Link from 'next/link';
 import { LegalPage } from '../legal';
-export const metadata = { title: 'Privacy Policy' };
+
+export const metadata = {
+  title: 'Privacy Policy',
+  description: 'How this portfolio handles visits, accounts, email, drafts and cover images.'
+};
+
 export default function PrivacyPolicy() {
   return (
     <LegalPage title={metadata.title}>
       <p>
-        This policy explains how Shefin Dashboard handles information when you visit the site,
-        create an account or use your dashboard.
+        You can read Shefin Franklin’s projects and blog without an account. This policy also covers
+        the publishing dashboard and the application sign-in pages hosted on this site.
       </p>
-      <h2>Account and workspace information</h2>
+      <h2>Visiting the portfolio</h2>
       <p>
-        We use your name and email address to create your account and identify you when you sign in.
-        We store a salted password hash. The dashboard stores records you add, such as products,
-        team details and tasks, so you can return to them later.
+        Hosting providers process requests including your IP address and the page you visit. The
+        server uses request information to limit repeated attempts. When enabled, Sentry receives
+        error reports and performance data to help diagnose problems. Links to GitHub and other
+        sites take you to services with their own privacy policies.
       </p>
-      <h2>Cookies and preferences</h2>
+      <h2>Accounts and email</h2>
       <p>
-        A session cookie keeps you signed in for up to seven days. Signing out ends that session. We
-        use a separate cookie and browser storage to remember preferences such as your theme.
-        Clearing site data removes local preferences and may sign you out.
+        Each application keeps its own accounts. The service stores your name, email address, a
+        salted password hash, verification status, role and session information. Authorised staff
+        can manage access and send account messages. Mailtrap processes the recipient address and
+        message to deliver invitations, codes and other account emails.
       </p>
-      <h2>Service providers and security</h2>
+      <h2>Cookies and browser storage</h2>
       <p>
-        Hosting and database providers process requests and store data to operate the service. We
-        use request information such as IP addresses to limit repeated attempts. Mailtrap processes
-        your email address and message when you request a sign-up code or password reset. Sign-up
-        codes expire after 10 minutes. Reset links expire after 15 minutes.
+        A session cookie keeps you signed in for up to seven days. Sign out to end the session.
+        Cookies and browser storage also remember preferences such as your colour palette. Clearing
+        site data can reset these preferences and sign you out.
       </p>
-      <h2>Retention and your choices</h2>
+      <h2>Drafts and published work</h2>
       <p>
-        Account and workspace records remain stored until removed. You can edit your profile and
-        manage records in the dashboard. For access, correction or deletion requests, contact the
-        administrator who provides your dashboard. Never include a password or reset link in a
-        request.
+        The database stores workspace records, submissions and editorial changes. Staff with the
+        relevant permissions can review drafts. Published text, links and covers are public and may
+        appear in search results and shared previews. Copies may remain on other services after an
+        entry is removed.
       </p>
-      <h2>External links</h2>
+      <h2>Cover images</h2>
       <p>
-        External sites such as GitHub apply their own privacy policies when you follow their links.
+        Choosing a bundled illustration keeps your draft on this site. The ChatGPT prompt is built
+        in your browser. If you paste it into ChatGPT, its privacy settings apply. Uploaded covers
+        are cropped and stored on this site. If an editor requests paid AI covers, the service sends
+        the title, tags, summary and up to the first 1,800 characters of the entry to OpenAI. Leave
+        private information out of those fields. Unselected suggestions expire after 24 hours. Saved
+        images can remain with editorial records.
+      </p>
+      <h2>Retention and requests</h2>
+      <p>
+        Sign-up codes expire after 10 minutes, password reset links after 15 minutes and account
+        invitations after 24 hours. Account and workspace records remain until removed. To request
+        access, correction or deletion, contact your application administrator or use the{' '}
+        <Link href='/#contact'>portfolio contact</Link> to ask for a private channel. Keep account
+        details out of public issues. Never send passwords or verification codes.
       </p>
     </LegalPage>
   );

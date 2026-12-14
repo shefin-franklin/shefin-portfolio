@@ -30,8 +30,8 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
           <h1>{blog ? 'Blog' : 'Projects'}</h1>
           <p>
             {blog
-              ? 'Notes on design, code and building for the web.'
-              : 'Things I’ve built and how they work.'}
+              ? 'Field notes on building, testing and publishing for the web.'
+              : 'A closer look at the interfaces and services I build, with links to the code.'}
           </p>
         </div>
         {items.length > 0 && (

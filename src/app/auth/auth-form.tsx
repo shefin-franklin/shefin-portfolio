@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { IconCommand, IconEye, IconEyeOff } from '@tabler/icons-react';
 import { Showcase } from '../showcase';
 const copy = {
-  login: ['Welcome back', 'Sign in to Shefin Dashboard.', 'Sign in'],
+  login: ['Welcome back', 'Sign in to your portfolio workspace.', 'Sign in'],
   signup: [
     'Create your account',
     'We’ll email you a six-digit verification code.',

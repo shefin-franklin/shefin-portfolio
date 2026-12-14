@@ -4,7 +4,7 @@ import { cache, type ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Icons } from '@/components/icons';
-import { Cover } from '@/features/portfolio/cover';
+import { Cover, coverPath } from '@/features/portfolio/cover';
 import { Browse } from '@/features/portfolio/browser';
 import { Detail } from '@/features/portfolio/detail';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
@@ -62,18 +62,16 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
   const description =
     item?.summary ??
     (section === 'blog'
-      ? 'Writing by ' + site.name + ' on design and web development.'
+      ? 'Writing by ' + site.name + ' on interface design, publishing and building web apps.'
       : section === 'projects'
-        ? 'Explore projects by ' + site.name + ' and the technologies behind them.'
+        ? 'Explore projects by ' + site.name + ' with implementation notes and source code.'
         : site.bio);
 
   const origin = await siteOrigin();
   const path = section ? '/' + section + (slug ? '/' + slug : '') : '/';
   const url = origin + path;
   const images = [
-    item?.coverImage
-      ? origin + '/api/covers/' + item.coverImage
-      : origin + '/share' + (section ? path : '/home')
+    origin + ((item && coverPath(item)) ?? (!section ? '/portfolio-studio.webp' : '/share' + path))
   ];
   const topics = item ? summarize(item).topics : [];
   return {
@@ -144,9 +142,7 @@ export async function StructuredData({
         description: item.summary,
         keywords: summarize(item).topics,
         datePublished: item.date,
-        image: item.coverImage
-          ? origin + '/api/covers/' + item.coverImage
-          : origin + '/share/' + section + '/' + slug,
+        image: origin + (coverPath(item) ?? '/share/' + section + '/' + slug),
         isPartOf: { '@id': website['@id'] }
       });
       graph.push({

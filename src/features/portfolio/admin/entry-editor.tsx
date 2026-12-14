@@ -11,7 +11,7 @@ import { LoadingButton } from '@/components/ui/loading-button';
 import { FieldGroup } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
 import { entrySchema } from '../../../../server/src/portfolio-schema';
-import { summarize, type Entry, type Section } from '../entries';
+import { printKeys, summarize, type Entry, type Section } from '../entries';
 import { Detail } from '../detail';
 import showcase from '@/app/showcase.module.css';
 import { Cover, automaticCover } from '../cover';
@@ -20,7 +20,9 @@ import { useUnsavedChanges } from './use-portfolio';
 
 const illustrations: { label: string; value: Entry['cover'] }[] = [
   { label: 'Automatic', value: undefined },
+  ...printKeys.map((value) => ({ value, label: value[6].toUpperCase() + value.slice(7) })),
   { label: 'Default', value: 'default' },
+  { label: 'Trivandrum studio', value: 'studio' },
   { label: 'Cloud', value: 'cloud' },
   { label: 'Database', value: 'database' },
   { label: 'Neural network', value: 'network' },
@@ -49,7 +51,7 @@ type Props = {
   remove: () => void;
 };
 const empty: Entry = {
-  cover: 'default',
+  cover: undefined,
   title: '',
   slug: '',
   summary: '',
@@ -216,14 +218,14 @@ export function EntryEditor({
                             )}
                             <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
                               <p className='text-muted-foreground text-sm'>
-                                Suggested from your text ·{' '}
+                                Free automatic match ·{' '}
                                 {
                                   illustrations.find(
                                     (i) => i.value === automaticCover(section, item, item.seed)
                                   )?.label
                                 }
                               </p>
-                              {!item.coverImage && (
+                              {!item.coverImage && item.cover !== 'studio' && (
                                 <div className='flex gap-2'>
                                   {!!item.coverVariant && (
                                     <Button

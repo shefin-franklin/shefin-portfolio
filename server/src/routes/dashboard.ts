@@ -1,4 +1,4 @@
-import { generate, status, coverLimit } from '../controllers/covers.ts';
+import { generate, status, coverLimit, upload, uploadLimit } from '../controllers/covers.ts';
 import { issueDemo } from '../controllers/demo.ts';
 import {
   createAccount,
@@ -37,6 +37,7 @@ dashboard.use(
     next();
   }
 );
+dashboard.post('/admin/covers/upload', uploadLimit, upload);
 dashboard.post('/admin/covers', coverLimit, generate);
 dashboard.get('/admin/covers/:id', status);
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
