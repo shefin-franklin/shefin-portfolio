@@ -1,4 +1,6 @@
 'use client';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { AccountSheet } from './account-sheet';
 import { useMutation } from '@tanstack/react-query';
 import { useAppForm } from '@/lib/form';
@@ -47,22 +49,25 @@ export function AccountDialog({
       ? 'Anyone with the sign-up link can register after email verification.'
       : 'Only admins can create new logins. Existing members can still sign in and recover passwords.'
   };
+  const [closing, setClosing] = useState<string>();
+  const resultMessage = (emailed: boolean) =>
+    emailed
+      ? delivery === 'sandbox'
+        ? 'Email submitted to the Mailtrap sandbox.'
+        : 'Email accepted by Mailtrap.'
+      : action === 'create'
+        ? 'Inactive account created. Restore access and resend setup when ready.'
+        : action === 'delete'
+          ? 'Account deleted.'
+          : action === 'registration'
+            ? 'Registration updated.'
+            : 'Account updated.';
   const mutation = useMutation({
     mutationFn: perform,
-    onSuccess: (emailed) =>
-      done(
-        emailed
-          ? delivery === 'sandbox'
-            ? 'Email submitted to the Mailtrap sandbox.'
-            : 'Email accepted by Mailtrap.'
-          : action === 'create'
-            ? 'Inactive account created. Restore access and resend setup when ready.'
-            : action === 'delete'
-              ? 'Account deleted.'
-              : action === 'registration'
-                ? 'Registration updated.'
-                : 'Account updated.'
-      )
+    onSuccess: (emailed) => {
+      if (profile) setClosing(resultMessage(emailed));
+      else done(resultMessage(emailed));
+    }
   });
   const form = useAppForm({
     defaultValues: {
@@ -96,11 +101,22 @@ export function AccountDialog({
     return (
       <AccountSheet
         member={member}
-        close={close}
+        open={closing === undefined}
+        close={() => setClosing('')}
+        afterClose={() => (closing ? done(closing) : close())}
         saving={mutation.isPending}
         error={mutation.error}
         emailDisabled={!!member?.suspended || delivery === 'off'}
-        submit={(fields) => mutation.mutate({ ...intent, fields, appId: current.id })}
+        submit={(fields) => {
+          toast.promise(mutation.mutateAsync({ ...intent, fields, appId: current.id }), {
+            loading: member ? 'Updating user…' : 'Creating user…',
+            success: (emailed) => ({
+              message: member ? 'User updated' : 'User created',
+              description: resultMessage(emailed)
+            }),
+            error: (error: Error) => error.message
+          });
+        }}
       />
     );
   const destructive = action === 'delete' || action === 'suspend';

@@ -95,7 +95,11 @@ export function EntryEditor({
     >
       <form
         noValidate
-        className='flex flex-1 flex-col gap-5'
+        className={
+          original
+            ? 'flex flex-1 flex-col gap-5'
+            : 'flex flex-1 flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-75 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 motion-safe:ease-out'
+        }
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();

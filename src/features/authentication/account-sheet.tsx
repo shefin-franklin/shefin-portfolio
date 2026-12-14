@@ -24,6 +24,8 @@ const phone = z
 
 type Props = {
   member?: Member;
+  open: boolean;
+  afterClose: () => void;
   close: () => void;
   saving: boolean;
   error: Error | null;
@@ -31,7 +33,16 @@ type Props = {
   submit: (fields: Record<string, string>) => void;
 };
 
-export function AccountSheet({ member, close, saving, error, emailDisabled, submit }: Props) {
+export function AccountSheet({
+  open,
+  afterClose,
+  member,
+  close,
+  saving,
+  error,
+  emailDisabled,
+  submit
+}: Props) {
   const [first, ...rest] = (member?.name ?? '').split(' ');
   const form = useAppForm({
     defaultValues: {
@@ -79,7 +90,10 @@ export function AccountSheet({ member, close, saving, error, emailDisabled, subm
   });
   return (
     <Sheet
-      open
+      open={open}
+      onOpenChangeComplete={(next) => {
+        if (!next) afterClose();
+      }}
       onOpenChange={(open) => {
         if (!open && !saving) close();
       }}

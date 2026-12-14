@@ -25,16 +25,16 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
     setEditing(item);
     document.querySelector('[data-slot=page-scroller]')?.scrollTo(0, 0);
   }
-  function save(next: Entry[], notice: string) {
-    mutation.mutate(
+  function save(next: Entry[], notice: string, title?: string) {
+    const request = mutation.mutateAsync(
       { ...site, [section]: next },
-      {
-        onSuccess: () => {
-          open(null);
-          toast.success(notice);
-        }
-      }
+      { onSuccess: () => open(null) }
     );
+    toast.promise(request, {
+      loading: blog ? 'Saving posts…' : 'Saving projects…',
+      success: { message: notice, description: title },
+      error: (error: Error) => error.message
+    });
   }
   if (editing)
     return (
@@ -50,7 +50,8 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
             editing === 'new'
               ? [entry, ...items]
               : items.map((item) => (item === editing ? entry : item)),
-            entry.published ? 'Published changes saved.' : 'Draft saved.'
+            entry.published ? 'Published changes saved.' : 'Draft saved.',
+            entry.title
           )
         }
         remove={() =>

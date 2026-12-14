@@ -15,7 +15,8 @@ import {
 } from '@/components/ui/sheet';
 import { Icons } from '@/components/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { userMutations, userQueries } from '../api/queries';
+import { createUser, updateUser } from '../api/service';
+import { userQueries } from '../api/queries';
 import type { User } from '../api/types';
 import { toast } from 'sonner';
 import { userSchema, type UserFormValues } from '../schemas/user';
@@ -37,24 +38,10 @@ export function UserFormSheet({ user, open, onOpenChange }: UserFormSheetProps) 
   const isEdit = !!user;
   const queryClient = useQueryClient();
 
-  const createMutation = useMutation({
-    ...userMutations.create(),
-    onSuccess: () => {
-      toast.success('User created');
-      onOpenChange(false);
-      form.reset();
-    },
-    onError: () => toast.error("Couldn't create user. Try again."),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: userQueries.all() })
-  });
-
-  const updateMutation = useMutation({
-    ...userMutations.update(),
-    onSuccess: () => {
-      toast.success('User updated');
-      onOpenChange(false);
-    },
-    onError: () => toast.error("Couldn't update user. Try again."),
+  const mutation = useMutation({
+    mutationFn: (values: UserFormValues) =>
+      user ? updateUser(user.id, values) : createUser(values),
+    onSuccess: () => onOpenChange(false),
     onSettled: () => queryClient.invalidateQueries({ queryKey: userQueries.all() })
   });
 
@@ -70,20 +57,31 @@ export function UserFormSheet({ user, open, onOpenChange }: UserFormSheetProps) 
     validators: {
       onSubmit: userSchema
     },
-    onSubmit: async ({ value }) => {
-      if (isEdit) {
-        await updateMutation.mutateAsync({ id: user.id, values: value });
-      } else {
-        await createMutation.mutateAsync(value);
-      }
+    onSubmit: ({ value }) => {
+      toast.promise(mutation.mutateAsync(value), {
+        loading: isEdit ? 'Updating user…' : 'Creating user…',
+        success: {
+          message: isEdit ? 'User updated' : 'User created',
+          description: value.first_name + ' ' + value.last_name
+        },
+        error: isEdit ? "Couldn't update user. Try again." : "Couldn't create user. Try again."
+      });
     }
   });
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const isPending = mutation.isPending;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className='flex flex-col'>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!isPending) onOpenChange(next);
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next && !isEdit) form.reset();
+      }}
+    >
+      <SheetContent showCloseButton={!isPending} className='flex flex-col data-[side=right]:w-full'>
         <SheetHeader>
           <SheetTitle>{isEdit ? 'Edit User' : 'New User'}</SheetTitle>
           <SheetDescription>
@@ -165,7 +163,12 @@ export function UserFormSheet({ user, open, onOpenChange }: UserFormSheetProps) 
         </div>
 
         <SheetFooter>
-          <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+          <Button
+            type='button'
+            variant='outline'
+            disabled={isPending}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <LoadingButton loading={isPending} type='submit' form='user-form-sheet'>
