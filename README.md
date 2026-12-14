@@ -100,6 +100,10 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 5. New portfolios start with ten project case studies and ten blog posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
+### Publish starter content
+
+Run `npm --prefix server run seed:portfolio` to publish the ten posts and ten project case studies in the database selected by the server’s `MONGODB_URI`. The command creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if a section it would update has a pending review. Running it again leaves existing slugs untouched. Use **Add sample entries** in the dashboard if you want drafts for review instead.
+
 ### Covers
 
 Choose a built-in illustration or leave **Automatic** selected to match the entry’s text locally. **New variation** adjusts the artwork. Older entries with retired cover references use a built-in illustration.

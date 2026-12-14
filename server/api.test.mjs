@@ -197,7 +197,14 @@ test('accounts, private records, preferences and session revocation', async (t) 
     assert.equal(entries.length, 10);
     assert.equal(new Set(entries.map((entry) => entry.slug)).size, 10);
     assert.ok(
-      entries.every((entry) => entry.published && entry.cover && entry.content.includes('\n\n'))
+      entries.every(
+        (entry) =>
+          entry.published &&
+          entry.cover &&
+          entry.tags &&
+          entry.content.split('\n\n').length >= 4 &&
+          entry.url.startsWith('https://github.com/shefin-franklin/shefin-portfolio')
+      )
     );
   }
   assert.ok([...site.projects, ...site.blog].every((item) => !item.cover.startsWith('print-')));

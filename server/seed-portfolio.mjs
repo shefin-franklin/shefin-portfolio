@@ -1,0 +1,44 @@
+import { client, db } from './dist/config/database.js';
+import { initial } from './dist/portfolio-defaults.js';
+import { portfolioSchema } from './dist/portfolio-schema.js';
+
+// Explicit admin operation. Never run on server startup.
+async function seed() {
+  const collection = db.collection('portfolio');
+  const saved = await collection.findOne({ _id: 'site' });
+  const samples = portfolioSchema.parse(initial);
+  if (!saved) {
+    await collection.insertOne({ _id: 'site', ...samples, revision: 1 });
+    return 'Created the portfolio with 10 posts and 10 projects.';
+  }
+
+  const site = portfolioSchema.parse(saved);
+  const additions = {};
+  for (const section of ['blog', 'projects']) {
+    const slugs = new Set(site[section].map((entry) => entry.slug));
+    const missing = samples[section].filter((entry) => !slugs.has(entry.slug));
+    if (!missing.length) continue;
+    if (saved.submissions?.some((request) => request.area === section))
+      throw Error('Complete the pending review for ' + section + ' before seeding.');
+    additions[section] = { $each: missing };
+    site[section].push(...missing);
+  }
+  if (!Object.keys(additions).length) return 'All sample slugs already exist. No changes made.';
+  portfolioSchema.parse(site);
+  if (Buffer.byteLength(JSON.stringify(site)) > 1024 * 1024 - 256)
+    throw Error('The seeded portfolio would exceed the editor size limit.');
+  const result = await collection.updateOne(
+    { _id: 'site', revision: saved.revision },
+    { $push: additions, $inc: { revision: 1 } }
+  );
+  if (!result.matchedCount) throw Error('Portfolio changed during seeding. Run the command again.');
+  const posts = additions.blog?.$each.length ?? 0;
+  const projects = additions.projects?.$each.length ?? 0;
+  return `Published ${posts} post${posts === 1 ? '' : 's'} and ${projects} project${projects === 1 ? '' : 's'}.`;
+}
+
+try {
+  console.log(await seed());
+} finally {
+  await client.close();
+}
