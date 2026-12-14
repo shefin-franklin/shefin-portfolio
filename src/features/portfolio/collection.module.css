@@ -147,12 +147,6 @@
   gap: 1.5rem;
   padding: 2rem 0;
 }
-.postCover {
-  flex: 0 0 29%;
-  align-self: center;
-  border-radius: calc(var(--radius) * 1.5);
-  overflow: hidden;
-}
 .posts .body {
   flex: 1;
   min-width: 0;
@@ -203,10 +197,18 @@
   line-height: 1.6;
   margin: 1.25rem 0;
 }
+.articleCover {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.detail .articleCover,
 .detail .cover {
   margin: 2rem 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+}
+.detail .cover {
   height: 13rem;
 }
 .prose {
@@ -240,10 +242,6 @@
   }
   .grid li {
     max-width: none;
-  }
-  .postCover {
-    grid-column: 1 / -1;
-    margin-bottom: 0.75rem;
   }
   .posts .entry {
     display: grid;

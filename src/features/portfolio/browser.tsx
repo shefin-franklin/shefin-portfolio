@@ -112,13 +112,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
           {results.map((item) => (
             <li key={item.slug}>
               <Link className={s.entry} href={'/' + section + '/' + item.slug}>
-                {blog ? (
-                  <div className={s.postCover}>
-                    <Cover item={item} section={section} thumbnail />
-                  </div>
-                ) : (
-                  <Cover item={item} section={section} />
-                )}
+                {!blog && <Cover item={item} section={section} />}
                 <div className={s.body}>
                   {blog && (
                     <div className={s.meta}>

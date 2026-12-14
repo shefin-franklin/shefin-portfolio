@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { PostCover } from './post-cover';
 import { GeneratedCover } from './generated-cover';
 import { coverSeed, recommendCover, type Summary, type Entry, type Section } from './entries';
@@ -125,19 +126,33 @@ export function Cover({
   const filter = variant ? 'hue-rotate(' + ((variant * 137) % 360) + 'deg)' : undefined;
   const kind = item.cover ?? automaticCover(section, item, baseSeed);
   const className = thumbnail ? styles.coverThumb : styles.cover;
-  if (item.coverImage || kind === 'studio' || isPrint(kind))
+  if (item.coverImage || kind === 'studio' || isPrint(kind)) {
+    const path = coverPath(item);
+    if (path && section === 'blog' && !thumbnail)
+      return (
+        <Image
+          unoptimized
+          src={path}
+          alt=''
+          width={1536}
+          height={768}
+          className={styles.articleCover}
+          style={{ filter: item.coverImage ? undefined : filter }}
+        />
+      );
     return (
       <div
         className={className}
         aria-hidden
         style={{
-          backgroundImage: 'url(' + coverPath(item) + ')',
+          backgroundImage: 'url(' + path + ')',
           filter: item.coverImage ? undefined : filter,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }}
       />
     );
+  }
   if (kind === 'default')
     return (
       <div className={className} aria-hidden style={{ filter, backgroundColor: '#eae5d6' }}>

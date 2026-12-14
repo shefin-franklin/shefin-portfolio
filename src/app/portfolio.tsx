@@ -233,13 +233,7 @@ export function Entries({
           const { topics, minutes } = summarize(item);
           return (
             <Link className={styles.entry} href={'/' + section + '/' + item.slug} key={item.slug}>
-              {projects ? (
-                <Cover item={item} section={section} />
-              ) : (
-                <div className={styles.thumbnail}>
-                  <Cover item={item} section={section} thumbnail />
-                </div>
-              )}
+              {projects && <Cover item={item} section={section} />}
               <div className={projects ? styles.projectBody : styles.story}>
                 {!projects && (
                   <div className={styles.byline}>
