@@ -1161,6 +1161,11 @@
   padding: 1rem;
   gap: clamp(1rem, 2.5vw, 2rem);
 }
+.thumbnail {
+  flex: 0 0 10rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
 .story {
   min-width: 0;
 }
@@ -1196,6 +1201,9 @@
   .writing .entry svg {
     transition: transform 0.25s ease;
   }
+  .writing .entry:hover .thumbnail svg {
+    transform: scale(1.05);
+  }
   .writing .entry:hover > svg {
     transform: translateX(4px);
   }
@@ -1205,6 +1213,9 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: start;
+  }
+  .thumbnail {
+    grid-column: 1/-1;
   }
   .writing .entry > svg {
     margin: 0;
