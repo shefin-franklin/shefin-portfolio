@@ -67,7 +67,8 @@ function Changes({ submission, approved }: { submission: Submission; approved: P
                       </div>
                       <p>
                         Position {(i ? after : before).indexOf(entry) + 1} ·{' '}
-                        {entry.published ? 'Public' : 'Draft'} · {entry.cover ?? 'Automatic'}
+                        {entry.published ? 'Public' : 'Draft'} ·{' '}
+                        {entry.coverImage ? 'AI cover' : (entry.cover ?? 'Automatic')}
                       </p>
                       <h3 className='text-xl font-semibold'>{entry.title}</h3>
                       <p>
@@ -178,7 +179,7 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
               </>
             )}
             <div className='flex items-center gap-4'>
-              {'area' in r && !isAdmin(role) && canEdit(role, r.area) && (
+              {'area' in r && r.author === email && !isAdmin(role) && canEdit(role, r.area) && (
                 <Link
                   className='underline'
                   href={r.area === 'profile' ? '/admin' : '/admin/' + r.area}

@@ -1,12 +1,12 @@
 import { ImageResponse } from 'next/og';
-import { getSite } from '../../portfolio';
+import { getPublishedSite } from '../../portfolio';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ parts: string[] }> }) {
   const { parts } = await params;
   const [section, slug] = parts;
   if (parts.length > 2 || !['home', 'projects', 'blog'].includes(section))
     return new Response(null, { status: 404 });
-  const site = await getSite();
+  const site = await getPublishedSite();
   const item =
     section === 'projects' || section === 'blog'
       ? site[section].find((i) => i.slug === slug && i.published)

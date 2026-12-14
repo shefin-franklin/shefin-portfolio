@@ -3,17 +3,20 @@ import { randomUUID } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { db } from '../config/database.ts';
-import { teamRole } from '../services/identity.ts';
-import { canEdit } from '../workflow.ts';
+import { authenticate } from '../services/session.ts';
+import { sessionCookie, teamRole } from '../services/identity.ts';
+import { canEdit, reviewer } from '../workflow.ts';
 
-const art = db.collection<{
-  _id: string;
-  expires?: Date;
-  jpeg?: string;
-  owner?: string;
-  choices?: string[];
-  failed?: boolean;
-}>('cover_art');
+const art = () =>
+  db.collection<{
+    _id: string;
+    expires?: Date;
+    jpeg?: string;
+    section?: 'blog' | 'projects';
+    owner?: string;
+    choices?: string[];
+    failed?: boolean;
+  }>('cover_art');
 export const coverLimit = rateLimit({
   windowMs: 3600000,
   limit: 5,
@@ -62,38 +65,96 @@ export const generate: RequestHandler = async (req, res) => {
       .json({ error: 'Set OPENAI_API_KEY on the API server to enable AI covers.' });
   const id = randomUUID();
   const expires = new Date(Date.now() + 86400000);
-  await art.insertOne({ _id: id, owner: req.account.owner, expires });
+  await art().insertOne({ _id: id, owner: req.account.owner, expires });
   res.status(202).json({ id });
   // Poll separately so image generation can outlast a proxy request.
   try {
-    const rows = (await images(input, key)).map((jpeg) => ({ _id: randomUUID(), jpeg, expires }));
-    await art.insertMany(rows);
-    await art.updateOne({ _id: id }, { $set: { choices: rows.map(({ _id }) => _id) } });
+    const rows = (await images(input, key)).map((jpeg) => ({
+      _id: randomUUID(),
+      jpeg,
+      expires,
+      owner: req.account.owner,
+      section: input.section
+    }));
+    await art().insertMany(rows);
+    await art().updateOne({ _id: id }, { $set: { choices: rows.map(({ _id }) => _id) } });
   } catch {
-    await art.updateOne({ _id: id }, { $set: { failed: true } });
+    await art().updateOne({ _id: id }, { $set: { failed: true } });
   }
 };
 export const status: RequestHandler = async (req, res) => {
-  const job = await art.findOne({ _id: z.uuid().parse(req.params.id), owner: req.account.owner });
+  const job = await art().findOne({
+    _id: z.uuid().parse(req.params.id),
+    owner: req.account.owner,
+    jpeg: { $exists: false },
+    expires: { $gt: new Date() }
+  });
   if (!job || job.failed)
     return res.status(502).json({
       error: 'Image generation failed. Check provider access and quota or use a local cover.'
     });
   res.json({ choices: job.choices });
 };
+
+const unexpired = () => ({
+  $or: [{ expires: { $exists: false } }, { expires: { $gt: new Date() } }]
+});
 export const serveCover: RequestHandler = async (req, res) => {
-  const row = await art.findOne({ _id: z.uuid().parse(req.params.id), jpeg: { $exists: true } });
+  const id = z.uuid().parse(req.params.id);
+  const row = await art().findOne({ _id: id, jpeg: { $exists: true }, ...unexpired() });
   if (!row?.jpeg) return res.sendStatus(404);
+  // Only a published entry can expose artwork anonymously. Check on every read
+  // so unpublishing a post also removes public access to its cover.
+  const sections = ['blog', 'projects'] as const;
+  const published = await db.collection<{ _id: string }>('portfolio').findOne(
+    {
+      _id: 'site',
+      $or: sections.map((section) => ({
+        [section]: { $elemMatch: { published: true, coverImage: id } }
+      }))
+    },
+    { projection: { _id: 1 } }
+  );
+  if (!published) {
+    const cookie = req.cookies[sessionCookie()];
+    const account = typeof cookie === 'string' ? await authenticate(cookie) : null;
+    if (!account) return res.sendStatus(404);
+    const role = teamRole(account);
+    if (row.expires) {
+      if (row.owner !== account.owner || !row.section || !canEdit(role, row.section))
+        return res.sendStatus(404);
+    } else if (!reviewer(role)) {
+      const areas = sections.filter(
+        (section) => canEdit(role, section) && (!row.section || section === row.section)
+      );
+      if (!areas.length) return res.sendStatus(404);
+      // Older saved covers have no section field. Resolve it from the actual reference.
+      if (
+        !row.section &&
+        !(await db.collection<{ _id: string }>('portfolio').findOne(
+          {
+            _id: 'site',
+            $or: areas.flatMap((section) => [
+              { [section + '.coverImage']: id },
+              { ['submissions.proposed.' + section + '.coverImage']: id }
+            ])
+          },
+          { projection: { _id: 1 } }
+        ))
+      )
+        return res.sendStatus(404);
+    }
+    res.set('X-Robots-Tag', 'noindex');
+  }
   res
     .type('image/jpeg')
     .set('X-Content-Type-Options', 'nosniff')
     .send(Buffer.from(row.jpeg, 'base64'));
 };
-export async function keepCovers(ids: string[]) {
+export async function keepCovers(ids: string[], owner: string, section: 'blog' | 'projects') {
   if (!ids.length) return true;
-  const result = await art.updateMany(
-    { _id: { $in: ids }, jpeg: { $exists: true } },
-    { $unset: { expires: 1 } }
-  );
+  const filter = { _id: { $in: ids }, jpeg: { $exists: true }, owner, section, ...unexpired() };
+  if ((await art().countDocuments(filter)) !== new Set(ids).size) return false;
+  const result = await art().updateMany(filter, { $unset: { expires: 1 } });
   return result.matchedCount === new Set(ids).size;
 }

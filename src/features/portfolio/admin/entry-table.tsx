@@ -15,6 +15,7 @@ import { postDate, type Entry, type Section } from '../entries';
 
 type Props = {
   direct: boolean;
+  locked: boolean;
   section: Section;
   pending: string[];
   items: Entry[];
@@ -25,7 +26,8 @@ type Props = {
 function makeColumns(
   section: Section,
   edit: Props['edit'],
-  pending: string[]
+  pending: string[],
+  locked: boolean
 ): ColumnDef<DataTableFeatures, Entry>[] {
   const blog = section === 'blog';
   const status = (item: Entry) =>
@@ -40,6 +42,7 @@ function makeColumns(
         <Subscribe source={row.table.store} selector={(state) => !!state.rowSelection[row.id]}>
           {(checked) => (
             <Checkbox
+              disabled={locked}
               checked={checked}
               aria-label={'Select ' + row.original.title}
               onCheckedChange={(value) => row.toggleSelected(value)}
@@ -64,6 +67,7 @@ function makeColumns(
         <button
           type='button'
           className='flex w-full min-w-0 cursor-pointer items-center gap-3 text-left'
+          disabled={locked}
           onClick={() => edit(row.original)}
         >
           <div className='w-16 shrink-0 overflow-hidden rounded-md'>
@@ -136,6 +140,7 @@ function makeColumns(
             variant='ghost'
             size='sm'
             aria-label={'Edit ' + row.original.title}
+            disabled={locked}
             onClick={() => edit(row.original)}
           >
             <Icons.edit />
@@ -157,9 +162,9 @@ function makeColumns(
     }
   ];
 }
-export function EntryTable({ direct, section, items, edit, saving, save, pending }: Props) {
+export function EntryTable({ direct, locked, section, items, edit, saving, save, pending }: Props) {
   const blog = section === 'blog';
-  const [columns] = useState(() => makeColumns(section, edit, pending));
+  const [columns] = useState(() => makeColumns(section, edit, pending, locked));
   const { table } = useDataTable({
     mode: 'client',
     columns,
@@ -168,6 +173,10 @@ export function EntryTable({ direct, section, items, edit, saving, save, pending
   });
   function setPublished(published: boolean) {
     const selected = new Set(table.getSelectedRowIds());
+    if (!items.some((item) => selected.has(item.slug) && item.published !== published)) {
+      table.resetRowSelection();
+      return;
+    }
     if (
       !window.confirm(
         (direct
@@ -194,10 +203,10 @@ export function EntryTable({ direct, section, items, edit, saving, save, pending
             <Button variant='outline' onClick={() => table.resetRowSelection()}>
               Clear selection
             </Button>
-            <Button variant='outline' onClick={() => setPublished(false)}>
+            <Button variant='outline' disabled={locked} onClick={() => setPublished(false)}>
               {direct ? 'Move to drafts' : 'Request draft status'}
             </Button>
-            <Button onClick={() => setPublished(true)}>
+            <Button disabled={locked} onClick={() => setPublished(true)}>
               {direct ? 'Publish selected' : 'Request publication'}
             </Button>
           </div>

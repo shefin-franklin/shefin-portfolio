@@ -77,7 +77,12 @@ export async function perform({
   const response = await fetch('/api/admin/' + path, {
     method: registration ? 'PATCH' : 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...fields, action })
+    body: JSON.stringify({
+      ...fields,
+      action,
+      expectedEmail: member?.email,
+      expectedAccess: member ? (member.access ?? 'Member') : undefined
+    })
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.ok)

@@ -252,6 +252,8 @@ async function sendSetup(
   const filter = {
     owner: account.owner,
     version: account.version,
+    email: account.email,
+    'setup.hash': account.setup?.hash ?? { $exists: false },
     ...scope(req),
     ...(target !== account.email
       ? { access: { $exists: false }, accessRequest: { $exists: false } }
@@ -297,7 +299,13 @@ export const manageAccount: RequestHandler = async (req, res) => {
       account.accessRequest)
   )
     return res.status(403).json({ error: 'Outside manager permissions.' });
-  const filter = { ...scopeFilter, version: account.version };
+  if (
+    (req.body.expectedEmail !== undefined && req.body.expectedEmail !== account.email) ||
+    (req.body.expectedAccess !== undefined &&
+      req.body.expectedAccess !== (account.access ?? 'Member'))
+  )
+    return stale(res);
+  const filter = { ...scopeFilter, email: account.email, version: account.version };
   if (action === 'verify') {
     if (
       account.suspended ||
@@ -360,8 +368,12 @@ export const manageAccount: RequestHandler = async (req, res) => {
       name: account.name
     });
   } else if (action === 'cancel') {
-    if (account.invited) return stale(res);
-    await accounts.updateOne(filter, { $unset: { setup: 1 } });
+    if (account.invited || !account.setup) return stale(res);
+    const cancelled = await accounts.updateOne(
+      { ...filter, 'setup.hash': account.setup.hash },
+      { $unset: { setup: 1 } }
+    );
+    if (!cancelled.matchedCount) return stale(res);
   } else if (action === 'warning' || action === 'message' || action === 'reset') {
     if (!mail) return unavailable(res);
     if (account.invited || (action !== 'reset' && !account.emailVerifiedAt && !account.approval))
@@ -369,7 +381,7 @@ export const manageAccount: RequestHandler = async (req, res) => {
     try {
       if (action === 'warning')
         await sendAccountMail(mail, account.email, req.application, {
-          subject: 'Account warning · ' + input.subject.slice(0, 115),
+          subject: 'Account warning · ' + input.subject,
           message: input.message
         });
       else if (action === 'message')

@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-export function LivePortfolio({ revision }: { revision: number }) {
+export function LivePortfolio({ revision }: { revision: number | null }) {
   const router = useRouter();
   useEffect(() => {
     const controller = new AbortController();
@@ -11,10 +11,13 @@ export function LivePortfolio({ revision }: { revision: number }) {
     async function watch() {
       let delay = 3000;
       try {
-        const response = await fetch('/api/portfolio/updates?since=' + revision, {
-          cache: 'no-store',
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(26000)])
-        });
+        const response = await fetch(
+          revision === null ? '/api/portfolio' : '/api/portfolio/updates?since=' + revision,
+          {
+            cache: 'no-store',
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(26000)])
+          }
+        );
         if (response.ok) {
           const update = await response.json();
           if (controller.signal.aborted) return;

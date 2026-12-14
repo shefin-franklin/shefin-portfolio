@@ -7,7 +7,7 @@ import {
   TableHead,
   TableCell
 } from '@/components/ui/table';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Icons } from '@/components/icons';
@@ -54,6 +54,12 @@ export function AccountManager({
   const router = useRouter();
   const [intent, setIntent] = useState<Intent>();
   const [demo, setDemo] = useState('');
+  const [issuing, setIssuing] = useState(false);
+  useEffect(() => {
+    if (!demo) return;
+    const timeout = setTimeout(() => setDemo(''), 900000);
+    return () => clearTimeout(timeout);
+  }, [demo]);
   const [notice, setNotice] = useState('');
   const [expanded, expand] = useState('');
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -154,7 +160,10 @@ export function AccountManager({
             <Button
               type='button'
               variant='outline'
+              disabled={issuing}
               onClick={async () => {
+                setIssuing(true);
+                setNotice('');
                 try {
                   const response = await fetch('/api/admin/demo', {
                     method: 'POST',
@@ -165,6 +174,8 @@ export function AccountManager({
                   setDemo((await response.json()).code);
                 } catch {
                   setNotice('Cannot issue a demo code. Try again later.');
+                } finally {
+                  setIssuing(false);
                 }
               }}
             >

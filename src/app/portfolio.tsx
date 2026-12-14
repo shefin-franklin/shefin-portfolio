@@ -12,26 +12,48 @@ import { postDate, summarize, type Section } from '@/features/portfolio/entries'
 import { initial } from '../../server/src/portfolio-defaults';
 import { apiOrigin } from '@/lib/api-origin';
 
-import type { Portfolio } from '../../server/src/portfolio-schema';
+import { portfolioSchema, type Portfolio } from '../../server/src/portfolio-schema';
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
 
+const offline: Portfolio = { ...initial, blog: [], projects: [] };
+function Reconnecting() {
+  return (
+    <p role='status' className={styles.wrap}>
+      Projects and posts are temporarily unavailable. Reconnecting…
+    </p>
+  );
+}
 export const getSite = cache(async (): Promise<Portfolio> => {
   try {
     const res = await fetch(apiOrigin + '/api/portfolio', {
       cache: 'no-store',
       signal: AbortSignal.timeout(4000)
     });
-    if (res.ok) return await res.json();
+    if (res.ok) {
+      const site = portfolioSchema.parse(await res.json());
+      return {
+        ...site,
+        blog: site.blog.filter((i) => i.published),
+        projects: site.projects.filter((i) => i.published)
+      };
+    }
   } catch {
-    // Public pages can still render while the API starts up.
+    // The local starter can be previewed without running a database.
   }
+  if (process.env.NODE_ENV === 'production' || process.env.API_ORIGIN) return offline;
   return initial;
 });
 
+// An outage must not turn a real URL into a permanent 404 or an empty sitemap.
+export async function getPublishedSite() {
+  const site = await getSite();
+  if (site === offline) throw Error('Published portfolio temporarily unavailable');
+  return site;
+}
 const labels = { projects: 'Projects', blog: 'Blog' };
 export async function details(section?: Section, slug?: string): Promise<Metadata> {
-  const site = await getSite();
+  const site = slug ? await getPublishedSite() : await getSite();
   const item = section && site[section].find((entry) => entry.slug === slug);
   if (slug && !item) notFound();
   const title = section
@@ -167,7 +189,7 @@ export async function StructuredData({
 export function Frame({ site, children }: { site: Portfolio; children: ReactNode }) {
   return (
     <Showcase name={site.name} github={site.github}>
-      <LivePortfolio revision={site.revision} />
+      <LivePortfolio revision={site === offline ? null : site.revision} />
       <main>{children}</main>
       <footer className={styles.wrap}>
         <Brand name={site.name} />
@@ -194,6 +216,7 @@ export function Entries({
   section: Section;
   home?: boolean;
 }) {
+  if (site === offline) return <Reconnecting />;
   const projects = section === 'projects';
   const items = home ? site[section].slice(0, 3) : site[section];
   return (
@@ -255,13 +278,15 @@ export function Entries({
   );
 }
 export async function Collection({ section, slug }: { section: Section; slug?: string }) {
-  const site = await getSite();
+  const site = slug ? await getPublishedSite() : await getSite();
   const item = site[section].find((entry) => entry.slug === slug);
   if (slug && !item) notFound();
   return (
     <Frame site={site}>
       <StructuredData site={site} section={section} slug={slug} />
-      {item ? (
+      {site === offline ? (
+        <Reconnecting />
+      ) : item ? (
         <Detail section={section} item={item} items={site[section]} author={site.name} />
       ) : (
         <Browse section={section} items={site[section].map(summarize)} />

@@ -79,7 +79,6 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
     }
   };
   t.mock.method(db, 'collection', (name) => {
-    if (name === 'cover_art') return {};
     assert.equal(name, 'portfolio');
     return storage;
   });
@@ -111,7 +110,22 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
   await call(savePortfolio, writer, { ...current, projects: initial.projects }, 403);
   await call(savePortfolio, lead, current, 403);
   const post = { ...current.blog[0], title: 'Pending', cover: 'tiles' };
+  const unchanged = await call(savePortfolio, writer, current);
+  assert.equal(unchanged.revision, current.revision);
+  assert.equal(document, undefined);
   const staged = await call(savePortfolio, writer, { ...current, blog: [post] });
+  assert.equal(staged.locked.blog, undefined);
+  const other = user('second', 'Blog editor');
+  const locked = await call(readPortfolio, other);
+  assert.equal(locked.locked.blog, writer.email);
+  await call(savePortfolio, other, { ...locked, blog: [] }, 409);
+  const tooLarge = Array.from({ length: 21 }, (_, index) => ({
+    ...post,
+    slug: 'large-' + index,
+    content: 'a'.repeat(50000)
+  }));
+  await call(savePortfolio, writer, { ...staged, blog: tooLarge }, 413);
+  assert.equal(document.revision, staged.revision);
   assert.deepEqual(staged.pending.blog, [post.slug]);
   assert.deepEqual((await live()).blog, initial.blog);
   assert.equal('submissions' in (await live()), false);
@@ -188,6 +202,15 @@ test('manual verification records staff approval without granting an unconfirmed
     return { matchedCount: 1 };
   });
   await call(manageAccount, manager, { action: 'delete' }, 403);
+  await call(
+    manageAccount,
+    manager,
+    { action: 'verify', expectedEmail: 'previous@example.org' },
+    409
+  );
+  await call(manageAccount, owner, { action: 'delete', expectedAccess: 'Member' }, 409);
+  await call(manageAccount, owner, { action: 'cancel' }, 409);
+  assert.equal(target.approval, undefined);
   await call(manageAccount, manager, { action: 'verify' });
   assert.equal(target.approval.by, manager.email);
   assert.equal(teamRole(target), 'Member');
@@ -238,4 +261,66 @@ test('AI batches request three landscape JPEG covers and reject incomplete resul
   };
   assert.equal((await images(context, 'test', reply(3))).length, 3);
   await assert.rejects(images(context, 'test', reply(1)));
+});
+
+test('unpublished images stay private and expired or unrelated choices cannot be retained', async (t) => {
+  const { serveCover, keepCovers } = await import('./dist/controllers/covers.js');
+  const id = crypto.randomUUID();
+  let published = false,
+    pins = 0;
+  const images = {
+    findOne: async (filter) => {
+      assert.equal(filter._id, id);
+      assert.ok(filter.$or[1].expires.$gt instanceof Date);
+      return { jpeg: '/9j/test', section: 'blog', owner: 'writer' };
+    },
+    countDocuments: async (filter) => {
+      assert.ok(filter.$or[1].expires.$gt instanceof Date);
+      return filter.owner === 'writer' && filter.section === 'blog' && filter._id.$in.includes(id)
+        ? 1
+        : 0;
+    },
+    updateMany: async () => {
+      pins++;
+      return { matchedCount: 1 };
+    }
+  };
+  t.mock.method(db, 'collection', (name) =>
+    name === 'cover_art'
+      ? images
+      : {
+          findOne: async (query) => {
+            assert.equal(query.$or[0].blog.$elemMatch.coverImage, id);
+            assert.equal(query.$or[0].blog.$elemMatch.published, true);
+            return published ? { _id: 'site' } : null;
+          }
+        }
+  );
+  const request = { params: { id }, cookies: {} };
+  const response = {
+    sendStatus(status) {
+      return status;
+    },
+    type() {
+      return this;
+    },
+    set() {
+      return this;
+    },
+    send(body) {
+      this.body = body;
+    }
+  };
+  assert.equal(await serveCover(request, response), 404);
+  published = true;
+  await serveCover(request, response);
+  assert.ok(Buffer.isBuffer(response.body));
+  published = false;
+  assert.equal(await serveCover(request, response), 404);
+  assert.equal(await keepCovers([id], 'other', 'blog'), false);
+  assert.equal(await keepCovers([id], 'writer', 'projects'), false);
+  assert.equal(await keepCovers([id, crypto.randomUUID()], 'writer', 'blog'), false);
+  assert.equal(pins, 0);
+  assert.equal(await keepCovers([id, id], 'writer', 'blog'), true);
+  assert.equal(pins, 1);
 });

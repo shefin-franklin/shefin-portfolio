@@ -31,6 +31,7 @@ export type Signoff = {
 export type AccessRequest = Signoff & { access: (typeof roles)[number] };
 export type WorkingCopy = Portfolio & {
   direct?: boolean;
+  locked?: Partial<Record<'blog' | 'projects', string>>;
   conflicts?: Partial<Record<Area, string>>;
   pending?: Partial<Record<'blog' | 'projects', string[]>>;
 };

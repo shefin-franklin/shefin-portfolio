@@ -9,7 +9,13 @@ async function save(site: WorkingCopy & { supersede?: string }): Promise<Working
   const response = await fetch('/api/admin/portfolio', {
     method: 'PUT',
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...site, pending: undefined, conflicts: undefined, direct: undefined })
+    body: JSON.stringify({
+      ...site,
+      locked: undefined,
+      pending: undefined,
+      conflicts: undefined,
+      direct: undefined
+    })
   });
   if (response.status === 401) throw Error('Admin session required. Sign in again in another tab.');
   if (response.status === 413) throw Error('Content exceeds the 1 MB limit. Shorten your entries.');

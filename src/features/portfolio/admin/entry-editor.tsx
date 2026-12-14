@@ -355,11 +355,15 @@ export function EntryEditor({
                 <form.AppField name='published'>
                   {(field) => (
                     <field.SwitchField
-                      label={direct ? 'Published' : 'Publish after approval'}
+                      label={
+                        demo ? 'Published in demo' : direct ? 'Published' : 'Publish after approval'
+                      }
                       description={
-                        direct
-                          ? 'Saving updates the site immediately. Turn off to keep this entry private.'
-                          : 'Submit for team review before changes go live.'
+                        demo
+                          ? 'Changes are local to this demo.'
+                          : direct
+                            ? 'Saving updates the site immediately. Turn off to keep this entry private.'
+                            : 'Submit for team review before changes go live.'
                       }
                     />
                   )}
@@ -374,7 +378,13 @@ export function EntryEditor({
               <Card className='shrink-0'>
                 <CardContent className='mx-auto w-full max-w-3xl space-y-5 py-4 wrap-anywhere'>
                   <p className='text-muted-foreground'>
-                    {published ? (direct ? 'Public on save' : 'Proposed for publication') : 'Draft'}{' '}
+                    {demo
+                      ? 'Demo preview'
+                      : published
+                        ? direct
+                          ? 'Public on save'
+                          : 'Proposed for publication'
+                        : 'Draft'}{' '}
                     · /{section}/{entry.slug}
                   </p>
                   <div className={showcase.showcase} style={{ minHeight: 0 }}>
@@ -409,7 +419,11 @@ export function EntryEditor({
               onClick={() => {
                 if (
                   window.confirm(
-                    (direct ? 'Delete immediately: “' : 'Request deletion of “') +
+                    (demo
+                      ? 'Delete from demo: “'
+                      : direct
+                        ? 'Delete immediately: “'
+                        : 'Request deletion of “') +
                       original.title +
                       '”?'
                   )
@@ -427,7 +441,7 @@ export function EntryEditor({
           <Button variant='outline' type='button' disabled={saving} onClick={back}>
             Cancel
           </Button>
-          <LoadingButton type='submit' loading={saving}>
+          <LoadingButton type='submit' disabled={!!original && !dirty} loading={saving}>
             {demo
               ? 'Save in demo'
               : direct

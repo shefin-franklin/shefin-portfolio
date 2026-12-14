@@ -56,7 +56,9 @@ export default function Demo() {
             />
           </label>
           {error && <p role='alert'>{error}</p>}
-          <Button disabled={busy}>Enter demo</Button>
+          <Button type='submit' disabled={busy}>
+            Enter demo
+          </Button>
           <Link href='/auth/sign-in'>Back to sign in</Link>
         </form>
       </main>
@@ -69,7 +71,9 @@ export default function Demo() {
           variant='outline'
           className='ml-auto'
           onClick={() => {
+            if (!window.confirm('Exit the demo and discard all sample edits?')) return;
             edit(undefined);
+            select('blog');
             setSamples(undefined);
           }}
         >
@@ -123,6 +127,7 @@ export default function Demo() {
           <Button
             className='mt-6'
             variant='outline'
+            disabled={samples[section].length >= 100}
             onClick={() =>
               setSamples({
                 ...samples,

@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
-import { teamRole } from '../services/identity.ts';
+import { reserved, teamRole } from '../services/identity.ts';
 import {
   isAdmin,
   areas,
@@ -47,7 +47,7 @@ function working(data: Awaited<ReturnType<typeof load>>, role: Role) {
     role
   );
 }
-function editorView(data: State, role: Role): WorkingCopy {
+function editorView(data: State, role: Role, email: string): WorkingCopy {
   if (isAdmin(role))
     return {
       ...data.approved,
@@ -55,18 +55,21 @@ function editorView(data: State, role: Role): WorkingCopy {
       conflicts: Object.fromEntries(data.submissions.map((s) => [s.area, s.id]))
     };
   const site = working(data, role);
+  const locked: WorkingCopy['locked'] = {};
   const pending: WorkingCopy['pending'] = {};
   for (const area of ['blog', 'projects'] as const) {
-    if (!canEdit(role, area) || !data.submissions.some((s) => s.area === area)) continue;
+    const submission = data.submissions.find((s) => s.area === area);
+    if (!canEdit(role, area) || !submission) continue;
+    if (submission.author !== email) locked[area] = submission.author;
     const previous = new Map(data.approved[area].map((entry) => [entry.slug, entry]));
     pending[area] = site[area]
       .filter((entry) => !isDeepStrictEqual(entry, previous.get(entry.slug)))
       .map((entry) => entry.slug);
   }
-  return { ...site, pending };
+  return { ...site, pending, locked };
 }
 export const readPortfolio: RequestHandler = async (req, res) => {
-  res.json(editorView(await load(), teamRole(req.account)));
+  res.json(editorView(await load(), teamRole(req.account), req.account.email));
 };
 export const publishedPortfolio: RequestHandler = async (_req, res) => {
   const live = await collection.findOne(
@@ -156,23 +159,46 @@ export const savePortfolio: RequestHandler = async (req, res) => {
   );
   if (changed.some((area) => !canEdit(role, area)))
     return res.status(403).json({ error: 'This section is outside your role.' });
+  if (!changed.length) return res.json(editorView(state, role, req.account.email));
   if (changed.length !== 1)
     return res.status(400).json({ error: 'Submit changes to one section at a time.' });
   const area = changed[0];
-  if (
-    area !== 'profile' &&
-    !(await keepCovers(site[area].flatMap((entry) => (entry.coverImage ? [entry.coverImage] : []))))
-  )
-    return res
-      .status(409)
-      .json({ error: 'Cover expired. Generate a new image or choose a local illustration.' });
   const previous = state.submissions.find((s) => s.area === area);
-  if (isAdmin(role)) {
-    if (previous && req.body.supersede !== previous.id)
+  if (
+    previous &&
+    (isAdmin(role) ? req.body.supersede !== previous.id : previous.author !== req.account.email)
+  )
+    return res.status(409).json({
+      error: isAdmin(role)
+        ? 'A review is open in this section. Refresh before replacing it.'
+        : 'Another editor has this section in review.'
+    });
+
+  // Any combination of pending sections may be approved independently.
+  // Reserve enough space for the next edit, including conflict metadata.
+  const next = mergeArea(state.approved, site, area);
+  const bytes = (value: Portfolio) => Buffer.byteLength(JSON.stringify(value));
+  let largest = bytes(next);
+  for (const other of state.submissions) {
+    if (other.area === area) continue;
+    largest += Math.max(0, bytes(mergeArea(next, other.proposed, other.area)) - bytes(next));
+  }
+  if (largest > 1024 * 1024 - 256)
+    return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
+  if (area !== 'profile') {
+    const existing = new Set(
+      [...current[area], ...state.approved[area]].map((entry) => entry.coverImage)
+    );
+    const added = site[area].flatMap((entry) =>
+      entry.coverImage && !existing.has(entry.coverImage) ? [entry.coverImage] : []
+    );
+    if (!(await keepCovers(added, req.account.owner, area)))
       return res
         .status(409)
-        .json({ error: 'A review is open in this section. Refresh before replacing it.' });
-    state.approved = mergeArea(state.approved, site, area);
+        .json({ error: 'Cover unavailable. Generate a new image or choose a local illustration.' });
+  }
+  if (isAdmin(role)) {
+    state.approved = next;
     state.submissions = state.submissions.filter((s) => s.area !== area);
     state.history.unshift({
       area,
@@ -185,10 +211,8 @@ export const savePortfolio: RequestHandler = async (req, res) => {
     });
     state.history = state.history.slice(0, 50);
     if (!(await commit(state))) return res.status(409).json(stale);
-    return res.json(editorView(state, role));
+    return res.json(editorView(state, role, req.account.email));
   }
-  if (previous && previous.author !== req.account.email)
-    return res.status(409).json({ error: 'Another editor has this section in review.' });
   // Store only this section. Changes always invalidate earlier approvals.
   const proposed = {
     ...site,
@@ -203,10 +227,8 @@ export const savePortfolio: RequestHandler = async (req, res) => {
     submitted: new Date().toISOString(),
     proposed
   });
-  if (Buffer.byteLength(JSON.stringify(working(state, 'Owner'))) > 1024 * 1024)
-    return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
   if (!(await commit(state))) return res.status(409).json(stale);
-  res.json(editorView(state, role));
+  res.json(editorView(state, role, req.account.email));
 };
 
 export const reviews: RequestHandler = async (req, res) => {
@@ -253,7 +275,7 @@ export const decide: RequestHandler = async (req, res) => {
     : await accounts.findOne({ 'accessRequest.id': id, appId: { $exists: false } });
   const request = submission ?? target?.accessRequest;
   if (!request) return res.status(409).json(stale);
-  if (target && teamRole(target) === 'Owner')
+  if (target && reserved(target.email, target.appId))
     return res.status(403).json({ error: 'Owner accounts are protected.' });
   if (
     action === 'withdraw'

@@ -18,6 +18,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
   const direct = !!site.direct;
   const supersede = site.conflicts?.[section];
+  const locked = site.locked?.[section];
   const items = site[section];
   const blog = section === 'blog';
   const missing = samples[section]
@@ -29,6 +30,10 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
     document.querySelector('[data-slot=page-scroller]')?.scrollTo(0, 0);
   }
   function save(next: Entry[], title?: string) {
+    if (JSON.stringify(next) === JSON.stringify(items)) {
+      toast.info('No changes to save.');
+      return;
+    }
     if (
       supersede &&
       !window.confirm(
@@ -94,7 +99,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
           >
             View {section} <Icons.externalLink />
           </a>
-          {missing.length > 0 && (
+          {!locked && missing.length > 0 && (
             <Button
               variant='outline'
               disabled={mutation.isPending}
@@ -105,7 +110,10 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
               Add sample entries
             </Button>
           )}
-          <Button disabled={items.length >= 100 || mutation.isPending} onClick={() => open('new')}>
+          <Button
+            disabled={!!locked || items.length >= 100 || mutation.isPending}
+            onClick={() => open('new')}
+          >
             <Icons.add />
             {blog ? 'Add post' : 'Add project'}
           </Button>
@@ -117,7 +125,9 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
           ? supersede
             ? 'A submission is pending in this section. Saving will replace it.'
             : 'Admin changes take effect immediately.'
-          : 'Working copy · Submitting replaces the pending review for this section.'}{' '}
+          : locked
+            ? 'Read only · ' + locked + ' has a submission in this section.'
+            : 'Working copy · Submitting replaces the pending review for this section.'}{' '}
         <Link className='underline' href='/admin/reviews'>
           Reviews
         </Link>
@@ -135,6 +145,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
       <EntryTable
         key={site.revision}
         direct={direct}
+        locked={!!locked}
         pending={site.pending?.[section] ?? []}
         section={section}
         items={items}
