@@ -7,7 +7,7 @@ export function useFilteredNavItems(items: NavItem[]) {
   return items;
 }
 
-export function useFilteredNavGroups(groups: NavGroup[], portfolio: boolean) {
+export function useFilteredNavGroups(groups: NavGroup[], portfolio = true) {
   return useMemo(
     () =>
       portfolio

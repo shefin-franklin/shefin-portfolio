@@ -97,26 +97,36 @@ export function verificationMessage(code: string, brand?: string) {
 export function resetMessage(
   origin: string,
   code: string,
-  application?: { id: string; name: string }
+  application?: { id: string; name: string },
+  setup = false
 ) {
   const link = new URL(application ? '/apps/' + application.id + '/reset' : '/auth/reset', origin);
   link.hash = code;
   const url = link.href;
-  const subject = application ? 'Reset your password' : 'Reset your Shefin Dashboard password';
-  const intro =
-    'This one-time link expires in 15 minutes. Changing your password signs you out on every device.';
-  const footer = 'If you didn’t request a password reset, ignore this email.';
+  const subject = setup
+    ? 'Set up your password'
+    : application
+      ? 'Reset your password'
+      : 'Reset your Shefin Dashboard password';
+  const intro = setup
+    ? 'Confirm this email address and choose a password to access your account. This one-time link expires in 24 hours.'
+    : 'This one-time link expires in 15 minutes. Changing your password signs you out on every device.';
+  const footer = setup
+    ? 'If you weren’t expecting this invitation, ignore this email.'
+    : 'If you didn’t request a password reset, ignore this email.';
   return {
     subject,
     text: [subject, intro, url, footer].join('\n\n'),
     html: emailFrame({
       brand: application?.name,
-      title: 'Reset your password',
-      preview: 'Your reset link expires in 15 minutes.',
+      title: setup ? 'Set up your password' : 'Reset your password',
+      preview: setup
+        ? 'Confirm your email and choose a password.'
+        : 'Your reset link expires in 15 minutes.',
       intro,
       action: `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td bgcolor="#d2cebf" style="border-radius:8px;mso-padding-alt:13px 22px">
-<a href="${url}" style="display:inline-block;padding:13px 22px;font-family:${emailFont};color:#232323;font-size:15px;line-height:20px;font-weight:600;text-decoration:none">Reset password</a>
+<a href="${url}" style="display:inline-block;padding:13px 22px;font-family:${emailFont};color:#232323;font-size:15px;line-height:20px;font-weight:600;text-decoration:none">${setup ? 'Set password' : 'Reset password'}</a>
 </td></tr></table>`,
       footer
     })
@@ -187,4 +197,36 @@ export class MailDeliveryError extends Error {
     super('Mailtrap rejected message');
     this.status = status;
   }
+}
+
+const escapeHtml = (value: string) =>
+  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+export async function sendAccountMail(
+  config: NonNullable<ReturnType<typeof mailtrapConfig>>,
+  email: string,
+  app: { id: string; name: string } | undefined,
+  content: { code: string } | { subject: string; message: string }
+) {
+  if ('code' in content)
+    return sendMessage(
+      config,
+      email,
+      'Account setup',
+      resetMessage(config.origin, content.code, app, true)
+    );
+  const title = escapeHtml(content.subject);
+  const brand = app?.name ?? 'Portfolio';
+  return sendMessage(config, email, 'Account message', {
+    subject: content.subject,
+    text: [brand, content.subject, content.message].join('\n\n'),
+    html: emailFrame({
+      brand,
+      title,
+      preview: title,
+      intro: escapeHtml(content.message).replace(/\r?\n/g, '<br>'),
+      action: '',
+      footer: 'Sent by your account administrator.'
+    })
+  });
 }

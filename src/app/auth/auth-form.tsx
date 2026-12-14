@@ -1,4 +1,5 @@
 'use client';
+import { useQuery } from '@tanstack/react-query';
 import { authPaths, type Application } from '@/lib/applications';
 import { buttonVariants } from '@/components/ui/button';
 
@@ -16,7 +17,7 @@ const copy = {
     'Send verification code'
   ],
   forgot: ['Forgot your password?', 'Enter your email to request a reset link.', 'Send reset link'],
-  reset: ['Choose a password', 'Your other sessions will be signed out.', 'Reset password'],
+  reset: ['Choose a password', 'Your other sessions will be signed out.', 'Set password'],
   password: [
     'Password and security',
     'Changing your password signs out all other devices.',
@@ -67,6 +68,16 @@ export function AuthForm({
   const register = mode === 'signup',
     login = mode === 'login',
     change = mode === 'password';
+  const { data: inviteOnly } = useQuery({
+    queryKey: ['registration', api],
+    enabled: login || register,
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch(api + '/registration', { cache: 'no-store' });
+      if (!response.ok) throw Error('Registration settings unavailable');
+      return Boolean((await response.json()).inviteOnly);
+    }
+  });
   const [address, setAddress] = useState('');
   const [sandbox, setSandbox] = useState(false);
   const [code, setCode] = useState('');
@@ -173,6 +184,23 @@ export function AuthForm({
       pending(false);
     }
   }
+  if (register && inviteOnly)
+    return (
+      <Showcase auth>
+        <main className={styles.shell}>
+          <div className={styles.form}>
+            <h1>Invitation only</h1>
+            <p>
+              Contact the administrator of {application?.name ?? 'Portfolio'} for an invitation,
+              then open the password setup link in your email.
+            </p>
+            <p className={styles.switch}>
+              <Link href={base + '/sign-in'}>Sign in</Link>
+            </p>
+          </div>
+        </main>
+      </Showcase>
+    );
   const form = (
     <form className={styles.form} onSubmit={submit} aria-busy={busy}>
       {!change && (
@@ -312,7 +340,7 @@ export function AuthForm({
           .
         </p>
       )}
-      {!change && (
+      {!change && !(login && inviteOnly) && (
         <p className={styles.switch}>
           {login ? 'Don’t have an account? ' : register ? 'Already have an account? ' : ''}
           <Link href={base + (login ? '/sign-up' : '/sign-in')}>

@@ -1,0 +1,74 @@
+import { applicationHeaders } from '@/lib/applications';
+
+export type Member = {
+  id: string;
+  email: string;
+  name: string;
+  verified: boolean;
+  admin: boolean;
+  suspended: boolean;
+  invited: boolean;
+  createdAt?: string;
+  lastLogin?: string;
+  sessions: number;
+  pendingEmail?: string;
+  expires?: string;
+};
+export type AccountList = {
+  items: Member[];
+  more: boolean;
+  total: number;
+  inviteOnly: boolean;
+  delivery: 'sandbox' | 'live' | 'off';
+  counts: Record<'active' | 'pending' | 'suspended', number>;
+};
+export const labels = {
+  create: 'Create account',
+  edit: 'Edit details',
+  message: 'Send email',
+  reset: 'Send password reset',
+  resend: 'Resend setup link',
+  cancel: 'Cancel email change',
+  revoke: 'Sign out everywhere',
+  suspend: 'Suspend account',
+  restore: 'Restore access',
+  delete: 'Delete account',
+  registration: 'Change registration'
+};
+export type Action = keyof typeof labels;
+export type Intent = { action: Action; member?: Member };
+export const displayDate = (value?: string) =>
+  value
+    ? new Date(value).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC'
+      })
+    : '—';
+
+export async function perform({
+  action,
+  member,
+  fields,
+  appId
+}: { fields: Record<string, string | boolean>; appId: string } & Intent) {
+  const headers = applicationHeaders();
+  if (headers['X-Application-Id'] !== appId)
+    throw Error('Application changed. Refresh before continuing.');
+  const registration = action === 'registration';
+  const path = registration
+    ? 'registration'
+    : member
+      ? 'accounts/' + encodeURIComponent(member.id)
+      : 'accounts';
+  const response = await fetch('/api/admin/' + path, {
+    method: registration ? 'PATCH' : 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...fields, action })
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.ok)
+    throw Error(result?.error ?? 'Could not complete the request. Please retry.');
+  return !!result.emailed || ['create', 'reset', 'message', 'resend'].includes(action);
+}

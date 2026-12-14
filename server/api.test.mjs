@@ -1,3 +1,4 @@
+import { credentials } from './dist/utils/crypto.js';
 import { fileURLToPath } from 'node:url';
 import { mailtrapConfig, sendReset } from './dist/services/mailtrap.js';
 import { test } from 'node:test';
@@ -7,9 +8,29 @@ import { randomUUID } from 'node:crypto';
 import { MongoClient } from 'mongodb';
 import { once } from 'node:events';
 
+const setupCode = (message) => message.text.match(/reset#([a-f0-9]{64})/)[1];
 test('accounts, private records, preferences and session revocation', async (t) => {
   const uri = 'mongodb://127.0.0.1:27017/test_' + randomUUID().replaceAll('-', '');
   const client = await new MongoClient(uri, { serverSelectionTimeoutMS: 4000 }).connect();
+  const legacyEmail = 'legacy@example.org';
+  const legacyApp = randomUUID();
+  const legacyPassword = randomUUID();
+  const legacy = {
+    name: 'Existing user',
+    emailVerifiedAt: new Date(),
+    ...(await credentials(legacyPassword))
+  };
+  const existing = client.db().collection('accounts');
+  await existing.insertMany([
+    { ...legacy, _id: legacyEmail, owner: randomUUID() },
+    {
+      ...legacy,
+      _id: legacyApp + ':' + legacyEmail,
+      appId: legacyApp,
+      owner: randomUUID(),
+      version: randomUUID()
+    }
+  ]);
   // Stub the provider in the child process so the integration test never sends email.
   const mock =
     'data:text/javascript,' +
@@ -78,6 +99,13 @@ test('accounts, private records, preferences and session revocation', async (t) 
     if (header) assert.match(header, /HttpOnly; SameSite=Lax/i);
     return { body: await res.json(), cookie: header?.split(';')[0] };
   }
+  assert.equal(await existing.countDocuments({ email: legacyEmail }), 2);
+  const previous = await request('auth/login', 'POST', {
+    email: legacyEmail,
+    password: legacyPassword
+  });
+  assert.equal(previous.body.email, legacyEmail);
+  await request('auth/me', 'GET', undefined, previous.cookie);
   const blocked = await fetch('http://127.0.0.1:4098/api/auth/request-code', {
     method: 'POST',
     headers: { origin: 'https://other.example.org', 'Content-Type': 'application/json' },
@@ -108,7 +136,9 @@ test('accounts, private records, preferences and session revocation', async (t) 
   const wrong = first === '000000' ? '111111' : '000000';
   await request('auth/signup', 'POST', { ...one, code: wrong }, '', 400);
   const alice = await request('auth/signup', 'POST', { ...one, code: first });
-  assert.ok((await client.db().collection('accounts').findOne({ _id: one.email })).emailVerifiedAt);
+  assert.ok(
+    (await client.db().collection('accounts').findOne({ email: one.email })).emailVerifiedAt
+  );
   await request('auth/signup', 'POST', { ...one, code: first }, '', 400);
   const locked = { ...one, email: 'locked@example.org' };
   const original = await issue(locked.email);
@@ -332,6 +362,79 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await manage('delete');
   await request(base + '/me', 'GET', undefined, restored.cookie, 401);
   await request('auth/me', 'GET', undefined, alice.cookie);
+  {
+    const invite = { name: 'Invited member', email: 'new@example.org' };
+    const registration = 'admin/registration';
+    await request(list, 'POST', invite, visitor.cookie, 403, app.id);
+    await request(list, 'POST', one, alice.cookie, 403);
+    await request(registration, 'PATCH', { inviteOnly: true }, other.cookie, 404, app.id);
+    await request(registration, 'PATCH', { inviteOnly: true }, alice.cookie, 200, app.id);
+    await request(base + '/request-code', 'POST', invite, '', 403);
+    await request(base + '/signup', 'POST', member, '', 403);
+    await request(
+      list,
+      'POST',
+      { ...invite, email: 'rejected@example.org' },
+      alice.cookie,
+      502,
+      app.id
+    );
+    async function sent(path, data, expected = 200) {
+      const event = once(api, 'message', { signal: AbortSignal.timeout(5000) });
+      await request(path, 'POST', data, alice.cookie, expected, app.id);
+      return (await event)[0].body;
+    }
+
+    const invitation = await sent(list, invite, 201);
+    assert.ok(invitation.text.includes('/apps/' + app.id + '/reset#'));
+    assert.match(invitation.text, /24 hours/);
+    await request(list, 'POST', invite, alice.cookie, 409, app.id);
+    const members = async (query = '') =>
+      (await request(list + query, 'GET', undefined, alice.cookie, 200, app.id)).body;
+    const pending = await members('?status=pending');
+    assert.equal(pending.inviteOnly, true);
+    assert.equal(pending.total, 1);
+    assert.equal(pending.items[0].verified, false);
+    assert.ok(!JSON.stringify(pending).includes(setupCode(invitation)));
+    const accountPath = list + '/' + pending.items[0].id;
+    const password = randomUUID();
+    const firstSetup = { code: setupCode(invitation), password };
+    await request(calendar + '/reset', 'POST', firstSetup, '', 400);
+    await client
+      .db()
+      .collection('accounts')
+      .updateOne({ email: invite.email }, { $set: { 'setup.until': new Date(0) } });
+    await request(base + '/reset', 'POST', firstSetup, '', 400);
+    const fresh = { code: setupCode(await sent(accountPath, { action: 'resend' })), password };
+    await request(base + '/reset', 'POST', fresh);
+    await request(base + '/reset', 'POST', fresh, '', 400);
+    const access = await request(base + '/login', 'POST', { ...invite, password });
+    assert.equal((await members('?status=active')).items[0].sessions, 1);
+    const note = await sent(accountPath, {
+      action: 'message',
+      subject: 'A <test>',
+      message: 'Hello <script> & welcome'
+    });
+    assert.equal(note.to[0].email, invite.email);
+    assert.ok(note.html.includes('&lt;script&gt; &amp; welcome'));
+    const recoveryMail = await sent(accountPath, { action: 'reset' });
+    assert.match(recoveryMail.text, /15 minutes/);
+    const update = { action: 'edit', name: 'Another name', email: 'changed@example.org' };
+    await request(accountPath, 'POST', update, alice.cookie, 404, second.id);
+    const newAddress = await sent(accountPath, update);
+    assert.equal(newAddress.to[0].email, update.email);
+    assert.equal((await members()).items[0].email, invite.email);
+    await request(base + '/reset', 'POST', { code: setupCode(newAddress), password });
+    await request(base + '/reset', 'POST', { code: setupCode(recoveryMail), password }, '', 400);
+    await request(base + '/me', 'GET', undefined, access.cookie, 401);
+    await request(base + '/login', 'POST', { ...invite, password }, '', 401);
+    assert.equal(
+      (await request(base + '/login', 'POST', { ...update, password })).body.name,
+      update.name
+    );
+    await request(accountPath, 'POST', { action: 'delete' }, alice.cookie, 200, app.id);
+    await request(registration, 'PATCH', { inviteOnly: false }, alice.cookie, 200, app.id);
+  }
   for (const id of ['portfolio', second.id]) {
     assert.equal(
       (await request('users', 'GET', undefined, alice.cookie, 200, id)).body.users.length,

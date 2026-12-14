@@ -31,6 +31,10 @@ export async function signIn(req: Request, res: Response, account: Account) {
     .sign(key);
   await endSession(req);
   const { _id: email } = account;
+  await accounts.updateOne(
+    { _id: email, version: account.version },
+    { $set: { lastLogin: new Date() } }
+  );
   await sessions.insertOne({
     _id: digest(jwt),
     email,

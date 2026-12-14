@@ -33,6 +33,15 @@ Choose **Authentication** at `/admin/authentication` to copy the selected app’
 
 Members can update their name, change their password and sign out. Admins can search accounts, end all sessions, suspend or restore access, and delete logins. Administrator accounts are protected. Only verified Portfolio accounts listed in ADMIN_EMAILS can open the dashboard. Registering the same address in another app creates an ordinary member.
 
+### Account management
+
+- **Registration settings** lets each app accept open sign-ups or require invitations. The API checks the setting both before sending a code and when completing sign-up.
+- **Create account** sends a single-use password setup link valid for 24 hours. New accounts appear under Pending until setup completes. Resending replaces the previous link. Passwords are never emailed.
+- **Manage** shows session counts and available dates. Change a member’s name, request a verified address change, send a plain-text email or issue a 15-minute password reset. For an active login, the old address works until the new recipient sets a password. Completing setup ends existing sessions.
+- Suspension and signing out everywhere invalidate setup links and password resets. After restoring a pending account, resend its setup link. Deleting a login leaves the Users directory unchanged.
+- Set MAIL_FROM, MAILTRAP_API_TOKEN and APP_ORIGIN on the API. MAILTRAP_INBOX_ID routes messages to a sandbox. A successful submission means the provider accepted the message. Check Mailtrap for final delivery.
+- Deploy the API with the dashboard. On startup it fills missing email fields from existing account IDs and creates a unique index per application. Existing IDs stay unchanged. Historical creation and login dates may be unavailable.
+
 ## Managing the portfolio
 
 The public pages at `/`, `/projects` and `/blog` load published content from the Express API. Start both services with `bun run dev` and keep MongoDB running. Deploy the API and frontend together when updating from the dashboard starter.

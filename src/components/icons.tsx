@@ -64,6 +64,8 @@ import {
   IconPhoto,
   IconPizza,
   IconPlus,
+  IconMail,
+  IconCopy,
   IconProps,
   IconRosetteDiscountCheck,
   IconSearch,
@@ -166,6 +168,8 @@ export const Icons = {
 
   // Actions
   add: IconPlus,
+  mail: IconMail,
+  copy: IconCopy,
   edit: IconEdit,
   upload: IconUpload,
   share: IconShare,

@@ -11,7 +11,7 @@ export const readDashboardState: RequestHandler = async (req, res) => {
   const keys = ['kanban', 'chat', 'notifications'];
   const ids = keys.map((key) => req.dataOwner + ':' + key);
   const docs = await state.find({ _id: { $in: ids } }).toArray();
-  const values = new Map(docs.map((doc) => [doc._id, doc.value]));
+  const values = new Map(docs.map(({ _id, value }) => [_id, value]));
   res.json(Object.fromEntries(keys.map((key, i) => [key, values.get(ids[i]) ?? null])));
 };
 export const read: RequestHandler = async (req, res) => {
@@ -20,7 +20,7 @@ export const read: RequestHandler = async (req, res) => {
 };
 export const write: RequestHandler = async (req, res) => {
   const value = states[stateKeys.parse(req.params.key)].parse(req.body);
-  if ('email' in value) value.email = req.account._id;
+  if ('email' in value) value.email = req.account.email;
   await state.updateOne({ _id: stateId(req) }, { $set: { value } }, { upsert: true });
   res.json(value);
 };

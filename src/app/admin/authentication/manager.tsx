@@ -2,200 +2,304 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { IconCopy, IconArrowUpRight, IconUserCircle } from '@tabler/icons-react';
+import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { authPaths, applicationHeaders, type Application } from '@/lib/applications';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { authPaths, type Application } from '@/lib/applications';
+import { AccountDialog } from '@/features/authentication/account-dialog';
+import {
+  displayDate,
+  labels,
+  type AccountList,
+  type Action,
+  type Intent
+} from '@/features/authentication/actions';
 
-type Member = {
-  id: string;
-  email: string;
-  name: string;
-  verified: boolean;
-  admin: boolean;
-  suspended: boolean;
-};
-export type AccountList = { items: Member[]; more: boolean };
-const actions = {
-  suspend: 'Suspend',
-  restore: 'Restore',
-  delete: 'Delete',
-  revoke: 'Sign out everywhere'
-};
+type Props = AccountList & { current: Application; page: number; q: string; status: string };
 export function AccountManager({
   current,
   items,
-  more,
   page,
-  q
-}: AccountList & { current: Application; page: number; q: string }) {
+  q,
+  status,
+  counts,
+  total,
+  delivery,
+  inviteOnly,
+  more
+}: Props) {
   const { base } = authPaths(current);
   const router = useRouter();
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function manage(member: Member, action: keyof typeof actions) {
-    if (
-      !window.confirm(
-        actions[action] +
-          ' — ' +
-          member.email +
-          ' in ' +
-          current.name +
-          '?' +
-          (action === 'delete' ? ' This permanently deletes the login account.' : '')
-      )
-    )
-      return;
-    setBusy(true);
+  const [intent, setIntent] = useState<Intent>();
+  const [notice, setNotice] = useState('');
+  const [expanded, expand] = useState('');
+  const disabled = delivery === 'off';
+  const href = (filter: string, n = 1) =>
+    '?' + new URLSearchParams({ status: filter, page: String(n), q });
+  const totals = { all: counts.active + counts.pending + counts.suspended, ...counts };
+  async function copy(path: string) {
     try {
-      const res = await fetch('/api/admin/accounts/' + encodeURIComponent(member.id), {
-        method: 'POST',
-        headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action })
-      });
-      if (!res.ok) throw Error();
-      setStatus(
-        action === 'revoke'
-          ? 'All sessions ended.'
-          : action === 'delete'
-            ? 'Account deleted.'
-            : 'Access updated.'
-      );
-      router.refresh();
+      await navigator.clipboard.writeText(location.origin + path);
+      setNotice('Link copied.');
     } catch {
-      setStatus('Could not update this account. Refresh and try again.');
-    } finally {
-      setBusy(false);
+      setNotice(location.origin + path);
     }
   }
   return (
-    <div className='space-y-6'>
-      <div className='grid gap-3 sm:grid-cols-2'>
-        {['sign-in', 'sign-up'].map((path) => {
-          const href = base + '/' + path;
-          const label = path === 'sign-in' ? 'Sign in' : 'Sign up';
-          return (
-            <div
-              key={path}
-              className='bg-card flex min-w-0 items-center justify-between gap-3 rounded-xl border p-4'
-            >
-              <div className='min-w-0'>
+    <div className='space-y-5'>
+      <div className='bg-card rounded-xl border'>
+        <div className='flex flex-wrap items-center justify-between gap-4 p-4'>
+          <div className='flex items-center gap-3'>
+            <div className='bg-muted grid size-10 shrink-0 place-items-center rounded-lg'>
+              <Icons.lock size={20} />
+            </div>
+            <div>
+              <h2 className='text-sm font-semibold'>
+                {inviteOnly ? 'Invitation only' : 'Open registration'}
+              </h2>
+              <p className='text-muted-foreground text-xs'>
+                {disabled
+                  ? 'Email unavailable · Configure Mailtrap and APP_ORIGIN'
+                  : delivery === 'sandbox'
+                    ? 'Mailtrap sandbox · Emails stay in the test inbox'
+                    : 'Mailtrap · Live sending configured'}
+              </p>
+            </div>
+          </div>
+          <Button size='sm' variant='outline' onClick={() => setIntent({ action: 'registration' })}>
+            <Icons.settings />
+            Registration settings
+          </Button>
+        </div>
+        <div className='flex flex-wrap gap-x-5 gap-y-2 border-t px-4 py-2'>
+          {(inviteOnly ? ['sign-in', 'forgot'] : ['sign-in', 'sign-up', 'forgot']).map((path) => {
+            const url = base + '/' + path;
+            const label =
+              path === 'sign-in' ? 'Sign in' : path === 'sign-up' ? 'Sign up' : 'Forgot password';
+            return (
+              <div key={url} className='flex items-center gap-1'>
                 <Link
-                  className='inline-flex items-center gap-1 text-sm font-medium hover:underline'
-                  href={href}
+                  className='inline-flex items-center gap-1 text-sm hover:underline'
+                  href={url}
                   target='_blank'
                 >
                   {label}
-                  <IconArrowUpRight size={16} />
+                  <Icons.externalLink size={14} />
                 </Link>
-                <p title={href} className='text-muted-foreground truncate text-xs'>
-                  {href}
-                </p>
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  aria-label={'Copy ' + label + ' link'}
+                  onClick={() => copy(url)}
+                >
+                  <Icons.copy />
+                </Button>
               </div>
-              <Button
-                variant='outline'
-                size='icon'
-                aria-label={'Copy ' + label + ' link'}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(location.origin + href);
-                    setStatus(label + ' link copied.');
-                  } catch {
-                    setStatus(location.origin + href);
-                  }
-                }}
-              >
-                <IconCopy />
-              </Button>
+            );
+          })}
+        </div>
+      </div>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <h2 className='text-lg font-semibold'>Login accounts</h2>
+        <Button disabled={disabled} onClick={() => setIntent({ action: 'create' })}>
+          <Icons.add />
+          Create account
+        </Button>
+      </div>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <div className='flex flex-wrap gap-1'>
+          {Object.entries(totals).map(([filter, count]) => (
+            <Link
+              key={filter}
+              href={href(filter)}
+              aria-current={filter === status ? 'page' : undefined}
+              className={cn(
+                buttonVariants({ size: 'sm', variant: status === filter ? 'secondary' : 'ghost' })
+              )}
+            >
+              {filter[0].toUpperCase() + filter.slice(1)}{' '}
+              <span className='text-muted-foreground tabular-nums'>{count}</span>
+            </Link>
+          ))}
+        </div>
+        <form role='search' className='flex min-w-0 gap-2'>
+          <input type='hidden' name='status' value={status} />
+          <Input
+            aria-label='Search accounts'
+            placeholder='Name or email'
+            name='q'
+            type='search'
+            maxLength={254}
+            defaultValue={q}
+          />
+          <Button variant='outline' size='icon' aria-label='Search' type='submit'>
+            <Icons.search />
+          </Button>
+          {q && (
+            <Link className={cn(buttonVariants({ variant: 'ghost' }))} href={'?status=' + status}>
+              Clear
+            </Link>
+          )}
+        </form>
+      </div>
+      <div role='status' className='text-muted-foreground text-sm wrap-anywhere'>
+        {notice || 'Login accounts are separate from the Users directory.'}
+      </div>
+      <div className='bg-card divide-y rounded-xl border'>
+        {!items.length && (
+          <div className='text-muted-foreground grid justify-items-center gap-2 p-8 text-center text-sm'>
+            <Icons.teams size={28} />
+            {totals.all
+              ? 'No matching accounts.'
+              : 'Create an account to send your first invitation.'}
+          </div>
+        )}
+        {items.map((member) => {
+          const open = expanded === member.id;
+          const actions: Action[] = ['edit'];
+          if (member.verified && !member.invited) actions.push('message');
+          if (!member.suspended) {
+            if (member.invited || member.pendingEmail) actions.push('resend');
+            if (!member.invited && member.pendingEmail) actions.push('cancel');
+            if (member.verified && !member.invited) actions.push('reset');
+            if (member.sessions) actions.push('revoke');
+          }
+          actions.push(member.suspended ? 'restore' : 'suspend', 'delete');
+          return (
+            <div key={member.id} className='p-4 text-sm'>
+              <div className='flex flex-wrap items-center justify-between gap-3'>
+                <div className='flex min-w-0 items-center gap-3'>
+                  <div
+                    className='bg-muted grid size-9 shrink-0 place-items-center rounded-full font-medium'
+                    aria-hidden
+                  >
+                    {member.name.slice(0, 1).toUpperCase()}
+                  </div>
+                  <div className='wrap-anywhere'>
+                    <div className='flex flex-wrap items-center gap-2 font-medium'>
+                      {member.name}
+                      <Badge variant={member.suspended ? 'destructive' : 'secondary'}>
+                        {member.admin
+                          ? 'Administrator'
+                          : member.suspended
+                            ? 'Suspended'
+                            : member.invited
+                              ? 'Pending'
+                              : member.verified
+                                ? 'Verified'
+                                : 'Unverified'}
+                      </Badge>
+                    </div>
+                    <p className='text-muted-foreground mt-1'>{member.email}</p>
+                    {member.pendingEmail && !member.invited && (
+                      <p className='text-muted-foreground text-xs'>
+                        Awaiting confirmation · {member.pendingEmail}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className='flex flex-wrap items-center gap-3'>
+                  <span className='text-muted-foreground text-xs'>
+                    {member.sessions} {member.sessions === 1 ? 'session' : 'sessions'}
+                  </span>
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    aria-expanded={open}
+                    onClick={() => expand(open ? '' : member.id)}
+                  >
+                    {member.admin ? 'Details' : 'Manage'}
+                    {open ? <Icons.chevronUp /> : <Icons.chevronDown />}
+                  </Button>
+                </div>
+              </div>
+              {open && (
+                <div className='bg-muted/40 mt-4 space-y-4 rounded-lg border p-3'>
+                  <dl className='flex flex-wrap gap-x-8 gap-y-3 text-xs'>
+                    {[
+                      ['Created', displayDate(member.createdAt)],
+                      ['Last sign-in', displayDate(member.lastLogin)],
+                      ['Email', member.verified ? 'Verified' : 'Unverified'],
+                      ...(member.expires
+                        ? [
+                            [
+                              'Setup link expires',
+                              new Date(member.expires).toLocaleString('en-GB', {
+                                timeZone: 'UTC'
+                              }) + ' UTC'
+                            ]
+                          ]
+                        : [])
+                    ].map(([key, value]) => (
+                      <div key={key}>
+                        <dt className='text-muted-foreground'>{key}</dt>
+                        <dd className='mt-1 font-medium'>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {member.admin ? (
+                    <p className='text-muted-foreground'>Administrator accounts are protected.</p>
+                  ) : (
+                    <div className='flex flex-wrap gap-2'>
+                      {actions.map((action) => (
+                        <Button
+                          key={action}
+                          size='sm'
+                          variant={action === 'delete' ? 'destructive' : 'outline'}
+                          disabled={disabled && ['message', 'resend', 'reset'].includes(action)}
+                          onClick={() => setIntent({ action, member })}
+                        >
+                          {action === 'message' && <Icons.mail />}
+                          {action === 'edit' && <Icons.edit />}
+                          {action === 'delete' && <Icons.trash />}
+                          {labels[action]}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}
       </div>
-      <section className='space-y-3'>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <h2 className='font-semibold'>Login accounts</h2>
-          <form className='flex min-w-0 gap-2'>
-            <Input
-              name='q'
-              defaultValue={q}
-              placeholder='Search name or email'
-              aria-label='Search accounts'
-              maxLength={254}
-            />
-            <Button type='submit' variant='outline'>
-              Search
-            </Button>
-          </form>
-        </div>
-        <p role='status' className='text-muted-foreground text-sm wrap-anywhere'>
-          {status ||
-            'Accounts appear here after email verification. Directory entries in Users do not grant access.'}
-        </p>
-        <div className='bg-card divide-y rounded-xl border'>
-          {!items.length && (
-            <p className='text-muted-foreground p-8 text-center text-sm'>
-              {q || page > 1
-                ? 'No matching accounts.'
-                : 'Share the sign-up link to register your first user.'}
-            </p>
-          )}
-          {items.map((member) => (
-            <div
-              key={member.id}
-              className='flex flex-wrap items-center justify-between gap-4 p-4 text-sm'
-            >
-              <div className='flex min-w-0 items-center gap-3'>
-                <IconUserCircle className='text-muted-foreground shrink-0' size={28} />
-                <div className='wrap-anywhere'>
-                  <strong>{member.name}</strong>
-                  <p className='text-muted-foreground'>{member.email}</p>
-                </div>
-              </div>
-              <div className='flex flex-wrap items-center gap-2'>
-                <span className='bg-muted rounded-full px-2.5 py-1 text-xs'>
-                  {member.admin
-                    ? 'Administrator'
-                    : member.suspended
-                      ? 'Suspended'
-                      : member.verified
-                        ? 'Verified'
-                        : 'Unverified'}
-                </span>
-                {!member.admin &&
-                  (['revoke', member.suspended ? 'restore' : 'suspend', 'delete'] as const).map(
-                    (action) => (
-                      <Button
-                        key={action}
-                        size='sm'
-                        disabled={busy}
-                        variant={action === 'delete' ? 'ghost' : 'outline'}
-                        className={action === 'delete' ? 'text-destructive' : ''}
-                        onClick={() => manage(member, action)}
-                      >
-                        {actions[action]}
-                      </Button>
-                    )
-                  )}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className='flex gap-2'>
-          {[page - 1, page + 1].map(
-            (n) =>
-              n > 0 &&
-              (n < page || more) && (
-                <Link
-                  key={n}
-                  className={buttonVariants({ variant: 'outline' })}
-                  href={'?q=' + encodeURIComponent(q) + '&page=' + n}
-                >
-                  {n < page ? 'Previous' : 'Next'}
-                </Link>
-              )
-          )}
-        </div>
-      </section>
+      <div className='flex items-center gap-2'>
+        <span className='text-muted-foreground mr-auto text-sm'>
+          {total} {total === 1 ? 'account' : 'accounts'} · Page {page}
+        </span>
+        {page > 1 && (
+          <Link
+            href={href(status, page - 1)}
+            className={cn(buttonVariants({ variant: 'outline' }))}
+          >
+            Previous
+          </Link>
+        )}
+        {more && (
+          <Link
+            href={href(status, page + 1)}
+            className={cn(buttonVariants({ variant: 'outline' }))}
+          >
+            Next
+          </Link>
+        )}
+      </div>
+      {intent && (
+        <AccountDialog
+          intent={intent}
+          current={current}
+          inviteOnly={inviteOnly}
+          delivery={delivery}
+          close={() => setIntent(undefined)}
+          done={(message) => {
+            setNotice(message);
+            setIntent(undefined);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

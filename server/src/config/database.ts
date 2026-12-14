@@ -1,5 +1,10 @@
 import { MongoClient, type Document } from 'mongodb';
 export interface Account {
+  email: string;
+  createdAt?: Date;
+  lastLogin?: Date;
+  setup?: { hash: string; until: Date; email: string };
+  invited?: boolean;
   appId?: string;
   suspended?: boolean;
   _id: string;
@@ -43,13 +48,23 @@ export const sessions = db.collection<{
   version: string;
   expires: Date;
 }>('sessions');
+export const accessSettings = db.collection<{ _id: string; inviteOnly: boolean }>(
+  'access_settings'
+);
 export const state = db.collection<{ _id: string; value: Document }>('state');
 export const ping = () => db.command({ ping: 1 });
 export async function connect() {
   await client.connect();
+  // Preserve legacy document IDs and session joins when an email changes.
+  await accounts.updateMany({ email: { $exists: false } }, [
+    { $set: { email: { $arrayElemAt: [{ $split: ['$_id', ':'] }, -1] } } }
+  ]);
   await Promise.all([
     db.collection('applications').createIndex({ owner: 1, key: 1 }, { unique: true }),
     accounts.createIndex({ appId: 1, owner: 1 }),
+    accounts.createIndex({ appId: 1, email: 1 }, { unique: true }),
+    accounts.createIndex({ 'setup.hash': 1 }, { sparse: true }),
+    sessions.createIndex({ version: 1, expires: 1 }),
     verifications.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     accounts.createIndex({ reset: 1 }, { sparse: true }),

@@ -1,60 +1,256 @@
-import type { RequestHandler } from 'express';
+import type { RequestHandler, Request, Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
-import { accounts } from '../config/database.ts';
-import { address, administrator } from '../services/identity.ts';
-import { token } from '../utils/crypto.ts';
+import { accounts, accessSettings, sessions, type Account } from '../config/database.ts';
+import { reserved } from '../services/identity.ts';
+import { email } from '../schemas/input.ts';
+import { token, digest } from '../utils/crypto.ts';
+import { mailtrapConfig, sendAccountMail } from '../services/mailtrap.ts';
+import { requestReset } from '../services/recovery.ts';
+
+const mail = mailtrapConfig(process.env);
+export const adminLimit = rateLimit({
+  windowMs: 60000,
+  limit: 30,
+  keyGenerator: (req) => req.account.owner,
+  message: { error: 'Too many actions. Wait a minute and try again.' }
+});
+const profile = z.object({ name: z.string().trim().min(2).max(50), email });
+const scope = (req: Request) => ({ appId: req.application?.id ?? { $exists: false } });
+const settingsKey = (req: Request) => req.application?.id ?? 'portfolio';
+const unavailable = (res: Response) =>
+  res.status(503).json({ error: 'Configure Mailtrap and APP_ORIGIN on the API server first.' });
+const failed = (res: Response) =>
+  res
+    .status(502)
+    .json({ error: 'Mailtrap did not confirm delivery. Check the sender and try again.' });
+const conflict = (res: Response) =>
+  res.status(409).json({ error: 'This address is already registered in this application.' });
+const stale = (res: Response) =>
+  res.status(409).json({ error: 'The account changed. Refresh and try again.' });
+
+export const changeRegistration: RequestHandler = async (req, res) => {
+  const inviteOnly = z.boolean().parse(req.body?.inviteOnly);
+  await accessSettings.updateOne(
+    { _id: settingsKey(req) },
+    { $set: { inviteOnly } },
+    { upsert: true }
+  );
+  res.json({ ok: true });
+};
 
 export const listAccounts: RequestHandler = async (req, res) => {
-  const { q, page } = z
+  const { q, page, status } = z
     .object({
       q: z.string().trim().max(254).default(''),
-      page: z.coerce.number().int().min(1).max(100000).default(1)
+      page: z.coerce.number().int().min(1).max(100000).default(1),
+      status: z.enum(['all', 'active', 'pending', 'suspended']).default('all')
     })
     .parse(req.query);
   const search = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
-  const emailSearch = req.application
-    ? { ...search, $regex: '^' + req.application.id + ':.*' + search.$regex }
-    : search;
-  const scope = {
-    appId: req.application?.id ?? { $exists: false },
-    ...(q && { $or: [{ name: search }, { _id: emailSearch }] })
+  const filters = {
+    all: {},
+    active: { suspended: { $ne: true }, invited: { $ne: true } },
+    pending: { suspended: { $ne: true }, invited: true },
+    suspended: { suspended: true }
   };
-  const rows = await accounts
-    .find(scope, { projection: { name: 1, owner: 1, appId: 1, emailVerifiedAt: 1, suspended: 1 } })
-    .sort({ name: 1, _id: 1 })
-    .skip((page - 1) * 25)
-    .limit(26)
+  const where = {
+    ...scope(req),
+    ...filters[status],
+    ...(q && { $or: [{ name: search }, { email: search }, { 'setup.email': search }] })
+  };
+  const [rows, settings, total, active, pending, suspended] = await Promise.all([
+    accounts
+      .find(where, {
+        projection: {
+          email: 1,
+          name: 1,
+          owner: 1,
+          appId: 1,
+          emailVerifiedAt: 1,
+          suspended: 1,
+          invited: 1,
+          createdAt: 1,
+          lastLogin: 1,
+          'setup.email': 1,
+          'setup.until': 1,
+          version: 1
+        }
+      })
+      .sort({ name: 1, _id: 1 })
+      .skip((page - 1) * 25)
+      .limit(26)
+      .toArray(),
+    accessSettings.findOne({ _id: settingsKey(req) }),
+    accounts.countDocuments(where),
+    ...(['active', 'pending', 'suspended'] as const).map((key) =>
+      accounts.countDocuments({ ...scope(req), ...filters[key] })
+    )
+  ]);
+  const counts = await sessions
+    .aggregate<{ _id: string; count: number }>([
+      {
+        $match: {
+          ...scope(req),
+          version: { $in: rows.map((row) => row.version) },
+          expires: { $gt: new Date() }
+        }
+      },
+      { $group: { _id: '$version', count: { $sum: 1 } } }
+    ])
     .toArray();
+  const online = new Map(counts.map(({ _id, count }) => [_id, count]));
   res.json({
+    total,
     more: rows.length > 25,
+    counts: { active, pending, suspended },
+    inviteOnly: !!settings?.inviteOnly,
+    delivery: !mail ? 'off' : mail.sandbox ? 'sandbox' : 'live',
     items: rows.slice(0, 25).map((a) => ({
       id: a.owner,
       name: a.name,
-      email: address(a),
+      email: a.email,
       verified: !!a.emailVerifiedAt,
-      admin: administrator(a),
-      suspended: !!a.suspended
+      admin: reserved(a.email, a.appId),
+      suspended: !!a.suspended,
+      invited: !!a.invited,
+      createdAt: a.createdAt,
+      lastLogin: a.lastLogin,
+      sessions: online.get(a.version) ?? 0,
+      pendingEmail: a.setup?.email,
+      expires: a.setup?.until
     }))
   });
 };
 
-export const manageAccount: RequestHandler = async (req, res) => {
-  const { action } = z
-    .object({ action: z.enum(['suspend', 'restore', 'revoke', 'delete']) })
-    .parse(req.body);
-  const scope = {
-    appId: req.application?.id ?? { $exists: false },
-    owner: z.string().min(1).parse(req.params.id)
-  };
-  const account = await accounts.findOne(scope);
-  if (!account) return res.status(404).json({ error: 'Account not found.' });
-  if (administrator(account) || account.owner === req.account.owner)
-    return res.status(403).json({ error: 'Administrator accounts are protected.' });
-  if (action === 'delete') await accounts.deleteOne(scope);
-  else
-    await accounts.updateOne(scope, {
-      $set: { version: token(), ...(action !== 'revoke' && { suspended: action === 'suspend' }) },
-      $unset: { reset: 1, until: 1 }
+function invitation(email: string) {
+  const code = token();
+  return { code, setup: { email, hash: digest(code), until: new Date(Date.now() + 86400000) } };
+}
+
+export const createAccount: RequestHandler = async (req, res) => {
+  const input = profile.parse(req.body);
+  if (reserved(input.email, req.application?.id))
+    return res.status(403).json({ error: 'Administrator addresses are protected.' });
+  if (!mail) return unavailable(res);
+  const { code, setup } = invitation(input.email);
+  const owner = token();
+  try {
+    await accounts.insertOne({
+      _id: token(),
+      owner,
+      ...input,
+      ...(req.application && { appId: req.application.id }),
+      createdAt: new Date(),
+      invited: true,
+      setup,
+      version: token(),
+      salt: token(),
+      hash: token()
     });
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) return conflict(res);
+    throw error;
+  }
+  try {
+    await sendAccountMail(mail, input.email, req.application, { code });
+  } catch {
+    await accounts.deleteOne({ owner, invited: true, 'setup.hash': setup.hash });
+    return failed(res);
+  }
+  res.status(201).json({ ok: true });
+};
+
+const command = z.discriminatedUnion('action', [
+  profile.extend({ action: z.literal('edit') }),
+  z.object({
+    action: z.literal('message'),
+    subject: z
+      .string()
+      .trim()
+      .min(1)
+      .max(140)
+      .regex(/^[^\r\n]+$/),
+    message: z.string().trim().min(1).max(5000)
+  }),
+  z.object({
+    action: z.enum(['resend', 'reset', 'cancel', 'suspend', 'restore', 'revoke', 'delete'])
+  })
+]);
+
+async function sendSetup(
+  req: Request,
+  res: Response,
+  account: Account,
+  target: string,
+  name: string
+) {
+  if (!mail) return unavailable(res);
+  if (account.suspended || reserved(target, account.appId))
+    return res.status(403).json({ error: 'This address or account is protected.' });
+  if (await accounts.findOne({ ...scope(req), email: target, owner: { $ne: account.owner } }))
+    return conflict(res);
+  const { code, setup } = invitation(target);
+  const filter = { owner: account.owner, version: account.version, ...scope(req) };
+  // Only activate the new link after the provider accepts the email.
+  try {
+    await sendAccountMail(mail, target, req.application, { code });
+  } catch {
+    return failed(res);
+  }
+  try {
+    const result = await accounts.updateOne(filter, {
+      $set: { name, setup, ...(account.invited && { email: target }) }
+    });
+    if (!result.matchedCount) return stale(res);
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) return conflict(res);
+    throw error;
+  }
+  res.json({ ok: true, emailed: true });
+}
+
+export const manageAccount: RequestHandler = async (req, res) => {
+  const input = command.parse(req.body);
+  const { action } = input;
+  const scopeFilter = { ...scope(req), owner: z.string().min(1).parse(req.params.id) };
+  const account = await accounts.findOne(scopeFilter);
+  if (!account) return res.status(404).json({ error: 'Account not found.' });
+  if (reserved(account.email, account.appId) || account.owner === req.account.owner)
+    return res.status(403).json({ error: 'Administrator accounts are protected.' });
+  const filter = { ...scopeFilter, version: account.version };
+  if (action === 'edit') {
+    if (input.email !== account.email) return sendSetup(req, res, account, input.email, input.name);
+    if (!(await accounts.updateOne(filter, { $set: { name: input.name } })).matchedCount)
+      return stale(res);
+  } else if (action === 'resend') {
+    if (!account.invited && !account.setup) return stale(res);
+    return sendSetup(req, res, account, account.setup?.email ?? account.email, account.name);
+  } else if (action === 'cancel') {
+    if (account.invited) return stale(res);
+    await accounts.updateOne(filter, { $unset: { setup: 1 } });
+  } else if (action === 'message' || action === 'reset') {
+    if (!mail) return unavailable(res);
+    if (account.invited || !account.emailVerifiedAt)
+      return res.status(409).json({ error: 'The account must be verified first.' });
+    try {
+      if (action === 'message') await sendAccountMail(mail, account.email, req.application, input);
+      else if (!(await requestReset(mail, account.email, req.application, account.owner)))
+        return stale(res);
+    } catch {
+      return failed(res);
+    }
+  } else if (action === 'delete') {
+    if (!(await accounts.deleteOne(filter)).deletedCount) return stale(res);
+    const { _id } = account;
+    await sessions.deleteMany({ email: _id });
+  } else {
+    const result = await accounts.updateOne(filter, {
+      $set: { version: token(), ...(action !== 'revoke' && { suspended: action === 'suspend' }) },
+      $unset: { reset: 1, until: 1, setup: 1 }
+    });
+    if (!result.matchedCount) return stale(res);
+  }
   res.json({ ok: true });
 };
