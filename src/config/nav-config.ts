@@ -122,7 +122,7 @@ export const navGroups: NavGroup[] = [
         title: 'Forms',
         url: '#',
         icon: 'forms',
-        isActive: true,
+        isActive: false,
         items: [
           {
             title: 'Basic Form',

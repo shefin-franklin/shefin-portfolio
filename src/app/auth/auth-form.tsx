@@ -333,11 +333,6 @@ export function AuthForm({
       >
         {busy ? 'Please wait…' : verifying ? 'Verify and create account' : action}
       </button>
-      {login && !application && (
-        <Link className='text-sm underline' href='/auth/demo'>
-          Sign in with a demo code
-        </Link>
-      )}
       {(login || register) && (
         <p className={styles.agreement}>
           By {login ? 'signing in' : 'creating an account'}, you agree to our{' '}

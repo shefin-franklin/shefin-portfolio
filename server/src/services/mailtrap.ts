@@ -52,20 +52,16 @@ function emailFrame({
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>
 </head>
-<body style="margin:0;background:#f6f6f4">
+<body style="margin:0;background:#ffffff;color:#141414;font-family:${emailFont}">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${preview}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f6f4">
-<tr><td align="center" style="padding:40px 22px">
-<!--[if mso]><table role="presentation" width="460"><tr><td><![endif]-->
-<div style="max-width:460px;background:white;padding:28px;border:1px solid #e7e5e4;border-radius:14px;overflow-wrap:anywhere;text-align:left;font-family:${emailFont};color:#141414">
-<p style="margin:0 0 24px;color:#615d57;font-size:14px;font-weight:600">${brand.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>
-<h1 style="margin:0 0 10px;font-size:24px;line-height:30px;letter-spacing:-.5px;font-weight:600">${title}</h1>
-<p style="margin:0 0 20px;font-size:15px;line-height:23px">${intro}</p>
+<div style="max-width:480px;margin:0 auto;padding:32px 20px;overflow-wrap:anywhere">
+<p style="margin:0 0 16px;color:#646464;font-size:14px">${escapeHtml(brand)}</p>
+<h1 style="margin:0 0 8px;font-size:22px;line-height:28px;font-weight:600">${title}</h1>
+<p style="margin:0 0 18px;font-size:16px;line-height:24px">${intro}</p>
 ${action}
-<p style="margin:24px 0 0;border-top:1px solid #e7e5e4;padding-top:16px;color:#615d57;font-size:13px;line-height:20px">${footer}</p>
+<p style="margin:20px 0 0;color:#646464;font-size:13px;line-height:20px">${footer}</p>
 </div>
-<!--[if mso]></td></tr></table><![endif]-->
-</td></tr></table></body></html>`;
+</body></html>`;
 }
 
 export function verificationMessage(code: string, brand?: string) {
@@ -78,8 +74,8 @@ export function verificationMessage(code: string, brand?: string) {
       brand,
       title: 'Verify your email',
       preview: 'Your sign-up code expires in 10 minutes.',
-      intro: 'Enter this code to finish signing up. It expires in 10 minutes.',
-      action: `<p dir="ltr" style="margin:0;font-size:34px;line-height:42px;letter-spacing:5px;font-weight:600;font-variant-numeric:tabular-nums">${code}</p>`,
+      intro: 'Use this code within 10 minutes to finish signing up.',
+      action: `<p dir="ltr" style="margin:0;font-size:30px;line-height:38px;letter-spacing:4px;font-weight:600;font-variant-numeric:tabular-nums">${code}</p>`,
       footer
     })
   };
@@ -100,8 +96,8 @@ export function resetMessage(
       ? 'Reset your password'
       : 'Reset your Shefin Dashboard password';
   const intro = setup
-    ? 'Confirm this email address and choose a password to access your account. This one-time link expires in 24 hours.'
-    : 'This one-time link expires in 15 minutes. Changing your password signs you out on every device.';
+    ? 'Confirm your email and set a password. This link expires in 24 hours.'
+    : 'This link expires in 15 minutes. Resetting your password signs you out on all devices.';
   const footer = setup
     ? 'If you weren’t expecting this invitation, ignore this email.'
     : 'If you didn’t request a password reset, ignore this email.';
