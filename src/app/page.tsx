@@ -9,7 +9,7 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import styles from './showcase.module.css';
 import { Art } from './showcase';
-import { StructuredData, Frame, Entries, getSite, details } from './portfolio';
+import { linkedInUrl, StructuredData, Frame, Entries, getSite, details } from './portfolio';
 export const generateMetadata = () => details();
 export default async function Page() {
   const site = await getSite();
@@ -47,10 +47,17 @@ export default async function Page() {
           <section id='contact'>
             <IconMail size={30} />
             <h2>Get in touch</h2>
-            <a href={site.contactUrl}>
-              {site.contact}
-              <IconArrowUpRight size={16} />
-            </a>
+            <div className='flex flex-wrap gap-x-5 gap-y-2'>
+              <a href={site.contactUrl}>
+                {site.contact}
+                <IconArrowUpRight size={16} />
+              </a>
+              {site.contactUrl.replace(/\/$/, '') !== linkedInUrl.slice(0, -1) && (
+                <a href={linkedInUrl} rel='me'>
+                  LinkedIn <IconArrowUpRight size={16} />
+                </a>
+              )}
+            </div>
           </section>
         </div>
       </div>

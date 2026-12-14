@@ -16,6 +16,8 @@ import { portfolioSchema, type Portfolio } from '../../server/src/portfolio-sche
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
 
+export const linkedInUrl = 'https://www.linkedin.com/in/shefin-franklin/';
+
 const offline: Portfolio = { ...initial, blog: [], projects: [] };
 function Reconnecting() {
   return (
@@ -112,7 +114,7 @@ export async function StructuredData({
     name: site.name,
     alternateName: site.name.split(' ')[0],
     url: origin + '/',
-    sameAs: [site.github],
+    sameAs: [site.github, linkedInUrl],
     description: site.bio,
     affiliation: { '@type': 'CollegeOrUniversity', name: site.college }
   };
@@ -188,7 +190,12 @@ export function Frame({ site, children }: { site: Portfolio; children: ReactNode
       <footer className={styles.wrap}>
         <Brand name={site.name} />
         <p>
-          <a href={site.github}>GitHub ↗</a>
+          <a href={site.github} rel='me'>
+            GitHub ↗
+          </a>
+          <a className='ml-4' href={linkedInUrl} rel='me'>
+            LinkedIn ↗
+          </a>
         </p>
         <nav>
           <Link href='/'>Home</Link>
