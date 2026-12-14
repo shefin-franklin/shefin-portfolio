@@ -46,8 +46,12 @@ export function DataTablePagination<TData extends RowData>({
       })}
     >
       {({ pageIndex, pageSize, selectedRowCount, visibleSelectedRowCount }) => (
-        <DataTablePaginationContent
-          table={table}
+        <PaginationControls
+          pageCount={table.getPageCount()}
+          canPreviousPage={table.getCanPreviousPage()}
+          canNextPage={table.getCanNextPage()}
+          onPageChange={(index) => table.setPageIndex(index)}
+          onPageSizeChange={(size) => table.setPageSize(size)}
           pageIndex={pageIndex}
           pageSize={pageSize}
           selectedRowCount={selectedRowCount}
@@ -61,10 +65,12 @@ export function DataTablePagination<TData extends RowData>({
   );
 }
 
-interface DataTablePaginationContentProps<
-  TData extends RowData
-> extends React.ComponentProps<'div'> {
-  table: ReactTable<DataTableFeatures, TData, unknown>;
+interface PaginationControlsProps extends React.ComponentProps<'div'> {
+  pageCount: number;
+  canPreviousPage: boolean;
+  canNextPage: boolean;
+  onPageChange: (index: number) => void;
+  onPageSizeChange: (size: number) => void;
   pageIndex: number;
   pageSize: number;
   selectedRowCount: number;
@@ -72,8 +78,12 @@ interface DataTablePaginationContentProps<
   pageSizeOptions: number[];
 }
 
-function DataTablePaginationContent<TData extends RowData>({
-  table,
+export function PaginationControls({
+  pageCount,
+  canPreviousPage,
+  canNextPage,
+  onPageChange,
+  onPageSizeChange,
   pageIndex,
   pageSize,
   selectedRowCount,
@@ -81,11 +91,8 @@ function DataTablePaginationContent<TData extends RowData>({
   pageSizeOptions,
   className,
   ...props
-}: DataTablePaginationContentProps<TData>) {
+}: PaginationControlsProps) {
   const pageSizeLabelId = React.useId();
-  const pageCount = table.getPageCount();
-  const canPreviousPage = table.getCanPreviousPage();
-  const canNextPage = table.getCanNextPage();
   const dir = useDirection();
 
   return (
@@ -113,7 +120,7 @@ function DataTablePaginationContent<TData extends RowData>({
             value={`${pageSize}`}
             onValueChange={(value) => {
               if (value == null) return;
-              table.setPageSize(Number(value));
+              onPageSizeChange(Number(value));
             }}
           >
             <SelectTrigger
@@ -145,7 +152,7 @@ function DataTablePaginationContent<TData extends RowData>({
             variant='outline'
             size='icon'
             className='hidden size-8 lg:flex'
-            onClick={() => table.setPageIndex(0)}
+            onClick={() => onPageChange(0)}
             disabled={!canPreviousPage}
           >
             <IconChevronsLeft className='rtl:rotate-180' />
@@ -155,7 +162,7 @@ function DataTablePaginationContent<TData extends RowData>({
             variant='outline'
             size='icon'
             className='size-8'
-            onClick={() => table.previousPage()}
+            onClick={() => onPageChange(pageIndex - 1)}
             disabled={!canPreviousPage}
           >
             <IconChevronLeft className='rtl:rotate-180' />
@@ -165,7 +172,7 @@ function DataTablePaginationContent<TData extends RowData>({
             variant='outline'
             size='icon'
             className='size-8'
-            onClick={() => table.nextPage()}
+            onClick={() => onPageChange(pageIndex + 1)}
             disabled={!canNextPage}
           >
             <IconChevronRight className='rtl:rotate-180' />
@@ -175,7 +182,7 @@ function DataTablePaginationContent<TData extends RowData>({
             variant='outline'
             size='icon'
             className='hidden size-8 lg:flex'
-            onClick={() => table.setPageIndex(pageCount - 1)}
+            onClick={() => onPageChange(pageCount - 1)}
             disabled={!canNextPage}
           >
             <IconChevronsRight className='rtl:rotate-180' />

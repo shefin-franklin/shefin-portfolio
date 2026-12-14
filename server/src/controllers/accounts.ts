@@ -55,9 +55,10 @@ export const changeRegistration: RequestHandler = async (req, res) => {
 };
 
 export const listAccounts: RequestHandler = async (req, res) => {
-  const { q, page, status } = z
+  const { q, page, status, pageSize } = z
     .object({
       q: z.string().trim().max(254).default(''),
+      pageSize: z.coerce.number().int().min(1).max(50).default(25),
       page: z.coerce.number().int().min(1).max(100000).default(1),
       status: z.enum(['all', 'active', 'pending', 'suspended']).default('all')
     })
@@ -97,8 +98,8 @@ export const listAccounts: RequestHandler = async (req, res) => {
         }
       })
       .sort({ name: 1, _id: 1 })
-      .skip((page - 1) * 25)
-      .limit(26)
+      .skip((page - 1) * pageSize)
+      .limit(pageSize + 1)
       .toArray(),
     accessSettings.findOne({ _id: settingsKey(req) }),
     accounts.countDocuments(where),
@@ -121,11 +122,11 @@ export const listAccounts: RequestHandler = async (req, res) => {
   const online = new Map(counts.map(({ _id, count }) => [_id, count]));
   res.json({
     total,
-    more: rows.length > 25,
+    more: rows.length > pageSize,
     counts: { active, pending, suspended },
     inviteOnly: !!settings?.inviteOnly,
     delivery: !mail ? 'off' : mail.sandbox ? 'sandbox' : 'live',
-    items: rows.slice(0, 25).map((a) => ({
+    items: rows.slice(0, pageSize).map((a) => ({
       id: a.owner,
       name: a.name,
       firstName: a.firstName,

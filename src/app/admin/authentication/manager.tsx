@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { PaginationControls } from '@/components/data-table/data-table-pagination';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -17,11 +19,18 @@ import {
   type Intent
 } from '@/features/authentication/actions';
 
-type Props = AccountList & { current: Application; page: number; q: string; status: string };
+type Props = AccountList & {
+  current: Application;
+  page: number;
+  pageSize: number;
+  q: string;
+  status: string;
+};
 export function AccountManager({
   current,
   items,
   page,
+  pageSize,
   q,
   status,
   counts,
@@ -35,9 +44,21 @@ export function AccountManager({
   const [intent, setIntent] = useState<Intent>();
   const [notice, setNotice] = useState('');
   const [expanded, expand] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const visible = items.filter((item) => selected.has(item.id)).length;
+  function toggle(ids: string[], checked: boolean) {
+    setSelected((previous) => {
+      const next = new Set(previous);
+      for (const id of ids) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
   const disabled = delivery === 'off';
-  const href = (filter: string, n = 1) =>
-    '?' + new URLSearchParams({ status: filter, page: String(n), q });
+  const href = (filter: string, n = 1, size = pageSize) =>
+    '?' + new URLSearchParams({ status: filter, page: String(n), pageSize: String(size), q });
   const totals = { all: counts.active + counts.pending + counts.suspended, ...counts };
   async function copy(path: string) {
     try {
@@ -125,6 +146,7 @@ export function AccountManager({
           ))}
         </div>
         <form role='search' className='flex min-w-0 gap-2'>
+          <input type='hidden' name='pageSize' value={pageSize} />
           <input type='hidden' name='status' value={status} />
           <Input
             aria-label='Search accounts'
@@ -138,7 +160,10 @@ export function AccountManager({
             <Icons.search />
           </Button>
           {q && (
-            <Link className={cn(buttonVariants({ variant: 'ghost' }))} href={'?status=' + status}>
+            <Link
+              className={cn(buttonVariants({ variant: 'ghost' }))}
+              href={'?status=' + status + '&pageSize=' + pageSize}
+            >
               Clear
             </Link>
           )}
@@ -148,6 +173,30 @@ export function AccountManager({
         {notice || 'Login accounts are separate from the Users directory.'}
       </div>
       <div className='bg-card divide-y rounded-xl border'>
+        {items.length > 0 && (
+          <div className='bg-muted/50 flex items-center gap-3 rounded-t-xl px-4 py-2 text-sm'>
+            <Checkbox
+              id='select-accounts'
+              checked={visible === items.length}
+              indeterminate={visible > 0 && visible < items.length}
+              onCheckedChange={(checked) =>
+                toggle(
+                  items.map((item) => item.id),
+                  checked
+                )
+              }
+            />
+            <label htmlFor='select-accounts'>Select page</label>
+            <span className='text-muted-foreground ml-auto'>
+              {total} {total === 1 ? 'account' : 'accounts'}
+            </span>
+            {selected.size > 0 && (
+              <Button size='sm' variant='ghost' onClick={() => setSelected(new Set())}>
+                Clear selection
+              </Button>
+            )}
+          </div>
+        )}
         {!items.length && (
           <div className='text-muted-foreground grid justify-items-center gap-2 p-8 text-center text-sm'>
             <Icons.teams size={28} />
@@ -171,6 +220,11 @@ export function AccountManager({
             <div key={member.id} className='p-4 text-sm'>
               <div className='flex flex-wrap items-center justify-between gap-3'>
                 <div className='flex min-w-0 items-center gap-3'>
+                  <Checkbox
+                    aria-label={'Select ' + member.email}
+                    checked={selected.has(member.id)}
+                    onCheckedChange={(checked) => toggle([member.id], checked)}
+                  />
                   <div
                     className='bg-muted grid size-9 shrink-0 place-items-center rounded-full font-medium'
                     aria-hidden
@@ -267,27 +321,18 @@ export function AccountManager({
           );
         })}
       </div>
-      <div className='flex items-center gap-2'>
-        <span className='text-muted-foreground mr-auto text-sm'>
-          {total} {total === 1 ? 'account' : 'accounts'} · Page {page}
-        </span>
-        {page > 1 && (
-          <Link
-            href={href(status, page - 1)}
-            className={cn(buttonVariants({ variant: 'outline' }))}
-          >
-            Previous
-          </Link>
-        )}
-        {more && (
-          <Link
-            href={href(status, page + 1)}
-            className={cn(buttonVariants({ variant: 'outline' }))}
-          >
-            Next
-          </Link>
-        )}
-      </div>
+      <PaginationControls
+        pageIndex={page - 1}
+        pageSize={pageSize}
+        pageCount={Math.max(1, Math.ceil(total / pageSize))}
+        pageSizeOptions={[10, 20, 30, 40, 50]}
+        selectedRowCount={selected.size}
+        visibleSelectedRowCount={visible}
+        canPreviousPage={page > 1}
+        canNextPage={more}
+        onPageChange={(index) => router.push(href(status, index + 1))}
+        onPageSizeChange={(size) => router.push(href(status, 1, size))}
+      />
       {intent && (
         <AccountDialog
           intent={intent}
@@ -296,6 +341,7 @@ export function AccountManager({
           delivery={delivery}
           close={() => setIntent(undefined)}
           done={(message) => {
+            if (intent.action === 'delete') setSelected(new Set());
             setNotice(message);
             setIntent(undefined);
             router.refresh();

@@ -330,6 +330,13 @@ test('accounts, private records, preferences and session revocation', async (t) 
     (await request(list, 'GET', undefined, alice.cookie, 200, second.id)).body.items.length,
     0
   );
+  await request(list + '?pageSize=51', 'GET', undefined, alice.cookie, 400);
+  const firstPage = (await request(list + '?pageSize=1', 'GET', undefined, alice.cookie)).body;
+  const nextPage = (await request(list + '?pageSize=1&page=2', 'GET', undefined, alice.cookie)).body;
+  assert.equal(firstPage.items.length, 1);
+  assert.equal(firstPage.more, true);
+  assert.equal(nextPage.total, firstPage.total);
+  assert.notEqual(nextPage.items[0].id, firstPage.items[0].id);
   const protectedAdmin = (await request(list, 'GET', undefined, alice.cookie)).body.items.find(
     (a) => a.email === one.email
   );

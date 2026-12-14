@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { backend, getApplications } from '@/lib/backend';
 import PageContainer from '@/components/layout/page-container';
 import type { AccountList } from '@/features/authentication/actions';
@@ -6,7 +7,7 @@ import { AccountManager } from './manager';
 export default async function Authentication({
   searchParams
 }: {
-  searchParams: Promise<{ q?: string; page?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; pageSize?: string; status?: string }>;
 }) {
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q.trim().slice(0, 254) : '';
@@ -15,21 +16,29 @@ export default async function Authentication({
       ? params.status
       : 'all';
   const page = Math.max(1, Math.min(100000, parseInt(params.page ?? '1', 10) || 1));
+  const pageSize = [10, 20, 30, 40, 50].includes(Number(params.pageSize))
+    ? Number(params.pageSize)
+    : 10;
+  const query = new URLSearchParams({ q, status, page: String(page), pageSize: String(pageSize) });
   const { current } = await getApplications();
-  const result = await backend<AccountList>(
-    '/admin/accounts?' + new URLSearchParams({ q, status, page: String(page) })
-  );
+  const result = await backend<AccountList>('/admin/accounts?' + query);
+  const last = Math.max(1, Math.ceil(result.total / pageSize));
+  if (page > last) {
+    query.set('page', String(last));
+    redirect('/admin/authentication?' + query);
+  }
   return (
     <PageContainer
       pageTitle='Authentication'
       pageDescription={'Manage sign-in access for ' + current.name}
     >
       <AccountManager
-        key={JSON.stringify([current.id, page, q, status])}
+        key={JSON.stringify([current.id, q, status])}
         status={status}
         current={current}
         q={q}
         page={page}
+        pageSize={pageSize}
         {...result}
       />
     </PageContainer>
