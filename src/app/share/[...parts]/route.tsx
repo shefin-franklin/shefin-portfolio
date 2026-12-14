@@ -1,18 +1,18 @@
 import { ImageResponse } from 'next/og';
-import { getPublishedSite, landingPreview } from '../../portfolio';
+import { getPublishedSite, pagePreviews } from '../../portfolio';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ parts: string[] }> }) {
   const { parts } = await params;
   const [section, slug] = parts;
-  if (section === 'home' && !slug)
-    return new Response(null, { status: 308, headers: { Location: landingPreview } });
+  if (!slug && (section === 'home' || section === 'blog' || section === 'projects'))
+    return new Response(null, { status: 308, headers: { Location: pagePreviews[section].wide } });
   if (parts.length > 2 || (section !== 'blog' && section !== 'projects'))
     return new Response(null, { status: 404 });
   const site = await getPublishedSite();
   const item = site[section].find((i) => i.slug === slug && i.published);
-  if (slug && !item) return new Response(null, { status: 404 });
+  if (!item) return new Response(null, { status: 404 });
   const label = section === 'blog' ? 'Blog' : 'Projects';
-  const title = item?.title ?? label;
+  const title = item.title;
   return new ImageResponse(
     <div
       style={{
@@ -41,7 +41,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ parts: 
         {title}
       </div>
       <div style={{ display: 'flex', fontSize: 30, color: '#c4bff8' }}>
-        {item?.tags?.split(',').slice(0, 3).join('  ·  ').slice(0, 55) ||
+        {item.tags?.split(',').slice(0, 3).join('  ·  ').slice(0, 55) ||
           'Web development  /  Design'}
       </div>
     </div>,

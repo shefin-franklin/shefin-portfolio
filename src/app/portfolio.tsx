@@ -16,8 +16,38 @@ import { portfolioSchema, type Portfolio } from '../../server/src/portfolio-sche
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
 
-export const landingPreview = '/portfolio-homepage.png';
-const squarePreview = '/portfolio-homepage-square.png';
+export const pagePreviews = {
+  home: {
+    wide: '/portfolio-homepage.png',
+    square: '/portfolio-homepage-square.png',
+    width: 2320,
+    height: 1218,
+    size: 1120
+  },
+  blog: {
+    wide: '/portfolio-blog.png',
+    square: '/portfolio-blog-square.png',
+    width: 2320,
+    height: 1218,
+    size: 1600
+  },
+  projects: {
+    wide: '/portfolio-projects.png',
+    square: '/portfolio-projects-square.png',
+    width: 2240,
+    height: 1176,
+    size: 1560
+  }
+};
+
+function previewSchema(origin: string, section?: Section) {
+  const { square, size } = pagePreviews[section ?? 'home'];
+  return {
+    primaryImageOfPage: { '@type': 'ImageObject', url: origin + square, width: size, height: size },
+    thumbnailUrl: origin + square
+  };
+}
+
 export const linkedInUrl = 'https://www.linkedin.com/in/shefin-franklin/';
 
 const offline: Portfolio = { ...initial, blog: [], projects: [] };
@@ -74,15 +104,16 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
   const origin = await siteOrigin();
   const path = section ? '/' + section + (slug ? '/' + slug : '') : '/';
   const url = origin + path;
-  const images = section
+  const preview = pagePreviews[section ?? 'home'];
+  const images = item
     ? [origin + '/share' + path]
     : [
         {
-          url: origin + landingPreview,
-          width: 2320,
-          height: 1218,
+          url: origin + preview.wide,
+          width: preview.width,
+          height: preview.height,
           type: 'image/png',
-          alt: site.name + ' portfolio homepage'
+          alt: site.name + ' ' + (section ? labels[section] : 'portfolio homepage')
         }
       ];
   const topics = item ? summarize(item).topics : [];
@@ -97,7 +128,7 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
       googleBot: { 'max-image-preview': 'large', 'max-snippet': -1 }
     },
     keywords: [site.name, site.name.split(' ')[0], site.name + ' portfolio', ...topics],
-    ...(!section && { other: { thumbnail: origin + squarePreview } }),
+    ...(!item && { other: { thumbnail: origin + preview.square } }),
     openGraph: {
       title,
       description,
@@ -169,6 +200,7 @@ export async function StructuredData({
     } else
       graph.push({
         '@type': 'CollectionPage',
+        ...previewSchema(origin, section),
         url: base,
         name: labels[section] + ' | ' + site.name,
         mainEntity: {
@@ -185,13 +217,7 @@ export async function StructuredData({
     graph.push({
       '@type': 'ProfilePage',
       url: origin + '/',
-      primaryImageOfPage: {
-        '@type': 'ImageObject',
-        url: origin + squarePreview,
-        width: 1120,
-        height: 1120
-      },
-      thumbnailUrl: origin + squarePreview,
+      ...previewSchema(origin),
       mainEntity: { '@id': person['@id'] }
     });
   return (
