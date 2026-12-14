@@ -1,19 +1,18 @@
 import { ImageResponse } from 'next/og';
-import { getPublishedSite } from '../../portfolio';
+import { getPublishedSite, landingPreview } from '../../portfolio';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ parts: string[] }> }) {
   const { parts } = await params;
   const [section, slug] = parts;
-  if (parts.length > 2 || !['home', 'projects', 'blog'].includes(section))
+  if (section === 'home' && !slug)
+    return new Response(null, { status: 308, headers: { Location: landingPreview } });
+  if (parts.length > 2 || (section !== 'blog' && section !== 'projects'))
     return new Response(null, { status: 404 });
   const site = await getPublishedSite();
-  const item =
-    section === 'projects' || section === 'blog'
-      ? site[section].find((i) => i.slug === slug && i.published)
-      : undefined;
+  const item = site[section].find((i) => i.slug === slug && i.published);
   if (slug && !item) return new Response(null, { status: 404 });
-  const label = section === 'home' ? 'Portfolio' : section === 'blog' ? 'Blog' : 'Projects';
-  const title = item?.title ?? (section === 'home' ? site.name : label);
+  const label = section === 'blog' ? 'Blog' : 'Projects';
+  const title = item?.title ?? label;
   return new ImageResponse(
     <div
       style={{

@@ -16,6 +16,8 @@ import { portfolioSchema, type Portfolio } from '../../server/src/portfolio-sche
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
 
+export const landingPreview = '/portfolio-homepage.png';
+const squarePreview = '/portfolio-homepage-square.png';
 export const linkedInUrl = 'https://www.linkedin.com/in/shefin-franklin/';
 
 const offline: Portfolio = { ...initial, blog: [], projects: [] };
@@ -72,7 +74,17 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
   const origin = await siteOrigin();
   const path = section ? '/' + section + (slug ? '/' + slug : '') : '/';
   const url = origin + path;
-  const images = [origin + (section ? '/share' + path : '/share/home')];
+  const images = section
+    ? [origin + '/share' + path]
+    : [
+        {
+          url: origin + landingPreview,
+          width: 2320,
+          height: 1218,
+          type: 'image/png',
+          alt: site.name + ' portfolio homepage'
+        }
+      ];
   const topics = item ? summarize(item).topics : [];
   return {
     title: { absolute: title },
@@ -85,6 +97,7 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
       googleBot: { 'max-image-preview': 'large', 'max-snippet': -1 }
     },
     keywords: [site.name, site.name.split(' ')[0], site.name + ' portfolio', ...topics],
+    ...(!section && { other: { thumbnail: origin + squarePreview } }),
     openGraph: {
       title,
       description,
@@ -169,7 +182,18 @@ export async function StructuredData({
         }
       });
   } else
-    graph.push({ '@type': 'ProfilePage', url: origin + '/', mainEntity: { '@id': person['@id'] } });
+    graph.push({
+      '@type': 'ProfilePage',
+      url: origin + '/',
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: origin + squarePreview,
+        width: 1120,
+        height: 1120
+      },
+      thumbnailUrl: origin + squarePreview,
+      mainEntity: { '@id': person['@id'] }
+    });
   return (
     <script
       type='application/ld+json'
