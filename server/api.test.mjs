@@ -363,7 +363,15 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await request(base + '/me', 'GET', undefined, restored.cookie, 401);
   await request('auth/me', 'GET', undefined, alice.cookie);
   {
-    const invite = { name: 'Invited member', email: 'new@example.org' };
+    const invite = {
+      name: 'Invited member',
+      firstName: 'Invited',
+      lastName: 'member',
+      phone: '+91 12345 67890',
+      role: 'Developer',
+      status: 'Active',
+      email: 'new@example.org'
+    };
     const registration = 'admin/registration';
     await request(list, 'POST', invite, visitor.cookie, 403, app.id);
     await request(list, 'POST', one, alice.cookie, 403);
@@ -385,6 +393,21 @@ test('accounts, private records, preferences and session revocation', async (t) 
       return (await event)[0].body;
     }
 
+    await request(list, 'POST', { ...invite, role: 'Admin' }, alice.cookie, 400, app.id);
+    await request(list, 'POST', { ...invite, status: 'Inactive' }, alice.cookie, 201, app.id);
+    const inactive = (
+      await request(list + '?status=suspended', 'GET', undefined, alice.cookie, 200, app.id)
+    ).body.items[0];
+    assert.equal(inactive.expires, undefined);
+    assert.equal(inactive.suspended, true);
+    await request(
+      list + '/' + inactive.id,
+      'POST',
+      { action: 'delete' },
+      alice.cookie,
+      200,
+      app.id
+    );
     const invitation = await sent(list, invite, 201);
     assert.ok(invitation.text.includes('/apps/' + app.id + '/reset#'));
     assert.match(invitation.text, /24 hours/);
@@ -395,6 +418,8 @@ test('accounts, private records, preferences and session revocation', async (t) 
     assert.equal(pending.inviteOnly, true);
     assert.equal(pending.total, 1);
     assert.equal(pending.items[0].verified, false);
+    for (const key of ['phone', 'role', 'firstName', 'lastName'])
+      assert.equal(pending.items[0][key], invite[key]);
     assert.ok(!JSON.stringify(pending).includes(setupCode(invitation)));
     const accountPath = list + '/' + pending.items[0].id;
     const password = randomUUID();

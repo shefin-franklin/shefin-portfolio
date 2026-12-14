@@ -1,4 +1,5 @@
 'use client';
+import { AccountSheet } from './account-sheet';
 import { useMutation } from '@tanstack/react-query';
 import { useAppForm } from '@/lib/form';
 import { Button } from '@/components/ui/button';
@@ -32,11 +33,6 @@ export function AccountDialog({
   const profile = action === 'create' || action === 'edit';
   const sending = action === 'message';
   const hints = {
-    create:
-      'We’ll email a single-use link to confirm the address and set a password within 24 hours.',
-    edit: member?.invited
-      ? 'Changing the address sends a fresh invitation.'
-      : 'A new address must be verified with a password setup link. Until then, the existing address stays active.',
     message: 'Send a plain-text message to this account using the configured Mailtrap sender.',
     reset: 'Email a single-use link valid for 15 minutes. Setting a password ends all sessions.',
     resend: 'The new link replaces the previous one and expires in 24 hours.',
@@ -59,25 +55,23 @@ export function AccountDialog({
           ? delivery === 'sandbox'
             ? 'Email submitted to the Mailtrap sandbox.'
             : 'Email accepted by Mailtrap.'
-          : action === 'delete'
-            ? 'Account deleted.'
-            : action === 'registration'
-              ? 'Registration updated.'
-              : 'Account updated.'
+          : action === 'create'
+            ? 'Inactive account created. Restore access and resend setup when ready.'
+            : action === 'delete'
+              ? 'Account deleted.'
+              : action === 'registration'
+                ? 'Registration updated.'
+                : 'Account updated.'
       )
   });
   const form = useAppForm({
     defaultValues: {
-      name: member?.name ?? '',
-      email: member?.email ?? '',
       subject: '',
       message: '',
       confirm: ''
     },
     validators: {
       onSubmit: z.object({
-        name: profile ? z.string().trim().min(2).max(50) : z.string(),
-        email: profile ? z.email().max(254) : z.string(),
         subject: sending ? z.string().trim().min(1).max(140) : z.string(),
         message: sending ? z.string().trim().min(1).max(5000) : z.string(),
         confirm: z
@@ -90,10 +84,6 @@ export function AccountDialog({
     },
     onSubmit: ({ value }) => {
       const fields: Record<string, string | boolean> = {};
-      if (profile) {
-        fields.name = value.name;
-        fields.email = value.email;
-      }
       if (sending) {
         fields.subject = value.subject;
         fields.message = value.message;
@@ -102,6 +92,17 @@ export function AccountDialog({
       mutation.mutate({ ...intent, fields, appId: current.id });
     }
   });
+  if (profile)
+    return (
+      <AccountSheet
+        member={member}
+        close={close}
+        saving={mutation.isPending}
+        error={mutation.error}
+        emailDisabled={!!member?.suspended || delivery === 'off'}
+        submit={(fields) => mutation.mutate({ ...intent, fields, appId: current.id })}
+      />
+    );
   const destructive = action === 'delete' || action === 'suspend';
   return (
     <Dialog
@@ -131,30 +132,6 @@ export function AccountDialog({
           }}
         >
           <p className='text-muted-foreground text-sm'>{hints[action]}</p>
-          {profile && (
-            <FieldGroup className='gap-4'>
-              <form.AppField name='name'>
-                {(field) => (
-                  <field.TextField label='Full name' required maxLength={50} autoComplete='off' />
-                )}
-              </form.AppField>
-              <form.AppField name='email'>
-                {(field) => (
-                  <field.TextField
-                    label='Email address'
-                    required
-                    type='email'
-                    maxLength={254}
-                    readOnly={member?.suspended || delivery === 'off'}
-                    autoComplete='off'
-                  />
-                )}
-              </form.AppField>
-              {action === 'edit' && (member?.suspended || delivery === 'off') && (
-                <p>Restore access and configure email to change the address.</p>
-              )}
-            </FieldGroup>
-          )}
           {sending && (
             <FieldGroup className='gap-4'>
               <form.AppField name='subject'>
@@ -194,15 +171,11 @@ export function AccountDialog({
             >
               {mutation.isPending
                 ? 'Please wait…'
-                : action === 'edit'
-                  ? 'Save changes'
-                  : action === 'create'
-                    ? 'Create and invite'
-                    : action === 'registration'
-                      ? inviteOnly
-                        ? 'Allow sign-ups'
-                        : 'Require invitation'
-                      : labels[action]}
+                : action === 'registration'
+                  ? inviteOnly
+                    ? 'Allow sign-ups'
+                    : 'Require invitation'
+                  : labels[action]}
             </Button>
           </DialogFooter>
         </form>

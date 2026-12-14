@@ -127,7 +127,7 @@ export const profile: RequestHandler = async (req, res) => {
   const { _id } = req.account;
   const result = await accounts.updateOne(
     { _id, version: req.account.version },
-    { $set: { name } }
+    { $set: { name }, $unset: { firstName: 1, lastName: 1 } }
   );
   if (!result.matchedCount) return unauthorized(res);
   res.json({ name });

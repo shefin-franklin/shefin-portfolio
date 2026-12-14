@@ -16,7 +16,21 @@ export const adminLimit = rateLimit({
   keyGenerator: (req) => req.account.owner,
   message: { error: 'Too many actions. Wait a minute and try again.' }
 });
-const profile = z.object({ name: z.string().trim().min(2).max(50), email });
+const profile = z.object({
+  name: z.string().trim().min(2).max(50),
+  email,
+  firstName: z.string().trim().min(1).max(50).optional(),
+  lastName: z.string().trim().max(50).optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[+()0-9 .-]{5,30}$/)
+    .refine((value) => value.replace(/\D/g, '').length >= 5)
+    .optional(),
+  role: z.enum(['Developer', 'Designer', 'Manager', 'QA', 'DevOps', 'Product Owner']).optional()
+});
+const creation = profile.extend({ status: z.enum(['Active', 'Inactive']).default('Active') });
+type Profile = z.infer<typeof profile>;
 const scope = (req: Request) => ({ appId: req.application?.id ?? { $exists: false } });
 const settingsKey = (req: Request) => req.application?.id ?? 'portfolio';
 const unavailable = (res: Response) =>
@@ -66,6 +80,10 @@ export const listAccounts: RequestHandler = async (req, res) => {
         projection: {
           email: 1,
           name: 1,
+          firstName: 1,
+          lastName: 1,
+          phone: 1,
+          role: 1,
           owner: 1,
           appId: 1,
           emailVerifiedAt: 1,
@@ -110,6 +128,10 @@ export const listAccounts: RequestHandler = async (req, res) => {
     items: rows.slice(0, 25).map((a) => ({
       id: a.owner,
       name: a.name,
+      firstName: a.firstName,
+      lastName: a.lastName,
+      phone: a.phone,
+      role: a.role,
       email: a.email,
       verified: !!a.emailVerifiedAt,
       admin: reserved(a.email, a.appId),
@@ -130,7 +152,8 @@ function invitation(email: string) {
 }
 
 export const createAccount: RequestHandler = async (req, res) => {
-  const input = profile.parse(req.body);
+  const { status, ...input } = creation.parse(req.body);
+  const suspended = status === 'Inactive';
   if (reserved(input.email, req.application?.id))
     return res.status(403).json({ error: 'Administrator addresses are protected.' });
   if (!mail) return unavailable(res);
@@ -144,7 +167,8 @@ export const createAccount: RequestHandler = async (req, res) => {
       ...(req.application && { appId: req.application.id }),
       createdAt: new Date(),
       invited: true,
-      setup,
+      suspended,
+      ...(!suspended && { setup }),
       version: token(),
       salt: token(),
       hash: token()
@@ -153,13 +177,14 @@ export const createAccount: RequestHandler = async (req, res) => {
     if (error instanceof MongoServerError && error.code === 11000) return conflict(res);
     throw error;
   }
+  if (suspended) return res.status(201).json({ ok: true, emailed: false });
   try {
     await sendAccountMail(mail, input.email, req.application, { code });
   } catch {
     await accounts.deleteOne({ owner, invited: true, 'setup.hash': setup.hash });
     return failed(res);
   }
-  res.status(201).json({ ok: true });
+  res.status(201).json({ ok: true, emailed: true });
 };
 
 const command = z.discriminatedUnion('action', [
@@ -184,7 +209,7 @@ async function sendSetup(
   res: Response,
   account: Account,
   target: string,
-  name: string
+  changes: Omit<Profile, 'email'>
 ) {
   if (!mail) return unavailable(res);
   if (account.suspended || reserved(target, account.appId))
@@ -201,7 +226,7 @@ async function sendSetup(
   }
   try {
     const result = await accounts.updateOne(filter, {
-      $set: { name, setup, ...(account.invited && { email: target }) }
+      $set: { ...changes, setup, ...(account.invited && { email: target }) }
     });
     if (!result.matchedCount) return stale(res);
   } catch (error) {
@@ -221,12 +246,14 @@ export const manageAccount: RequestHandler = async (req, res) => {
     return res.status(403).json({ error: 'Administrator accounts are protected.' });
   const filter = { ...scopeFilter, version: account.version };
   if (action === 'edit') {
-    if (input.email !== account.email) return sendSetup(req, res, account, input.email, input.name);
-    if (!(await accounts.updateOne(filter, { $set: { name: input.name } })).matchedCount)
-      return stale(res);
+    const { email: target, ...changes } = profile.parse(input);
+    if (target !== account.email) return sendSetup(req, res, account, target, changes);
+    if (!(await accounts.updateOne(filter, { $set: changes })).matchedCount) return stale(res);
   } else if (action === 'resend') {
     if (!account.invited && !account.setup) return stale(res);
-    return sendSetup(req, res, account, account.setup?.email ?? account.email, account.name);
+    return sendSetup(req, res, account, account.setup?.email ?? account.email, {
+      name: account.name
+    });
   } else if (action === 'cancel') {
     if (account.invited) return stale(res);
     await accounts.updateOne(filter, { $unset: { setup: 1 } });

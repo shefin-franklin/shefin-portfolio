@@ -219,6 +219,8 @@ export function AccountManager({
                 <div className='bg-muted/40 mt-4 space-y-4 rounded-lg border p-3'>
                   <dl className='flex flex-wrap gap-x-8 gap-y-3 text-xs'>
                     {[
+                      ['Phone', member.phone || '—'],
+                      ['Role', member.role || '—'],
                       ['Created', displayDate(member.createdAt)],
                       ['Last sign-in', displayDate(member.lastLogin)],
                       ['Email', member.verified ? 'Verified' : 'Unverified'],

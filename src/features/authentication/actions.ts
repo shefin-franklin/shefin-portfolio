@@ -1,6 +1,11 @@
 import { applicationHeaders } from '@/lib/applications';
 
 export type Member = {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  role?: string;
+
   id: string;
   email: string;
   name: string;
@@ -70,5 +75,5 @@ export async function perform({
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.ok)
     throw Error(result?.error ?? 'Could not complete the request. Please retry.');
-  return !!result.emailed || ['create', 'reset', 'message', 'resend'].includes(action);
+  return !!result.emailed || ['reset', 'message', 'resend'].includes(action);
 }
