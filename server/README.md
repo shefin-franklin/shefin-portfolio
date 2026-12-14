@@ -16,7 +16,7 @@ The server directory is a standalone Node.js service. The browser uses the Next.
 | --- | --- |
 | JWT_SECRET | Blueprint generates this automatically for new services. For manual or existing services generate with `openssl rand -hex 32` and store only on Render. |
 | ADMIN_EMAILS | Comma-separated Portfolio owner emails. Keep a verified owner configured to assign team roles. See the team setup in the root README. |
-| APP_ORIGIN | Exact frontend HTTPS origin, e.g. https://shefin-portfolio-swart.vercel.app with no trailing slash. Use the canonical domain visitors open. |
+| APP_ORIGIN | Exact frontend HTTPS origin, e.g. https://www.shefin.dev with no trailing slash. Use the canonical domain visitors open. |
 | MONGODB_URI | Atlas URI ending in /dashboard followed by any connection options |
 | MAILTRAP_API_TOKEN | Mailtrap Email Sending API token |
 | MAIL_FROM | Bare sender address on a verified domain |

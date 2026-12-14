@@ -42,7 +42,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
       return Response.json({success:true})
     }
   `);
-  const origin = 'https://shefin-portfolio-swart.vercel.app';
+  const origin = 'https://www.shefin.dev';
   const api = spawn(
     process.execPath,
     ['--import', mock, fileURLToPath(new URL('./dist/index.js', import.meta.url))],

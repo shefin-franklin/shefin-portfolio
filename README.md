@@ -1,4 +1,4 @@
-# Shefin Franklin’s portfolio
+# [Shefin Franklin’s portfolio](https://www.shefin.dev/)
 
 A personal website for Shefin Franklin’s projects, writing, education and contact links. The Next.js frontend renders public pages and an admin dashboard. An Express API stores content and accounts in MongoDB.
 
@@ -10,14 +10,24 @@ The website already generates canonical URLs, structured data, social previews, 
 
 ### 1. Confirm the production address
 
-Open **Vercel → Project → Settings → Domains**. Visit the primary domain in a private window and use the final HTTPS address after any redirects. The examples below use `https://shefin-portfolio-swart.vercel.app` from the API configuration. Substitute the primary domain if it differs. Avoid preview deployment URLs.
+Use `https://www.shefin.dev` as the primary origin. In **Vercel → Project → Settings → Domains**, check that `www.shefin.dev` serves the production deployment. Configure a permanent redirect from `shefin.dev` to `www.shefin.dev` that preserves paths and query strings. Avoid conflicting redirects in Cloudflare.
 
-In **Vercel → Settings → Environment Variables**, set `NEXT_PUBLIC_APP_URL` for **Production** to that address without a trailing slash. On the API server, set `APP_ORIGIN` to the same value. Keep `API_ORIGIN` on Vercel pointed at the Express backend.
+| Platform | Production variable | Value |
+| --- | --- | --- |
+| Vercel | `NEXT_PUBLIC_APP_URL` | `https://www.shefin.dev` |
+| Render | `APP_ORIGIN` | `https://www.shefin.dev` |
 
-### 2. Verify ownership
+Keep Vercel’s `API_ORIGIN` pointed at the Express backend. Redeploy after changing environment variables. Check that sign-in works on the www domain.
+
+### 2. Confirm Cloudflare verification
+
+Open [Google Search Console](https://search.google.com/search-console/welcome) and select the **shefin.dev** Domain property. If it shows verified ownership, it covers `www.shefin.dev` too. Keep the Cloudflare verification DNS record in place and go to step 3. A separate HTML tag is optional.
+
+<details>
+<summary>Alternative verification for a URL-prefix property</summary>
 
 1. Open [Google Search Console](https://search.google.com/search-console/welcome) with the Google account that will manage the site.
-2. Select **Add property → URL prefix**, enter the full homepage URL including `https://`, and select **Continue**. This method works for a Vercel subdomain without DNS access.
+2. Select **Add property → URL prefix**, enter the full homepage URL including `https://`, and select **Continue**. Use `https://www.shefin.dev/` for this site.
 3. Choose **HTML tag**. Google will show a tag similar to the one below.
 
    ```html
@@ -27,17 +37,17 @@ In **Vercel → Settings → Environment Variables**, set `NEXT_PUBLIC_APP_URL` 
 4. In Vercel, add `GOOGLE_SITE_VERIFICATION` to **Production**. Paste only the value inside the `content` quotes. Use your own value from Google.
 5. Redeploy the production frontend. Open the homepage, view its source and search for `google-site-verification`. Confirm the value matches, then click **Verify** in Search Console. Keep the variable in place after verification.
 
-If you own a custom domain and prefer to cover all subdomains, choose a **Domain** property and follow Google’s DNS TXT instructions instead.
+</details>
 
 ### 3. Submit the sitemap and inspect pages
 
 | Check | Expected result |
 | --- | --- |
-| [Homepage](https://shefin-portfolio-swart.vercel.app/) | Loads without signing in and displays the correct name, bio and published work |
-| [robots.txt](https://shefin-portfolio-swart.vercel.app/robots.txt) | Allows public pages and lists the sitemap on the primary domain |
-| [sitemap.xml](https://shefin-portfolio-swart.vercel.app/sitemap.xml) | Returns XML with the homepage, blog, projects and published entries |
+| [Homepage](https://www.shefin.dev/) | Loads without signing in and displays the correct name, bio and published work |
+| [robots.txt](https://www.shefin.dev/robots.txt) | Allows public pages and lists the sitemap on the primary domain |
+| [sitemap.xml](https://www.shefin.dev/sitemap.xml) | Returns XML with the homepage, blog, projects and published entries |
 
-1. In Search Console, open **Sitemaps**. Enter `sitemap.xml` if the domain is already shown, or paste the full sitemap URL. Click **Submit** and check for **Success**.
+1. In Search Console, open **Sitemaps**. For the Domain property, paste `https://www.shefin.dev/sitemap.xml`. Click **Submit** and check for **Success**.
 2. Open **URL inspection** and paste the full homepage URL. Choose **Test live URL**. If the page is available to Google and is new or recently changed, select **Request indexing**.
 3. Repeat for `/blog`, `/projects` and a few important published detail pages. The sitemap updates automatically as entries are published or unpublished.
 4. Check **Page indexing** for exclusions and **Performance → Search results → Queries** for impressions and clicks. Google may take days or weeks to crawl changes. Repeated requests do not speed up crawling.
