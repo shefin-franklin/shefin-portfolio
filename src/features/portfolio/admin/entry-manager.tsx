@@ -7,8 +7,8 @@ import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import PageContainer from '@/components/layout/page-container';
 import { cn } from '@/lib/utils';
-import type { Entry, Section } from '../entries';
-import type { Portfolio } from '../../../../server/src/portfolio-schema';
+import { isScheduled, type Entry, type Section } from '../entries';
+import type { WorkingCopy } from '../../../../server/src/workflow';
 import { initial as samples } from '../../../../server/src/portfolio-defaults';
 import { usePortfolio } from './use-portfolio';
 import { EntryTable } from './entry-table';
@@ -20,7 +20,7 @@ export function EntryManager({
   owner
 }: {
   owner: string;
-  initial: Portfolio;
+  initial: WorkingCopy;
   section: Section;
 }) {
   const { site, mutation, setSite } = usePortfolio(initial);
@@ -42,9 +42,17 @@ export function EntryManager({
     if (!editing && !saving && initial.revision > site.revision) setSite(initial);
   }, [editing, saving, initial, site.revision, setSite]);
   const direct = !!site.direct;
-  const supersede = site.conflicts?.[section];
+  const supersede = direct ? site.conflicts?.[section] : undefined;
   const locked = site.locked?.[section];
   const items = site[section];
+  // Rebase unrelated site updates without replacing the form's original entry reference.
+  const latest = initial.revision > site.revision ? initial : site;
+  const conflict =
+    latest !== site &&
+    (latest.direct !== site.direct ||
+      latest.locked?.[section] !== locked ||
+      latest.conflicts?.[section] !== site.conflicts?.[section] ||
+      JSON.stringify(latest[section]) !== JSON.stringify(items));
   const blog = section === 'blog';
   const missing = samples[section]
     .filter((sample) => !items.some((item) => item.slug === sample.slug))
@@ -55,6 +63,7 @@ export function EntryManager({
     document.querySelector('[data-slot=page-scroller]')?.scrollTo(0, 0);
   }
   function save(next: Entry[], title?: string) {
+    if (conflict) return;
     if (JSON.stringify(next) === JSON.stringify(items)) {
       toast.info('No changes to save.');
       return;
@@ -69,7 +78,7 @@ export function EntryManager({
     )
       return;
     const request = mutation.mutateAsync(
-      { ...site, [section]: next, supersede },
+      { ...latest, [section]: next, supersede },
       { onSuccess: closeEditor }
     );
     toast.promise(request, {
@@ -87,26 +96,35 @@ export function EntryManager({
   }
   if (editing)
     return (
-      <EntryEditor
-        direct={direct}
-        author={site.name}
-        section={section}
-        original={editing === 'new' ? undefined : editing}
-        items={items}
-        error={mutation.error?.message}
-        saving={mutation.isPending}
-        cancel={closeEditor}
-        draftKey={draftKey}
-        save={(entry) =>
-          save(
-            editing === 'new'
-              ? [entry, ...items]
-              : items.map((item) => (item === editing ? entry : item)),
-            entry.title
-          )
-        }
-        remove={() => save(items.filter((item) => item !== editing))}
-      />
+      <>
+        <LivePortfolio revision={latest.revision} />
+        <EntryEditor
+          conflict={conflict}
+          keepDraft={
+            editing === 'new' || latest[section].some((item) => item.slug === editing.slug)
+              ? () => open(null)
+              : undefined
+          }
+          direct={direct}
+          author={site.name}
+          section={section}
+          original={editing === 'new' ? undefined : editing}
+          items={items}
+          error={mutation.error?.message}
+          saving={mutation.isPending}
+          cancel={closeEditor}
+          draftKey={draftKey}
+          save={(entry) =>
+            save(
+              editing === 'new'
+                ? [entry, ...items]
+                : items.map((item) => (item === editing ? entry : item)),
+              entry.title
+            )
+          }
+          remove={() => save(items.filter((item) => item !== editing))}
+        />
+      </>
     );
   return (
     <PageContainer
@@ -114,9 +132,9 @@ export function EntryManager({
       pageDescription={
         items.length +
         ' total · ' +
-        items.filter((item) => item.published && !item.publishAt).length +
+        items.filter((item) => item.published && !isScheduled(item)).length +
         (direct ? ' published · ' : ' marked for publication · ') +
-        items.filter((item) => item.published && item.publishAt).length +
+        items.filter(isScheduled).length +
         ' scheduled · ' +
         items.filter((item) => !item.published).length +
         ' drafts'

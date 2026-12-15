@@ -88,6 +88,40 @@ test('site tools and access controls', async (t) => {
   await tools('devices', 'GET', undefined, 401, other);
   assert.equal((await tools('health')).database, true);
 
+  await t.test('sessions cannot be reused while an invitation is pending', async () => {
+    const account = { email: 'editor@example.org' };
+    await accounts.updateOne(account, { $set: { invited: true } });
+    await tools('notices', 'GET', undefined, 401, editor);
+    await accounts.updateOne(account, { $unset: { invited: 1 } });
+  });
+
+  await t.test(
+    'drafts lose schedules and clearing an absent window preserves manual maintenance',
+    async () => {
+      const original = await request('admin/portfolio');
+      const draft = {
+        ...original.blog[0],
+        published: false,
+        publishAt: new Date(Date.now() + 60000).toISOString()
+      };
+      const saved = await request('admin/portfolio', 'PUT', {
+        ...original,
+        blog: [draft, ...original.blog.slice(1)]
+      });
+      assert.equal(saved.blog[0].publishAt, undefined);
+      const live = await request('admin/portfolio', 'PUT', {
+        ...original,
+        revision: saved.revision
+      });
+      const maintenance = (maintenance, revision) =>
+        request('admin/portfolio/maintenance', 'PATCH', { maintenance, revision });
+      const { revision } = await maintenance(true, live.revision);
+      await tools('schedule', 'POST', { revision, window: null });
+      await request('portfolio', 'GET', undefined, 503);
+      await maintenance(false, revision);
+    }
+  );
+
   await t.test('backups, public visibility, scheduled changes and stale restore', async () => {
     const site = await request('admin/portfolio');
     const [deleted, next, ...rest] = site.blog;
@@ -104,7 +138,7 @@ test('site tools and access controls', async (t) => {
     assert.equal(bin.items[0].slug, deleted.slug);
     const version = bin.items[0].id;
     assert.equal((await tools('history/' + version)).site.blog[0].title, deleted.title);
-    await tools('history/' + version, 'POST', { revision: 0 }, 409);
+    await tools('history/' + version, 'POST', { revision: bin.revision - 1 }, 409);
     await tools('history/' + version, 'POST', {
       revision: bin.revision,
       section: 'blog',
@@ -121,9 +155,15 @@ test('site tools and access controls', async (t) => {
       { _id: 'site' },
       { $set: { 'window.start': past, 'blog.1.publishAt': past } }
     );
+    // Visibility follows the clock even before the background job persists the transition.
+    await request('portfolio', 'GET', undefined, 503);
+    assert.equal((await request('admin/portfolio')).maintenance, true);
+    assert.deepEqual((await tools('schedule')).entries, []);
     await tick();
     await request('portfolio', 'GET', undefined, 503);
     await collection.updateOne({ _id: 'site' }, { $set: { 'window.end': past } });
+    assert.equal((await request('portfolio')).maintenance, false);
+    assert.equal((await tools('schedule')).window, undefined);
     await tick();
     assert.ok((await request('portfolio')).blog.some((e) => e.slug === next.slug));
     assert.ok((await tools('search')).checks.some((c) => c.result === 'Check destination'));
@@ -188,6 +228,53 @@ test('site tools and access controls', async (t) => {
       assert.equal(saved.replies[1].by, email);
       await tools('inbox', 'POST', { id, status: 'Delete' });
       await tools('inbox/reply', 'POST', input, 404);
+    }
+  );
+
+  await t.test(
+    'linked enquiries remain reachable beyond the inbox limit until expiry',
+    async () => {
+      const inbox = db.collection('inbox');
+      const now = Date.now();
+      const rows = Array.from({ length: 201 }, (_, i) => ({
+        name: 'Visitor',
+        email: 'visitor@example.org',
+        message: 'Message ' + i,
+        status: i === 0 ? 'New' : 'Archived',
+        at: new Date(now - 201 + i),
+        expires: new Date(now + 60000)
+      }));
+      const { insertedIds } = await inbox.insertMany(rows);
+      const id = String(insertedIds[0]);
+      const link = 'inbox?message=' + id;
+      try {
+        const recent = await tools('inbox');
+        assert.equal(recent.length, 200);
+        assert.ok(!recent.some(({ _id }) => _id === id));
+        assert.ok((await tools('notices')).some((n) => n.id === id));
+        assert.ok((await tools(link)).some(({ _id }) => _id === id));
+        await tools(link, 'GET', undefined, 403, editor);
+        await tools('inbox?message=invalid', 'GET', undefined, 400);
+        await inbox.updateOne({ _id: insertedIds[0] }, { $set: { expires: new Date(0) } });
+        assert.ok(!(await tools(link)).some(({ _id }) => _id === id));
+        assert.ok(!(await tools('notices')).some((n) => n.id === id));
+        await tools('inbox', 'POST', { id, status: 'Read' }, 409);
+      } finally {
+        await inbox.deleteMany({ _id: { $in: Object.values(insertedIds) } });
+      }
+    }
+  );
+
+  await t.test(
+    'expired backups cannot be viewed or restored while awaiting TTL removal',
+    async () => {
+      const site = await request('admin/portfolio');
+      const backups = db.collection('portfolio_backups');
+      await backups.insertOne({ _id: 999, at: new Date(), expires: new Date(0), site });
+      assert.ok(!(await tools('history')).snapshots.some((s) => s.id === 999));
+      await tools('history/999', 'GET', undefined, 404);
+      await tools('history/999', 'POST', { revision: site.revision }, 404);
+      await backups.deleteOne({ _id: 999 });
     }
   );
 

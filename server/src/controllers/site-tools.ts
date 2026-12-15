@@ -2,7 +2,13 @@ import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { db, ping } from '../config/database.ts';
 import { activity, expiry } from '../services/activity.ts';
-import { load, commit, loadPublished, backups } from '../services/portfolio-store.ts';
+import {
+  load,
+  commit,
+  loadPublished,
+  backups,
+  maintenanceAt
+} from '../services/portfolio-store.ts';
 import { fitsPortfolio } from '../services/portfolio-workflow.ts';
 import { portfolioSchema } from '../portfolio-schema.ts';
 import { mailtrapConfig, mailStatus, sendContactReply } from '../services/mailtrap.ts';
@@ -44,6 +50,8 @@ const copy = z.object({
 const messages = z.object({ missing: copy, error: copy, maintenance: copy });
 const screens = db.collection<{ _id: string; messages: z.infer<typeof messages> }>('screens');
 const sections = ['blog', 'projects'] as const;
+// MongoDB's TTL monitor runs asynchronously. Enforce retention when reading or updating.
+const retained = () => ({ expires: { $gt: new Date() } });
 export const contact: RequestHandler = async (req, res) => {
   const fields = z
     .object({
@@ -147,6 +155,7 @@ export const notices: RequestHandler = async (req, res) => {
     activity
       .find({
         app: 'portfolio',
+        ...retained(),
         $or: [
           { event: /reviews|portfolio|Published|Maintenance|tools\/(schedule|history)/ },
           { status: { $gte: 500 } }
@@ -157,7 +166,7 @@ export const notices: RequestHandler = async (req, res) => {
       .toArray(),
     admin
       ? inbox
-          .find({ status: { $ne: 'Archived' } }, { projection: { name: 1, at: 1 } })
+          .find({ ...retained(), status: { $ne: 'Archived' } }, { projection: { name: 1, at: 1 } })
           .sort({ at: -1 })
           .limit(50)
           .toArray()
@@ -206,20 +215,30 @@ export const report: RequestHandler = async (req, res) => {
     const names = new Map(owned.map(({ _id, name }) => [_id, name]));
     names.set('portfolio', 'Portfolio');
     const events = await activity
-      .find({ app: { $in: [...names.keys()] } })
+      .find({ ...retained(), app: { $in: [...names.keys()] } })
       .sort({ at: -1 })
       .limit(150)
       .toArray();
     return res.json(events.map((row) => ({ ...row, app: names.get(row.app) })));
   }
   if (tab === 'inbox') {
-    return res.json(
-      await inbox
-        .find({}, { projection: { sending: 0 } })
-        .sort({ at: -1 })
-        .limit(200)
-        .toArray()
-    );
+    const message = z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .optional()
+      .parse(req.query.message);
+    const options = { projection: { sending: 0 } };
+    const rows = await inbox
+      .find(retained(), options)
+      .sort({ at: -1, _id: -1 })
+      .limit(200)
+      .toArray();
+    // Notifications can refer to an older message outside the most recent 200.
+    if (message && !rows.some(({ _id }) => _id.equals(message))) {
+      const linked = await inbox.findOne({ _id: new ObjectId(message), ...retained() }, options);
+      if (linked) rows.push(linked);
+    }
+    return res.json(rows);
   }
   if (tab === 'analytics')
     return res.json(
@@ -252,17 +271,21 @@ export const report: RequestHandler = async (req, res) => {
   }
   if (tab === 'screens') return readScreens(req, res, () => {});
   const { approved, window, submissions } = await load();
-  if (tab === 'schedule')
+  if (tab === 'schedule') {
+    const now = Date.now();
     return res.json({
       revision: approved.revision,
-      window,
-      maintenance: approved.maintenance,
+      window: window && Date.parse(window.end) > now ? window : undefined,
+      maintenance: maintenanceAt(approved.maintenance, window, now),
       entries: sections.flatMap((section) =>
-        approved[section]
-          .filter((e) => e.publishAt && e.published)
-          .map((e) => ({ title: e.title, section, at: e.publishAt }))
+        approved[section].flatMap(({ title, published, publishAt }) =>
+          published && publishAt && Date.parse(publishAt) > now
+            ? [{ title, section, at: publishAt }]
+            : []
+        )
       )
     });
+  }
   if (tab === 'bin') {
     // Project only identifiers and titles. Newest version wins for each removed URL.
     const present = new Set(
@@ -270,18 +293,15 @@ export const report: RequestHandler = async (req, res) => {
     );
     const items = [];
     const cursor = backups
-      .find(
-        {},
-        {
-          projection: {
-            at: 1,
-            'site.blog.title': 1,
-            'site.blog.slug': 1,
-            'site.projects.title': 1,
-            'site.projects.slug': 1
-          }
+      .find(retained(), {
+        projection: {
+          at: 1,
+          'site.blog.title': 1,
+          'site.blog.slug': 1,
+          'site.projects.title': 1,
+          'site.projects.slug': 1
         }
-      )
+      })
       .sort({ _id: -1 });
     for await (const { _id, site, at } of cursor) {
       for (const section of sections)
@@ -296,7 +316,7 @@ export const report: RequestHandler = async (req, res) => {
   }
   if (tab === 'history') {
     const snapshots = await backups
-      .find({}, { projection: { at: 1 } })
+      .find(retained(), { projection: { at: 1 } })
       .sort({ _id: -1 })
       .toArray();
     return res.json({
@@ -336,22 +356,20 @@ export const reply: RequestHandler = async (req, res) => {
       _id: enquiryId,
       ...available(),
       'replies.id': { $ne: replyId },
-      expires: { $gt: new Date() }
+      ...retained()
     },
     { $set: { sending: { id: replyId, until: new Date(Date.now() + 60000) } } }
   );
   if (!letter) {
-    const existing = await inbox.findOne({ _id: enquiryId, expires: { $gt: new Date() } });
+    const existing = await inbox.findOne({ _id: enquiryId, ...retained() });
     if (!existing)
       return res.status(404).json({ error: 'This enquiry has expired or was deleted.' });
     const prior = existing.replies?.find((r) => r.id === replyId);
     if (prior) {
       if (prior.subject !== subject || prior.message !== message || prior.sandbox !== sandbox)
-        return res
-          .status(409)
-          .json({
-            error: 'This reply was already sent. Open a new reply to send another message.'
-          });
+        return res.status(409).json({
+          error: 'This reply was already sent. Open a new reply to send another message.'
+        });
       return res.json({ ok: true, sandbox });
     }
     return res
@@ -386,7 +404,7 @@ export const mailAction: RequestHandler = async (req, res) => {
       status: z.enum(['New', 'Read', 'Archived', 'Delete'])
     })
     .parse(req.body);
-  const filter = { _id: new ObjectId(id), ...available() };
+  const filter = { _id: new ObjectId(id), ...retained(), ...available() };
   const changed =
     status === 'Delete'
       ? (await inbox.deleteOne(filter)).deletedCount
@@ -413,19 +431,21 @@ export const schedule: RequestHandler = async (req, res) => {
     window &&
     (Date.parse(window.start) <= Date.now() ||
       window.end <= window.start ||
-      state.approved.maintenance)
+      maintenanceAt(state.approved.maintenance, state.window))
   )
     return res
       .status(400)
       .json({ error: 'Choose a future start and a later end while the site is live.' });
-  if (!window && state.window && state.approved.maintenance) state.approved.maintenance = false;
+  if (!window && !state.window) return res.json({ ok: true });
+  // A replacement window always begins in the future. Clear any expired window's stored flag.
+  state.approved.maintenance = false;
   state.window = window ?? undefined;
   if (!(await commit(state))) return res.status(409).json({ error: 'Refresh before scheduling.' });
   res.json({ ok: true });
 };
 export const snapshot: RequestHandler = async (req, res) => {
   const id = z.coerce.number().int().nonnegative().parse(req.params.id);
-  const saved = await backups.findOne({ _id: id });
+  const saved = await backups.findOne({ _id: id, ...retained() });
   if (!saved) return res.status(404).json({ error: 'Snapshot expired.' });
   const old = portfolioSchema.parse(saved.site);
   const state = await load();

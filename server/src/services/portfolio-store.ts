@@ -37,19 +37,26 @@ export async function load() {
   };
 }
 
+// Reads can land between a window boundary and the scheduler's next tick.
+export function maintenanceAt(manual: boolean, window?: Window, now = Date.now()) {
+  return window ? Date.parse(window.start) <= now && now < Date.parse(window.end) : manual;
+}
+
 export async function loadPublished() {
   const live = await collection.findOne(
     { _id: 'site' },
     { projection: { submissions: 0, history: 0 } }
   );
   const site = parseStored(live ?? initial);
+  const now = Date.now();
   return {
     ...site,
+    maintenance: maintenanceAt(site.maintenance, live?.window, now),
     projects: site.projects.filter(
-      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= Date.now())
+      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= now)
     ),
     blog: site.blog.filter(
-      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= Date.now())
+      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= now)
     )
   };
 }

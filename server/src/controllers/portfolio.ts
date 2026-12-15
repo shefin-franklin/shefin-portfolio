@@ -231,7 +231,12 @@ export const decide: RequestHandler = async (req, res) => {
   // Rotate the decision id so stale tabs cannot repeat a transition.
   const update = action === 'return' ? { feedback: note } : { lead: email };
   if (submission) {
-    if (final) state.approved = mergeArea(state.approved, submission.proposed, submission.area);
+    if (final) {
+      state.approved = mergeArea(state.approved, submission.proposed, submission.area);
+      const remaining = state.submissions.filter((s) => s.id !== id);
+      if (!fitsPortfolio(state.approved, remaining))
+        return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
+    }
     state.history = [
       {
         area: submission.area,
@@ -254,12 +259,15 @@ export const decide: RequestHandler = async (req, res) => {
     else Object.assign(submission, update, { id: randomUUID() });
     if (!(await commit(state))) return res.status(409).json(stale);
   } else if (target?.accessRequest) {
+    if (final && target.setup && target.setup.email !== target.email)
+      return res.status(409).json({ error: 'Resolve the pending email change first.' });
     const { matchedCount } = await accounts.updateOne(
       {
         owner: target.owner,
         version: target.version,
         appId: { $exists: false },
         email: target.email,
+        ...(final && { 'setup.email': target.setup?.email ?? { $exists: false } }),
         'accessRequest.id': id
       },
       final

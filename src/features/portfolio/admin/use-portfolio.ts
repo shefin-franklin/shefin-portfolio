@@ -7,6 +7,7 @@ import { applicationHeaders } from '@/lib/applications';
 import type { WorkingCopy } from '../../../../server/src/workflow';
 
 type Save = (WorkingCopy & { supersede?: string }) | Pick<WorkingCopy, 'revision' | 'maintenance'>;
+class RevisionConflict extends Error {}
 async function save(site: Save): Promise<WorkingCopy> {
   const toggle = !('blog' in site);
   const response = await fetch('/api/admin/portfolio' + (toggle ? '/maintenance' : ''), {
@@ -22,6 +23,7 @@ async function save(site: Save): Promise<WorkingCopy> {
   });
   if (response.status === 401) throw Error('Admin session required. Sign in again in another tab.');
   if (response.status === 413) throw Error('Content exceeds the 1 MB limit. Shorten your entries.');
+  if (response.status === 409) throw new RevisionConflict((await responseError(response)).message);
   if (!response.ok)
     throw await responseError(response, 'Could not save. Check your changes before retrying.');
   const data = await response.json().catch(() => null);
@@ -34,6 +36,9 @@ export function usePortfolio(initial: WorkingCopy) {
   const router = useRouter();
   const mutation = useMutation({
     mutationFn: save,
+    onError: (error) => {
+      if (error instanceof RevisionConflict) router.refresh();
+    },
     onSuccess: (result) => {
       setSite(result);
       router.refresh();
@@ -48,19 +53,36 @@ export function useUnsavedChanges(dirty: boolean) {
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
+    function signedOut() {
+      window.removeEventListener('beforeunload', warn);
+    }
+    function confirmNavigation(event: Event) {
+      if (!window.confirm('Discard unsaved changes?')) event.preventDefault();
+    }
     function guard(event: MouseEvent) {
       const link = event.target instanceof Element ? event.target.closest('a') : null;
-      if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey)
+      if (
+        !link ||
+        !link.hasAttribute('href') ||
+        link.getAttribute('href')?.startsWith('#') ||
+        link.target === '_blank' ||
+        link.hasAttribute('download') ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
         return;
-      if (!window.confirm('Discard unsaved changes?')) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      confirmNavigation(event);
+      if (event.defaultPrevented) event.stopPropagation();
     }
     window.addEventListener('beforeunload', warn);
+    window.addEventListener('dashboard:navigate', confirmNavigation);
+    window.addEventListener('dashboard:signed-out', signedOut);
     document.addEventListener('click', guard, true);
     return () => {
       window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('dashboard:navigate', confirmNavigation);
+      window.removeEventListener('dashboard:signed-out', signedOut);
       document.removeEventListener('click', guard, true);
     };
   }, [dirty]);

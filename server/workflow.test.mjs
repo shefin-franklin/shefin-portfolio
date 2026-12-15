@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { db, accounts, sessions } from './dist/config/database.js';
 import { initial } from './dist/portfolio-defaults.js';
-import { canEdit, mayReview, visibleSite, managerCanAct } from './dist/workflow.js';
+import { changedEntries, canEdit, mayReview, visibleSite, managerCanAct } from './dist/workflow.js';
 
 process.env.ADMIN_EMAILS = 'owner@example.org';
 const { teamRole } = await import('./dist/services/identity.js');
@@ -34,6 +34,15 @@ test('job titles, unverified, suspended and application accounts do not grant te
   assert.equal(canEdit('Editor', 'profile'), false);
   assert.equal(canEdit('Admin', 'profile'), true);
   assert.deepEqual(visibleSite(initial, 'Blog editor').projects, []);
+});
+
+test('review changes ignore shifted rows and include edits and relative reordering', () => {
+  const [a, b] = initial.blog;
+  const added = { ...a, slug: 'just-added' };
+  assert.deepEqual([...changedEntries([a, b], [added, a, b])], [added.slug]);
+  assert.deepEqual([...changedEntries([a, b], [b])], []);
+  assert.deepEqual([...changedEntries([a, b], [added, b, a])], [added.slug, b.slug, a.slug]);
+  assert.deepEqual([...changedEntries([a, b], [{ ...b, title: 'New title' }])], [b.slug]);
 });
 
 test('reviewers cannot approve their own requests, grants or both stages', () => {
@@ -149,6 +158,11 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
   await review(manager, first, 403);
   await review(lead, first);
   const stale = document.submissions[0].id;
+  const advanced = await call(readPortfolio, writer);
+  assert.deepEqual(advanced.blog, staged.blog);
+  assert.equal(staged.conflicts.blog, first);
+  assert.equal(advanced.conflicts.blog, stale);
+  assert.notEqual(stale, first);
   await call(savePortfolio, writer, staged, 409);
   const edited = await call(savePortfolio, writer, {
     ...(await call(readPortfolio, writer)),
@@ -190,7 +204,16 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
   const target = people.at(-1);
   const assign = (access) =>
     call(manageAccount, owner, { action: 'edit', name: 'New person', email: target.email, access });
+  target.reset = 'old-reset-token';
+  target.until = new Date(Date.now() + 60000);
+  target.accessRequest = { id: crypto.randomUUID(), author: owner.email, access: 'Blog editor' };
+  target.setup = { email: 'different@example.org' };
+  await review(admin, target.accessRequest.id, 409);
+  assert.equal(teamRole(target), 'Member');
+  delete target.setup;
   await assign('Admin');
+  assert.equal(target.reset, undefined);
+  assert.equal(target.until, undefined);
   assert.equal(teamRole(target), 'Admin');
   assert.notEqual(target.version, 'original');
   assert.equal(target.grantedBy, owner.email);

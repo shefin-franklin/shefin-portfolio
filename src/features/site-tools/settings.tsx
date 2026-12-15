@@ -40,7 +40,7 @@ export function Schedule() {
           </Row>
           {!maintenance && (
             <form
-              key={period?.start}
+              key={period && period.start + period.end}
               className='flex flex-wrap items-end gap-3 py-5'
               onSubmit={(event) => {
                 event.preventDefault();
@@ -58,6 +58,7 @@ export function Schedule() {
                 <Input
                   id='start'
                   type='datetime-local'
+                  max='9999-12-31T23:59'
                   name='start'
                   defaultValue={localTime(period?.start)}
                   required
@@ -68,6 +69,7 @@ export function Schedule() {
                 <Input
                   id='end'
                   type='datetime-local'
+                  max='9999-12-31T23:59'
                   name='end'
                   defaultValue={localTime(period?.end)}
                   required
@@ -85,6 +87,7 @@ export function Schedule() {
           <div className='pt-4'>
             <ListTable
               label='Scheduled entries'
+              oldestFirst
               primary='Entry'
               time='Publish at'
               state='Section'

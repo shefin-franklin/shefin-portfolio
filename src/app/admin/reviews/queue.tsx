@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ListTable } from '@/features/site-tools/list-table';
 import PageContainer from '@/components/layout/page-container';
+import { isScheduled } from '@/features/portfolio/entries';
 import { Cover } from '@/features/portfolio/cover';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
@@ -13,6 +14,7 @@ import type { Portfolio } from '../../../../server/src/portfolio-schema';
 import {
   isAdmin,
   canEdit,
+  changedEntries,
   mayReview,
   type ReviewData,
   type Submission
@@ -42,17 +44,14 @@ function Changes({ submission, approved }: { submission: Submission; approved: P
     );
   const before = approved[area],
     after = proposed[area];
+  const changed = changedEntries(before, after);
   const slugs = new Set([...before, ...after].map((entry) => entry.slug));
   return (
     <>
       {[...slugs].map((slug) => {
         const old = before.find((e) => e.slug === slug),
           next = after.find((e) => e.slug === slug);
-        if (
-          JSON.stringify(old) === JSON.stringify(next) &&
-          before.indexOf(old!) === after.indexOf(next!)
-        )
-          return null;
+        if (next && !changed.has(slug)) return null;
         return (
           <details key={slug} className='border-t py-3'>
             <summary className='cursor-pointer font-medium'>
@@ -70,7 +69,7 @@ function Changes({ submission, approved }: { submission: Submission; approved: P
                       <p>
                         Position {(i ? after : before).indexOf(entry) + 1} ·{' '}
                         {entry.published
-                          ? entry.publishAt
+                          ? isScheduled(entry)
                             ? 'Scheduled ' + new Date(entry.publishAt).toLocaleString()
                             : 'Public'
                           : 'Draft'}{' '}

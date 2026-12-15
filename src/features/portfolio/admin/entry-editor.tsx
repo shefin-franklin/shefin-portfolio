@@ -13,7 +13,7 @@ import { LoadingButton } from '@/components/ui/loading-button';
 import { FieldGroup } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
 import { entrySchema, illustrationSchema } from '../../../../server/src/portfolio-schema';
-import { type Entry, type Section } from '../entries';
+import { isScheduled, type Entry, type Section } from '../entries';
 import { Detail } from '../detail';
 import showcase from '@/app/showcase.module.css';
 import { CoverPicker } from './cover-picker';
@@ -21,6 +21,8 @@ import { useUnsavedChanges } from './use-portfolio';
 
 type Props = {
   draftKey?: string;
+  conflict?: boolean;
+  keepDraft?: () => void;
   direct?: boolean;
   demo?: boolean;
   author: string;
@@ -54,6 +56,8 @@ function slugify(title: string) {
 
 export function EntryEditor({
   draftKey,
+  conflict = false,
+  keepDraft,
   direct = false,
   demo = false,
   author,
@@ -90,9 +94,20 @@ export function EntryEditor({
     // TanStack validates with Zod but passes the original field values to onSubmit.
     onSubmit: ({ value }) => {
       const entry = schema.parse(value);
+      const scheduled = isScheduled(entry);
+      if (
+        entry.published &&
+        entry.publishAt &&
+        !scheduled &&
+        !window.confirm(
+          'That publication time has passed. Clear the schedule and publish ' +
+            (direct ? 'now?' : 'after approval?')
+        )
+      )
+        return;
       save({
         ...entry,
-        publishAt: entry.published ? entry.publishAt : undefined,
+        publishAt: scheduled ? entry.publishAt : undefined,
         date: entry.date || undefined
       });
     }
@@ -130,6 +145,7 @@ export function EntryEditor({
   }, [dirty, draftKey, values, backup]);
   const published = useSelector(form.store, (state) => state.values.published);
   useUnsavedChanges(dirty);
+  const canKeepDraft = dirty && !!draftKey && !failed && keepDraft;
   function back() {
     if ((!dirty && !backup) || window.confirm('Discard unsaved changes?')) cancel();
   }
@@ -353,17 +369,16 @@ export function EntryEditor({
                           id='publish-at'
                           type='datetime-local'
                           value={localTime(field.state.value)}
-                          onChange={(event) =>
-                            field.handleChange(
-                              event.target.value
-                                ? new Date(event.target.value).toISOString()
-                                : undefined
-                            )
-                          }
+                          max='9999-12-31T23:59'
+                          onChange={(event) => {
+                            if (event.target.validity.rangeOverflow) return;
+                            const value = event.target.value;
+                            field.handleChange(value ? new Date(value).toISOString() : undefined);
+                          }}
                         />
                         <span className='text-muted-foreground'>
-                          Leave blank for immediate publication after approval. A future time hides
-                          this entry until then.
+                          Leave blank to publish {direct ? 'on save' : 'after approval'}. A future
+                          time hides this entry until then.
                         </span>
                       </label>
                     )}
@@ -383,7 +398,7 @@ export function EntryEditor({
                       ? 'Demo preview'
                       : published
                         ? direct
-                          ? entry.publishAt
+                          ? isScheduled(entry)
                             ? 'Scheduled · ' + new Date(entry.publishAt).toLocaleString()
                             : 'Public on save'
                           : 'Proposed for publication'
@@ -409,16 +424,31 @@ export function EntryEditor({
           </form.Subscribe>
         )}
         <div className='bg-background sticky bottom-0 z-20 mt-auto flex flex-wrap items-center gap-2 border-t py-3'>
-          {error && (
-            <p role='alert' className='text-destructive w-full text-sm'>
-              {error}
-            </p>
+          {conflict ? (
+            <div role='alert' className='w-full text-sm'>
+              This section changed while you were editing.{' '}
+              {canKeepDraft ? (
+                <Button type='button' variant='link' className='px-0' onClick={canKeepDraft}>
+                  Keep draft and load latest list
+                </Button>
+              ) : dirty ? (
+                'Copy your edits before returning to the list.'
+              ) : (
+                'Return to the list to load the latest version.'
+              )}
+            </div>
+          ) : (
+            error && (
+              <p role='alert' className='text-destructive w-full text-sm'>
+                {error}
+              </p>
+            )
           )}
           {original && (
             <Button
               type='button'
               variant='destructive'
-              disabled={saving}
+              disabled={saving || conflict}
               onClick={() => {
                 if (
                   window.confirm(
@@ -444,12 +474,16 @@ export function EntryEditor({
           <Button variant='outline' type='button' disabled={saving} onClick={back}>
             Cancel
           </Button>
-          <LoadingButton type='submit' disabled={!!original && !dirty} loading={saving}>
+          <LoadingButton
+            type='submit'
+            disabled={conflict || (!!original && !dirty)}
+            loading={saving}
+          >
             {demo
               ? 'Save in demo'
               : direct
                 ? published
-                  ? values.publishAt
+                  ? isScheduled(values)
                     ? 'Schedule publication'
                     : original?.published
                       ? 'Save changes'

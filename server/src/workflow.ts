@@ -61,6 +61,27 @@ export function mayReview(role: Role, email: string, request: Signoff, target?: 
     (request.lead ? role === 'Manager' : role === 'Team lead')
   );
 }
+// Compare relative positions among retained entries. Inserting or deleting a row
+// shifts absolute indexes without changing the order of the other entries.
+export function changedEntries(before: Portfolio['blog'], after: Portfolio['blog']) {
+  const previous = new Map(before.map((entry) => [entry.slug, entry]));
+  const current = new Set(after.map((entry) => entry.slug));
+  const common = before.filter((entry) => current.has(entry.slug));
+  let position = 0;
+  const changed = new Set<string>();
+  for (const entry of after) {
+    const old = previous.get(entry.slug);
+    if (!old) {
+      changed.add(entry.slug);
+      continue;
+    }
+    if (common[position].slug !== entry.slug || JSON.stringify(old) !== JSON.stringify(entry))
+      changed.add(entry.slug);
+    position++;
+  }
+  return changed;
+}
+
 export function mergeArea(live: Portfolio, proposal: Portfolio, area: Area): Portfolio {
   if (area === 'profile')
     // Only the dedicated admin switch changes availability, even for old reviews.

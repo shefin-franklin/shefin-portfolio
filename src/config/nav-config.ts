@@ -78,7 +78,7 @@ export const navGroups: NavGroup[] = [
         url: '/admin/overview',
         icon: 'dashboard',
         isActive: false,
-        shortcut: ['d', 'd'],
+        shortcut: ['g', 'd'],
         items: []
       },
       {

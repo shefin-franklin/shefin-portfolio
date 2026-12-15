@@ -40,7 +40,12 @@ export function teamRole(account: Account): Role {
 export function roleChange(access: AccessRequest['access'], grantedBy: string) {
   return {
     $set: { version: token(), ...(access !== 'Member' && { access, grantedBy }) },
-    $unset: { accessRequest: 1, ...(access === 'Member' && ({ access: 1, grantedBy: 1 } as const)) }
+    $unset: {
+      accessRequest: 1,
+      reset: 1,
+      until: 1,
+      ...(access === 'Member' && ({ access: 1, grantedBy: 1 } as const))
+    }
   } as const;
 }
 

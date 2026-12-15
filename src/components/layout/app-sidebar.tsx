@@ -1,6 +1,6 @@
 'use client';
 import { ApplicationSwitcher } from './application-switcher';
-import type { Application } from '@/lib/applications';
+import { canNavigate, type Application } from '@/lib/applications';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
@@ -95,7 +95,7 @@ export default function AppSidebar({
 }
 
 function matchesPath(pathname: string, url: string) {
-  return pathname === url || (url !== '/' && url !== '#' && pathname.startsWith(`${url}/`));
+  return pathname === url || (url !== '/admin' && url !== '#' && pathname.startsWith(`${url}/`));
 }
 
 // The current page's nav link: the longest URL that matches, so /admin/workspaces/team
@@ -292,27 +292,37 @@ function NavUser() {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel>Account</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => router.push('/admin/settings/account')}>
+              <DropdownMenuItem
+                onClick={() => canNavigate() && router.push('/admin/settings/account')}
+              >
                 Password and security
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={async () => {
+                  if (!canNavigate()) return;
                   const response = await fetch('/api/auth/logout', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: '{}'
-                  });
-                  if (response.ok) window.location.replace('/auth/sign-in');
-                  else window.alert('Unable to sign out. Try again.');
+                  }).catch(() => null);
+                  if (response?.ok) {
+                    // Discard was confirmed before signing out. Clear private caches on navigation.
+                    window.dispatchEvent(new Event('dashboard:signed-out'));
+                    window.location.replace('/auth/sign-in');
+                  } else window.alert('Unable to sign out. Try again.');
                 }}
               >
                 Sign out
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/admin/notifications')}>
+              <DropdownMenuItem
+                onClick={() => canNavigate() && router.push('/admin/notifications')}
+              >
                 <Icons.notification />
                 Notifications
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/admin/settings/profile')}>
+              <DropdownMenuItem
+                onClick={() => canNavigate() && router.push('/admin/settings/profile')}
+              >
                 <Icons.settings />
                 Settings
               </DropdownMenuItem>

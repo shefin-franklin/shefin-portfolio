@@ -1,4 +1,5 @@
 'use client';
+import { canNavigate } from '@/lib/applications';
 import { navGroups } from '@/config/nav-config';
 import { KBarAnimator, KBarPortal, KBarPositioner, KBarProvider, KBarSearch } from 'kbar';
 import { Kbd } from '@/components/ui/kbd';
@@ -22,7 +23,7 @@ export default function KBar({
   const actions = useMemo(() => {
     // Define navigateTo inside the useMemo callback to avoid dependency array issues
     const navigateTo = (url: string) => {
-      router.push(url);
+      if (canNavigate()) router.push(url);
     };
 
     const allItems = filteredGroups.flatMap((group) => group.items);

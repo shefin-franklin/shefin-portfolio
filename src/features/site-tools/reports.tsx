@@ -141,75 +141,87 @@ type Letter = {
 };
 export function Inbox() {
   const [recipient, setRecipient] = useState<Recipient>();
-  const messageId = useSearchParams().get('message') ?? undefined;
+  const message = useSearchParams().get('message');
+  const messageId = message && /^[a-f0-9]{24}$/.test(message) ? message : undefined;
   const change = useChange();
   return (
     <>
       {recipient && <Reply recipient={recipient} close={() => setRecipient(undefined)} />}
-      <Report<Letter[]> path='inbox' interval={10000} showEmpty>
+      <Report<Letter[]>
+        path={messageId ? 'inbox?message=' + messageId : 'inbox'}
+        interval={10000}
+        showEmpty
+      >
         {(rows) => (
-          <ListTable
-            key={messageId}
-            initialOpen={messageId}
-            label='Inbox'
-            primary='Sender'
-            secondary='Message'
-            state='Status'
-            time='Received'
-            expand='View'
-            filters={['New', 'Read', 'Archived']}
-            empty='No enquiries yet.'
-            items={rows.map(({ _id, name, email, at, message, status, replies }) => ({
-              id: _id,
-              title: name,
-              subtitle: email,
-              at,
-              info: message,
-              status,
-              details: (
-                <div className='space-y-4'>
-                  <p className='whitespace-pre-wrap'>{message}</p>
-                  {replies?.map((r) => (
-                    <details className='rounded-md border p-3' key={r.id}>
-                      <summary className='cursor-pointer font-medium'>
-                        {r.sandbox ? 'Sandbox' : 'Replied'} · {date(r.at)} · {r.by}
-                      </summary>
-                      <p className='mt-3 font-medium'>{r.subject}</p>
-                      <p className='mt-1 whitespace-pre-wrap'>{r.message}</p>
-                    </details>
-                  ))}
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <Button
-                      size='sm'
-                      disabled={change.isPending}
-                      onClick={() => setRecipient({ id: _id, email, message })}
-                    >
-                      Reply by email
-                    </Button>
-                    {['Read', 'New', 'Archived', 'Delete']
-                      .filter((v) => v !== status)
-                      .map((v) => (
-                        <Button
-                          variant='outline'
-                          size='sm'
-                          disabled={change.isPending}
-                          key={v}
-                          onClick={() => {
-                            if (
-                              v !== 'Delete' ||
-                              window.confirm('Permanently delete this enquiry?')
-                            )
-                              change.mutate({ path: 'inbox', body: { id: _id, status: v } });
-                          }}
-                        >
-                          {v === 'Delete' ? v : 'Mark ' + v.toLowerCase()}
-                        </Button>
-                      ))}
+          <>
+            {message !== null && !rows.some(({ _id }) => _id === messageId) && (
+              <p role='status' className='mb-4 text-muted-foreground'>
+                This message is unavailable. It may have expired or been deleted.
+              </p>
+            )}
+            <ListTable
+              key={messageId}
+              initialOpen={messageId}
+              label='Inbox'
+              primary='Sender'
+              secondary='Message'
+              state='Status'
+              time='Received'
+              expand='View'
+              filters={['New', 'Read', 'Archived']}
+              empty='No enquiries yet.'
+              items={rows.map(({ _id, name, email, at, message, status, replies }) => ({
+                id: _id,
+                title: name,
+                subtitle: email,
+                at,
+                info: message,
+                status,
+                details: (
+                  <div className='space-y-4'>
+                    <p className='whitespace-pre-wrap'>{message}</p>
+                    {replies?.map((r) => (
+                      <details className='rounded-md border p-3' key={r.id}>
+                        <summary className='cursor-pointer font-medium'>
+                          {r.sandbox ? 'Sandbox' : 'Replied'} · {date(r.at)} · {r.by}
+                        </summary>
+                        <p className='mt-3 font-medium'>{r.subject}</p>
+                        <p className='mt-1 whitespace-pre-wrap'>{r.message}</p>
+                      </details>
+                    ))}
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <Button
+                        size='sm'
+                        disabled={change.isPending}
+                        onClick={() => setRecipient({ id: _id, email, message })}
+                      >
+                        Reply by email
+                      </Button>
+                      {['Read', 'New', 'Archived', 'Delete']
+                        .filter((v) => v !== status)
+                        .map((v) => (
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            disabled={change.isPending}
+                            key={v}
+                            onClick={() => {
+                              if (
+                                v !== 'Delete' ||
+                                window.confirm('Permanently delete this enquiry?')
+                              )
+                                change.mutate({ path: 'inbox', body: { id: _id, status: v } });
+                            }}
+                          >
+                            {v === 'Delete' ? v : 'Mark ' + v.toLowerCase()}
+                          </Button>
+                        ))}
+                    </div>
                   </div>
-                </div>
-              )
-            }))}
-          />
+                )
+              }))}
+            />
+          </>
         )}
       </Report>
     </>

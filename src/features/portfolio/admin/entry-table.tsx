@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Cover } from '../cover';
-import { postDate, type Entry, type Section } from '../entries';
+import { isScheduled, postDate, type Entry, type Section } from '../entries';
 
 type Props = {
   direct: boolean;
@@ -33,7 +33,7 @@ function makeColumns(
   const status = (item: Entry) =>
     pending.includes(item.slug)
       ? 'In review'
-      : item.published && item.publishAt
+      : isScheduled(item)
         ? 'Scheduled'
         : item.published
           ? 'Published'

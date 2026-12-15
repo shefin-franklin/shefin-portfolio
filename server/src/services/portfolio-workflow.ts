@@ -1,7 +1,7 @@
-import { isDeepStrictEqual } from 'node:util';
 import type { Portfolio } from '../portfolio-schema.ts';
 import {
   canEdit,
+  changedEntries,
   isAdmin,
   mergeArea,
   visibleSite,
@@ -9,7 +9,7 @@ import {
   type WorkingCopy,
   type Submission
 } from '../workflow.ts';
-import type { State } from './portfolio-store.ts';
+import { maintenanceAt, type State } from './portfolio-store.ts';
 
 export function working(data: State, role: Role) {
   return visibleSite(
@@ -21,26 +21,28 @@ export function working(data: State, role: Role) {
   );
 }
 export function editorView(data: State, role: Role, email: string): WorkingCopy {
+  const maintenance = maintenanceAt(data.approved.maintenance, data.window);
   if (isAdmin(role))
     return {
       ...data.approved,
+      maintenance,
       direct: true,
       conflicts: Object.fromEntries(data.submissions.map((s) => [s.area, s.id]))
     };
   const site = working(data, role);
   const locked: WorkingCopy['locked'] = {};
   const pending: WorkingCopy['pending'] = {};
+  const conflicts: WorkingCopy['conflicts'] = {};
   for (const area of ['blog', 'projects'] as const) {
     const submission = data.submissions.find((s) => s.area === area);
     if (!canEdit(role, area) || !submission) continue;
+    // Review IDs rotate on every decision, even if the content is unchanged.
+    conflicts[area] = submission.id;
     if (submission.author !== email) locked[area] = submission.author;
     // Order determines which entries appear on the homepage. A move also needs review.
-    const previous = data.approved[area];
-    pending[area] = site[area]
-      .filter((entry, index) => !isDeepStrictEqual(entry, previous[index]))
-      .map((entry) => entry.slug);
+    pending[area] = [...changedEntries(data.approved[area], site[area])];
   }
-  return { ...site, pending, locked };
+  return { ...site, maintenance, pending, locked, conflicts };
 }
 
 const bytes = (value: Portfolio) => Buffer.byteLength(JSON.stringify(value));

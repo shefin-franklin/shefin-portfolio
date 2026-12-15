@@ -3,6 +3,10 @@ import type { Portfolio } from '../../../server/src/portfolio-schema';
 export type Section = 'blog' | 'projects';
 export type Entry = Portfolio['blog'][number];
 
+export function isScheduled(entry: Entry): entry is Entry & { publishAt: string } {
+  return entry.published && !!entry.publishAt && Date.parse(entry.publishAt) > Date.now();
+}
+
 // A portable seed keeps cards identical to the full page without shipping article text.
 export function coverSeed({
   title,

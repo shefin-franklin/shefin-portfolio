@@ -86,6 +86,7 @@ export async function authenticate(jwt: string, appId?: string) {
           'account.owner': verified.payload.sub,
           'account.appId': appId ?? null,
           'account.suspended': { $ne: true },
+          'account.invited': { $ne: true },
           $expr: { $eq: ['$account.version', '$version'] }
         }
       },

@@ -70,7 +70,12 @@ const entries = z
   .refine(
     (items) => new Set(items.map((item) => item.slug)).size === items.length,
     'Each slug must be unique within its section.'
-  );
+  )
+  .transform((items) => {
+    // A draft has no publication time, including after a bulk edit or restore.
+    for (const entry of items) if (!entry.published) delete entry.publishAt;
+    return items;
+  });
 export const portfolioSchema = z.object({
   maintenance: z.boolean().default(false),
   revision: z.int().nonnegative(),
