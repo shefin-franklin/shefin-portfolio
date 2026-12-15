@@ -1,3 +1,4 @@
+import { deviceLabel } from './device.ts';
 import { SignJWT, jwtVerify } from 'jose';
 import type { Request, Response } from 'express';
 import { accounts, sessions, type Account } from '../config/database.ts';
@@ -44,7 +45,7 @@ export async function signIn(req: Request, res: Response, account: Account) {
   await sessions.insertOne({
     _id: digest(jwt),
     started: new Date(),
-    device: req.get('user-agent')?.slice(0, 180),
+    deviceLabel: deviceLabel(req.get('user-agent')),
     email,
     ...(account.appId && { appId: account.appId }),
     version: account.version,

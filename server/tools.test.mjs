@@ -59,7 +59,30 @@ test('site tools and access controls', async (t) => {
   await tools('notices', 'GET', undefined, 200, editor);
   cookie = await login();
   const other = await login();
-  const devices = await tools('devices');
+  const devices = await tools('devices', 'GET', undefined, 200, cookie, {
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/132.0 Safari/537.36 Edg/132.0'
+  });
+  const active = devices.sessions.find((s) => s.current);
+  assert.equal(active.device, 'Edge on Windows');
+  assert.equal(devices.sessions.find((s) => !s.current).device, undefined);
+  await tools('devices/' + active.id, 'DELETE', undefined, 400);
+  // Existing sessions may have just a raw user agent, or no metadata at all.
+  await db
+    .collection('sessions')
+    .updateOne({ _id: active.id }, { $unset: { deviceLabel: 1, started: 1 } });
+  const legacy = await tools('devices', 'GET', undefined, 200, cookie, {
+    'user-agent': 'Mozilla/5.0 (iPhone) Version/17 Safari/605.1'
+  });
+  assert.equal(legacy.sessions.find((s) => s.current).device, 'Safari on iPhone');
+  assert.equal((await tools('devices')).sessions.find((s) => s.current).device, 'Safari on iPhone');
+  const otherId = devices.sessions.find((s) => !s.current).id;
+  await db
+    .collection('sessions')
+    .updateOne({ _id: otherId }, { $set: { device: 'Mozilla/5.0 (Android 14) Firefox/123.0' } });
+  assert.equal(
+    (await tools('devices')).sessions.find((s) => !s.current).device,
+    'Firefox on Android'
+  );
   assert.equal(devices.sessions.length, 2);
   await tools('devices/' + devices.sessions.find((s) => !s.current).id, 'DELETE');
   await tools('devices', 'GET', undefined, 401, other);

@@ -52,7 +52,8 @@ export const verifications = db.collection<{
   expires: Date;
 }>('signup_codes');
 export const sessions = db.collection<{
-  device?: string;
+  device?: string; // Legacy user agent
+  deviceLabel?: string;
   started?: Date;
   appId?: string;
   _id: string;

@@ -1,3 +1,4 @@
+import { deviceLabel } from './device.ts';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { z } from 'zod';
@@ -121,14 +122,24 @@ export const devices: RequestHandler = async (req, res) => {
     await sessions.deleteOne({ ...filter, _id: id });
     return res.json({ ok: true });
   }
+  // Only the requesting browser can supply details missing from an older session.
+  const currentLabel = deviceLabel(req.get('user-agent'));
   const rows = await sessions.find(filter).sort({ expires: -1 }).toArray();
+  const active = rows.find(({ _id }) => _id === current);
+  if (active && !active.deviceLabel && currentLabel) {
+    await sessions.updateOne(
+      { ...filter, _id: current },
+      { $set: { deviceLabel: currentLabel }, $unset: { device: 1 } }
+    );
+    active.deviceLabel = currentLabel;
+  }
   res.json({
     enabled: !!req.account.factor,
     configured: !!key,
-    sessions: rows.map(({ _id, device, expires, started }) => ({
+    sessions: rows.map(({ _id, device, deviceLabel: label, expires, started }) => ({
       id: _id,
       current: _id === current,
-      device,
+      device: label ?? deviceLabel(device ?? undefined),
       expires,
       started
     }))
