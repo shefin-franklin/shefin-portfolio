@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { token } from '../utils/crypto.ts';
-import type { Role } from '../workflow.ts';
+import { roles, type Role, type AccessRequest } from '../workflow.ts';
 import type { Account } from '../config/database.ts';
 import { production } from '../config/env.ts';
 
@@ -21,32 +21,26 @@ export function address(account: Pick<Account, 'email'>) {
 export function reserved(email: string, appId?: string) {
   return !appId && admins.has(email.toLowerCase());
 }
+export function administrator(account: Pick<Account, 'email' | 'appId' | 'emailVerifiedAt'>) {
+  return !!account.emailVerifiedAt && reserved(account.email, account.appId);
+}
 export function sessionCookie(appId?: string) {
   return (production ? '__Host-' : '') + (appId ? 'app-' + appId : 'dashboard');
 }
 
-// Only explicit portfolio admin grants and configured addresses confer privileges.
-// All retired or unknown values are ordinary users, including on existing sessions.
-export function assignedRole(account: Pick<Account, 'appId' | 'email' | 'access'>): Role {
-  return !account.appId && (reserved(account.email) || account.access === 'Admin')
-    ? 'Admin'
-    : 'User';
-}
 export function teamRole(account: Account): Role {
-  return account.invited || account.suspended || !account.emailVerifiedAt
-    ? 'User'
-    : assignedRole(account);
+  if (account.appId || account.invited || account.suspended || !account.emailVerifiedAt)
+    return 'Member';
+  if (administrator(account)) return 'Owner';
+  return roles.find((role) => role === account.access) ?? 'Member';
 }
 
-export function roleChange(access: Role, grantedBy: string) {
+// Member is the absence of team access. Email changes depend on this invariant.
+// Rotating the version also invalidates sessions opened under the old role.
+export function roleChange(access: AccessRequest['access'], grantedBy: string) {
   return {
-    $set: { version: token(), ...(access === 'Admin' && { access, grantedBy }) },
-    $unset: {
-      accessRequest: 1,
-      reset: 1,
-      until: 1,
-      ...(access === 'User' && ({ access: 1, grantedBy: 1 } as const))
-    }
+    $set: { version: token(), ...(access !== 'Member' && { access, grantedBy }) },
+    $unset: { accessRequest: 1, ...(access === 'Member' && ({ access: 1, grantedBy: 1 } as const)) }
   } as const;
 }
 

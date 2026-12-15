@@ -27,7 +27,7 @@ type Notice = {
   read: boolean;
   destination?: 'reviews' | 'activity' | 'inbox';
 };
-const labels = { reviews: 'Earlier submissions', activity: 'View activity', inbox: 'Open inbox' };
+const labels = { reviews: 'Open reviews', activity: 'View activity', inbox: 'Open inbox' };
 const path = '/admin/tools/notices';
 const queryKey = ['tools', 'notices'];
 export function useFeed(portfolio: boolean) {

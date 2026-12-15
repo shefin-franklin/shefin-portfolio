@@ -1,26 +1,31 @@
 'use client';
-import { canNavigate } from '@/lib/applications';
-import type { NavGroup } from '@/types';
+import { navGroups } from '@/config/nav-config';
 import { KBarAnimator, KBarPortal, KBarPositioner, KBarProvider, KBarSearch } from 'kbar';
 import { Kbd } from '@/components/ui/kbd';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import RenderResults from './render-result';
 import useThemeSwitching from './use-theme-switching';
+import { useFilteredNavGroups } from '@/hooks/use-nav';
+
 export default function KBar({
   children,
-  groups
+  portfolio
 }: {
   children: React.ReactNode;
-  groups: NavGroup[];
+  portfolio: boolean;
 }) {
   const router = useRouter();
+  const filteredGroups = useFilteredNavGroups(navGroups, portfolio);
+
+  // These action are for the navigation
   const actions = useMemo(() => {
+    // Define navigateTo inside the useMemo callback to avoid dependency array issues
     const navigateTo = (url: string) => {
-      if (canNavigate()) router.push(url);
+      router.push(url);
     };
 
-    const allItems = groups.flatMap((group) => group.items);
+    const allItems = filteredGroups.flatMap((group) => group.items);
 
     return allItems.flatMap((navItem) => {
       // Only include base action if the navItem has a real URL and is not just a container
@@ -52,7 +57,7 @@ export default function KBar({
       // Return only valid actions (ignoring null base actions for containers)
       return baseAction ? [baseAction, ...childActions] : childActions;
     });
-  }, [router, groups]);
+  }, [router, filteredGroups]);
 
   return (
     <KBarProvider actions={actions}>

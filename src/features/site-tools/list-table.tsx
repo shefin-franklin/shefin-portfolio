@@ -37,7 +37,6 @@ type Props = {
   expand?: string;
   empty?: string;
   initialOpen?: string;
-  initialFilter?: string;
 };
 export function ListTable({
   label,
@@ -49,11 +48,10 @@ export function ListTable({
   items,
   expand,
   empty,
-  initialOpen,
-  initialFilter = 'All'
+  initialOpen
 }: Props) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState(initialFilter);
+  const [filter, setFilter] = useState('All');
   const [oldest, setOldest] = useState(false);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);

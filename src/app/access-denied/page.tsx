@@ -9,10 +9,7 @@ export default function Denied() {
         <h1>Admin access required</h1>
         <p>This account doesn’t have permission to manage the portfolio.</p>
         <div className={styles.actions}>
-          <Link className={buttonVariants()} href='/auth/account'>
-            My account
-          </Link>
-          <Link className={buttonVariants({ variant: 'outline' })} href='/auth/sign-in'>
+          <Link className={buttonVariants()} href='/auth/sign-in'>
             Sign in with another account
           </Link>
         </div>

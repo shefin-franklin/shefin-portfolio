@@ -141,9 +141,7 @@ type Letter = {
 };
 export function Inbox() {
   const [recipient, setRecipient] = useState<Recipient>();
-  const params = useSearchParams();
-  const messageId = params.get('message') ?? undefined;
-  const initialFilter = !messageId && params.get('status') === 'New' ? 'New' : 'All';
+  const messageId = useSearchParams().get('message') ?? undefined;
   const change = useChange();
   return (
     <>
@@ -151,8 +149,7 @@ export function Inbox() {
       <Report<Letter[]> path='inbox' interval={10000} showEmpty>
         {(rows) => (
           <ListTable
-            key={messageId ?? initialFilter}
-            initialFilter={initialFilter}
+            key={messageId}
             initialOpen={messageId}
             label='Inbox'
             primary='Sender'

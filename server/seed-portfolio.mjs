@@ -20,7 +20,7 @@ async function seed() {
     const missing = samples[section].filter((entry) => !slugs.has(entry.slug));
     if (!missing.length) continue;
     if (saved.submissions?.some((request) => request.area === section))
-      throw Error('Resolve the earlier submission for ' + section + ' before seeding.');
+      throw Error('Complete the pending review for ' + section + ' before seeding.');
     additions[section] = { $each: missing };
     site[section].push(...missing);
   }

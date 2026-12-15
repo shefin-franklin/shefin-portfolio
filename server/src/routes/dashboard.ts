@@ -24,14 +24,15 @@ import { recordController } from '../controllers/records.ts';
 import * as state from '../controllers/state.ts';
 import { requireAccount, requireAdmin } from '../middleware/auth.ts';
 export const dashboard = Router();
-// Every dashboard endpoint, including notices and session probes, is admin-only.
-dashboard.use(requireAccount, requireAdmin);
-dashboard.get('/admin/session', (_req, res) =>
-  res.set('X-Portfolio-Role', 'Admin').sendStatus(204)
-);
-dashboard.get('/admin/team', (req, res) =>
-  res.json({ role: teamRole(req.account), name: req.account.name })
-);
+dashboard.use(requireAccount);
+dashboard.use((req, res, next) => {
+  const role = teamRole(req.account);
+  if (role === 'Member') return res.status(403).json({ error: 'Team access required.' });
+  res.set('X-Portfolio-Role', role);
+  next();
+});
+dashboard.get('/admin/session', (_req, res) => res.sendStatus(204));
+dashboard.get('/admin/team', (req, res) => res.json({ role: teamRole(req.account) }));
 dashboard.use(
   ['/admin/portfolio', '/admin/reviews', '/admin/tools'],
   selectApplication,
@@ -40,13 +41,22 @@ dashboard.use(
     next();
   }
 );
-dashboard.patch('/admin/portfolio/maintenance', setMaintenance);
+dashboard.patch('/admin/portfolio/maintenance', requireAdmin, setMaintenance);
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
 dashboard.route('/admin/reviews').get(reviews).post(adminLimit, decide);
-dashboard.get('/admin/accounts', selectApplication, listAccounts);
-dashboard.post('/admin/accounts/:id', selectApplication, adminLimit, manageAccount);
-dashboard.post('/admin/demo', selectApplication, adminLimit, issueDemo);
+dashboard.get('/admin/applications', (req, res, next) => {
+  if (['Owner', 'Admin'].includes(teamRole(req.account))) return next();
+  res.json([{ id: 'portfolio', name: 'Portfolio' }]);
+});
+const support: import('express').RequestHandler = (req, res, next) => {
+  if (teamRole(req.account) === 'Manager' && !req.application) return next();
+  return requireAdmin(req, res, next);
+};
+dashboard.get('/admin/accounts', selectApplication, support, listAccounts);
+dashboard.post('/admin/accounts/:id', selectApplication, support, adminLimit, manageAccount);
+dashboard.post('/admin/demo', selectApplication, support, adminLimit, issueDemo);
 dashboard.route('/admin/tools/notices').get(tools.notices).patch(tools.readNotices);
+dashboard.use(requireAdmin);
 dashboard.get('/admin/tools/devices', devices);
 dashboard.delete('/admin/tools/devices/:id', devices);
 dashboard.post('/admin/tools/factor', adminLimit, configureFactor);

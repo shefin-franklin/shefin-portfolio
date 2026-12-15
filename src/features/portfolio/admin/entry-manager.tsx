@@ -9,7 +9,7 @@ import PageContainer from '@/components/layout/page-container';
 import { cn } from '@/lib/utils';
 import type { Entry, Section } from '../entries';
 import type { Portfolio } from '../../../../server/src/portfolio-schema';
-import { useSearchParams } from 'next/navigation';
+import { initial as samples } from '../../../../server/src/portfolio-defaults';
 import { usePortfolio } from './use-portfolio';
 import { EntryTable } from './entry-table';
 import { EntryEditor } from './entry-editor';
@@ -24,21 +24,7 @@ export function EntryManager({
   section: Section;
 }) {
   const { site, mutation, setSite } = usePortfolio(initial);
-  const params = useSearchParams();
-  const [editing, setEditing] = useState<Entry | 'new' | null>(() => {
-    const items = site[section];
-    if (params.has('create') && items.length < 100) return 'new';
-    return items.find((item) => item.slug === params.get('edit')) ?? null;
-  });
-  // Consume the shortcut once so reload after saving returns to the list.
-  useEffect(() => {
-    if (params.has('create') || params.has('edit')) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('create');
-      url.searchParams.delete('edit');
-      window.history.replaceState(null, '', url);
-    }
-  }, [params]);
+  const [editing, setEditing] = useState<Entry | 'new' | null>(null);
   const draftKey = editing
     ? 'portfolio-draft:' + owner + ':' + section + ':' + (editing === 'new' ? '@new' : editing.slug)
     : undefined;
@@ -55,9 +41,14 @@ export function EntryManager({
   useEffect(() => {
     if (!editing && !saving && initial.revision > site.revision) setSite(initial);
   }, [editing, saving, initial, site.revision, setSite]);
+  const direct = !!site.direct;
   const supersede = site.conflicts?.[section];
+  const locked = site.locked?.[section];
   const items = site[section];
   const blog = section === 'blog';
+  const missing = samples[section]
+    .filter((sample) => !items.some((item) => item.slug === sample.slug))
+    .slice(0, 100 - items.length);
   function open(item: Entry | 'new' | null) {
     mutation.reset();
     setEditing(item);
@@ -83,13 +74,21 @@ export function EntryManager({
     );
     toast.promise(request, {
       loading: blog ? 'Saving posts…' : 'Saving projects…',
-      success: () => ({ message: 'Changes saved', description: title }),
+      success: (result) => {
+        if (!direct && !result.pending?.[section])
+          return { message: 'Changes reverted. The review is closed.' };
+        return {
+          message: direct ? 'Changes saved' : 'Sent for review',
+          description: title ?? (direct ? undefined : 'Awaiting team lead and manager approval.')
+        };
+      },
       error: (error: Error) => error.message
     });
   }
   if (editing)
     return (
       <EntryEditor
+        direct={direct}
         author={site.name}
         section={section}
         original={editing === 'new' ? undefined : editing}
@@ -116,7 +115,7 @@ export function EntryManager({
         items.length +
         ' total · ' +
         items.filter((item) => item.published && !item.publishAt).length +
-        ' published · ' +
+        (direct ? ' published · ' : ' marked for publication · ') +
         items.filter((item) => item.published && item.publishAt).length +
         ' scheduled · ' +
         items.filter((item) => !item.published).length +
@@ -132,7 +131,21 @@ export function EntryManager({
           >
             View {section} <Icons.externalLink />
           </a>
-          <Button disabled={items.length >= 100 || mutation.isPending} onClick={() => open('new')}>
+          {!locked && missing.length > 0 && (
+            <Button
+              variant='outline'
+              disabled={mutation.isPending}
+              onClick={() =>
+                save([...items, ...missing.map((item) => ({ ...item, published: false }))])
+              }
+            >
+              Add sample entries
+            </Button>
+          )}
+          <Button
+            disabled={!!locked || items.length >= 100 || mutation.isPending}
+            onClick={() => open('new')}
+          >
             <Icons.add />
             {blog ? 'Add post' : 'Add project'}
           </Button>
@@ -140,14 +153,18 @@ export function EntryManager({
       }
     >
       <LivePortfolio revision={site.revision} />
-      {supersede && (
-        <p className='mb-4 text-muted-foreground text-sm'>
-          Saving will replace an earlier submission.{' '}
-          <Link className='underline' href='/admin/reviews'>
-            Compare changes
-          </Link>
-        </p>
-      )}
+      <p className='mb-4 text-sm text-muted-foreground'>
+        {direct
+          ? supersede
+            ? 'A submission is pending in this section. Saving will replace it.'
+            : 'Admin changes take effect immediately.'
+          : locked
+            ? 'Read only · ' + locked + ' has a submission in this section.'
+            : 'Working copy · Submitting replaces the pending review for this section.'}{' '}
+        <Link className='underline' href='/admin/reviews'>
+          Reviews
+        </Link>
+      </p>
       {mutation.error && (
         <p className='text-destructive mb-3 text-sm' role='alert'>
           {mutation.error.message}
@@ -160,6 +177,9 @@ export function EntryManager({
       )}
       <EntryTable
         key={site.revision}
+        direct={direct}
+        locked={!!locked}
+        pending={site.pending?.[section] ?? []}
         section={section}
         items={items}
         edit={open}

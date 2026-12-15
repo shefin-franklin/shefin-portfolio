@@ -1,17 +1,17 @@
-import type { DashboardSummary } from '../dashboard-summary.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import { accounts, db, ping } from '../config/database.ts';
+import { db, ping } from '../config/database.ts';
 import { activity, expiry } from '../services/activity.ts';
-import { initial } from '../portfolio-defaults.ts';
-import { collection, load, commit, loadPublished, backups } from '../services/portfolio-store.ts';
+import { load, commit, loadPublished, backups } from '../services/portfolio-store.ts';
 import { fitsPortfolio } from '../services/portfolio-workflow.ts';
 import { portfolioSchema } from '../portfolio-schema.ts';
 import { mailtrapConfig, mailStatus, sendContactReply } from '../services/mailtrap.ts';
 import { email } from '../schemas/input.ts';
 import { apps } from './applications.ts';
 import { ObjectId } from 'mongodb';
-const inboxLimit = 200;
+import { teamRole } from '../services/identity.ts';
+import { isAdmin } from '../workflow.ts';
+
 const inbox = db.collection<{
   replies?: {
     id: string;
@@ -101,9 +101,9 @@ function describe(event: string, status: number) {
   if (status >= 400) return 'Update failed · ' + status;
   if (event.endsWith('submitted')) return 'New submission for review';
   if (event.includes('/admin/reviews')) {
-    if (event.endsWith('approve')) return 'Submission applied';
+    if (event.endsWith('approve')) return 'Review approved';
     if (event.endsWith('return')) return 'Changes requested';
-    if (event.endsWith('withdraw')) return 'Submission discarded';
+    if (event.endsWith('withdraw')) return 'Review withdrawn';
   }
   if (event.includes('/maintenance') || event.includes('/schedule'))
     return 'Maintenance settings updated';
@@ -142,6 +142,7 @@ export const readNotices: RequestHandler = async (req, res) => {
   res.json({ ok: true });
 };
 export const notices: RequestHandler = async (req, res) => {
+  const admin = isAdmin(teamRole(req.account));
   const [rows, letters, receipt] = await Promise.all([
     activity
       .find({
@@ -154,14 +155,13 @@ export const notices: RequestHandler = async (req, res) => {
       .sort({ at: -1 })
       .limit(50)
       .toArray(),
-    inbox
-      .find(
-        { status: { $ne: 'Archived' }, expires: { $gt: new Date() } },
-        { projection: { name: 1, at: 1 } }
-      )
-      .sort({ at: -1 })
-      .limit(50)
-      .toArray(),
+    admin
+      ? inbox
+          .find({ status: { $ne: 'Archived' } }, { projection: { name: 1, at: 1 } })
+          .sort({ at: -1 })
+          .limit(50)
+          .toArray()
+      : [],
     receipts.findOne({ _id: req.account.owner })
   ]);
   const read = new Set(receipt?.ids);
@@ -170,8 +170,17 @@ export const notices: RequestHandler = async (req, res) => {
     at,
     status,
     event: describe(event, status),
-    actor,
-    destination: event.endsWith('submitted') ? 'reviews' : 'activity'
+    actor: admin ? actor : undefined,
+    destination:
+      status >= 400
+        ? admin
+          ? 'activity'
+          : undefined
+        : event.includes('/reviews') || event.endsWith('submitted')
+          ? 'reviews'
+          : admin
+            ? 'activity'
+            : undefined
   }));
   const messages = letters.map(({ _id, name, at }) => ({
     id: _id.toHexString(),
@@ -188,82 +197,8 @@ export const notices: RequestHandler = async (req, res) => {
       .map((item) => ({ ...item, read: read.has(item.id) }))
   );
 };
-// The overview polls frequently. Exclude article bodies, full proposals and contact details.
-async function summary(): Promise<DashboardSummary> {
-  const now = Date.now();
-  const days = Array.from({ length: 7 }, (_, i) =>
-    new Date(now - (6 - i) * 86400000).toISOString().slice(0, 10)
-  );
-  const [site, users, enquiries, traffic] = await Promise.all([
-    collection.findOne(
-      { _id: 'site' },
-      {
-        projection: {
-          maintenance: 1,
-          window: 1,
-          'submissions.area': 1,
-          'blog.title': 1,
-          'blog.slug': 1,
-          'blog.published': 1,
-          'blog.publishAt': 1,
-          'projects.title': 1,
-          'projects.slug': 1,
-          'projects.published': 1,
-          'projects.publishAt': 1
-        }
-      }
-    ),
-    accounts.countDocuments({ appId: { $exists: false } }),
-    // Count the same window of messages that the inbox can display.
-    inbox
-      .find({ expires: { $gt: new Date(now) } }, { projection: { status: 1 } })
-      .sort({ at: -1 })
-      .limit(inboxLimit)
-      .toArray(),
-    visits
-      .aggregate<{ _id: string; views: number }>([
-        { $match: { day: { $gte: days[0] } } },
-        { $group: { _id: '$day', views: { $sum: '$views' } } }
-      ])
-      .toArray()
-  ]);
-  const portfolio = site ?? initial;
-  const drafts: DashboardSummary['drafts'] = [];
-  const upcoming: DashboardSummary['upcoming'] = [];
-  if (site?.window) {
-    const { start, end } = site.window;
-    if (Date.parse(start) > now)
-      upcoming.push({ title: 'Maintenance starts', at: start, kind: 'Site' });
-    if (Date.parse(end) > now) upcoming.push({ title: 'Maintenance ends', at: end, kind: 'Site' });
-  }
-  const content = sections.map((section) => {
-    const items = portfolio[section];
-    let published = 0,
-      scheduled = 0;
-    for (const { title, slug, published: visible, publishAt } of items) {
-      if (!visible) drafts.push({ section, title, slug });
-      else if (publishAt && Date.parse(publishAt) > now) {
-        scheduled++;
-        upcoming.push({ title, at: publishAt, kind: section === 'blog' ? 'Blog' : 'Project' });
-      } else published++;
-    }
-    return { section, published, scheduled, drafts: items.length - published - scheduled };
-  });
-  return {
-    maintenance: portfolio.maintenance,
-    content,
-    enquiries: enquiries.filter((row) => row.status === 'New').length,
-    users,
-    submissions: site?.submissions?.length ?? 0,
-    drafts: drafts.slice(0, 4),
-    upcoming: upcoming.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(0, 4),
-    traffic: days.map((day) => ({ day, views: traffic.find(({ _id }) => _id === day)?.views ?? 0 }))
-  };
-}
-
 export const report: RequestHandler = async (req, res) => {
   const tab = req.params.tab;
-  if (tab === 'summary') return res.json(await summary());
   if (tab === 'activity') {
     const owned = await apps
       .find({ owner: req.account.owner }, { projection: { name: 1 } })
@@ -280,9 +215,9 @@ export const report: RequestHandler = async (req, res) => {
   if (tab === 'inbox') {
     return res.json(
       await inbox
-        .find({ expires: { $gt: new Date() } }, { projection: { sending: 0 } })
+        .find({}, { projection: { sending: 0 } })
         .sort({ at: -1 })
-        .limit(inboxLimit)
+        .limit(200)
         .toArray()
     );
   }
@@ -412,9 +347,11 @@ export const reply: RequestHandler = async (req, res) => {
     const prior = existing.replies?.find((r) => r.id === replyId);
     if (prior) {
       if (prior.subject !== subject || prior.message !== message || prior.sandbox !== sandbox)
-        return res.status(409).json({
-          error: 'This reply was already sent. Open a new reply to send another message.'
-        });
+        return res
+          .status(409)
+          .json({
+            error: 'This reply was already sent. Open a new reply to send another message.'
+          });
       return res.json({ ok: true, sandbox });
     }
     return res
@@ -515,7 +452,7 @@ export const snapshot: RequestHandler = async (req, res) => {
   )
     return res
       .status(409)
-      .json({ error: 'Refresh and resolve earlier submissions before restoring.' });
+      .json({ error: 'Refresh and resolve any open reviews before restoring.' });
   if (section) {
     const entry = old[section].find((e) => e.slug === slug);
     if (!entry) return res.status(404).json({ error: 'Version not found.' });

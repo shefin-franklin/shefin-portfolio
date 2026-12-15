@@ -1,14 +1,22 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { ListTable } from '@/features/site-tools/list-table';
 import PageContainer from '@/components/layout/page-container';
 import { Cover } from '@/features/portfolio/cover';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
 import type { Portfolio } from '../../../../server/src/portfolio-schema';
-import type { ReviewData, Submission } from '../../../../server/src/workflow';
+import {
+  isAdmin,
+  canEdit,
+  mayReview,
+  type ReviewData,
+  type Submission
+} from '../../../../server/src/workflow';
 
 function Changes({ submission, approved }: { submission: Submission; approved: Portfolio }) {
   const { area, proposed } = submission;
@@ -90,76 +98,155 @@ function Changes({ submission, approved }: { submission: Submission; approved: P
   );
 }
 export function ReviewQueue({ data }: { data: ReviewData }) {
-  const { approved, submissions } = data;
+  const { role, email, approved, submissions, history, access } = data;
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState('');
-  function decide(id: string, action: 'approve' | 'withdraw') {
-    if (
-      !window.confirm(
-        action === 'approve'
-          ? 'Apply these changes to the portfolio now?'
-          : 'Discard this unpublished submission?'
-      )
-    )
-      return;
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  function decide(id: string, action: string) {
+    if (action === 'withdraw' && !window.confirm('Discard this entire request?')) return;
     start(async () => {
       setError('');
       try {
         const response = await fetch('/api/admin/reviews', {
           method: 'POST',
           headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id, action, revision: approved.revision })
+          body: JSON.stringify({ id, action, note: notes[id] })
         });
-        if (!response.ok) throw await responseError(response, 'Could not update this submission.');
+        if (!response.ok) throw await responseError(response, 'Review failed.');
         router.refresh();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not update this submission.');
+        setError(err instanceof Error ? err.message : 'Review failed.');
       }
     });
   }
   return (
     <PageContainer
-      pageTitle='Earlier submissions'
-      pageDescription='Unpublished work saved before the switch to direct publishing.'
+      pageTitle='Reviews'
+      pageDescription={
+        role +
+        ' · ' +
+        (isAdmin(role)
+          ? 'Review submissions or apply them directly.'
+          : 'Editor changes need team lead and manager approval unless an admin applies them directly.')
+      }
+      pageHeaderAction={
+        <Button variant='outline' disabled={pending} onClick={() => router.refresh()}>
+          Refresh
+        </Button>
+      }
     >
-      {error && (
-        <p role='alert' className='text-destructive'>
-          {error}
-        </p>
-      )}
-      <ListTable
-        label='Submissions'
-        primary='Section'
-        secondary='Submitted by'
-        time='Submitted'
-        expand='Compare'
-        empty='No earlier submissions remain.'
-        items={submissions.map((item) => ({
-          id: item.id,
-          title: item.area,
-          info: item.author,
-          at: item.submitted,
-          details: (
-            <section className='space-y-4'>
-              {item.feedback && <p>{item.feedback}</p>}
-              <Changes submission={item} approved={approved} />
-              <div className='flex flex-wrap gap-2'>
-                <Button disabled={pending} onClick={() => decide(item.id, 'approve')}>
-                  Apply changes
-                </Button>
-                <Button
-                  variant='outline'
-                  disabled={pending}
-                  onClick={() => decide(item.id, 'withdraw')}
-                >
-                  Discard
-                </Button>
-              </div>
-            </section>
-          )
-        }))}
-      />
+      <div className='space-y-6 wrap-anywhere'>
+        {error && (
+          <p role='alert' className='text-destructive'>
+            {error}
+          </p>
+        )}
+        <ListTable
+          label='Requests'
+          primary='Request'
+          secondary='Submitted by'
+          state='Status'
+          time='Submitted'
+          expand='Review'
+          filters={['Awaiting team lead', 'Awaiting manager', 'Changes requested']}
+          empty='No open requests'
+          items={[...submissions, ...access].map((r) => {
+            const target = 'target' in r ? r.target : undefined;
+            return {
+              id: r.id,
+              title: 'area' in r ? 'Portfolio · ' + r.area : r.target + ' → ' + r.access,
+              info: r.author,
+              at: r.submitted,
+              status: r.feedback
+                ? 'Changes requested'
+                : r.lead
+                  ? 'Awaiting manager'
+                  : 'Awaiting team lead',
+              search: r.lead,
+              details: (
+                <section className='space-y-4'>
+                  {r.lead && <p>Lead approved by {r.lead}</p>}
+                  {r.feedback && <p>{r.feedback}</p>}
+                  {'area' in r && <Changes submission={r} approved={approved} />}
+                  {mayReview(role, email, r, target) && (
+                    <>
+                      <Textarea
+                        aria-label='Feedback'
+                        placeholder='Feedback required when returning changes'
+                        maxLength={500}
+                        value={notes[r.id] ?? ''}
+                        onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })}
+                      />
+                      <div className='flex flex-wrap gap-2'>
+                        <Button disabled={pending} onClick={() => decide(r.id, 'approve')}>
+                          {isAdmin(role) || r.lead ? 'Approve and apply' : 'Approve for manager'}
+                        </Button>
+                        <Button
+                          variant='outline'
+                          disabled={pending || !notes[r.id]?.trim()}
+                          onClick={() => decide(r.id, 'return')}
+                        >
+                          Request changes
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                  <div className='flex flex-wrap items-center gap-4'>
+                    {'area' in r &&
+                      r.author === email &&
+                      !isAdmin(role) &&
+                      canEdit(role, r.area) && (
+                        <Link
+                          className='underline'
+                          href={r.area === 'profile' ? '/admin' : '/admin/' + r.area}
+                        >
+                          Edit section
+                        </Link>
+                      )}
+                    {(r.author === email || isAdmin(role)) && (
+                      <Button
+                        variant='outline'
+                        disabled={pending}
+                        onClick={() => decide(r.id, 'withdraw')}
+                      >
+                        Withdraw request
+                      </Button>
+                    )}
+                  </div>
+                </section>
+              )
+            };
+          })}
+        />
+        {history.length > 0 && (
+          <div className='space-y-3'>
+            <h2 className='text-lg font-medium'>Recent decisions</h2>
+            <ListTable
+              label='Decisions'
+              primary='Decision'
+              secondary='Reviewed by'
+              time='Decided'
+              expand='Details'
+              items={history.map((h, i) => ({
+                id: h.at + h.area + i,
+                title: h.decision.split(':')[0],
+                subtitle: h.area,
+                info: h.by,
+                at: h.at,
+                search: h.author + ' ' + h.decision,
+                details: (
+                  <div>
+                    <p>{h.decision}</p>
+                    <p>Submitted by {h.author}</p>
+                    {h.lead && <p>Lead · {h.lead}</p>}
+                  </div>
+                )
+              }))}
+            />
+          </div>
+        )}
+      </div>
     </PageContainer>
   );
 }

@@ -21,6 +21,7 @@ import { useUnsavedChanges } from './use-portfolio';
 
 type Props = {
   draftKey?: string;
+  direct?: boolean;
   demo?: boolean;
   author: string;
   section: Section;
@@ -53,6 +54,7 @@ function slugify(title: string) {
 
 export function EntryEditor({
   draftKey,
+  direct = false,
   demo = false,
   author,
   section,
@@ -329,11 +331,15 @@ export function EntryEditor({
                 <form.AppField name='published'>
                   {(field) => (
                     <field.SwitchField
-                      label={demo ? 'Published in demo' : 'Published'}
+                      label={
+                        demo ? 'Published in demo' : direct ? 'Published' : 'Publish after approval'
+                      }
                       description={
                         demo
                           ? 'Changes are local to this demo.'
-                          : 'Publish now or choose a later time. Turn off to keep this entry private.'
+                          : direct
+                            ? 'Publish now or choose a later time. Turn off to keep this entry private.'
+                            : 'Submit for team review before changes go live.'
                       }
                     />
                   )}
@@ -376,9 +382,11 @@ export function EntryEditor({
                     {demo
                       ? 'Demo preview'
                       : published
-                        ? entry.publishAt
-                          ? 'Scheduled · ' + new Date(entry.publishAt).toLocaleString()
-                          : 'Public on save'
+                        ? direct
+                          ? entry.publishAt
+                            ? 'Scheduled · ' + new Date(entry.publishAt).toLocaleString()
+                            : 'Public on save'
+                          : 'Proposed for publication'
                         : 'Draft'}{' '}
                     · /{section}/{entry.slug}
                   </p>
@@ -414,7 +422,13 @@ export function EntryEditor({
               onClick={() => {
                 if (
                   window.confirm(
-                    (demo ? 'Delete from demo: “' : 'Delete immediately: “') + original.title + '”?'
+                    (demo
+                      ? 'Delete from demo: “'
+                      : direct
+                        ? 'Delete immediately: “'
+                        : 'Request deletion of “') +
+                      original.title +
+                      '”?'
                   )
                 )
                   remove();
@@ -433,15 +447,17 @@ export function EntryEditor({
           <LoadingButton type='submit' disabled={!!original && !dirty} loading={saving}>
             {demo
               ? 'Save in demo'
-              : published
-                ? values.publishAt
-                  ? 'Schedule publication'
+              : direct
+                ? published
+                  ? values.publishAt
+                    ? 'Schedule publication'
+                    : original?.published
+                      ? 'Save changes'
+                      : 'Publish now'
                   : original?.published
-                    ? 'Save changes'
-                    : 'Publish now'
-                : original?.published
-                  ? 'Move to drafts'
-                  : 'Save draft'}
+                    ? 'Move to drafts'
+                    : 'Save draft'
+                : 'Submit for review'}
           </LoadingButton>
         </div>
       </form>

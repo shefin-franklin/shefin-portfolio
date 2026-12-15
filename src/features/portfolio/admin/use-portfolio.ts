@@ -14,7 +14,10 @@ async function save(site: Save): Promise<WorkingCopy> {
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...site,
-      conflicts: undefined
+      locked: undefined,
+      pending: undefined,
+      conflicts: undefined,
+      direct: undefined
     })
   });
   if (response.status === 401) throw Error('Admin session required. Sign in again in another tab.');
@@ -45,22 +48,19 @@ export function useUnsavedChanges(dirty: boolean) {
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
-    function confirmNavigation(event: Event) {
-      if (!window.confirm('Discard unsaved changes?')) event.preventDefault();
-    }
     function guard(event: MouseEvent) {
       const link = event.target instanceof Element ? event.target.closest('a') : null;
       if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey)
         return;
-      confirmNavigation(event);
-      if (event.defaultPrevented) event.stopPropagation();
+      if (!window.confirm('Discard unsaved changes?')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     }
     window.addEventListener('beforeunload', warn);
-    window.addEventListener('dashboard:navigate', confirmNavigation);
     document.addEventListener('click', guard, true);
     return () => {
       window.removeEventListener('beforeunload', warn);
-      window.removeEventListener('dashboard:navigate', confirmNavigation);
       document.removeEventListener('click', guard, true);
     };
   }, [dirty]);

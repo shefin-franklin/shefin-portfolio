@@ -1,6 +1,5 @@
 'use client';
 
-import { canNavigate } from '@/lib/applications';
 import { useState } from 'react';
 import { Icons } from '@/components/icons';
 import Link from 'next/link';
@@ -111,7 +110,7 @@ export function NotificationCenter({ portfolio }: { portfolio: boolean }) {
                   onMarkAsRead={markAsRead}
                   onAction={(notifId, actionId) => {
                     const route = actionRoute(actionId, notifId);
-                    if (route && canNavigate()) {
+                    if (route) {
                       markAsRead(notifId);
                       setOpen(false);
                       router.push(route);

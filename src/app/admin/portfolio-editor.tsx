@@ -3,11 +3,15 @@ import { useSelector } from '@tanstack/react-form';
 import { useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
+import Link from 'next/link';
 import PageContainer from '@/components/layout/page-container';
+import { Icons } from '@/components/icons';
+import { buttonVariants } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { Card, CardHeader, CardContent, CardTitle, CardFooter } from '@/components/ui/card';
 import { FieldGroup } from '@/components/ui/field';
 import { useAppForm } from '@/lib/form';
+import { cn } from '@/lib/utils';
 import { usePortfolio, useUnsavedChanges } from '@/features/portfolio/admin/use-portfolio';
 import { portfolioSchema, type Portfolio } from '../../../server/src/portfolio-schema';
 
@@ -56,7 +60,22 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
     <PageContainer
       pageTitle='Edit portfolio'
       pageDescription='Manage your profile, education and contact details.'
+      pageHeaderAction={
+        <Link target='_blank' href='/' className={cn(buttonVariants({ variant: 'outline' }))}>
+          View site <Icons.externalLink />
+        </Link>
+      }
     >
+      <div className='mb-5 flex flex-wrap gap-2'>
+        <Link href='/admin/projects' className={cn(buttonVariants({ variant: 'outline' }))}>
+          <Icons.code />
+          Projects ({site.projects.length})
+        </Link>
+        <Link href='/admin/blog' className={cn(buttonVariants({ variant: 'outline' }))}>
+          <Icons.post />
+          Blog ({site.blog.length})
+        </Link>
+      </div>
       <LivePortfolio revision={Math.max(site.revision, initial.revision)} />
       {conflict && (
         <div role='alert' className='mb-4 rounded-lg border p-4 text-sm'>

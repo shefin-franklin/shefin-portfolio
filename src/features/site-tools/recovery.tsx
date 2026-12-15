@@ -76,7 +76,7 @@ export function Versions() {
             title={'Current version ' + revision}
             note={
               open.length
-                ? 'Resolve earlier submissions from the dashboard before restoring affected sections.'
+                ? 'Resolve open reviews before restoring affected sections.'
                 : 'Choose a backup to review entries or download a copy.'
             }
           />

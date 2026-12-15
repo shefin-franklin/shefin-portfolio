@@ -9,16 +9,18 @@ type BreadcrumbItem = {
   link: string;
 };
 
+// This allows to add custom title as well
 const routeMapping: Record<string, BreadcrumbItem[]> = {
-  '/admin': [{ title: 'Dashboard', link: '/admin' }],
-  '/admin/portfolio': [
-    { title: 'Dashboard', link: '/admin' },
-    { title: 'Edit portfolio', link: '/admin/portfolio' }
+  '/admin': [{ title: 'Edit portfolio', link: '/admin' }],
+  '/admin/employee': [
+    { title: 'Dashboard', link: '/admin/overview' },
+    { title: 'Employee', link: '/admin/employee' }
   ],
-  '/admin/users': [
-    { title: 'Dashboard', link: '/admin' },
-    { title: 'Directory', link: '/admin/users' }
+  '/admin/product': [
+    { title: 'Dashboard', link: '/admin/overview' },
+    { title: 'Product', link: '/admin/product' }
   ]
+  // Add more custom mappings as needed
 };
 
 export function useBreadcrumbs() {
@@ -43,8 +45,13 @@ export function useBreadcrumbs() {
     return segments.map((segment, index) => {
       const path = `/${segments.slice(0, index + 1).join('/')}`;
       return {
-        title: path === '/admin' ? 'Dashboard' : segment.charAt(0).toUpperCase() + segment.slice(1),
-        link: path === '/admin/settings' ? '/admin/settings/profile' : path
+        title: segment.charAt(0).toUpperCase() + segment.slice(1),
+        link:
+          path === '/admin'
+            ? '/admin'
+            : path === '/admin/settings'
+              ? '/admin/settings/profile'
+              : path
       };
     });
   }, [pathname, tab]);

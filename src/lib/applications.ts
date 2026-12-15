@@ -13,8 +13,3 @@ export function authPaths(app?: Application) {
     api: scoped ? '/api/apps/' + app.id + '/auth' : '/api/auth'
   };
 }
-
-// Programmatic navigation bypasses the editor's click and beforeunload handlers.
-export function canNavigate() {
-  return window.dispatchEvent(new Event('dashboard:navigate', { cancelable: true }));
-}

@@ -1,8 +1,22 @@
 import type { RequestHandler } from 'express';
+import { accounts } from '../config/database.ts';
 import { portfolioSchema } from '../portfolio-schema.ts';
+
+import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { areas, mergeArea, type ReviewData } from '../workflow.ts';
+
+import { reserved, teamRole, roleChange } from '../services/identity.ts';
+import {
+  isAdmin,
+  areas,
+  canEdit,
+  mayReview,
+  mergeArea,
+  reviewer,
+  visibleSite,
+  type ReviewData
+} from '../workflow.ts';
 
 import {
   load,
@@ -11,10 +25,10 @@ import {
   subscribe,
   latestRevision
 } from '../services/portfolio-store.ts';
-import { editorView, fitsPortfolio } from '../services/portfolio-workflow.ts';
+import { editorView, working, fitsPortfolio } from '../services/portfolio-workflow.ts';
 
-export const readPortfolio: RequestHandler = async (_req, res) => {
-  res.json(editorView(await load()));
+export const readPortfolio: RequestHandler = async (req, res) => {
+  res.json(editorView(await load(), teamRole(req.account), req.account.email));
 };
 export const publishedPortfolio: RequestHandler = async (_req, res) => {
   const site = await loadPublished();
@@ -81,76 +95,183 @@ export const setMaintenance: RequestHandler = async (req, res) => {
     state.history = state.history.slice(0, 50);
     if (!(await commit(state))) return res.status(409).json(stale);
   }
-  res.json(editorView(state));
+  res.json(editorView(state, teamRole(req.account), req.account.email));
 };
 
 export const savePortfolio: RequestHandler = async (req, res) => {
+  const role = teamRole(req.account);
+  if (reviewer(role)) return res.status(403).json({ error: 'Reviewers cannot edit submissions.' });
   const site = portfolioSchema.parse(req.body);
   const state = await load();
-  const current = state.approved;
+  const current = isAdmin(role) ? state.approved : working(state, role);
   if (site.revision !== current.revision) return res.status(409).json(stale);
   const changed = areas.filter(
     (area) => !isDeepStrictEqual(mergeArea(current, site, area), current)
   );
-  if (!changed.length) return res.json(editorView(state));
+  if (changed.some((area) => !canEdit(role, area)))
+    return res.status(403).json({ error: 'This section is outside your role.' });
+  if (!changed.length) return res.json(editorView(state, role, req.account.email));
   if (changed.length !== 1)
-    return res.status(400).json({ error: 'Save changes to one section at a time.' });
+    return res.status(400).json({ error: 'Submit changes to one section at a time.' });
   const area = changed[0];
   const previous = state.submissions.find((s) => s.area === area);
-  if (previous && req.body.supersede !== previous.id)
-    return res
-      .status(409)
-      .json({ error: 'This section has an earlier submission. Refresh before replacing it.' });
-  state.approved = mergeArea(current, site, area);
+  if (
+    previous &&
+    (isAdmin(role) ? req.body.supersede !== previous.id : previous.author !== req.account.email)
+  )
+    return res.status(409).json({
+      error: isAdmin(role)
+        ? 'A review is open in this section. Refresh before replacing it.'
+        : 'Another editor has this section in review.'
+    });
+
+  const next = mergeArea(state.approved, site, area);
   state.submissions = state.submissions.filter((s) => s.area !== area);
-  if (!fitsPortfolio(state.approved, state.submissions))
+  if (!fitsPortfolio(next, state.submissions))
     return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
-  state.history.unshift({
+
+  // Undoing every edit closes the review instead of leaving a locked, empty request.
+  const reverted = previous && !isAdmin(role) && isDeepStrictEqual(next, state.approved);
+  if (isAdmin(role) || reverted) {
+    state.approved = next;
+    state.history.unshift({
+      area,
+      author: req.account.email,
+      by: req.account.email,
+      at: new Date().toISOString(),
+      decision: reverted
+        ? 'Withdrawn'
+        : previous
+          ? 'Saved directly, replacing the submission by ' + previous.author
+          : 'Saved directly'
+    });
+    state.history = state.history.slice(0, 50);
+    if (!(await commit(state))) return res.status(409).json(stale);
+    return res.json(editorView(state, role, req.account.email));
+  }
+  // Store only this section. Changes always invalidate earlier approvals.
+  const proposed = {
+    ...site,
+    blog: area === 'blog' ? site.blog : [],
+    projects: area === 'projects' ? site.projects : []
+  };
+  if (res.locals) res.locals.submitted = true;
+  state.submissions.push({
+    id: randomUUID(),
     area,
     author: req.account.email,
-    by: req.account.email,
-    at: new Date().toISOString(),
-    decision: previous
-      ? 'Saved directly, replacing the submission by ' + previous.author
-      : 'Saved directly'
+    submitted: new Date().toISOString(),
+    proposed
   });
-  state.history = state.history.slice(0, 50);
   if (!(await commit(state))) return res.status(409).json(stale);
-  res.json(editorView(state));
+  res.json(editorView(state, role, req.account.email));
 };
 
-// Compatibility for unpublished content left over from the former review queue.
-// Role requests are never read or applied here.
-export const reviews: RequestHandler = async (_req, res) => {
-  const { approved, submissions, history } = await load();
-  res.json({ approved, submissions, history } satisfies ReviewData);
+export const reviews: RequestHandler = async (req, res) => {
+  const role = teamRole(req.account);
+  const data = await load();
+  const all = reviewer(role) || isAdmin(role);
+  const access = all
+    ? await accounts
+        .find(
+          { appId: { $exists: false }, accessRequest: { $exists: true } },
+          { projection: { email: 1, accessRequest: 1 } }
+        )
+        .toArray()
+    : [];
+  res.json({
+    role,
+    email: req.account.email,
+    approved: visibleSite(data.approved, role),
+    submissions: data.submissions.filter((s) => all || canEdit(role, s.area)),
+    history: data.history.filter((s) => all || canEdit(role, s.area)),
+    access: access.map((a) => ({ ...a.accessRequest!, target: a.email }))
+  } satisfies ReviewData);
 };
-
+async function activeRole(email: string) {
+  const account = await accounts.findOne({ email, appId: { $exists: false } });
+  return account ? teamRole(account) : 'Member';
+}
 export const decide: RequestHandler = async (req, res) => {
-  const { id, action, revision } = z
+  const { id, action, note } = z
     .object({
       id: z.uuid(),
-      action: z.enum(['approve', 'withdraw']),
-      revision: z.int().nonnegative()
+      action: z.enum(['approve', 'return', 'withdraw']),
+      note: z.string().trim().max(500).default('')
     })
     .parse(req.body);
+  if (action === 'return' && !note)
+    return res.status(400).json({ error: 'Explain what needs to change.' });
+  const role = teamRole(req.account),
+    email = req.account.email;
   const state = await load();
   const submission = state.submissions.find((s) => s.id === id);
-  if (!submission || state.approved.revision !== revision) return res.status(409).json(stale);
-  state.submissions = state.submissions.filter((s) => s.id !== id);
-  if (action === 'approve') {
-    state.approved = mergeArea(state.approved, submission.proposed, submission.area);
-    if (!fitsPortfolio(state.approved, state.submissions))
-      return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
+  const target = submission
+    ? null
+    : await accounts.findOne({ 'accessRequest.id': id, appId: { $exists: false } });
+  const request = submission ?? target?.accessRequest;
+  if (!request) return res.status(409).json(stale);
+  if (target && reserved(target.email, target.appId))
+    return res.status(403).json({ error: 'Owner accounts are protected.' });
+  if (
+    action === 'withdraw'
+      ? request.author !== email && !isAdmin(role)
+      : !mayReview(role, email, request, target?.email)
+  )
+    return res.status(403).json({ error: 'You cannot make this decision.' });
+  if (action === 'approve' && !isAdmin(role)) {
+    const author = await activeRole(request.author);
+    if (
+      (submission ? !canEdit(author, submission.area) : author !== 'Owner') ||
+      (request.lead && (await activeRole(request.lead)) !== 'Team lead')
+    )
+      return res.status(409).json({ error: 'A required role changed. Withdraw and resubmit.' });
   }
-  state.history.unshift({
-    area: submission.area,
-    author: submission.author,
-    by: req.account.email,
-    at: new Date().toISOString(),
-    decision: action === 'approve' ? 'Applied' : 'Discarded'
-  });
-  state.history = state.history.slice(0, 50);
-  if (!(await commit(state))) return res.status(409).json(stale);
+  const final = action === 'approve' && (isAdmin(role) || role === 'Manager');
+  // Rotate the decision id so stale tabs cannot repeat a transition.
+  const update = action === 'return' ? { feedback: note } : { lead: email };
+  if (submission) {
+    if (final) state.approved = mergeArea(state.approved, submission.proposed, submission.area);
+    state.history = [
+      {
+        area: submission.area,
+        author: submission.author,
+        lead: submission.lead,
+        by: email,
+        at: new Date().toISOString(),
+        decision: final
+          ? 'Approved'
+          : action === 'approve'
+            ? 'Lead approved'
+            : action === 'return'
+              ? 'Changes requested: ' + note
+              : 'Withdrawn'
+      },
+      ...state.history
+    ].slice(0, 50);
+    if (final || action === 'withdraw')
+      state.submissions = state.submissions.filter((s) => s.id !== id);
+    else Object.assign(submission, update, { id: randomUUID() });
+    if (!(await commit(state))) return res.status(409).json(stale);
+  } else if (target?.accessRequest) {
+    const { matchedCount } = await accounts.updateOne(
+      {
+        owner: target.owner,
+        version: target.version,
+        appId: { $exists: false },
+        email: target.email,
+        'accessRequest.id': id
+      },
+      final
+        ? roleChange(
+            target.accessRequest.access,
+            isAdmin(role) ? email : request.lead + ' and ' + email
+          )
+        : action === 'withdraw'
+          ? { $unset: { accessRequest: 1 } }
+          : { $set: { accessRequest: { ...target.accessRequest, ...update, id: randomUUID() } } }
+    );
+    if (!matchedCount) return res.status(409).json(stale);
+  }
   res.json({ ok: true });
 };

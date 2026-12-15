@@ -139,10 +139,10 @@ export function UserFormSheet({ user, open, onOpenChange }: UserFormSheetProps) 
                 name='role'
                 children={(field) => (
                   <field.SelectField
-                    label='Job title'
+                    label='Role'
                     required
                     options={ROLE_OPTIONS}
-                    placeholder='Select job title'
+                    placeholder='Select role'
                   />
                 )}
               />
