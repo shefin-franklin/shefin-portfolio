@@ -23,8 +23,6 @@ import {
   SidebarMenuSubItem,
   useSidebar
 } from '@/components/ui/sidebar';
-import { navGroups } from '@/config/nav-config';
-import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
 import Link from 'next/link';
@@ -45,9 +43,8 @@ const subItemClass =
 // 4px horizontal padding on the icon rail lets 32px buttons fit the 2.375rem rail
 const railPadding = 'group-data-[collapsible=icon]:px-1';
 
-export default function AppSidebar() {
+export default function AppSidebar({ groups: filteredGroups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
-  const filteredGroups = useFilteredNavGroups(navGroups);
   const activeUrl = getActiveUrl(pathname, filteredGroups);
 
   return (

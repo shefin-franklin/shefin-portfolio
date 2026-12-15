@@ -128,9 +128,9 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 
 1. Set `ADMIN_EMAILS` to your own email address on the API server. Use the root `.env.local` for local development or Render environment variables for production. Restart the API after changes. Separate multiple addresses with commas. All listed accounts can edit the same site. Keep at least one owner configured to manage team access.
 2. Sign in at `/auth/sign-in`. New accounts must first complete email verification at `/auth/sign-up` with Mailtrap configured. Signing up alone grants no admin rights.
-3. Edit your profile, education and links at `/admin`. Open `/admin/projects` or `/admin/blog` to search entries by title, filter by publication status or update selected entries together.
+3. Open **Dashboard** at `/admin` for open reviews, new enquiries, publishing totals, traffic and upcoming events. Use **Edit portfolio** at `/admin/portfolio` to update your profile, education and links. Open `/admin/projects` or `/admin/blog` to search entries by title, filter by publication status or update selected entries together.
 4. Select a title or **Edit** to open the editor. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Choose **Automatic** for a suggestion based on title, tags, summary, slug and body. Select an illustration or use **New variation** to change the colours or composition. The chosen variation is saved with the entry. Preview the result, then save directly as an admin or submit for review as an editor. Keep the publish switch off for private drafts.
-5. New portfolios start with ten project case studies and ten blog posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing.
+5. The overview refreshes every ten seconds while open. It shows up to four drafts and four upcoming events. Select a draft to resume editing. **New enquiries** opens the New filter for the latest 200 messages. Page views cover seven UTC calendar days.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
 ### Site settings
@@ -173,7 +173,7 @@ MongoDB replica sets and Atlas propagate changes between API instances via chang
 
 ### Publish starter content
 
-Run `npm --prefix server run seed:portfolio` to publish the ten posts and ten project case studies in the database selected by the server’s `MONGODB_URI`. The command creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if a section it would update has a pending review. Running it again leaves existing slugs untouched. Use **Add sample entries** in the dashboard if you want drafts for review instead.
+Run `npm --prefix server run seed:portfolio` to publish the ten posts and ten project case studies in the database selected by the server’s `MONGODB_URI`. The command creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if a section it would update has a pending review. Running it again leaves existing slugs untouched.
 
 ### Covers
 
@@ -181,15 +181,15 @@ Choose a built-in illustration or leave **Automatic** selected to match the entr
 
 ## Switching applications
 
-Open the application menu at the top of the admin sidebar. Choose **Create application** to start a separate workspace. Use the same menu to switch or rename the active application. The browser remembers your selection. Switching from Users or Product keeps you on that list and clears filters.
+Open the application menu at the top of the admin sidebar. Choose **Create application** to start a separate workspace. Use the same menu to switch or rename the active application. The browser remembers your selection. Expand **Workspace** to open Directory, Products or Kanban. Switching from Directory or Products keeps you on that list and clears filters.
 
-Portfolio retains the existing records and is the only workspace with the public site editor. Each additional application belongs to the admin who created it and has its own directory, products, Kanban board, chat, notifications and settings. Directory entries are managed records. Adding one does not create a login or grant access. Connecting a separate service to sync its users requires an integration with that service.
+Portfolio retains the existing records and is the only workspace with the public site editor. Each additional application belongs to the admin who created it and has its own directory, products, Kanban board, notifications and settings. The previous chat demo remains available at `/admin/chat` for saved conversations. It uses simulated replies. Directory entries are managed records. Adding one does not create a login or grant access. Connecting a separate service to sync its users requires an integration with that service.
 
 ## Application authentication
 
 Choose **Authentication** at `/admin/authentication` to copy the selected app’s registration and login links. These pages run on the portfolio domain. Additional apps use `/apps/<id>/sign-up`, `/apps/<id>/sign-in` and `/apps/<id>/account`. Portfolio keeps its existing `/auth` paths. Each app has separate verification codes, passwords, reset links and sessions. Configure Mailtrap and APP_ORIGIN on the API for email delivery.
 
-Members can update their name, change their password and sign out. Verified Portfolio accounts in `ADMIN_EMAILS` are protected owners. Owners and admins manage logins and portfolio roles under **Authentication**. A job title in the Users directory or a login in another application never grants team access.
+Members can update their name, change their password and sign out. Verified Portfolio accounts in `ADMIN_EMAILS` are protected owners. Owners and admins manage logins and portfolio roles under **Authentication**. A job title in the directory or a login in another application never grants team access.
 
 ### Team access and reviews
 

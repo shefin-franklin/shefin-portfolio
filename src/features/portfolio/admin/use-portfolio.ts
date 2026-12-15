@@ -48,19 +48,22 @@ export function useUnsavedChanges(dirty: boolean) {
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
+    function confirmNavigation(event: Event) {
+      if (!window.confirm('Discard unsaved changes?')) event.preventDefault();
+    }
     function guard(event: MouseEvent) {
       const link = event.target instanceof Element ? event.target.closest('a') : null;
       if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey)
         return;
-      if (!window.confirm('Discard unsaved changes?')) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      confirmNavigation(event);
+      if (event.defaultPrevented) event.stopPropagation();
     }
     window.addEventListener('beforeunload', warn);
+    window.addEventListener('dashboard:navigate', confirmNavigation);
     document.addEventListener('click', guard, true);
     return () => {
       window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('dashboard:navigate', confirmNavigation);
       document.removeEventListener('click', guard, true);
     };
   }, [dirty]);

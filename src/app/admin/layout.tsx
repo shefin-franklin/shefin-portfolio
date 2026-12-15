@@ -1,6 +1,5 @@
-import { NotificationCenter } from '@/features/notifications/components/notification-center';
-import Link from 'next/link';
-import { canEdit, type Role } from '../../../server/src/workflow';
+import { isAdmin, type Role } from '../../../server/src/workflow';
+import { dashboardNavigation } from '@/config/nav-config';
 import { DashboardState } from '@/components/layout/dashboard-state';
 import { backend, getApplications } from '@/lib/backend';
 import KBar from '@/components/kbar';
@@ -15,7 +14,7 @@ import { cookies } from 'next/headers';
 
 export const metadata: Metadata = {
   title: 'Shefin Dashboard',
-  description: 'Basic dashboard with Next.js and Shadcn',
+  description: 'Manage portfolio content, reviews and site settings.',
   robots: {
     index: false,
     follow: false
@@ -24,38 +23,17 @@ export const metadata: Metadata = {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { apps, current } = await getApplications();
-  const { role } = await backend<{ role: Role }>('/admin/team');
-  if (role !== 'Owner' && role !== 'Admin')
-    return (
-      <div data-application-id='portfolio'>
-        <nav className='flex flex-wrap items-center gap-5 border-b p-4 text-sm font-medium'>
-          <strong>{role}</strong>
-          <NotificationCenter portfolio />
-          <Link href='/admin/reviews'>Reviews</Link>
-          {role === 'Manager' && <Link href='/admin/authentication'>Authentication</Link>}
-          {canEdit(role, 'blog') && <Link href='/admin/blog'>Blog</Link>}
-          {canEdit(role, 'projects') && <Link href='/admin/projects'>Projects</Link>}
-          <Link className='ml-auto' href='/auth/account'>
-            Account
-          </Link>
-        </nav>
-        <main data-slot='page-scroller' className='mx-auto max-w-7xl'>
-          {children}
-        </main>
-      </div>
-    );
-  const {
-    kanban: board,
-    chat,
-    notifications
-  } = await backend<Record<'kanban' | 'chat' | 'notifications', Record<string, unknown> | null>>(
-    '/state'
-  );
+  const account = await backend<{ role: Role; name: string }>('/admin/team');
+  const portfolio = current.id === 'portfolio';
+  const groups = dashboardNavigation(account.role, portfolio);
+  const notifications = portfolio
+    ? null
+    : await backend<Record<string, unknown> | null>('/state/notifications');
   // Persisting the sidebar state in the cookie.
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
   return (
-    <KBar portfolio={current.id === 'portfolio'}>
+    <KBar groups={groups}>
       {/* Fixed-height shell: the sidebar sits on the --sidebar canvas and the page is an
           inset panel with a single scroller, so nothing needs calc(100vh - header) maths.
           The 2.375rem icon rail leaves 12px either side of the 32px icons. */}
@@ -71,8 +49,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
         >
           Skip to content
         </a>
-        <DashboardState board={board} chat={chat} notifications={notifications} />
-        <AppSidebar apps={apps} current={current} />
+        {!portfolio && <DashboardState notifications={notifications} />}
+        <AppSidebar
+          apps={apps}
+          current={current}
+          groups={groups}
+          account={account}
+          admin={isAdmin(account.role)}
+        />
         <SidebarInset
           id='main-content'
           tabIndex={-1}
@@ -80,7 +64,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           // default 8px) leaves the same 8px gap on both sides of the rail
           className='md:ring-foreground/10 min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0.5'
         >
-          <Header portfolio={current.id === 'portfolio'} />
+          <Header portfolio={portfolio} />
           <InfobarProvider defaultOpen={false} className='min-h-0'>
             <div
               data-slot='page-scroller'

@@ -1,3 +1,5 @@
+import { backend } from '@/lib/backend';
+import { DashboardState } from '@/components/layout/dashboard-state';
 import KanbanViewPage from '@/features/kanban/components/kanban-view-page';
 
 export const metadata = {
@@ -5,5 +7,11 @@ export const metadata = {
 };
 
 export default async function page() {
-  return <KanbanViewPage />;
+  const saved = await backend<Record<string, unknown> | null>('/state/kanban');
+  return (
+    <>
+      <DashboardState board={saved} />
+      <KanbanViewPage />
+    </>
+  );
 }

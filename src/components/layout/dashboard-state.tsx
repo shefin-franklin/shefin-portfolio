@@ -36,21 +36,24 @@ export function DashboardState({
   chat,
   notifications
 }: {
-  board: Saved<typeof useTaskStore>;
-  chat: Saved<typeof useChatStore>;
-  notifications: Saved<typeof useNotificationStore>;
+  board?: Saved<typeof useTaskStore>;
+  chat?: Saved<typeof useChatStore>;
+  notifications?: Saved<typeof useNotificationStore>;
 }) {
   useEffect(() => {
-    const stop = [
-      connect(useTaskStore, 'kanban', ['columns'], board),
-      connect(
-        useChatStore,
-        'chat',
-        ['conversations', 'selectedConversationId', 'replyCursor'],
-        chat
-      ),
-      connect(useNotificationStore, 'notifications', ['notifications'], notifications)
-    ];
+    const stop: (() => void)[] = [];
+    if (board !== undefined) stop.push(connect(useTaskStore, 'kanban', ['columns'], board));
+    if (chat !== undefined)
+      stop.push(
+        connect(
+          useChatStore,
+          'chat',
+          ['conversations', 'selectedConversationId', 'replyCursor'],
+          chat
+        )
+      );
+    if (notifications !== undefined)
+      stop.push(connect(useNotificationStore, 'notifications', ['notifications'], notifications));
     return () => stop.forEach((fn) => fn());
   }, [board, chat, notifications]);
   return null;

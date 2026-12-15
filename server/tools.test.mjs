@@ -56,6 +56,7 @@ test('site tools and access controls', async (t) => {
     request('auth/login', 'POST', { email, password, factor }, status, '');
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
   await tools('history', 'GET', undefined, 403, editor);
+  await tools('summary', 'GET', undefined, 403, editor);
   await tools('notices', 'GET', undefined, 200, editor);
   cookie = await login();
   const other = await login();
@@ -116,6 +117,11 @@ test('site tools and access controls', async (t) => {
       revision,
       window: { start: future, end: new Date(Date.now() + 800000).toISOString() }
     });
+    const summary = await tools('summary');
+    assert.equal(summary.content[0].scheduled, 1);
+    assert.equal(summary.drafts[0].slug, deleted.slug);
+    assert.equal(summary.upcoming.length, 3);
+    assert.equal(summary.maintenance, false);
     const past = new Date(Date.now() - 1000).toISOString();
     await collection.updateOne(
       { _id: 'site' },
@@ -123,6 +129,10 @@ test('site tools and access controls', async (t) => {
     );
     await tick();
     await request('portfolio', 'GET', undefined, 503);
+    const live = await tools('summary');
+    assert.equal(live.maintenance, true);
+    assert.equal(live.content[0].scheduled, 0);
+    assert.equal(live.content[0].published, summary.content[0].published + 1);
     await collection.updateOne({ _id: 'site' }, { $set: { 'window.end': past } });
     await tick();
     assert.ok((await request('portfolio')).blog.some((e) => e.slug === next.slug));
@@ -208,7 +218,9 @@ test('site tools and access controls', async (t) => {
     assert.ok((await tools('notices')).every((n) => n.read));
     assert.ok((await tools('notices', 'GET', undefined, 200, editor)).some((n) => !n.read));
     assert.equal((await tools('inbox'))[0].status, 'New');
+    assert.equal((await tools('summary')).enquiries, 1);
     await tools('inbox', 'POST', { id, status: 'Read' });
+    assert.equal((await tools('summary')).enquiries, 0);
     assert.equal((await tools('inbox'))[0].status, 'Read');
     await tools('inbox', 'POST', { id, status: 'Delete' });
     assert.deepEqual(await tools('inbox'), []);
@@ -219,6 +231,9 @@ test('site tools and access controls', async (t) => {
     for (const first of [true, false])
       await request('visit', 'POST', { first, path: '/' }, 204, '');
     await request('visit', 'POST', { first: true, path: '/' }, 204, '', { dnt: '1' });
+    const { traffic } = await tools('summary');
+    assert.equal(traffic.length, 7);
+    assert.equal(traffic.at(-1).views, 2);
     assert.deepEqual(await tools('analytics'), [{ _id: '/', visitors: 1, views: 2 }]);
   });
 

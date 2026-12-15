@@ -5,7 +5,7 @@ import type { Section } from '@/features/portfolio/entries';
 import { EntryManager } from '@/features/portfolio/admin/entry-manager';
 
 export async function PortfolioSection({ section }: { section: Section }) {
-  if ((await getApplications()).current.id !== 'portfolio') redirect('/admin/overview');
+  if ((await getApplications()).current.id !== 'portfolio') redirect('/admin');
   const [site, account] = await Promise.all([
     backend<Portfolio>('/admin/portfolio'),
     backend<{ email: string }>('/auth/me')

@@ -199,7 +199,7 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
                       canEdit(role, r.area) && (
                         <Link
                           className='underline'
-                          href={r.area === 'profile' ? '/admin' : '/admin/' + r.area}
+                          href={r.area === 'profile' ? '/admin/portfolio' : '/admin/' + r.area}
                         >
                           Edit section
                         </Link>

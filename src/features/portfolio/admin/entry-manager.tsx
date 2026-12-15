@@ -9,7 +9,7 @@ import PageContainer from '@/components/layout/page-container';
 import { cn } from '@/lib/utils';
 import type { Entry, Section } from '../entries';
 import type { Portfolio } from '../../../../server/src/portfolio-schema';
-import { initial as samples } from '../../../../server/src/portfolio-defaults';
+import { useSearchParams } from 'next/navigation';
 import { usePortfolio } from './use-portfolio';
 import { EntryTable } from './entry-table';
 import { EntryEditor } from './entry-editor';
@@ -24,7 +24,22 @@ export function EntryManager({
   section: Section;
 }) {
   const { site, mutation, setSite } = usePortfolio(initial);
-  const [editing, setEditing] = useState<Entry | 'new' | null>(null);
+  const params = useSearchParams();
+  const [editing, setEditing] = useState<Entry | 'new' | null>(() => {
+    if (site.locked?.[section]) return null;
+    const items = site[section];
+    if (params.has('create') && items.length < 100) return 'new';
+    return items.find((item) => item.slug === params.get('edit')) ?? null;
+  });
+  // Consume the shortcut once so reload after saving returns to the list.
+  useEffect(() => {
+    if (params.has('create') || params.has('edit')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('create');
+      url.searchParams.delete('edit');
+      window.history.replaceState(null, '', url);
+    }
+  }, [params]);
   const draftKey = editing
     ? 'portfolio-draft:' + owner + ':' + section + ':' + (editing === 'new' ? '@new' : editing.slug)
     : undefined;
@@ -46,9 +61,6 @@ export function EntryManager({
   const locked = site.locked?.[section];
   const items = site[section];
   const blog = section === 'blog';
-  const missing = samples[section]
-    .filter((sample) => !items.some((item) => item.slug === sample.slug))
-    .slice(0, 100 - items.length);
   function open(item: Entry | 'new' | null) {
     mutation.reset();
     setEditing(item);
@@ -131,17 +143,6 @@ export function EntryManager({
           >
             View {section} <Icons.externalLink />
           </a>
-          {!locked && missing.length > 0 && (
-            <Button
-              variant='outline'
-              disabled={mutation.isPending}
-              onClick={() =>
-                save([...items, ...missing.map((item) => ({ ...item, published: false }))])
-              }
-            >
-              Add sample entries
-            </Button>
-          )}
           <Button
             disabled={!!locked || items.length >= 100 || mutation.isPending}
             onClick={() => open('new')}

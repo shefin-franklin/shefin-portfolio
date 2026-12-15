@@ -32,7 +32,9 @@ dashboard.use((req, res, next) => {
   next();
 });
 dashboard.get('/admin/session', (_req, res) => res.sendStatus(204));
-dashboard.get('/admin/team', (req, res) => res.json({ role: teamRole(req.account) }));
+dashboard.get('/admin/team', (req, res) =>
+  res.json({ role: teamRole(req.account), name: req.account.name })
+);
 dashboard.use(
   ['/admin/portfolio', '/admin/reviews', '/admin/tools'],
   selectApplication,

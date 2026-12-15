@@ -25,13 +25,11 @@ import {
   SidebarMenuSubItem,
   useSidebar
 } from '@/components/ui/sidebar';
-import { navGroups } from '@/config/nav-config';
-import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
 import Link from 'next/link';
 import { selectedSetting, settingsUrl } from '@/config/site-settings';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Icons } from '@/components/icons';
 
 // Nav styling lives here so ui/sidebar.tsx stays identical to upstream.
@@ -50,27 +48,37 @@ const railPadding = 'group-data-[collapsible=icon]:px-1';
 
 export default function AppSidebar({
   apps,
-  current
+  current,
+  groups,
+  account,
+  admin
 }: {
   apps: Application[];
   current: Application;
+  groups: NavGroup[];
+  account: { name: string; role: string };
+  admin: boolean;
 }) {
   const pathname = usePathname();
-
-  const filteredGroups = useFilteredNavGroups(navGroups, current.id === 'portfolio');
   const tab = useSearchParams().get('tab');
   const activeUrl =
     pathname === '/admin/tools' && current.id === 'portfolio'
       ? settingsUrl(selectedSetting(tab)[0])
-      : getActiveUrl(pathname, filteredGroups);
+      : getActiveUrl(pathname, groups);
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
       <SidebarHeader className={railPadding}>
-        <ApplicationSwitcher apps={apps} current={current} />
+        {admin ? (
+          <ApplicationSwitcher apps={apps} current={current} />
+        ) : (
+          <div className='flex h-12 items-center gap-2 overflow-hidden px-2 font-medium'>
+            <Icons.logo className='size-4 shrink-0' /> Portfolio
+          </div>
+        )}
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
-        {filteredGroups.map((group) => (
+        {groups.map((group) => (
           <SidebarGroup key={group.label || 'ungrouped'} className={railPadding}>
             {group.label && (
               // The rail hides labels by pulling them up over the previous group's last item
@@ -88,14 +96,14 @@ export default function AppSidebar({
         ))}
       </SidebarContent>
       <SidebarFooter className={railPadding}>
-        <NavUser />
+        <NavUser {...account} admin={admin} />
       </SidebarFooter>
     </Sidebar>
   );
 }
 
 function matchesPath(pathname: string, url: string) {
-  return pathname === url || (url !== '/' && url !== '#' && pathname.startsWith(`${url}/`));
+  return pathname === url || (url !== '/admin' && url !== '#' && pathname.startsWith(`${url}/`));
 }
 
 // The current page's nav link: the longest URL that matches, so /admin/workspaces/team
@@ -259,8 +267,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
   );
 }
 
-function NavUser() {
-  const router = useRouter();
+function NavUser({ name, role, admin }: { name: string; role: string; admin: boolean }) {
   const { isMobile, state } = useSidebar();
   const railMenu = state === 'collapsed' && !isMobile;
 
@@ -277,7 +284,10 @@ function NavUser() {
             }
           >
             <Icons.account />
-            <span className='truncate'>Account</span>
+            <span className='grid min-w-0 flex-1 text-left'>
+              <span className='truncate font-medium'>{name}</span>
+              <span className='text-muted-foreground truncate text-xs'>{role}</span>
+            </span>
             <Icons.chevronsUpDown className='text-muted-foreground ml-auto size-4' />
           </DropdownMenuTrigger>
           {/* Desktop: opens to the right, bottom edge aligned with the content panel
@@ -291,9 +301,23 @@ function NavUser() {
             alignOffset={isMobile ? 0 : -8}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Account</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => router.push('/admin/settings/account')}>
-                Password and security
+              <DropdownMenuLabel className='truncate'>
+                {name} · {role}
+              </DropdownMenuLabel>
+              <DropdownMenuItem render={<Link aria-label='My account' href='/auth/account' />}>
+                <Icons.account /> My account
+              </DropdownMenuItem>
+              {admin && (
+                <DropdownMenuItem
+                  render={<Link aria-label='Preferences' href='/admin/settings/profile' />}
+                >
+                  <Icons.settings /> Preferences
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                render={<Link aria-label='Notifications' href='/admin/notifications' />}
+              >
+                <Icons.notification /> Notifications
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={async () => {
@@ -306,15 +330,7 @@ function NavUser() {
                   else window.alert('Unable to sign out. Try again.');
                 }}
               >
-                Sign out
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/admin/notifications')}>
-                <Icons.notification />
-                Notifications
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/admin/settings/profile')}>
-                <Icons.settings />
-                Settings
+                <Icons.logout /> Sign out
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
