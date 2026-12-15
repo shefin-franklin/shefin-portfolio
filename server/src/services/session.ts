@@ -29,12 +29,18 @@ export async function signIn(req: Request, res: Response, account: Account) {
     .setIssuedAt()
     .setExpirationTime('7d')
     .sign(key);
-  await endSession(req);
+  // Password verification may finish after a suspension, reset or role change.
+  // Keep the current cookie until we know this login still belongs to an active account.
   const { _id: email } = account;
-  await accounts.updateOne(
-    { _id: email, version: account.version },
+  const login = await accounts.updateOne(
+    { _id: email, version: account.version, suspended: { $ne: true }, invited: { $ne: true } },
     { $set: { lastLogin: new Date() } }
   );
+  if (!login.matchedCount) {
+    res.status(401).json({ error: 'Account changed. Please sign in again.' });
+    return;
+  }
+  await endSession(req);
   await sessions.insertOne({
     _id: digest(jwt),
     email,

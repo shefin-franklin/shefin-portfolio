@@ -1,4 +1,5 @@
-import { Collection, details } from '../../portfolio';
+import { details } from '@/features/portfolio/metadata';
+import { Collection } from '../../portfolio';
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   return details('blog', (await params).slug);

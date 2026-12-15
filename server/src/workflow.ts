@@ -73,3 +73,24 @@ export function visibleSite(site: Portfolio, role: Role): Portfolio {
     projects: role === 'Blog editor' ? [] : site.projects
   };
 }
+
+// Shared with the account menu. The API checks application, owner and self
+// restrictions separately against the signed-in account and the stored record.
+export function managerCanAct(
+  action: string,
+  target: {
+    access?: string;
+    requestedAccess?: string;
+    email: string;
+    pendingEmail?: string;
+    invited?: boolean;
+  }
+) {
+  if (target.requestedAccess || target.access === 'Admin' || target.access === 'Manager')
+    return false;
+  if (action === 'resend') {
+    // A manager may resend an invitation, but cannot authorize a change of address.
+    return !!target.invited && (!target.pendingEmail || target.pendingEmail === target.email);
+  }
+  return ['verify', 'reset', 'warning'].includes(action);
+}

@@ -49,9 +49,13 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
     );
     toast.promise(request, {
       loading: blog ? 'Saving posts…' : 'Saving projects…',
-      success: {
-        message: direct ? 'Changes saved' : 'Sent for review',
-        description: title ?? (direct ? undefined : 'Awaiting team lead and manager approval.')
+      success: (result) => {
+        if (!direct && !result.pending?.[section])
+          return { message: 'Changes reverted. The review is closed.' };
+        return {
+          message: direct ? 'Changes saved' : 'Sent for review',
+          description: title ?? (direct ? undefined : 'Awaiting team lead and manager approval.')
+        };
       },
       error: (error: Error) => error.message
     });

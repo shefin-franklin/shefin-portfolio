@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { db, accounts } from './dist/config/database.js';
+import { db, accounts, sessions } from './dist/config/database.js';
 import { initial } from './dist/portfolio-defaults.js';
-import { canEdit, mayReview, visibleSite } from './dist/workflow.js';
+import { canEdit, mayReview, visibleSite, managerCanAct } from './dist/workflow.js';
 
 process.env.ADMIN_EMAILS = 'owner@example.org';
 const { teamRole } = await import('./dist/services/identity.js');
@@ -113,7 +113,21 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
   const unchanged = await call(savePortfolio, writer, current);
   assert.equal(unchanged.revision, current.revision);
   assert.equal(document, undefined);
-  const staged = await call(savePortfolio, writer, { ...current, blog: [post] });
+  // Reordering changes homepage placement even if the entries themselves are identical.
+  const [firstPost, secondPost, ...rest] = current.blog;
+  const moved = await call(savePortfolio, writer, {
+    ...current,
+    blog: [secondPost, firstPost, ...rest]
+  });
+  assert.deepEqual(moved.pending.blog, [secondPost.slug, firstPost.slug]);
+  const undoneId = document.submissions[0].id;
+  const reverted = await call(savePortfolio, writer, { ...moved, blog: current.blog });
+  assert.deepEqual(reverted.pending, {});
+  assert.equal(document.submissions.length, 0);
+  assert.equal(document.history[0].decision, 'Withdrawn');
+  assert.deepEqual((await live()).blog, current.blog);
+  await review(lead, undoneId, 409);
+  const staged = await call(savePortfolio, writer, { ...reverted, blog: [post] });
   assert.equal(staged.locked.blog, undefined);
   const other = user('second', 'Blog editor');
   const locked = await call(readPortfolio, other);
@@ -190,6 +204,8 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
   assert.equal(target.grantedBy, admin.email);
   await assign('Member');
   assert.equal(teamRole(target), 'Member');
+  assert.equal(target.access, undefined);
+  assert.equal(target.grantedBy, undefined);
 });
 
 test('manual verification records staff approval without granting an unconfirmed team role', async (t) => {
@@ -228,8 +244,9 @@ test('a demo code is time limited, stored hashed and only redeems once', async (
         ticket = value;
       },
       findOneAndDelete: async (filter) => {
-        if (!ticket || filter._id !== ticket._id || ticket.expires <= filter.expires.$gt)
-          return null;
+        const { _id: requested } = filter;
+        const { _id: stored } = ticket ?? {};
+        if (!ticket || requested !== stored || ticket.expires <= filter.expires.$gt) return null;
         const found = ticket;
         ticket = null;
         return found;
@@ -238,7 +255,8 @@ test('a demo code is time limited, stored hashed and only redeems once', async (
   });
   const { issueDemo, enterDemo } = await import('./dist/controllers/demo.js');
   const { code } = await call(issueDemo, manager);
-  assert.notEqual(code, ticket._id);
+  const { _id: stored } = ticket;
+  assert.notEqual(code, stored);
   assert.deepEqual(await call(enterDemo, null, { code }), {
     blog: initial.blog,
     projects: initial.projects
@@ -266,4 +284,52 @@ test('entries with only an old upload fall back to automatic illustration', asyn
   const { cover, ...entry } = initial.projects[0];
   assert.ok(cover);
   assert.deepEqual(entrySchema.parse({ ...entry, coverImage: crypto.randomUUID() }), entry);
+});
+
+test('a sign-in superseded by a concurrent account update leaves sessions alone', async (t) => {
+  const { signIn } = await import('./dist/services/session.js');
+  t.mock.method(accounts, 'updateOne', async (filter) => {
+    assert.equal(filter.version, writer.version);
+    return { matchedCount: 0 };
+  });
+  t.mock.method(sessions, 'insertOne', assert.fail);
+  t.mock.method(sessions, 'deleteOne', assert.fail);
+  let status;
+  await signIn(
+    { cookies: { dashboard: 'existing' } },
+    {
+      status(code) {
+        status = code;
+        return this;
+      },
+      json() {}
+    },
+    writer
+  );
+  assert.equal(status, 401);
+});
+
+test('independent reviews cannot rely on a pending deletion to stay below 1 MB', async () => {
+  const { fitsPortfolio } = await import('./dist/services/portfolio-workflow.js');
+  const entries = Array.from({ length: 11 }, (_, i) => ({
+    ...initial.blog[0],
+    slug: 'article-' + i,
+    content: 'a'.repeat(50000)
+  }));
+  const site = { ...initial, blog: entries, projects: [] };
+  const addition = { area: 'projects', proposed: { ...site, projects: entries } };
+  const deletion = { area: 'blog', proposed: { ...site, blog: [] } };
+  assert.equal(fitsPortfolio(site, [deletion]), true);
+  assert.equal(fitsPortfolio(site, [addition, deletion]), false);
+  assert.equal(fitsPortfolio(site, [deletion, addition]), false);
+});
+
+test('manager support excludes role requests, privileged targets and address changes', () => {
+  const invite = { email: 'person@example.org', invited: true };
+  assert.equal(managerCanAct('resend', invite), true);
+  assert.equal(managerCanAct('resend', { ...invite, pendingEmail: 'new@example.org' }), false);
+  assert.equal(managerCanAct('reset', { ...invite, requestedAccess: 'Editor' }), false);
+  assert.equal(managerCanAct('warning', manager), false);
+  assert.equal(managerCanAct('delete', writer), false);
+  assert.equal(managerCanAct('verify', writer), true);
 });

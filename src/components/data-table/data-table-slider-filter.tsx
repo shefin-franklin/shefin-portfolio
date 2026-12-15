@@ -119,25 +119,15 @@ function DataTableSliderFilterContent<TData extends RowData>({
     return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
   }, []);
 
-  const onFromInputChange = React.useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const numValue = Number(event.target.value);
-      if (!Number.isNaN(numValue) && numValue >= min && numValue <= range[1]) {
-        column.setFilterValue([numValue, range[1]]);
-      }
-    },
-    [column, min, range]
-  );
+  function onFromInputChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const value = event.target.valueAsNumber;
+    if (value >= min && value <= range[1]) column.setFilterValue([value, range[1]]);
+  }
 
-  const onToInputChange = React.useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const numValue = Number(event.target.value);
-      if (!Number.isNaN(numValue) && numValue <= max && numValue >= range[0]) {
-        column.setFilterValue([range[0], numValue]);
-      }
-    },
-    [column, max, range]
-  );
+  function onToInputChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const value = event.target.valueAsNumber;
+    if (value <= max && value >= range[0]) column.setFilterValue([range[0], value]);
+  }
 
   const onSliderValueChange = React.useCallback(
     (value: number | readonly number[]) => {

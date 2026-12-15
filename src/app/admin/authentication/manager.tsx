@@ -23,7 +23,7 @@ import {
   displayDate,
   labels,
   type AccountList,
-  type Action,
+  accountActions,
   type Intent
 } from '@/features/authentication/actions';
 
@@ -319,37 +319,7 @@ export function AccountManager({
                   ? (member.access ?? 'Member') +
                     (member.requestedAccess ? ' → ' + member.requestedAccess + ' (pending)' : '')
                   : member.role || '—';
-              const actions: Action[] = ['edit'];
-              if (member.verified && !member.invited) actions.push('message', 'warning');
-              if (
-                !member.verified &&
-                !member.suspended &&
-                (!member.pendingEmail || member.pendingEmail === member.email)
-              )
-                actions.push('verify');
-              if (!member.suspended) {
-                if (member.invited || member.pendingEmail) actions.push('resend');
-                if (!member.invited && member.pendingEmail) actions.push('cancel');
-                if (!member.invited) actions.push('reset');
-                if (member.sessions) actions.push('revoke');
-              }
-              actions.push(member.suspended ? 'restore' : 'suspend', 'delete');
-              if (limited) {
-                const protectedRole =
-                  !!member.requestedAccess || ['Admin', 'Manager'].includes(member.access ?? '');
-                actions.splice(
-                  0,
-                  actions.length,
-                  ...actions.filter(
-                    (a) =>
-                      !protectedRole &&
-                      (['verify', 'reset', 'warning'].includes(a) ||
-                        (a === 'resend' &&
-                          member.invited &&
-                          (!member.pendingEmail || member.pendingEmail === member.email)))
-                  )
-                );
-              }
+              const actions = accountActions(member, limited);
               const badge = (
                 <Badge variant={member.suspended ? 'destructive' : 'secondary'}>
                   {member.suspended
@@ -411,7 +381,7 @@ export function AccountManager({
                         aria-expanded={open}
                         onClick={() => expand(open ? '' : member.id)}
                       >
-                        {member.admin || member.self || !actions.length ? 'Details' : 'Manage'}
+                        {!actions.length ? 'Details' : 'Manage'}
                         {open ? <Icons.chevronUp /> : <Icons.chevronDown />}
                       </Button>
                     </TableCell>
@@ -451,7 +421,7 @@ export function AccountManager({
                               </div>
                             ))}
                           </dl>
-                          {member.admin || member.self || !actions.length ? (
+                          {!actions.length ? (
                             <p className='text-muted-foreground'>
                               No actions available for this account.
                             </p>

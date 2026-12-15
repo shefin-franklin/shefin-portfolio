@@ -1,22 +1,15 @@
 import type { RequestHandler, Request, Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
-import { accounts, accessSettings, sessions, type Account } from '../config/database.ts';
-import { roles } from '../workflow.ts';
-import { reserved, teamRole } from '../services/identity.ts';
+import { accounts, sessions, type Account } from '../config/database.ts';
+import { roles, managerCanAct } from '../workflow.ts';
+import { accountScope, reserved, teamRole, roleChange } from '../services/identity.ts';
 import { email } from '../schemas/input.ts';
 import { token, digest } from '../utils/crypto.ts';
 import { mailtrapConfig, sendAccountMail } from '../services/mailtrap.ts';
 import { requestReset } from '../services/recovery.ts';
 
 const mail = mailtrapConfig(process.env);
-export const adminLimit = rateLimit({
-  windowMs: 60000,
-  limit: 30,
-  keyGenerator: (req) => req.account.owner,
-  message: { error: 'Too many actions. Wait a minute and try again.' }
-});
 const profile = z.object({
   name: z.string().trim().min(2).max(50),
   email,
@@ -36,8 +29,6 @@ const creation = profile.extend({
   status: z.enum(['Active', 'Inactive']).default('Active')
 });
 type Profile = z.infer<typeof profile>;
-const scope = (req: Request) => ({ appId: req.application?.id ?? { $exists: false } });
-const settingsKey = (req: Request) => req.application?.id ?? 'portfolio';
 const unavailable = (res: Response) =>
   res.status(503).json({ error: 'Configure Mailtrap and APP_ORIGIN on the API server first.' });
 const failed = (res: Response) =>
@@ -48,120 +39,6 @@ const conflict = (res: Response) =>
   res.status(409).json({ error: 'This address is already registered in this application.' });
 const stale = (res: Response) =>
   res.status(409).json({ error: 'The account changed. Refresh and try again.' });
-
-export const changeRegistration: RequestHandler = async (req, res) => {
-  const inviteOnly = z.boolean().parse(req.body?.inviteOnly);
-  await accessSettings.updateOne(
-    { _id: settingsKey(req) },
-    { $set: { inviteOnly } },
-    { upsert: true }
-  );
-  res.json({ ok: true });
-};
-
-export const listAccounts: RequestHandler = async (req, res) => {
-  const { q, page, status, pageSize, order } = z
-    .object({
-      q: z.string().trim().max(254).default(''),
-      order: z.enum(['asc', 'desc']).default('asc'),
-      pageSize: z.coerce.number().int().min(1).max(50).default(25),
-      page: z.coerce.number().int().min(1).max(100000).default(1),
-      status: z.enum(['all', 'active', 'pending', 'suspended']).default('all')
-    })
-    .parse(req.query);
-  const search = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
-  const filters = {
-    all: {},
-    active: { suspended: { $ne: true }, invited: { $ne: true } },
-    pending: { suspended: { $ne: true }, invited: true },
-    suspended: { suspended: true }
-  };
-  const where = {
-    ...scope(req),
-    ...filters[status],
-    ...(q && { $or: [{ name: search }, { email: search }, { 'setup.email': search }] })
-  };
-  const [rows, settings, total, active, pending, suspended] = await Promise.all([
-    accounts
-      .find(where, {
-        projection: {
-          email: 1,
-          name: 1,
-          firstName: 1,
-          lastName: 1,
-          phone: 1,
-          grantedBy: 1,
-          access: 1,
-          accessRequest: 1,
-          role: 1,
-          owner: 1,
-          appId: 1,
-          emailVerifiedAt: 1,
-          approval: 1,
-          suspended: 1,
-          invited: 1,
-          createdAt: 1,
-          lastLogin: 1,
-          'setup.email': 1,
-          'setup.until': 1,
-          version: 1
-        }
-      })
-      .sort({ name: order === 'desc' ? -1 : 1, _id: 1 })
-      .skip((page - 1) * pageSize)
-      .limit(pageSize + 1)
-      .toArray(),
-    accessSettings.findOne({ _id: settingsKey(req) }),
-    accounts.countDocuments(where),
-    ...(['active', 'pending', 'suspended'] as const).map((key) =>
-      accounts.countDocuments({ ...scope(req), ...filters[key] })
-    )
-  ]);
-  const counts = await sessions
-    .aggregate<{ _id: string; count: number }>([
-      {
-        $match: {
-          ...scope(req),
-          version: { $in: rows.map((row) => row.version) },
-          expires: { $gt: new Date() }
-        }
-      },
-      { $group: { _id: '$version', count: { $sum: 1 } } }
-    ])
-    .toArray();
-  const online = new Map(counts.map(({ _id, count }) => [_id, count]));
-  res.json({
-    limited: teamRole(req.account) === 'Manager',
-    total,
-    more: rows.length > pageSize,
-    counts: { active, pending, suspended },
-    inviteOnly: !!settings?.inviteOnly,
-    delivery: !mail ? 'off' : mail.sandbox ? 'sandbox' : 'live',
-    items: rows.slice(0, pageSize).map((a) => ({
-      id: a.owner,
-      name: a.name,
-      firstName: a.firstName,
-      lastName: a.lastName,
-      phone: a.phone,
-      grantedBy: a.grantedBy,
-      access: a.access,
-      requestedAccess: a.accessRequest?.access,
-      role: a.role,
-      email: a.email,
-      verified: !!a.emailVerifiedAt || !!a.approval,
-      approvedBy: a.approval?.by,
-      self: a.owner === req.account.owner,
-      admin: reserved(a.email, a.appId),
-      suspended: !!a.suspended,
-      invited: !!a.invited,
-      createdAt: a.createdAt,
-      lastLogin: a.lastLogin,
-      sessions: online.get(a.version) ?? 0,
-      pendingEmail: a.setup?.email,
-      expires: a.setup?.until
-    }))
-  });
-};
 
 function invitation(email: string) {
   const code = token();
@@ -246,7 +123,9 @@ async function sendSetup(
   if (!mail) return unavailable(res);
   if (account.suspended || reserved(target, account.appId))
     return res.status(403).json({ error: 'This address or account is protected.' });
-  if (await accounts.findOne({ ...scope(req), email: target, owner: { $ne: account.owner } }))
+  if (
+    await accounts.findOne({ ...accountScope(req), email: target, owner: { $ne: account.owner } })
+  )
     return conflict(res);
   const { code, setup } = invitation(target);
   const filter = {
@@ -254,9 +133,12 @@ async function sendSetup(
     version: account.version,
     email: account.email,
     'setup.hash': account.setup?.hash ?? { $exists: false },
-    ...scope(req),
+    ...accountScope(req),
     ...(target !== account.email
-      ? { access: { $exists: false }, accessRequest: { $exists: false } }
+      ? {
+          $or: [{ access: { $exists: false } }, { access: 'Member' as const }],
+          accessRequest: { $exists: false }
+        }
       : {})
   };
   // Only activate the new link after the provider accepts the email.
@@ -281,7 +163,7 @@ async function sendSetup(
 export const manageAccount: RequestHandler = async (req, res) => {
   const input = command.parse(req.body);
   const { action } = input;
-  const scopeFilter = { ...scope(req), owner: z.string().min(1).parse(req.params.id) };
+  const scopeFilter = { ...accountScope(req), owner: z.string().min(1).parse(req.params.id) };
   const account = await accounts.findOne(scopeFilter);
   if (!account) return res.status(404).json({ error: 'Account not found.' });
   if (reserved(account.email, account.appId) || account.owner === req.account.owner)
@@ -289,14 +171,13 @@ export const manageAccount: RequestHandler = async (req, res) => {
   if (
     teamRole(req.account) === 'Manager' &&
     (req.application ||
-      (!['verify', 'reset', 'warning'].includes(action) &&
-        !(
-          action === 'resend' &&
-          account.invited &&
-          (!account.setup || account.setup.email === account.email)
-        )) ||
-      ['Admin', 'Manager'].includes(account.access ?? '') ||
-      account.accessRequest)
+      !managerCanAct(action, {
+        access: account.access,
+        requestedAccess: account.accessRequest?.access,
+        invited: account.invited,
+        pendingEmail: account.setup?.email,
+        email: account.email
+      }))
   )
     return res.status(403).json({ error: 'Outside manager permissions.' });
   if (
@@ -335,7 +216,9 @@ export const manageAccount: RequestHandler = async (req, res) => {
       return res.status(400).json({ error: 'Team roles are portfolio only.' });
     if (
       target !== account.email &&
-      (account.access || account.accessRequest || (input.access && input.access !== 'Member'))
+      ((account.access && account.access !== 'Member') ||
+        account.accessRequest ||
+        (input.access && input.access !== 'Member'))
     )
       return res
         .status(409)
@@ -343,8 +226,7 @@ export const manageAccount: RequestHandler = async (req, res) => {
     if (input.access && (account.accessRequest || input.access !== (account.access ?? 'Member'))) {
       if (account.setup && account.setup.email !== account.email)
         return res.status(409).json({ error: 'Resolve the pending email change first.' });
-      const rights = grant(req, input.access);
-      const remove = input.access === 'Member';
+      const rights = roleChange(input.access, req.account.email);
       const result = await accounts.updateOne(
         {
           ...filter,
@@ -353,8 +235,8 @@ export const manageAccount: RequestHandler = async (req, res) => {
           'accessRequest.id': account.accessRequest?.id ?? { $exists: false }
         },
         {
-          $set: { ...changes, ...rights, version: token() },
-          $unset: remove ? { access: 1, grantedBy: 1, accessRequest: 1 } : { accessRequest: 1 }
+          ...rights,
+          $set: { ...changes, ...rights.$set }
         }
       );
       if (!result.matchedCount) return stale(res);

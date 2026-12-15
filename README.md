@@ -90,6 +90,21 @@ Before registration, set `APP_ORIGIN=http://localhost:3000`, `ADMIN_EMAILS`, `MA
 
 Run `bun run typecheck`, `bun run lint` and `bun run build` to check the frontend. Run `bun run test:api` with MongoDB on `127.0.0.1:27017` for the isolated integration tests. The tests simulate email delivery.
 
+### Where to make changes
+
+| Task | Files |
+| --- | --- |
+| Change public layouts or page composition | `src/app/portfolio.tsx` and `src/app/page.tsx` |
+| Adjust published content loading and outage handling | `src/features/portfolio/public-site.ts` |
+| Update search and sharing previews | `src/features/portfolio/metadata.tsx`, `previews.ts` and the wide and square screenshots in `public/portfolio-*.png` |
+| Change entry editing or cover selection | `src/features/portfolio/admin/entry-editor.tsx` and `cover-picker.tsx` |
+| Change role rules used by both the dashboard and API | `server/src/workflow.ts` |
+| Change working copies, section locks or size checks | `server/src/services/portfolio-workflow.ts` |
+| Change MongoDB revision checks or live updates | `server/src/services/portfolio-store.ts` |
+| Change account search or account actions | `server/src/controllers/account-directory.ts` and `accounts.ts` |
+
+Keep browser imports from the API limited to shared types, schemas, defaults and pure rules. Database access and session handling belong on the server. When a layout changes, refresh both static screenshots and their dimensions in `previews.ts`. Individual entry previews use the dynamic route under `src/app/share`.
+
 ## Deployment
 
 Follow the [Render API and Vercel frontend guide](server/README.md) or [host Next.js and Express together](docs/deployment.md). Deploy compatible frontend and API versions. Check the API’s `/health` endpoint and the public sitemap after deployment.
@@ -134,7 +149,7 @@ Members can update their name, change their password and sign out. Verified Port
 
 1. In **Authentication**, owners and admins can assign roles immediately. Role changes end the affected user's sessions. Choose **Member** to remove dashboard access. Owner accounts remain protected.
 2. **Admin** and **Owner** save, publish, unpublish and delete directly. They edit the approved version. If the same section has a pending submission, saving requires confirmation to discard it. Other sections stay in review.
-3. **Blog editor** and **Projects editor** can submit changes to their own sections. **Editor** can submit to both. The submitter can revise or withdraw an open request. A revision restarts approval.
+3. **Blog editor** and **Projects editor** can submit changes to their own sections. **Editor** can submit to both. The submitter can revise or withdraw an open request. A revision restarts approval. Saving a section that exactly matches the approved version withdraws the open submission and releases the section lock.
 4. In **Reviews**, a **Team lead** reviews the changes before a separate **Manager** applies them. Both can return feedback. An admin or owner can apply or withdraw a submission directly.
 
 ### Account management

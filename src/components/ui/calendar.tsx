@@ -1,11 +1,51 @@
 'use client';
 
 import * as React from 'react';
-import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from 'react-day-picker';
+import {
+  DayPicker,
+  getDefaultClassNames,
+  useDayPicker,
+  type CustomComponents,
+  type DayButton,
+  type Locale
+} from 'react-day-picker';
 
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { IconChevronLeft, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
+
+// Stable component identities preserve keyboard focus when a selection changes.
+function CalendarButton(props: React.ComponentProps<typeof DayButton>) {
+  const { dayPickerProps } = useDayPicker();
+  return <CalendarDayButton locale={dayPickerProps.locale} {...props} />;
+}
+
+const calendarComponents: Partial<CustomComponents> = {
+  Root: ({ className, rootRef, ...props }) => {
+    return <div data-slot='calendar' ref={rootRef} className={cn(className)} {...props} />;
+  },
+  Chevron: ({ className, orientation, ...props }) => {
+    if (orientation === 'left') {
+      return <IconChevronLeft className={cn('size-4', className)} {...props} />;
+    }
+
+    if (orientation === 'right') {
+      return <IconChevronRight className={cn('size-4', className)} {...props} />;
+    }
+
+    return <IconChevronDown className={cn('size-4', className)} {...props} />;
+  },
+  DayButton: CalendarButton,
+  WeekNumber: ({ children, ...props }) => {
+    return (
+      <td {...props}>
+        <div className='flex size-(--cell-size) items-center justify-center text-center'>
+          {children}
+        </div>
+      </td>
+    );
+  }
+};
 
 function Calendar({
   className,
@@ -113,30 +153,7 @@ function Calendar({
         ...classNames
       }}
       components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return <div data-slot='calendar' ref={rootRef} className={cn(className)} {...props} />;
-        },
-        Chevron: ({ className, orientation, ...props }) => {
-          if (orientation === 'left') {
-            return <IconChevronLeft className={cn('size-4', className)} {...props} />;
-          }
-
-          if (orientation === 'right') {
-            return <IconChevronRight className={cn('size-4', className)} {...props} />;
-          }
-
-          return <IconChevronDown className={cn('size-4', className)} {...props} />;
-        },
-        DayButton: ({ ...props }) => <CalendarDayButton locale={locale} {...props} />,
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className='flex size-(--cell-size) items-center justify-center text-center'>
-                {children}
-              </div>
-            </td>
-          );
-        },
+        ...calendarComponents,
         ...components
       }}
       {...props}

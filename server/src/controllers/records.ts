@@ -5,16 +5,18 @@ import type { Request, RequestHandler } from 'express';
 import { randomInt } from 'node:crypto';
 import { db } from '../config/database.ts';
 import { schemas } from '../schemas/input.ts';
+
+const key = (req: Request) => ({
+  owner: req.dataOwner,
+  id: z.coerce.number().int().positive().parse(req.params.id)
+});
+const expose = ({ _id, owner: _owner, ...row }: Document) => row;
+const ok = () => ({ success: true, time: new Date().toISOString(), message: 'OK' });
+
 export function recordController(name: keyof typeof schemas) {
   const schema = schemas[name],
     records = db.collection(name),
     singular = name.slice(0, -1);
-  const key = (req: Request) => ({
-    owner: req.dataOwner,
-    id: z.coerce.number().int().positive().parse(req.params.id)
-  });
-  const expose = ({ _id, owner, ...row }: Document) => row;
-  const ok = () => ({ success: true, time: new Date().toISOString(), message: 'OK' });
   const list: RequestHandler = async (req, res) => {
     const { rows, total, offset, limit } = await listRecords(name, req.dataOwner, req.query);
     res.json({

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { KBarResults, useMatches } from 'kbar';
 import ResultItem from './result-item';
 
@@ -12,18 +13,13 @@ export default function RenderResults() {
     );
   }
 
-  return (
-    <KBarResults
-      items={results}
-      onRender={({ item, active }) =>
-        typeof item === 'string' ? (
-          <div className='text-muted-foreground px-4 pt-3 pb-1 text-xs font-medium tracking-wider uppercase'>
-            {item}
-          </div>
-        ) : (
-          <ResultItem action={item} active={active} currentRootActionId={rootActionId ?? ''} />
-        )
-      }
-    />
-  );
+  const renderResult: ComponentProps<typeof KBarResults>['onRender'] = ({ item, active }) =>
+    typeof item === 'string' ? (
+      <div className='text-muted-foreground px-4 pt-3 pb-1 text-xs font-medium tracking-wider uppercase'>
+        {item}
+      </div>
+    ) : (
+      <ResultItem action={item} active={active} currentRootActionId={rootActionId ?? ''} />
+    );
+  return <KBarResults items={results} onRender={renderResult} />;
 }

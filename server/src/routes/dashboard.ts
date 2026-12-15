@@ -1,11 +1,7 @@
 import { issueDemo } from '../controllers/demo.ts';
-import {
-  createAccount,
-  changeRegistration,
-  adminLimit,
-  listAccounts,
-  manageAccount
-} from '../controllers/accounts.ts';
+import { createAccount, manageAccount } from '../controllers/accounts.ts';
+import { changeRegistration, listAccounts } from '../controllers/account-directory.ts';
+import { adminLimit } from '../middleware/limits.ts';
 import {
   listApplications,
   saveApplication,

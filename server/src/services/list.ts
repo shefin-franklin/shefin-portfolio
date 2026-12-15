@@ -43,7 +43,7 @@ export async function listRecords(name: keyof typeof schemas, owner: string, que
   order.id ??= -1;
   const offset = (page - 1) * limit;
   const [rows, total] = await Promise.all([
-    records.find(filter).sort(order).skip(offset).limit(limit).toArray(),
+    records.find(filter, { sort: order }).skip(offset).limit(limit).toArray(),
     records.countDocuments(filter)
   ]);
   return { rows, total, offset, limit };

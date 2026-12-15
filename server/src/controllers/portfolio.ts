@@ -1,14 +1,12 @@
-import { initial } from '../portfolio-defaults.ts';
 import type { RequestHandler } from 'express';
-import { MongoServerError } from 'mongodb';
-import { accounts, db } from '../config/database.ts';
-import { portfolioSchema, type Portfolio } from '../portfolio-schema.ts';
+import { accounts } from '../config/database.ts';
+import { portfolioSchema } from '../portfolio-schema.ts';
 
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
-import { reserved, teamRole } from '../services/identity.ts';
+import { reserved, teamRole, roleChange } from '../services/identity.ts';
 import {
   isAdmin,
   areas,
@@ -17,111 +15,46 @@ import {
   mergeArea,
   reviewer,
   visibleSite,
-  type ReviewData,
-  type Role,
-  type WorkingCopy,
-  type Submission
+  type ReviewData
 } from '../workflow.ts';
 
-type Stored = Portfolio & {
-  _id: string;
-  submissions?: Submission[];
-  history?: ReviewData['history'];
-};
-const collection = db.collection<Stored>('portfolio');
-async function load() {
-  const doc = await collection.findOne({ _id: 'site' });
-  return {
-    approved: portfolioSchema.parse(doc ?? initial),
-    submissions: (doc?.submissions ?? []).map((submission) => ({
-      ...submission,
-      proposed: portfolioSchema.parse(submission.proposed)
-    })),
-    history: doc?.history ?? []
-  };
-}
-function working(data: Awaited<ReturnType<typeof load>>, role: Role) {
-  return visibleSite(
-    data.submissions.reduce(
-      (site, request) => mergeArea(site, request.proposed, request.area),
-      data.approved
-    ),
-    role
-  );
-}
-function editorView(data: State, role: Role, email: string): WorkingCopy {
-  if (isAdmin(role))
-    return {
-      ...data.approved,
-      direct: true,
-      conflicts: Object.fromEntries(data.submissions.map((s) => [s.area, s.id]))
-    };
-  const site = working(data, role);
-  const locked: WorkingCopy['locked'] = {};
-  const pending: WorkingCopy['pending'] = {};
-  for (const area of ['blog', 'projects'] as const) {
-    const submission = data.submissions.find((s) => s.area === area);
-    if (!canEdit(role, area) || !submission) continue;
-    if (submission.author !== email) locked[area] = submission.author;
-    const previous = new Map(data.approved[area].map((entry) => [entry.slug, entry]));
-    pending[area] = site[area]
-      .filter((entry) => !isDeepStrictEqual(entry, previous.get(entry.slug)))
-      .map((entry) => entry.slug);
-  }
-  return { ...site, pending, locked };
-}
+import {
+  load,
+  loadPublished,
+  commit,
+  subscribe,
+  latestRevision
+} from '../services/portfolio-store.ts';
+import { editorView, working, fitsPortfolio } from '../services/portfolio-workflow.ts';
+
 export const readPortfolio: RequestHandler = async (req, res) => {
   res.json(editorView(await load(), teamRole(req.account), req.account.email));
 };
 export const publishedPortfolio: RequestHandler = async (_req, res) => {
-  const live = await collection.findOne(
-    { _id: 'site' },
-    { projection: { submissions: 0, history: 0 } }
-  );
-  const site = portfolioSchema.parse(live ?? initial);
-  res.json({
-    ...site,
-    projects: site.projects.filter((item) => item.published),
-    blog: site.blog.filter((item) => item.published)
-  });
+  res.json(await loadPublished());
 };
-// Long polling works through the frontend proxy without streaming support.
-// Notify local readers on commit and check for writes from other API instances.
-const waiting = new Set<(revision: number) => void>();
-let timer: ReturnType<typeof setInterval> | undefined;
-function notify(revision: number) {
-  for (const send of waiting) send(revision);
-}
-async function latestRevision() {
-  const site = await collection.findOne({ _id: 'site' }, { projection: { revision: 1 } });
-  return site?.revision ?? initial.revision;
-}
+
 export const watchPortfolio: RequestHandler = async (req, res) => {
-  const since = Number(req.query.since);
+  const since =
+    typeof req.query.since === 'string' && /^\d+$/.test(req.query.since)
+      ? Number(req.query.since)
+      : NaN;
   if (!Number.isSafeInteger(since) || since < 0)
     return res.status(400).json({ error: 'Invalid revision.' });
   function finish(revision: number) {
-    if (!waiting.delete(send)) return;
+    if (finished) return;
+    finished = true;
+    unsubscribe();
     clearTimeout(timeout);
-    if (!waiting.size) {
-      clearInterval(timer);
-      timer = undefined;
-    }
     if (!res.destroyed) res.json({ revision });
   }
   function send(revision: number) {
     if (revision !== since) finish(revision);
   }
+  let finished = false;
+  const unsubscribe = subscribe(send);
   const timeout = setTimeout(() => finish(since), 20000);
   res.once('close', () => finish(since));
-  waiting.add(send);
-  timer ??= setInterval(() => {
-    latestRevision()
-      .then(notify)
-      .catch(() => {
-        // Allow outstanding requests to time out and reconnect.
-      });
-  }, 5000);
   try {
     send(await latestRevision());
   } catch {
@@ -129,25 +62,6 @@ export const watchPortfolio: RequestHandler = async (req, res) => {
   }
 };
 
-type State = Awaited<ReturnType<typeof load>>;
-async function commit(state: State) {
-  const { revision } = state.approved;
-  state.approved.revision++;
-  try {
-    const write = await collection.replaceOne(
-      { _id: 'site', revision },
-      { ...state.approved, submissions: state.submissions, history: state.history },
-      { upsert: revision === 0 }
-    );
-    if (write.matchedCount || write.upsertedCount) {
-      notify(revision + 1);
-      return true;
-    }
-  } catch (error) {
-    if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
-  }
-  return false;
-}
 const stale = { error: 'This request has changed. Refresh before continuing.' };
 export const savePortfolio: RequestHandler = async (req, res) => {
   const role = teamRole(req.account);
@@ -176,28 +90,25 @@ export const savePortfolio: RequestHandler = async (req, res) => {
         : 'Another editor has this section in review.'
     });
 
-  // Any combination of pending sections may be approved independently.
-  // Reserve enough space for the next edit, including conflict metadata.
   const next = mergeArea(state.approved, site, area);
-  const bytes = (value: Portfolio) => Buffer.byteLength(JSON.stringify(value));
-  let largest = bytes(next);
-  for (const other of state.submissions) {
-    if (other.area === area) continue;
-    largest += Math.max(0, bytes(mergeArea(next, other.proposed, other.area)) - bytes(next));
-  }
-  if (largest > 1024 * 1024 - 256)
+  state.submissions = state.submissions.filter((s) => s.area !== area);
+  if (!fitsPortfolio(next, state.submissions))
     return res.status(413).json({ error: 'Combined portfolio exceeds 1 MB.' });
-  if (isAdmin(role)) {
+
+  // Undoing every edit closes the review instead of leaving a locked, empty request.
+  const reverted = previous && !isAdmin(role) && isDeepStrictEqual(next, state.approved);
+  if (isAdmin(role) || reverted) {
     state.approved = next;
-    state.submissions = state.submissions.filter((s) => s.area !== area);
     state.history.unshift({
       area,
       author: req.account.email,
       by: req.account.email,
       at: new Date().toISOString(),
-      decision: previous
-        ? 'Saved directly, replacing the submission by ' + previous.author
-        : 'Saved directly'
+      decision: reverted
+        ? 'Withdrawn'
+        : previous
+          ? 'Saved directly, replacing the submission by ' + previous.author
+          : 'Saved directly'
     });
     state.history = state.history.slice(0, 50);
     if (!(await commit(state))) return res.status(409).json(stale);
@@ -209,7 +120,6 @@ export const savePortfolio: RequestHandler = async (req, res) => {
     blog: area === 'blog' ? site.blog : [],
     projects: area === 'projects' ? site.projects : []
   };
-  state.submissions = state.submissions.filter((s) => s.area !== area);
   state.submissions.push({
     id: randomUUID(),
     area,
@@ -311,19 +221,16 @@ export const decide: RequestHandler = async (req, res) => {
     const { matchedCount } = await accounts.updateOne(
       {
         owner: target.owner,
+        version: target.version,
         appId: { $exists: false },
         email: target.email,
         'accessRequest.id': id
       },
       final
-        ? {
-            $set: {
-              access: target.accessRequest.access,
-              grantedBy: isAdmin(role) ? email : request.lead + ' and ' + email,
-              version: randomUUID()
-            },
-            $unset: { accessRequest: 1 }
-          }
+        ? roleChange(
+            target.accessRequest.access,
+            isAdmin(role) ? email : request.lead + ' and ' + email
+          )
         : action === 'withdraw'
           ? { $unset: { accessRequest: 1 } }
           : { $set: { accessRequest: { ...target.accessRequest, ...update, id: randomUUID() } } }

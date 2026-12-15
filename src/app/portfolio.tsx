@@ -1,235 +1,22 @@
-import { siteOrigin } from './site-origin';
-import type { Metadata } from 'next';
-import { cache, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { Icons } from '@/components/icons';
 import { Cover } from '@/features/portfolio/cover';
 import { Browse } from '@/features/portfolio/browser';
 import { Detail } from '@/features/portfolio/detail';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { postDate, summarize, type Section } from '@/features/portfolio/entries';
-import { initial } from '../../server/src/portfolio-defaults';
-import { apiOrigin } from '@/lib/api-origin';
-
-import { portfolioSchema, type Portfolio } from '../../server/src/portfolio-schema';
+import type { Portfolio } from '../../server/src/portfolio-schema';
+import { linkedInUrl, StructuredData } from '@/features/portfolio/metadata';
+import { offline, resolvePage } from '@/features/portfolio/public-site';
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
 
-export const pagePreviews = {
-  home: {
-    wide: '/portfolio-homepage.png',
-    square: '/portfolio-homepage-square.png',
-    width: 2320,
-    height: 1218,
-    size: 1120
-  },
-  blog: {
-    wide: '/portfolio-blog.png',
-    square: '/portfolio-blog-square.png',
-    width: 2320,
-    height: 1218,
-    size: 1600
-  },
-  projects: {
-    wide: '/portfolio-projects.png',
-    square: '/portfolio-projects-square.png',
-    width: 2240,
-    height: 1176,
-    size: 1560
-  }
-};
-
-function previewSchema(origin: string, section?: Section) {
-  const { square, size } = pagePreviews[section ?? 'home'];
-  return {
-    primaryImageOfPage: { '@type': 'ImageObject', url: origin + square, width: size, height: size },
-    thumbnailUrl: origin + square
-  };
-}
-
-export const linkedInUrl = 'https://www.linkedin.com/in/shefin-franklin/';
-
-const offline: Portfolio = { ...initial, blog: [], projects: [] };
 function Reconnecting() {
   return (
     <p role='status' className={styles.wrap}>
       Projects and posts are temporarily unavailable. Reconnecting…
     </p>
-  );
-}
-export const getSite = cache(async (): Promise<Portfolio> => {
-  try {
-    const res = await fetch(apiOrigin + '/api/portfolio', {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(4000)
-    });
-    if (res.ok) {
-      const site = portfolioSchema.parse(await res.json());
-      return {
-        ...site,
-        blog: site.blog.filter((i) => i.published),
-        projects: site.projects.filter((i) => i.published)
-      };
-    }
-  } catch {
-    // The local starter can be previewed without running a database.
-  }
-  if (process.env.NODE_ENV === 'production' || process.env.API_ORIGIN) return offline;
-  return initial;
-});
-
-// An outage must not turn a real URL into a permanent 404 or an empty sitemap.
-export async function getPublishedSite() {
-  const site = await getSite();
-  if (site === offline) throw Error('Published portfolio temporarily unavailable');
-  return site;
-}
-const labels = { projects: 'Projects', blog: 'Blog' };
-export async function details(section?: Section, slug?: string): Promise<Metadata> {
-  const site = slug ? await getPublishedSite() : await getSite();
-  const item = section && site[section].find((entry) => entry.slug === slug);
-  if (slug && !item) notFound();
-  const title = section
-    ? (item?.title ?? labels[section]) + ' | ' + site.name
-    : site.name + ' | Portfolio';
-  const description =
-    item?.summary ??
-    (section === 'blog'
-      ? 'Writing by ' + site.name + ' on interface design, publishing and building web apps.'
-      : section === 'projects'
-        ? 'Explore projects by ' + site.name + ' with implementation notes and source code.'
-        : site.bio);
-
-  const origin = await siteOrigin();
-  const path = section ? '/' + section + (slug ? '/' + slug : '') : '/';
-  const url = origin + path;
-  const preview = pagePreviews[section ?? 'home'];
-  const images = item
-    ? [origin + '/share' + path]
-    : [
-        {
-          url: origin + preview.wide,
-          width: preview.width,
-          height: preview.height,
-          type: 'image/png',
-          alt: site.name + ' ' + (section ? labels[section] : 'portfolio homepage')
-        }
-      ];
-  const topics = item ? summarize(item).topics : [];
-  return {
-    title: { absolute: title },
-    description,
-    authors: [{ name: site.name, url: origin }],
-    alternates: { canonical: url },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { 'max-image-preview': 'large', 'max-snippet': -1 }
-    },
-    keywords: [site.name, site.name.split(' ')[0], site.name + ' portfolio', ...topics],
-    ...(!item && { other: { thumbnail: origin + preview.square } }),
-    openGraph: {
-      title,
-      description,
-      siteName: site.name,
-      url,
-      images,
-      ...(section === 'blog' && item
-        ? { type: 'article' as const, authors: [origin], tags: topics, publishedTime: item.date }
-        : { type: 'website' as const })
-    },
-    twitter: { card: 'summary_large_image', title, description, images }
-  };
-}
-export async function StructuredData({
-  site,
-  section,
-  slug
-}: {
-  site: Portfolio;
-  section?: Section;
-  slug?: string;
-}) {
-  const origin = await siteOrigin();
-  const person = {
-    '@type': 'Person',
-    '@id': origin + '/#author',
-    name: site.name,
-    alternateName: site.name.split(' ')[0],
-    url: origin + '/',
-    sameAs: [site.github, linkedInUrl],
-    description: site.bio,
-    affiliation: { '@type': 'CollegeOrUniversity', name: site.college }
-  };
-  const website = {
-    '@type': 'WebSite',
-    '@id': origin + '/#website',
-    name: site.name + ' Portfolio',
-    alternateName: site.name,
-    url: origin + '/',
-    author: { '@id': person['@id'] }
-  };
-  const graph: object[] = [person, website];
-  if (section) {
-    const base = origin + '/' + section;
-    const item = site[section].find((i) => i.slug === slug);
-    if (item) {
-      const url = base + '/' + slug;
-      graph.push({
-        '@type': section === 'blog' ? 'BlogPosting' : 'CreativeWork',
-        name: item.title,
-        headline: item.title,
-        url,
-        mainEntityOfPage: url,
-        author: { '@id': person['@id'] },
-        description: item.summary,
-        keywords: summarize(item).topics,
-        datePublished: item.date,
-        image: origin + '/share/' + section + '/' + slug,
-        isPartOf: { '@id': website['@id'] }
-      });
-      graph.push({
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          ['Home', origin + '/'],
-          [labels[section], base],
-          [item.title, url]
-        ].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item }))
-      });
-    } else
-      graph.push({
-        '@type': 'CollectionPage',
-        ...previewSchema(origin, section),
-        url: base,
-        name: labels[section] + ' | ' + site.name,
-        mainEntity: {
-          '@type': 'ItemList',
-          itemListElement: site[section].map((i, n) => ({
-            '@type': 'ListItem',
-            position: n + 1,
-            url: base + '/' + i.slug,
-            name: i.title
-          }))
-        }
-      });
-  } else
-    graph.push({
-      '@type': 'ProfilePage',
-      url: origin + '/',
-      ...previewSchema(origin),
-      mainEntity: { '@id': person['@id'] }
-    });
-  return (
-    <script
-      type='application/ld+json'
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
-          /</g,
-          '\\u003c'
-        )
-      }}
-    />
   );
 }
 export function Frame({ site, children }: { site: Portfolio; children: ReactNode }) {
@@ -329,9 +116,7 @@ export function Entries({
   );
 }
 export async function Collection({ section, slug }: { section: Section; slug?: string }) {
-  const site = slug ? await getPublishedSite() : await getSite();
-  const item = site[section].find((entry) => entry.slug === slug);
-  if (slug && !item) notFound();
+  const { site, item } = await resolvePage(section, slug);
   return (
     <Frame site={site}>
       <StructuredData site={site} section={section} slug={slug} />

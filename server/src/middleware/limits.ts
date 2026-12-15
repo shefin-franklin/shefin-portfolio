@@ -17,3 +17,10 @@ function emailLimit(limit: number) {
 export const throttle = emailLimit(12);
 export const sendLimit = emailLimit(6);
 export const signupLimit = emailLimit(12);
+
+export const adminLimit = rateLimit({
+  windowMs: 60000,
+  limit: 30,
+  keyGenerator: (req) => req.account.owner,
+  message: { error: 'Too many actions. Wait a minute and try again.' }
+});

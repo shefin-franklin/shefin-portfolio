@@ -1,4 +1,4 @@
-import { getPublishedSite } from '../portfolio';
+import { getPublishedSite } from '@/features/portfolio/public-site';
 import { siteOrigin } from '../site-origin';
 
 export const dynamic = 'force-dynamic';

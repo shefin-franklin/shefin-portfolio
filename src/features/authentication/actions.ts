@@ -1,3 +1,4 @@
+import { managerCanAct } from '../../../server/src/workflow';
 import { applicationHeaders } from '@/lib/applications';
 
 export type Member = {
@@ -48,6 +49,26 @@ export const labels = {
   registration: 'Change registration'
 };
 export type Action = keyof typeof labels;
+export function accountActions(member: Member, limited: boolean) {
+  if (member.admin || member.self) return [];
+  const actions: Action[] = ['edit'];
+  if (member.verified && !member.invited) actions.push('message', 'warning');
+  if (
+    !member.verified &&
+    !member.suspended &&
+    (!member.pendingEmail || member.pendingEmail === member.email)
+  )
+    actions.push('verify');
+  if (!member.suspended) {
+    if (member.invited || member.pendingEmail) actions.push('resend');
+    if (!member.invited && member.pendingEmail) actions.push('cancel');
+    if (!member.invited) actions.push('reset');
+    if (member.sessions) actions.push('revoke');
+  }
+  actions.push(member.suspended ? 'restore' : 'suspend', 'delete');
+  return limited ? actions.filter((action) => managerCanAct(action, member)) : actions;
+}
+
 export type Intent = { action: Action; member?: Member };
 export const displayDate = (value?: string) =>
   value

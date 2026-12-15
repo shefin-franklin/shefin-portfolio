@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
-import { getPublishedSite, pagePreviews } from '../../portfolio';
+import { getPublishedSite } from '@/features/portfolio/public-site';
+import { pagePreviews } from '@/features/portfolio/previews';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ parts: string[] }> }) {
   const { parts } = await params;

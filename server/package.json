@@ -2,9 +2,6 @@
   "name": "shefin-api",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.18"
-  },
   "scripts": {
     "seed:portfolio": "npm run compile && node --env-file-if-exists=.env seed-portfolio.mjs",
     "start": "node --env-file-if-exists=.env dist/index.js",
@@ -25,5 +22,8 @@
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "typescript": "5.9"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

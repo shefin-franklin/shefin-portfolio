@@ -1,0 +1,44 @@
+import { cache } from 'react';
+import { notFound } from 'next/navigation';
+import { apiOrigin } from '@/lib/api-origin';
+import { initial } from '../../../server/src/portfolio-defaults';
+import { portfolioSchema, type Portfolio } from '../../../server/src/portfolio-schema';
+import type { Section } from './entries';
+
+// This sentinel tells live updates to retry a full read, even at revision zero.
+export const offline: Portfolio = { ...initial, blog: [], projects: [] };
+export const getSite = cache(async (): Promise<Portfolio> => {
+  try {
+    const res = await fetch(apiOrigin + '/api/portfolio', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000)
+    });
+    if (res.ok) {
+      const site = portfolioSchema.parse(await res.json());
+      return {
+        ...site,
+        blog: site.blog.filter((i) => i.published),
+        projects: site.projects.filter((i) => i.published)
+      };
+    }
+  } catch {
+    // The local starter can be previewed without running a database.
+  }
+  if (process.env.NODE_ENV === 'production' || process.env.API_ORIGIN) return offline;
+  return initial;
+});
+
+// An outage must not turn a real URL into a permanent 404 or an empty sitemap.
+export async function getPublishedSite() {
+  const site = await getSite();
+  if (site === offline) throw Error('Published portfolio temporarily unavailable');
+  return site;
+}
+
+// Page rendering and metadata must agree on which published URLs exist.
+export async function resolvePage(section?: Section, slug?: string) {
+  const site = slug ? await getPublishedSite() : await getSite();
+  const item = section && site[section].find((entry) => entry.slug === slug);
+  if (slug && !item) notFound();
+  return { site, item };
+}

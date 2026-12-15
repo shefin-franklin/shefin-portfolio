@@ -9,7 +9,9 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import styles from './showcase.module.css';
 import { Art } from './showcase';
-import { linkedInUrl, StructuredData, Frame, Entries, getSite, details } from './portfolio';
+import { linkedInUrl, StructuredData, details } from '@/features/portfolio/metadata';
+import { getSite } from '@/features/portfolio/public-site';
+import { Frame, Entries } from './portfolio';
 export const generateMetadata = () => details();
 export default async function Page() {
   const site = await getSite();

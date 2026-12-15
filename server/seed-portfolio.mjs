@@ -1,3 +1,4 @@
+import { fitsPortfolio } from './dist/services/portfolio-workflow.js';
 import { client, db } from './dist/config/database.js';
 import { initial } from './dist/portfolio-defaults.js';
 import { portfolioSchema } from './dist/portfolio-schema.js';
@@ -25,7 +26,7 @@ async function seed() {
   }
   if (!Object.keys(additions).length) return 'All sample slugs already exist. No changes made.';
   portfolioSchema.parse(site);
-  if (Buffer.byteLength(JSON.stringify(site)) > 1024 * 1024 - 256)
+  if (!fitsPortfolio(site, saved.submissions ?? []))
     throw Error('The seeded portfolio would exceed the editor size limit.');
   const result = await collection.updateOne(
     { _id: 'site', revision: saved.revision },
@@ -38,7 +39,7 @@ async function seed() {
 }
 
 try {
-  console.log(await seed());
+  process.stdout.write((await seed()) + '\n');
 } finally {
   await client.close();
 }
