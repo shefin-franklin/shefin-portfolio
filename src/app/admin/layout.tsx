@@ -1,4 +1,4 @@
-import { Notices } from '@/features/site-tools/notices';
+import { NotificationCenter } from '@/features/notifications/components/notification-center';
 import Link from 'next/link';
 import { canEdit, type Role } from '../../../server/src/workflow';
 import { DashboardState } from '@/components/layout/dashboard-state';
@@ -30,7 +30,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div data-application-id='portfolio'>
         <nav className='flex flex-wrap items-center gap-5 border-b p-4 text-sm font-medium'>
           <strong>{role}</strong>
-          <Notices />
+          <NotificationCenter portfolio />
           <Link href='/admin/reviews'>Reviews</Link>
           {role === 'Manager' && <Link href='/admin/authentication'>Authentication</Link>}
           {canEdit(role, 'blog') && <Link href='/admin/blog'>Blog</Link>}
@@ -80,23 +80,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
           // default 8px) leaves the same 8px gap on both sides of the rail
           className='md:ring-foreground/10 min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0.5'
         >
-          <Header />
+          <Header portfolio={current.id === 'portfolio'} />
           <InfobarProvider defaultOpen={false} className='min-h-0'>
             <div
               data-slot='page-scroller'
               className='flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto'
             >
-              {current.id === 'portfolio' && (
-                <div className='mx-6 mt-3 flex items-center justify-between gap-3'>
-                  <Link
-                    className='w-fit text-sm font-medium underline underline-offset-4'
-                    href='/admin/reviews'
-                  >
-                    Review queue →
-                  </Link>
-                  <Notices />
-                </div>
-              )}
               {children}
             </div>
             <InfoSidebar side='right' />

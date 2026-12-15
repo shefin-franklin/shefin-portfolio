@@ -1,6 +1,7 @@
+import { ListTable } from './list-table';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Report, Row, date, useChange } from './shared';
+import { Report, Row, useChange } from './shared';
 import type { Portfolio } from '../../../server/src/portfolio-schema';
 
 type Item = { section: string; slug: string; title: string; id: number; at: string };
@@ -20,6 +21,7 @@ function Restore({
   return (
     <Button
       variant='outline'
+      className='max-w-full h-auto whitespace-normal'
       disabled={change.isPending}
       onClick={() => {
         if (
@@ -43,19 +45,24 @@ function Restore({
 export function Bin() {
   return (
     <Report<{ revision: number; items: Item[] }> path='bin'>
-      {({ revision, items }) =>
-        items.length
-          ? items.map((item) => (
-              <Row
-                key={item.section + item.slug}
-                title={item.title}
-                note={'/' + item.section + '/' + item.slug + ' · ' + date(item.at)}
-              >
-                <Restore {...item} revision={revision} />
-              </Row>
-            ))
-          : 'No deleted entries in retained backups.'
-      }
+      {({ revision, items }) => (
+        <ListTable
+          label='Deleted entries'
+          primary='Entry'
+          time='Removed'
+          state='Section'
+          filters={['Blog', 'Projects']}
+          empty='No deleted entries in retained backups.'
+          items={items.map((item) => ({
+            id: item.section + item.slug,
+            title: item.title,
+            subtitle: '/' + item.section + '/' + item.slug,
+            at: item.at,
+            status: item.section === 'blog' ? 'Blog' : 'Projects',
+            action: <Restore {...item} revision={revision} />
+          }))}
+        />
+      )}
     </Report>
   );
 }
@@ -122,13 +129,25 @@ export function Versions() {
               </Report>
             </>
           ) : (
-            snapshots.map((s) => (
-              <Row key={s.id} title={'Version ' + s.id} note={date(s.at)}>
-                <Button variant='outline' onClick={() => setSelected(s.id)}>
-                  View backup
-                </Button>
-              </Row>
-            ))
+            snapshots.length > 0 && (
+              <div className='pt-4'>
+                <ListTable
+                  label='Backups'
+                  primary='Version'
+                  time='Saved'
+                  items={snapshots.map((s) => ({
+                    id: String(s.id),
+                    title: 'Version ' + s.id,
+                    at: s.at,
+                    action: (
+                      <Button size='sm' variant='outline' onClick={() => setSelected(s.id)}>
+                        View
+                      </Button>
+                    )
+                  }))}
+                />
+              </div>
+            )
           )}
         </>
       )}

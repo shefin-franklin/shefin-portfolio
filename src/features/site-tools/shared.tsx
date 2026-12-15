@@ -22,11 +22,13 @@ export function useReport<T>(path: string, interval?: number) {
 export function Report<T>({
   path,
   children,
-  interval
+  interval,
+  showEmpty = false
 }: {
   path: string;
   children: (data: T) => ReactNode;
   interval?: number;
+  showEmpty?: boolean;
 }) {
   const query = useReport<T>(path, interval);
   if (query.error)
@@ -39,7 +41,7 @@ export function Report<T>({
       </div>
     );
   if (!query.data) return <p role='status'>Loading…</p>;
-  if (Array.isArray(query.data) && !query.data.length)
+  if (!showEmpty && Array.isArray(query.data) && !query.data.length)
     return <p className='text-muted-foreground'>Nothing to show yet.</p>;
   return <div className='divide-y text-sm wrap-anywhere'>{children(query.data)}</div>;
 }

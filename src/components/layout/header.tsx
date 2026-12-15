@@ -7,7 +7,7 @@ import CtaGithub from './cta-github';
 import { SidebarToggle } from './sidebar-toggle';
 import { NotificationCenter } from '@/features/notifications/components/notification-center';
 
-export default function Header() {
+export default function Header({ portfolio }: { portfolio: boolean }) {
   return (
     <header className='flex h-14 shrink-0 items-center gap-3 border-b px-3 md:px-4'>
       <div className='flex min-w-0 flex-1 items-center'>
@@ -26,7 +26,7 @@ export default function Header() {
         <div className='hidden sm:block'>
           <ThemeSelector />
         </div>
-        <NotificationCenter />
+        <NotificationCenter portfolio={portfolio} />
       </div>
     </header>
   );

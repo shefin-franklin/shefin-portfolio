@@ -155,6 +155,7 @@ export const savePortfolio: RequestHandler = async (req, res) => {
     blog: area === 'blog' ? site.blog : [],
     projects: area === 'projects' ? site.projects : []
   };
+  if (res.locals) res.locals.submitted = true;
   state.submissions.push({
     id: randomUUID(),
     area,

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ListTable } from './list-table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Report, Row, date, useChange } from './shared';
@@ -55,17 +56,32 @@ type Audit = {
 export function Activity() {
   return (
     <Report<Audit[]> path='activity' interval={10000}>
-      {(list) =>
-        list.map(({ _id, app, event, actor, at, status, target, request }) => (
-          <Row
-            key={_id}
-            title={event + (target ? ' · ' + target : '')}
-            note={app + ' · ' + actor + ' · ' + date(at) + (request ? ' · ' + request : '')}
-          >
-            <Badge variant={status >= 400 ? 'destructive' : 'secondary'}>{status}</Badge>
-          </Row>
-        ))
-      }
+      {(list) => (
+        <ListTable
+          label='Activity'
+          primary='Action'
+          secondary='Account'
+          state='Status'
+          expand='Details'
+          items={list.map(({ _id: id, event, actor, app, at, target, status, request }) => ({
+            id,
+            title: event,
+            subtitle: app,
+            info: actor,
+            status: String(status),
+            alert: status >= 400,
+            at,
+            search: [target, request].join(' '),
+            details: (
+              <div className='space-y-1'>
+                <p>Account · {actor}</p>
+                {target && <p>Target · {target}</p>}
+                {request && <p>Request ID · {request}</p>}
+              </div>
+            )
+          }))}
+        />
+      )}
     </Report>
   );
 }
@@ -114,56 +130,60 @@ type Letter = {
   at: string;
 };
 export function Inbox() {
+  const messageId = useSearchParams().get('message') ?? undefined;
   const change = useChange();
-  const [filter, setFilter] = useState('All');
   return (
-    <Report<Letter[]> path='inbox' interval={15000}>
+    <Report<Letter[]> path='inbox' interval={10000} showEmpty>
       {(rows) => (
-        <>
-          <div className='flex flex-wrap gap-2 pb-3'>
-            {['All', 'New', 'Read', 'Archived'].map((value) => (
-              <Button
-                size='sm'
-                key={value}
-                variant={filter === value ? 'secondary' : 'ghost'}
-                onClick={() => setFilter(value)}
-              >
-                {value} (
-                {value === 'All' ? rows.length : rows.filter((r) => r.status === value).length})
-              </Button>
-            ))}
-          </div>
-          {rows
-            .filter((r) => filter === 'All' || filter === r.status)
-            .map(({ _id, name, email, at, message, status }) => (
-              <Row key={_id} title={name} note={email + ' · ' + date(at)}>
-                <Badge variant='secondary'>{status}</Badge>
-                <p className='basis-full whitespace-pre-wrap'>{message}</p>
-                <a
-                  className='underline'
-                  href={'mailto:' + encodeURIComponent(email).replace('%40', '@')}
-                >
-                  Reply by email
-                </a>
-                {['Read', 'New', 'Archived', 'Delete']
-                  .filter((v) => v !== status)
-                  .map((v) => (
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={change.isPending}
-                      key={v}
-                      onClick={() => {
-                        if (v !== 'Delete' || window.confirm('Permanently delete this enquiry?'))
-                          change.mutate({ path: 'inbox', body: { id: _id, status: v } });
-                      }}
-                    >
-                      {v === 'Delete' ? v : 'Mark ' + v.toLowerCase()}
-                    </Button>
-                  ))}
-              </Row>
-            ))}
-        </>
+        <ListTable
+          key={messageId}
+          initialOpen={messageId}
+          label='Inbox'
+          primary='Sender'
+          secondary='Message'
+          state='Status'
+          time='Received'
+          expand='View'
+          filters={['New', 'Read', 'Archived']}
+          empty='No enquiries yet.'
+          items={rows.map(({ _id, name, email, at, message, status }) => ({
+            id: _id,
+            title: name,
+            subtitle: email,
+            at,
+            info: message,
+            status,
+            details: (
+              <div className='space-y-4'>
+                <p className='whitespace-pre-wrap'>{message}</p>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <a
+                    className='underline'
+                    href={'mailto:' + encodeURIComponent(email).replace('%40', '@')}
+                  >
+                    Reply by email
+                  </a>
+                  {['Read', 'New', 'Archived', 'Delete']
+                    .filter((v) => v !== status)
+                    .map((v) => (
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        disabled={change.isPending}
+                        key={v}
+                        onClick={() => {
+                          if (v !== 'Delete' || window.confirm('Permanently delete this enquiry?'))
+                            change.mutate({ path: 'inbox', body: { id: _id, status: v } });
+                        }}
+                      >
+                        {v === 'Delete' ? v : 'Mark ' + v.toLowerCase()}
+                      </Button>
+                    ))}
+                </div>
+              </div>
+            )
+          }))}
+        />
       )}
     </Report>
   );

@@ -90,6 +90,7 @@ export const writeScreens: RequestHandler = async (req, res) => {
 function describe(event: string, status: number) {
   if (status >= 500) return 'Service failure · ' + status;
   if (status >= 400) return 'Update failed · ' + status;
+  if (event.endsWith('submitted')) return 'New submission for review';
   if (event.includes('/admin/reviews')) {
     if (event.endsWith('approve')) return 'Review approved';
     if (event.endsWith('return')) return 'Changes requested';
@@ -101,27 +102,90 @@ function describe(event: string, status: number) {
   if (event.includes('/admin/portfolio')) return 'Portfolio changes saved';
   return event;
 }
+
+// Store only read IDs per user. Reading a notification never modifies a shared enquiry.
+const receipts = db.collection<{ _id: string; ids: string[] }>('notice_receipts');
+export const readNotices: RequestHandler = async (req, res) => {
+  const { ids } = z
+    .object({
+      ids: z
+        .array(z.string().regex(/^[a-f0-9]{24}$/))
+        .min(1)
+        .max(50)
+    })
+    .parse(req.body);
+  await receipts.updateOne(
+    { _id: req.account.owner },
+    [
+      {
+        $set: {
+          ids: {
+            $slice: [
+              { $concatArrays: [{ $setDifference: [{ $ifNull: ['$ids', []] }, ids] }, ids] },
+              -200
+            ]
+          }
+        }
+      }
+    ],
+    { upsert: true }
+  );
+  res.json({ ok: true });
+};
 export const notices: RequestHandler = async (req, res) => {
   const admin = isAdmin(teamRole(req.account));
-  const rows = await activity
-    .find({
-      app: 'portfolio',
-      $or: [
-        { event: /reviews|portfolio|Published|Maintenance|tools\/(schedule|history)/ },
-        { status: { $gte: 500 } }
-      ]
-    })
-    .sort({ at: -1 })
-    .limit(15)
-    .toArray();
+  const [rows, letters, receipt] = await Promise.all([
+    activity
+      .find({
+        app: 'portfolio',
+        $or: [
+          { event: /reviews|portfolio|Published|Maintenance|tools\/(schedule|history)/ },
+          { status: { $gte: 500 } }
+        ]
+      })
+      .sort({ at: -1 })
+      .limit(50)
+      .toArray(),
+    admin
+      ? inbox
+          .find({ status: { $ne: 'Archived' } }, { projection: { name: 1, at: 1 } })
+          .sort({ at: -1 })
+          .limit(50)
+          .toArray()
+      : [],
+    receipts.findOne({ _id: req.account.owner })
+  ]);
+  const read = new Set(receipt?.ids);
+  const changes = rows.map(({ _id, event, status, at, actor }) => ({
+    id: _id.toHexString(),
+    at,
+    status,
+    event: describe(event, status),
+    actor: admin ? actor : undefined,
+    destination:
+      status >= 400
+        ? admin
+          ? 'activity'
+          : undefined
+        : event.includes('/reviews') || event.endsWith('submitted')
+          ? 'reviews'
+          : admin
+            ? 'activity'
+            : undefined
+  }));
+  const messages = letters.map(({ _id, name, at }) => ({
+    id: _id.toHexString(),
+    at,
+    status: 200,
+    event: 'New enquiry',
+    actor: name,
+    destination: 'inbox'
+  }));
   res.json(
-    rows.map(({ _id, event, status, at, actor }) => ({
-      id: _id,
-      at,
-      status,
-      event: describe(event, status),
-      actor: admin ? actor : undefined
-    }))
+    [...changes, ...messages]
+      .toSorted((a, b) => b.at.getTime() - a.at.getTime())
+      .slice(0, 50)
+      .map((item) => ({ ...item, read: read.has(item.id) }))
   );
 };
 export const report: RequestHandler = async (req, res) => {

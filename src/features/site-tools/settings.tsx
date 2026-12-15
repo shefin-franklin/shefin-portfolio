@@ -1,3 +1,4 @@
+import { ListTable } from './list-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -81,13 +82,21 @@ export function Schedule() {
             title='Scheduled publishing'
             note='Choose a time in the blog or project editor. Only approved entries appear here.'
           />
-          {entries
-            .toSorted((a, b) => a.at.localeCompare(b.at))
-            .map(({ title, at, section }, i) => (
-              <Row key={i} title={title} note={section}>
-                {date(at)}
-              </Row>
-            ))}
+          <div className='pt-4'>
+            <ListTable
+              label='Scheduled entries'
+              primary='Entry'
+              time='Publish at'
+              state='Section'
+              empty='No upcoming publications.'
+              items={entries.map(({ title, section, at }, i) => ({
+                id: section + i,
+                title,
+                at,
+                status: section === 'blog' ? 'Blog' : 'Projects'
+              }))}
+            />
+          </div>
         </>
       )}
     </Report>

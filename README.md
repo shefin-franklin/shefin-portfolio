@@ -135,7 +135,9 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 
 ### Site tools
 
-Owners and admins can open **Portfolio → Site tools** at `/admin/tools`. Other team members keep their existing editorial permissions. **Notifications** shows recent decisions, changes and service failures to the team. Foreground tabs check every four seconds.
+Owners and admins can open **Portfolio → Site tools** at `/admin/tools`. Other team members keep their existing editorial permissions. The header bell and **Notifications** page share the latest 50 updates. Foreground tabs check every four seconds. Each team member has their own read status. Only owners and admins see enquiry alerts. Opening an alert leaves the shared inbox status unchanged.
+
+Site tools groups monitoring, publishing and protection in a side menu, with a selector on small screens. Bookmark individual views such as `/admin/tools?tab=inbox`. Open **Reviews** from the main sidebar. Search or filter the tables and expand a row to view a message, compare changes or make a decision.
 
 - **Security** lists your signed-in browsers. Revoke one session or sign out on the current device. To enable two-factor authentication, enter your current password and add the setup key to an authenticator as a time-based account (SHA-1, six digits, 30 seconds). Verify within ten minutes. Save the six single-use recovery codes somewhere private, then sign in again with a fresh code. The API uses a key derived from `JWT_SECRET` to encrypt authenticator secrets. Use a stable random value of at least 32 bytes across replicas. Before rotating it, plan for re-enrollment. Changing the secret invalidates sessions and prevents decryption of existing keys.
 - **Activity** shows the latest 150 actions and service errors for the portfolio and applications you own with timestamps, status codes and request IDs. Records expire after 90 days. **System health** polls every 15 seconds for API uptime, database latency, mail configuration and the result of the latest delivery attempt on the responding instance. For independent monitoring during outages, use the API’s `/health` endpoint.

@@ -1,12 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { Icons } from '@/components/icons';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { NotificationCard } from '@/components/ui/notification-card';
-import { useNotificationStore } from '../utils/store';
+import { useFeed, actionRoute } from '../utils/use-feed';
 import { useRouter } from 'next/navigation';
 import {
   Empty,
@@ -18,22 +19,17 @@ import {
 
 const MAX_VISIBLE = 5;
 
-const actionRoutes: Record<string, string> = {
-  view: '/admin/overview',
-  'view-product': '/admin/product',
-  billing: '/admin/overview',
-  open: '/admin/kanban',
-  'open-chat': '/admin/chat'
-};
-
-export function NotificationCenter() {
-  const { notifications, markAsRead, markAllAsRead, unreadCount } = useNotificationStore();
+export function NotificationCenter({ portfolio }: { portfolio: boolean }) {
+  const { notifications, markAsRead, markAllAsRead, unreadCount, problem } = useFeed(portfolio);
+  const [open, setOpen] = useState(false);
   const router = useRouter();
   const count = unreadCount();
-  const visibleNotifications = notifications.slice(0, MAX_VISIBLE);
+  const visibleNotifications = notifications
+    .toSorted((a, b) => Number(b.status === 'unread') - Number(a.status === 'unread'))
+    .slice(0, MAX_VISIBLE);
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <Button
@@ -51,9 +47,17 @@ export function NotificationCenter() {
         )}
         <span className='sr-only'>Notifications</span>
       </PopoverTrigger>
-      <PopoverContent align='end' className='w-[calc(100vw-2rem)] p-0 sm:w-[380px]' sideOffset={8}>
-        <div className='flex h-11 items-center justify-between border-b px-3'>
-          <Link href='/admin/notifications' className='group flex items-center gap-1'>
+      <PopoverContent
+        align='end'
+        className='w-[calc(100vw-2rem)] gap-0 p-0 sm:w-[380px]'
+        sideOffset={8}
+      >
+        <div className='flex min-h-11 flex-wrap items-center justify-between border-b px-3'>
+          <Link
+            onClick={() => setOpen(false)}
+            href='/admin/notifications'
+            className='group flex items-center gap-1'
+          >
             <h4 className='text-sm font-semibold group-hover:underline'>Notifications</h4>
             <Icons.chevronRight className='text-muted-foreground h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5' />
           </Link>
@@ -75,7 +79,12 @@ export function NotificationCenter() {
             )}
           </div>
         </div>
-        <ScrollArea className='h-[400px]'>
+        {problem && (
+          <p className='px-3 py-2 text-muted-foreground' role='status'>
+            {problem}
+          </p>
+        )}
+        <ScrollArea className='h-[min(400px,60dvh)]'>
           {notifications.length === 0 ? (
             <Empty className='py-12'>
               <EmptyHeader>
@@ -90,6 +99,7 @@ export function NotificationCenter() {
             <div className='flex flex-col gap-0.5 p-1'>
               {visibleNotifications.map((notification) => (
                 <NotificationCard
+                  className='wrap-anywhere'
                   key={notification.id}
                   id={notification.id}
                   title={notification.title}
@@ -99,9 +109,10 @@ export function NotificationCenter() {
                   actions={notification.actions}
                   onMarkAsRead={markAsRead}
                   onAction={(notifId, actionId) => {
-                    const route = actionRoutes[actionId];
+                    const route = actionRoute(actionId, notifId);
                     if (route) {
                       markAsRead(notifId);
+                      setOpen(false);
                       router.push(route);
                     }
                   }}

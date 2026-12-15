@@ -13,18 +13,10 @@ import {
 import { NotificationCard } from '@/components/ui/notification-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRouter } from 'next/navigation';
-import { useNotificationStore } from '../utils/store';
+import { useFeed, actionRoute } from '../utils/use-feed';
 
-const actionRoutes: Record<string, string> = {
-  view: '/admin/overview',
-  'view-product': '/admin/product',
-  billing: '/admin/overview',
-  open: '/admin/kanban',
-  'open-chat': '/admin/chat'
-};
-
-export default function NotificationsPage() {
-  const { notifications, markAsRead, markAllAsRead, unreadCount } = useNotificationStore();
+export default function NotificationsPage({ portfolio }: { portfolio: boolean }) {
+  const { notifications, markAsRead, markAllAsRead, unreadCount, problem } = useFeed(portfolio);
   const router = useRouter();
   const count = unreadCount();
 
@@ -53,6 +45,7 @@ export default function NotificationsPage() {
       <div className='flex flex-col gap-0.5 rounded-xl border p-1'>
         {items.map((notification) => (
           <NotificationCard
+            className='wrap-anywhere'
             key={notification.id}
             id={notification.id}
             title={notification.title}
@@ -62,7 +55,7 @@ export default function NotificationsPage() {
             actions={notification.actions}
             onMarkAsRead={markAsRead}
             onAction={(notifId, actionId) => {
-              const route = actionRoutes[actionId];
+              const route = actionRoute(actionId, notifId);
               if (route) {
                 markAsRead(notifId);
                 router.push(route);
@@ -86,6 +79,7 @@ export default function NotificationsPage() {
         ) : undefined
       }
     >
+      {problem && <p role='status'>{problem}</p>}
       <Tabs defaultValue='all'>
         <TabsList>
           <TabsTrigger value='all'>All ({notifications.length})</TabsTrigger>
@@ -95,7 +89,7 @@ export default function NotificationsPage() {
         <TabsContent value='all' className='mt-4'>
           {renderList(notifications, {
             title: 'No notifications yet',
-            description: 'Mentions, task updates and billing notices will show up here.'
+            description: 'Updates will appear here as they arrive.'
           })}
         </TabsContent>
         <TabsContent value='unread' className='mt-4'>

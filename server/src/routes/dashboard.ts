@@ -55,7 +55,7 @@ const support: import('express').RequestHandler = (req, res, next) => {
 dashboard.get('/admin/accounts', selectApplication, support, listAccounts);
 dashboard.post('/admin/accounts/:id', selectApplication, support, adminLimit, manageAccount);
 dashboard.post('/admin/demo', selectApplication, support, adminLimit, issueDemo);
-dashboard.get('/admin/tools/notices', tools.notices);
+dashboard.route('/admin/tools/notices').get(tools.notices).patch(tools.readNotices);
 dashboard.use(requireAdmin);
 dashboard.get('/admin/tools/devices', devices);
 dashboard.delete('/admin/tools/devices/:id', devices);

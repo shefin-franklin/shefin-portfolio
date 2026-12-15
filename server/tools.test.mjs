@@ -141,10 +141,19 @@ test('site tools and access controls', async (t) => {
       ''
     );
     const [{ _id: id }] = await tools('inbox');
+    const feed = await tools('notices');
+    assert.ok(feed.some((n) => n.id === id && n.destination === 'inbox' && !n.read));
+    const restricted = await tools('notices', 'GET', undefined, 200, editor);
+    assert.ok(!restricted.some((n) => n.destination === 'inbox' || n.actor));
+    await tools('notices', 'PATCH', { ids: feed.map((n) => n.id) });
+    assert.ok((await tools('notices')).every((n) => n.read));
+    assert.ok((await tools('notices', 'GET', undefined, 200, editor)).some((n) => !n.read));
+    assert.equal((await tools('inbox'))[0].status, 'New');
     await tools('inbox', 'POST', { id, status: 'Read' });
     assert.equal((await tools('inbox'))[0].status, 'Read');
     await tools('inbox', 'POST', { id, status: 'Delete' });
     assert.deepEqual(await tools('inbox'), []);
+    assert.ok(!(await tools('notices')).some((n) => n.id === id));
     const text = { title: 'Custom', description: 'Message' };
     await tools('screens', 'PUT', { missing: text, error: text, maintenance: text });
     assert.deepEqual((await request('screens')).missing, text);

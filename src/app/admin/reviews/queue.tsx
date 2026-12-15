@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
+import { ListTable } from '@/features/site-tools/list-table';
+import PageContainer from '@/components/layout/page-container';
 import { Cover } from '@/features/portfolio/cover';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
@@ -120,101 +121,132 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
     });
   }
   return (
-    <div className='mx-auto w-full max-w-5xl space-y-5 p-5 wrap-anywhere'>
-      <div className='flex items-center justify-between gap-2'>
-        <h1 className='text-2xl font-semibold'>Reviews</h1>
+    <PageContainer
+      pageTitle='Reviews'
+      pageDescription={
+        role +
+        ' · ' +
+        (isAdmin(role)
+          ? 'Review submissions or apply them directly.'
+          : 'Editor changes need team lead and manager approval unless an admin applies them directly.')
+      }
+      pageHeaderAction={
         <Button variant='outline' disabled={pending} onClick={() => router.refresh()}>
           Refresh
         </Button>
-      </div>
-      <p className='text-muted-foreground'>
-        {role} ·{' '}
-        {isAdmin(role)
-          ? 'Save directly in the editor, or apply a pending submission here without further review.'
-          : 'Editor changes need team lead and manager approval unless an admin applies them directly.'}
-      </p>
-      {error && (
-        <p role='alert' className='text-destructive'>
-          {error}
-        </p>
-      )}
-      {!submissions.length && !access.length && (
-        <p className='rounded-xl border p-8 text-center'>No open requests</p>
-      )}
-      {[...submissions, ...access].map((r) => {
-        const target = 'target' in r ? r.target : undefined;
-        return (
-          <section className='bg-card space-y-4 rounded-xl border p-5' key={r.id}>
-            <Badge variant='secondary'>
-              {r.feedback
+      }
+    >
+      <div className='space-y-6 wrap-anywhere'>
+        {error && (
+          <p role='alert' className='text-destructive'>
+            {error}
+          </p>
+        )}
+        <ListTable
+          label='Requests'
+          primary='Request'
+          secondary='Submitted by'
+          state='Status'
+          time='Submitted'
+          expand='Review'
+          filters={['Awaiting team lead', 'Awaiting manager', 'Changes requested']}
+          empty='No open requests'
+          items={[...submissions, ...access].map((r) => {
+            const target = 'target' in r ? r.target : undefined;
+            return {
+              id: r.id,
+              title: 'area' in r ? 'Portfolio · ' + r.area : r.target + ' → ' + r.access,
+              info: r.author,
+              at: r.submitted,
+              status: r.feedback
                 ? 'Changes requested'
                 : r.lead
                   ? 'Awaiting manager'
-                  : 'Awaiting team lead'}
-            </Badge>
-            <h2 className='text-lg font-semibold'>
-              {'area' in r ? 'Portfolio · ' + r.area : r.target + ' → ' + r.access}
-            </h2>
-            <p className='text-muted-foreground text-sm'>
-              {r.author} · {r.submitted.slice(0, 10)} {r.lead && ' · Lead approved by ' + r.lead}
-            </p>
-            {r.feedback && <p>{r.feedback}</p>}
-            {'area' in r && <Changes submission={r} approved={approved} />}
-            {mayReview(role, email, r, target) && (
-              <>
-                <Textarea
-                  aria-label='Feedback'
-                  placeholder='Feedback required when returning changes'
-                  maxLength={500}
-                  value={notes[r.id] ?? ''}
-                  onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })}
-                />
-                <div className='flex flex-wrap gap-2'>
-                  <Button disabled={pending} onClick={() => decide(r.id, 'approve')}>
-                    {isAdmin(role) || r.lead ? 'Approve and apply' : 'Approve for manager'}
-                  </Button>
-                  <Button
-                    variant='outline'
-                    disabled={pending || !notes[r.id]?.trim()}
-                    onClick={() => decide(r.id, 'return')}
-                  >
-                    Request changes
-                  </Button>
-                </div>
-              </>
-            )}
-            <div className='flex items-center gap-4'>
-              {'area' in r && r.author === email && !isAdmin(role) && canEdit(role, r.area) && (
-                <Link
-                  className='underline'
-                  href={r.area === 'profile' ? '/admin' : '/admin/' + r.area}
-                >
-                  Edit section
-                </Link>
-              )}
-              {(r.author === email || isAdmin(role)) && (
-                <Button
-                  variant='outline'
-                  disabled={pending}
-                  onClick={() => decide(r.id, 'withdraw')}
-                >
-                  Withdraw request
-                </Button>
-              )}
-            </div>
-          </section>
-        );
-      })}
-      {history.length > 0 && (
-        <>
-          <h2 className='text-lg font-medium'>Recent decisions</h2>
-          {history.map((h) => (
-            <p className='border-t pt-3 text-sm' key={h.at + h.area}>
-              {h.at.slice(0, 10)} · {h.area} · {h.decision} · {h.by} for {h.author}
-            </p>
-          ))}
-        </>
-      )}
-    </div>
+                  : 'Awaiting team lead',
+              search: r.lead,
+              details: (
+                <section className='space-y-4'>
+                  {r.lead && <p>Lead approved by {r.lead}</p>}
+                  {r.feedback && <p>{r.feedback}</p>}
+                  {'area' in r && <Changes submission={r} approved={approved} />}
+                  {mayReview(role, email, r, target) && (
+                    <>
+                      <Textarea
+                        aria-label='Feedback'
+                        placeholder='Feedback required when returning changes'
+                        maxLength={500}
+                        value={notes[r.id] ?? ''}
+                        onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })}
+                      />
+                      <div className='flex flex-wrap gap-2'>
+                        <Button disabled={pending} onClick={() => decide(r.id, 'approve')}>
+                          {isAdmin(role) || r.lead ? 'Approve and apply' : 'Approve for manager'}
+                        </Button>
+                        <Button
+                          variant='outline'
+                          disabled={pending || !notes[r.id]?.trim()}
+                          onClick={() => decide(r.id, 'return')}
+                        >
+                          Request changes
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                  <div className='flex flex-wrap items-center gap-4'>
+                    {'area' in r &&
+                      r.author === email &&
+                      !isAdmin(role) &&
+                      canEdit(role, r.area) && (
+                        <Link
+                          className='underline'
+                          href={r.area === 'profile' ? '/admin' : '/admin/' + r.area}
+                        >
+                          Edit section
+                        </Link>
+                      )}
+                    {(r.author === email || isAdmin(role)) && (
+                      <Button
+                        variant='outline'
+                        disabled={pending}
+                        onClick={() => decide(r.id, 'withdraw')}
+                      >
+                        Withdraw request
+                      </Button>
+                    )}
+                  </div>
+                </section>
+              )
+            };
+          })}
+        />
+        {history.length > 0 && (
+          <div className='space-y-3'>
+            <h2 className='text-lg font-medium'>Recent decisions</h2>
+            <ListTable
+              label='Decisions'
+              primary='Decision'
+              secondary='Reviewed by'
+              time='Decided'
+              expand='Details'
+              items={history.map((h, i) => ({
+                id: h.at + h.area + i,
+                title: h.decision.split(':')[0],
+                subtitle: h.area,
+                info: h.by,
+                at: h.at,
+                search: h.author + ' ' + h.decision,
+                details: (
+                  <div>
+                    <p>{h.decision}</p>
+                    <p>Submitted by {h.author}</p>
+                    {h.lead && <p>Lead · {h.lead}</p>}
+                  </div>
+                )
+              }))}
+            />
+          </div>
+        )}
+      </div>
+    </PageContainer>
   );
 }

@@ -1,3 +1,4 @@
+import { getApplications } from '@/lib/backend';
 import NotificationsPage from '@/features/notifications/components/notifications-page';
 
 export const metadata = {
@@ -5,5 +6,5 @@ export const metadata = {
 };
 
 export default async function Page() {
-  return <NotificationsPage />;
+  return <NotificationsPage portfolio={(await getApplications()).current.id === 'portfolio'} />;
 }

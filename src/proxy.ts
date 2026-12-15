@@ -15,6 +15,7 @@ export async function proxy(req: NextRequest) {
         role !== 'Owner' &&
         role !== 'Admin' &&
         path !== '/admin/reviews' &&
+        path !== '/admin/notifications' &&
         !(role === 'Manager' && path === '/admin/authentication') &&
         !(path === '/admin/blog' && (role === 'Editor' || role === 'Blog editor')) &&
         !(path === '/admin/projects' && (role === 'Editor' || role === 'Projects editor'))

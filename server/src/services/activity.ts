@@ -51,7 +51,7 @@ export const audit: RequestHandler = (req, res, next) => {
     if (res.statusCode === 503 && res.get('Retry-After') === '60' && req.path === '/api/portfolio')
       return;
     const path = req.route?.path;
-    if (typeof path !== 'string') return;
+    if (typeof path !== 'string' || path === '/admin/tools/notices') return;
     const action =
       ['/admin/reviews', '/admin/accounts/:id', '/admin/tools/factor'].includes(path) &&
       verbs.has(req.body?.action)
@@ -62,7 +62,7 @@ export const audit: RequestHandler = (req, res, next) => {
       path === '/admin/tools/devices/:id' ? '' : String(req.params?.id ?? '').slice(0, 12);
     void record(
       actor ?? 'System',
-      req.method + ' ' + path + action,
+      req.method + ' ' + path + action + (res.locals.submitted ? ' · submitted' : ''),
       res.statusCode,
       res.locals.auditTarget ?? target,
       req.application?.id,
