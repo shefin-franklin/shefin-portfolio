@@ -66,6 +66,7 @@ dashboard.post('/admin/tools/inspect', adminLimit, inspect);
 dashboard.get('/admin/tools/:tab', tools.report);
 dashboard.put('/admin/tools/screens', tools.writeScreens);
 dashboard.post('/admin/tools/inbox', tools.mailAction);
+dashboard.post('/admin/tools/inbox/reply', adminLimit, tools.reply);
 dashboard.post('/admin/tools/schedule', tools.schedule);
 dashboard.route('/admin/tools/history/:id').get(tools.snapshot).post(tools.snapshot);
 dashboard.route('/admin/applications').get(listApplications).post(saveApplication);

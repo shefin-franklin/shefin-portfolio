@@ -169,7 +169,9 @@ async function deliver(
     category,
     ...message
   });
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // A provider timeout may occur after acceptance. Never retry a personal reply automatically.
+  const attempts = category === 'Contact reply' ? 1 : 2;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const response = await send(config.url, {
       method: 'POST',
       redirect: 'error',
@@ -178,7 +180,7 @@ async function deliver(
       body: payload
     });
     // Retry explicit upstream outages once, keeping the same OTP.
-    if (attempt === 0 && [502, 503, 504].includes(response.status)) {
+    if (attempt + 1 < attempts && [502, 503, 504].includes(response.status)) {
       await response.body?.cancel();
       await new Promise((resolve) => setTimeout(resolve, 500));
       continue;
@@ -225,6 +227,28 @@ export async function sendAccountMail(
       intro: escapeHtml(content.message).replace(/\r?\n/g, '<br>'),
       action: '',
       footer: 'Sent by your account administrator.'
+    })
+  });
+}
+
+export function sendContactReply(
+  config: NonNullable<ReturnType<typeof mailtrapConfig>>,
+  email: string,
+  subject: string,
+  message: string
+) {
+  const title = escapeHtml(subject);
+  const footer = 'In response to your enquiry at ' + config.origin;
+  return sendMessage(config, email, 'Contact reply', {
+    subject,
+    text: message + '\n\n' + footer,
+    html: emailFrame({
+      brand: 'Shefin Franklin',
+      title,
+      preview: title,
+      intro: escapeHtml(message).replace(/\r?\n/g, '<br>'),
+      action: '',
+      footer: escapeHtml(footer)
     })
   });
 }

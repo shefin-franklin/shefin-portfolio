@@ -30,7 +30,8 @@ import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { selectedSetting, settingsUrl } from '@/config/site-settings';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Icons } from '@/components/icons';
 
 // Nav styling lives here so ui/sidebar.tsx stays identical to upstream.
@@ -57,7 +58,11 @@ export default function AppSidebar({
   const pathname = usePathname();
 
   const filteredGroups = useFilteredNavGroups(navGroups, current.id === 'portfolio');
-  const activeUrl = getActiveUrl(pathname, filteredGroups);
+  const tab = useSearchParams().get('tab');
+  const activeUrl =
+    pathname === '/admin/tools' && current.id === 'portfolio'
+      ? settingsUrl(selectedSetting(tab)[0])
+      : getActiveUrl(pathname, filteredGroups);
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
@@ -207,7 +212,11 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
   const branchActive = hasActiveChild && item.url !== activeUrl;
 
   return (
-    <Collapsible defaultOpen={item.isActive || hasActiveChild} render={<SidebarMenuItem />}>
+    <Collapsible
+      key={hasActiveChild ? 'active' : 'idle'}
+      defaultOpen={item.isActive || hasActiveChild}
+      render={<SidebarMenuItem />}
+    >
       <CollapsibleTrigger
         render={
           <SidebarMenuButton

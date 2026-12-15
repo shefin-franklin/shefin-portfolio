@@ -132,6 +132,65 @@ test('site tools and access controls', async (t) => {
     assert.deepEqual((await request('admin/portfolio')).blog, site.blog);
   });
 
+  await t.test(
+    'contact replies use the saved address and preserve history only after acceptance',
+    async (context) => {
+      await request(
+        'contact',
+        'POST',
+        { name: 'Visitor', email: 'reply@example.org', message: 'Please respond' },
+        201,
+        ''
+      );
+      const [{ _id: id }] = await tools('inbox');
+      const input = {
+        id,
+        replyId: randomUUID(),
+        subject: 'Thanks',
+        message: 'Hello <visitor>',
+        sandbox: false
+      };
+      const original = globalThis.fetch;
+      const sent = [];
+      let accept = false;
+      context.mock.method(globalThis, 'fetch', async (url, options) => {
+        if (String(url).startsWith('http://127.0.0.1:')) return original(url, options);
+        sent.push({ url, body: JSON.parse(options.body) });
+        return Response.json({ success: accept }, { status: accept ? 200 : 503 });
+      });
+      Object.assign(process.env, {
+        MAILTRAP_API_TOKEN: 'mock-token',
+        MAIL_FROM: 'site@example.org',
+        MAILTRAP_INBOX_ID: ''
+      });
+      await tools('inbox/reply', 'POST', input, 403, editor);
+      await tools('inbox/reply', 'POST', { ...input, email: 'another@example.org' }, 400);
+      await tools('inbox/reply', 'POST', { ...input, subject: 'line\nbreak' }, 400);
+      await tools('inbox/reply', 'POST', { ...input, sandbox: true }, 409);
+      assert.equal(sent.length, 0);
+      await tools('inbox/reply', 'POST', input, 502);
+      assert.equal(sent.length, 1);
+      assert.equal((await tools('inbox'))[0].status, 'New');
+      accept = true;
+      process.env.MAILTRAP_INBOX_ID = '42';
+      await tools('inbox/reply', 'POST', { ...input, sandbox: true, replyId: randomUUID() });
+      assert.equal((await tools('inbox'))[0].status, 'New');
+      assert.match(sent[1].url, /sandbox/);
+      process.env.MAILTRAP_INBOX_ID = '';
+      await tools('inbox/reply', 'POST', input);
+      await tools('inbox/reply', 'POST', input);
+      assert.equal(sent.length, 3);
+      assert.deepEqual(sent[2].body.to, [{ email: 'reply@example.org' }]);
+      assert.match(sent[2].body.html, /Hello &lt;visitor&gt;/);
+      const [saved] = await tools('inbox');
+      assert.equal(saved.status, 'Read');
+      assert.equal(saved.replies.length, 2);
+      assert.equal(saved.replies[1].by, email);
+      await tools('inbox', 'POST', { id, status: 'Delete' });
+      await tools('inbox/reply', 'POST', input, 404);
+    }
+  );
+
   await t.test('inbox, screen text and anonymous page counters', async () => {
     await request(
       'contact',

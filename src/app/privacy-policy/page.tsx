@@ -24,7 +24,9 @@ export default function PrivacyPolicy() {
         We count page views and first views per tab using temporary browser storage. Analytics store
         daily page totals for 90 days without visitor identifiers. We skip counting when Do Not
         Track or Global Privacy Control is enabled. Contact messages, names and email addresses are
-        available to portfolio administrators for up to 180 days to handle enquiries.
+        available to portfolio administrators for up to 180 days to handle enquiries. Mailtrap
+        processes your email address and our response to deliver replies. We keep up to 20 replies
+        with each enquiry until it expires or is deleted.
       </p>
       <h2>Accounts and email</h2>
       <p>

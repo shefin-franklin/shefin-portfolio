@@ -1,3 +1,4 @@
+import { settingsUrl, siteSettings } from './site-settings';
 import { NavGroup } from '@/types';
 
 /**
@@ -45,11 +46,11 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
-        title: 'Site tools',
+        title: 'Site settings',
         url: '/admin/tools',
         icon: 'settings',
         isActive: false,
-        items: []
+        items: siteSettings.map(([id, title]) => ({ title, url: settingsUrl(id) }))
       },
       {
         title: 'Edit portfolio',

@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { selectedSetting, settingsUrl } from '@/config/site-settings';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
 type BreadcrumbItem = {
@@ -25,7 +26,15 @@ const routeMapping: Record<string, BreadcrumbItem[]> = {
 export function useBreadcrumbs() {
   const pathname = usePathname();
 
+  const tab = useSearchParams().get('tab');
   const breadcrumbs = useMemo(() => {
+    if (pathname === '/admin/tools') {
+      const [id, title] = selectedSetting(tab);
+      return [
+        { title: 'Site settings', link: '/admin/tools' },
+        { title, link: settingsUrl(id) }
+      ];
+    }
     // Check if we have a custom mapping for this exact path
     if (routeMapping[pathname]) {
       return routeMapping[pathname];
@@ -45,7 +54,7 @@ export function useBreadcrumbs() {
               : path
       };
     });
-  }, [pathname]);
+  }, [pathname, tab]);
 
   return breadcrumbs;
 }

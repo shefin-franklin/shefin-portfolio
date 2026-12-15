@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Reply, type Recipient } from './reply';
 import { useSearchParams } from 'next/navigation';
 import { ListTable } from './list-table';
 import { Button } from '@/components/ui/button';
@@ -122,6 +124,14 @@ export function Analytics() {
   );
 }
 type Letter = {
+  replies?: {
+    id: string;
+    subject: string;
+    message: string;
+    by: string;
+    at: string;
+    sandbox: boolean;
+  }[];
   _id: string;
   name: string;
   email: string;
@@ -130,62 +140,79 @@ type Letter = {
   at: string;
 };
 export function Inbox() {
+  const [recipient, setRecipient] = useState<Recipient>();
   const messageId = useSearchParams().get('message') ?? undefined;
   const change = useChange();
   return (
-    <Report<Letter[]> path='inbox' interval={10000} showEmpty>
-      {(rows) => (
-        <ListTable
-          key={messageId}
-          initialOpen={messageId}
-          label='Inbox'
-          primary='Sender'
-          secondary='Message'
-          state='Status'
-          time='Received'
-          expand='View'
-          filters={['New', 'Read', 'Archived']}
-          empty='No enquiries yet.'
-          items={rows.map(({ _id, name, email, at, message, status }) => ({
-            id: _id,
-            title: name,
-            subtitle: email,
-            at,
-            info: message,
-            status,
-            details: (
-              <div className='space-y-4'>
-                <p className='whitespace-pre-wrap'>{message}</p>
-                <div className='flex flex-wrap items-center gap-2'>
-                  <a
-                    className='underline'
-                    href={'mailto:' + encodeURIComponent(email).replace('%40', '@')}
-                  >
-                    Reply by email
-                  </a>
-                  {['Read', 'New', 'Archived', 'Delete']
-                    .filter((v) => v !== status)
-                    .map((v) => (
-                      <Button
-                        variant='outline'
-                        size='sm'
-                        disabled={change.isPending}
-                        key={v}
-                        onClick={() => {
-                          if (v !== 'Delete' || window.confirm('Permanently delete this enquiry?'))
-                            change.mutate({ path: 'inbox', body: { id: _id, status: v } });
-                        }}
-                      >
-                        {v === 'Delete' ? v : 'Mark ' + v.toLowerCase()}
-                      </Button>
-                    ))}
+    <>
+      {recipient && <Reply recipient={recipient} close={() => setRecipient(undefined)} />}
+      <Report<Letter[]> path='inbox' interval={10000} showEmpty>
+        {(rows) => (
+          <ListTable
+            key={messageId}
+            initialOpen={messageId}
+            label='Inbox'
+            primary='Sender'
+            secondary='Message'
+            state='Status'
+            time='Received'
+            expand='View'
+            filters={['New', 'Read', 'Archived']}
+            empty='No enquiries yet.'
+            items={rows.map(({ _id, name, email, at, message, status, replies }) => ({
+              id: _id,
+              title: name,
+              subtitle: email,
+              at,
+              info: message,
+              status,
+              details: (
+                <div className='space-y-4'>
+                  <p className='whitespace-pre-wrap'>{message}</p>
+                  {replies?.map((r) => (
+                    <details className='rounded-md border p-3' key={r.id}>
+                      <summary className='cursor-pointer font-medium'>
+                        {r.sandbox ? 'Sandbox' : 'Replied'} · {date(r.at)} · {r.by}
+                      </summary>
+                      <p className='mt-3 font-medium'>{r.subject}</p>
+                      <p className='mt-1 whitespace-pre-wrap'>{r.message}</p>
+                    </details>
+                  ))}
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <Button
+                      size='sm'
+                      disabled={change.isPending}
+                      onClick={() => setRecipient({ id: _id, email, message })}
+                    >
+                      Reply by email
+                    </Button>
+                    {['Read', 'New', 'Archived', 'Delete']
+                      .filter((v) => v !== status)
+                      .map((v) => (
+                        <Button
+                          variant='outline'
+                          size='sm'
+                          disabled={change.isPending}
+                          key={v}
+                          onClick={() => {
+                            if (
+                              v !== 'Delete' ||
+                              window.confirm('Permanently delete this enquiry?')
+                            )
+                              change.mutate({ path: 'inbox', body: { id: _id, status: v } });
+                          }}
+                        >
+                          {v === 'Delete' ? v : 'Mark ' + v.toLowerCase()}
+                        </Button>
+                      ))}
+                  </div>
                 </div>
-              </div>
-            )
-          }))}
-        />
-      )}
-    </Report>
+              )
+            }))}
+          />
+        )}
+      </Report>
+    </>
   );
 }
 type SearchData = {
