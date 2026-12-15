@@ -83,7 +83,6 @@ export default function Demo() {
       {editing ? (
         <EntryEditor
           demo
-          direct
           author='Demo author'
           section={section}
           items={samples[section]}

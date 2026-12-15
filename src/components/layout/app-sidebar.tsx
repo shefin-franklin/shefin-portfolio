@@ -50,14 +50,12 @@ export default function AppSidebar({
   apps,
   current,
   groups,
-  account,
-  admin
+  account
 }: {
   apps: Application[];
   current: Application;
   groups: NavGroup[];
   account: { name: string; role: string };
-  admin: boolean;
 }) {
   const pathname = usePathname();
   const tab = useSearchParams().get('tab');
@@ -69,13 +67,7 @@ export default function AppSidebar({
   return (
     <Sidebar collapsible='icon' variant='inset'>
       <SidebarHeader className={railPadding}>
-        {admin ? (
-          <ApplicationSwitcher apps={apps} current={current} />
-        ) : (
-          <div className='flex h-12 items-center gap-2 overflow-hidden px-2 font-medium'>
-            <Icons.logo className='size-4 shrink-0' /> Portfolio
-          </div>
-        )}
+        <ApplicationSwitcher apps={apps} current={current} />
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         {groups.map((group) => (
@@ -96,7 +88,7 @@ export default function AppSidebar({
         ))}
       </SidebarContent>
       <SidebarFooter className={railPadding}>
-        <NavUser {...account} admin={admin} />
+        <NavUser {...account} />
       </SidebarFooter>
     </Sidebar>
   );
@@ -267,7 +259,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
   );
 }
 
-function NavUser({ name, role, admin }: { name: string; role: string; admin: boolean }) {
+function NavUser({ name, role }: { name: string; role: string }) {
   const { isMobile, state } = useSidebar();
   const railMenu = state === 'collapsed' && !isMobile;
 
@@ -307,13 +299,11 @@ function NavUser({ name, role, admin }: { name: string; role: string; admin: boo
               <DropdownMenuItem render={<Link aria-label='My account' href='/auth/account' />}>
                 <Icons.account /> My account
               </DropdownMenuItem>
-              {admin && (
-                <DropdownMenuItem
-                  render={<Link aria-label='Preferences' href='/admin/settings/profile' />}
-                >
-                  <Icons.settings /> Preferences
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem
+                render={<Link aria-label='Preferences' href='/admin/settings/profile' />}
+              >
+                <Icons.settings /> Preferences
+              </DropdownMenuItem>
               <DropdownMenuItem
                 render={<Link aria-label='Notifications' href='/admin/notifications' />}
               >

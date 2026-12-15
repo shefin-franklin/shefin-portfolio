@@ -57,7 +57,7 @@ test('site tools and access controls', async (t) => {
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
   await tools('history', 'GET', undefined, 403, editor);
   await tools('summary', 'GET', undefined, 403, editor);
-  await tools('notices', 'GET', undefined, 200, editor);
+  await tools('notices', 'GET', undefined, 403, editor);
   cookie = await login();
   const other = await login();
   const devices = await tools('devices', 'GET', undefined, 200, cookie, {
@@ -89,6 +89,52 @@ test('site tools and access controls', async (t) => {
   await tools('devices', 'GET', undefined, 401, other);
   assert.equal((await tools('health')).database, true);
 
+  await t.test('older submissions stay private until explicitly applied or discarded', async () => {
+    const live = await request('admin/portfolio');
+    const id = randomUUID();
+    const proposal = {
+      id,
+      submitted: new Date().toISOString(),
+      author: 'editor@example.org',
+      area: 'blog',
+      proposed: { ...live, blog: [] }
+    };
+    await collection.updateOne(
+      { _id: 'site' },
+      { $set: { ...live, submissions: [proposal] } },
+      { upsert: true }
+    );
+    assert.equal((await tools('summary')).submissions, 1);
+    assert.equal((await request('portfolio')).blog.length, live.blog.length);
+    await request('admin/portfolio', 'PUT', { ...live, blog: [] }, 409);
+    const decide = (action, revision, status) =>
+      request('admin/reviews', 'POST', { action, revision, id }, status);
+    await decide('approve', live.revision + 1, 409);
+    await decide('withdraw', live.revision, 200);
+    assert.deepEqual((await request('portfolio')).blog, live.blog);
+    const current = await request('admin/portfolio');
+    await collection.updateOne(
+      { _id: 'site' },
+      {
+        $set: {
+          submissions: [
+            {
+              ...proposal,
+              proposed: {
+                ...live,
+                blog: live.blog.map((item, i) =>
+                  i === 0 ? { ...item, title: 'Recovered article' } : item
+                )
+              }
+            }
+          ]
+        }
+      }
+    );
+    await decide('approve', current.revision, 200);
+    assert.equal((await request('portfolio')).blog[0].title, 'Recovered article');
+    assert.equal((await tools('summary')).submissions, 0);
+  });
   await t.test('backups, public visibility, scheduled changes and stale restore', async () => {
     const site = await request('admin/portfolio');
     const [deleted, next, ...rest] = site.blog;
@@ -212,11 +258,10 @@ test('site tools and access controls', async (t) => {
     const [{ _id: id }] = await tools('inbox');
     const feed = await tools('notices');
     assert.ok(feed.some((n) => n.id === id && n.destination === 'inbox' && !n.read));
-    const restricted = await tools('notices', 'GET', undefined, 200, editor);
-    assert.ok(!restricted.some((n) => n.destination === 'inbox' || n.actor));
+    await tools('notices', 'PATCH', { ids: feed.map((n) => n.id) }, 403, editor);
     await tools('notices', 'PATCH', { ids: feed.map((n) => n.id) });
     assert.ok((await tools('notices')).every((n) => n.read));
-    assert.ok((await tools('notices', 'GET', undefined, 200, editor)).some((n) => !n.read));
+    assert.equal((await tools('summary')).users, 2);
     assert.equal((await tools('inbox'))[0].status, 'New');
     assert.equal((await tools('summary')).enquiries, 1);
     await tools('inbox', 'POST', { id, status: 'Read' });

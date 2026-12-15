@@ -1,7 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
 import { accounts, accessSettings, sessions } from '../config/database.ts';
-import { accountScope, reserved, teamRole } from '../services/identity.ts';
+import { accountScope, reserved, assignedRole } from '../services/identity.ts';
 import { mailtrapConfig } from '../services/mailtrap.ts';
 
 const mail = mailtrapConfig(process.env);
@@ -50,8 +50,6 @@ export const listAccounts: RequestHandler = async (req, res) => {
           phone: 1,
           grantedBy: 1,
           access: 1,
-          accessRequest: 1,
-          role: 1,
           owner: 1,
           appId: 1,
           emailVerifiedAt: 1,
@@ -91,7 +89,6 @@ export const listAccounts: RequestHandler = async (req, res) => {
     counts.map(({ _id, count }) => [JSON.stringify([_id.email, _id.version]), count])
   );
   res.json({
-    limited: teamRole(req.account) === 'Manager',
     total: { all: active + pending + suspended, active, pending, suspended }[status],
     more: rows.length > pageSize,
     counts: { active, pending, suspended },
@@ -103,15 +100,13 @@ export const listAccounts: RequestHandler = async (req, res) => {
       firstName: a.firstName,
       lastName: a.lastName,
       phone: a.phone,
-      grantedBy: a.grantedBy,
-      access: a.access,
-      requestedAccess: a.accessRequest?.access,
-      role: a.role,
+      grantedBy: assignedRole(a) === 'Admin' ? a.grantedBy : undefined,
+      access: assignedRole(a),
       email: a.email,
       verified: !!a.emailVerifiedAt || !!a.approval,
       approvedBy: a.approval?.by,
       self: a.owner === req.account.owner,
-      admin: reserved(a.email, a.appId),
+      protected: reserved(a.email, a.appId),
       suspended: !!a.suspended,
       invited: !!a.invited,
       createdAt: a.createdAt,

@@ -55,7 +55,7 @@ export async function signIn(req: Request, res: Response, account: Account) {
   res.cookie(cookie, jwt, { ...options, maxAge }).json({
     name: account.name,
     email: address(account),
-    admin: ['Owner', 'Admin'].includes(teamRole(account)),
+    admin: teamRole(account) === 'Admin',
     teamRole: teamRole(account)
   });
 }
@@ -86,6 +86,7 @@ export async function authenticate(jwt: string, appId?: string) {
           'account.owner': verified.payload.sub,
           'account.appId': appId ?? null,
           'account.suspended': { $ne: true },
+          'account.invited': { $ne: true },
           $expr: { $eq: ['$account.version', '$version'] }
         }
       },

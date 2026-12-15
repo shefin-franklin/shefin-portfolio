@@ -1,4 +1,4 @@
-import { isAdmin, type Role } from '../../../server/src/workflow';
+import type { Role } from '../../../server/src/workflow';
 import { dashboardNavigation } from '@/config/nav-config';
 import { DashboardState } from '@/components/layout/dashboard-state';
 import { backend, getApplications } from '@/lib/backend';
@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const { apps, current } = await getApplications();
   const account = await backend<{ role: Role; name: string }>('/admin/team');
   const portfolio = current.id === 'portfolio';
-  const groups = dashboardNavigation(account.role, portfolio);
+  const groups = dashboardNavigation(portfolio);
   const notifications = portfolio
     ? null
     : await backend<Record<string, unknown> | null>('/state/notifications');
@@ -50,13 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           Skip to content
         </a>
         {!portfolio && <DashboardState notifications={notifications} />}
-        <AppSidebar
-          apps={apps}
-          current={current}
-          groups={groups}
-          account={account}
-          admin={isAdmin(account.role)}
-        />
+        <AppSidebar apps={apps} current={current} groups={groups} account={account} />
         <SidebarInset
           id='main-content'
           tabIndex={-1}

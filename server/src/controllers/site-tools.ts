@@ -11,9 +11,6 @@ import { mailtrapConfig, mailStatus, sendContactReply } from '../services/mailtr
 import { email } from '../schemas/input.ts';
 import { apps } from './applications.ts';
 import { ObjectId } from 'mongodb';
-import { teamRole } from '../services/identity.ts';
-import { isAdmin } from '../workflow.ts';
-
 const inboxLimit = 200;
 const inbox = db.collection<{
   replies?: {
@@ -104,9 +101,9 @@ function describe(event: string, status: number) {
   if (status >= 400) return 'Update failed · ' + status;
   if (event.endsWith('submitted')) return 'New submission for review';
   if (event.includes('/admin/reviews')) {
-    if (event.endsWith('approve')) return 'Review approved';
+    if (event.endsWith('approve')) return 'Submission applied';
     if (event.endsWith('return')) return 'Changes requested';
-    if (event.endsWith('withdraw')) return 'Review withdrawn';
+    if (event.endsWith('withdraw')) return 'Submission discarded';
   }
   if (event.includes('/maintenance') || event.includes('/schedule'))
     return 'Maintenance settings updated';
@@ -145,7 +142,6 @@ export const readNotices: RequestHandler = async (req, res) => {
   res.json({ ok: true });
 };
 export const notices: RequestHandler = async (req, res) => {
-  const admin = isAdmin(teamRole(req.account));
   const [rows, letters, receipt] = await Promise.all([
     activity
       .find({
@@ -158,13 +154,14 @@ export const notices: RequestHandler = async (req, res) => {
       .sort({ at: -1 })
       .limit(50)
       .toArray(),
-    admin
-      ? inbox
-          .find({ status: { $ne: 'Archived' } }, { projection: { name: 1, at: 1 } })
-          .sort({ at: -1 })
-          .limit(50)
-          .toArray()
-      : [],
+    inbox
+      .find(
+        { status: { $ne: 'Archived' }, expires: { $gt: new Date() } },
+        { projection: { name: 1, at: 1 } }
+      )
+      .sort({ at: -1 })
+      .limit(50)
+      .toArray(),
     receipts.findOne({ _id: req.account.owner })
   ]);
   const read = new Set(receipt?.ids);
@@ -173,17 +170,8 @@ export const notices: RequestHandler = async (req, res) => {
     at,
     status,
     event: describe(event, status),
-    actor: admin ? actor : undefined,
-    destination:
-      status >= 400
-        ? admin
-          ? 'activity'
-          : undefined
-        : event.includes('/reviews') || event.endsWith('submitted')
-          ? 'reviews'
-          : admin
-            ? 'activity'
-            : undefined
+    actor,
+    destination: event.endsWith('submitted') ? 'reviews' : 'activity'
   }));
   const messages = letters.map(({ _id, name, at }) => ({
     id: _id.toHexString(),
@@ -206,7 +194,7 @@ async function summary(): Promise<DashboardSummary> {
   const days = Array.from({ length: 7 }, (_, i) =>
     new Date(now - (6 - i) * 86400000).toISOString().slice(0, 10)
   );
-  const [site, access, enquiries, traffic] = await Promise.all([
+  const [site, users, enquiries, traffic] = await Promise.all([
     collection.findOne(
       { _id: 'site' },
       {
@@ -225,7 +213,7 @@ async function summary(): Promise<DashboardSummary> {
         }
       }
     ),
-    accounts.countDocuments({ appId: { $exists: false }, accessRequest: { $exists: true } }),
+    accounts.countDocuments({ appId: { $exists: false } }),
     // Count the same window of messages that the inbox can display.
     inbox
       .find({ expires: { $gt: new Date(now) } }, { projection: { status: 1 } })
@@ -265,7 +253,8 @@ async function summary(): Promise<DashboardSummary> {
     maintenance: portfolio.maintenance,
     content,
     enquiries: enquiries.filter((row) => row.status === 'New').length,
-    reviews: (site?.submissions?.length ?? 0) + access,
+    users,
+    submissions: site?.submissions?.length ?? 0,
     drafts: drafts.slice(0, 4),
     upcoming: upcoming.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(0, 4),
     traffic: days.map((day) => ({ day, views: traffic.find(({ _id }) => _id === day)?.views ?? 0 }))
@@ -526,7 +515,7 @@ export const snapshot: RequestHandler = async (req, res) => {
   )
     return res
       .status(409)
-      .json({ error: 'Refresh and resolve any open reviews before restoring.' });
+      .json({ error: 'Refresh and resolve earlier submissions before restoring.' });
   if (section) {
     const entry = old[section].find((e) => e.slug === slug);
     if (!entry) return res.status(404).json({ error: 'Version not found.' });

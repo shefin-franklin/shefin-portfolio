@@ -120,7 +120,7 @@ export const me: RequestHandler = (req, res) =>
   res.json({
     name: req.account.name,
     email: address(req.account),
-    admin: ['Owner', 'Admin'].includes(teamRole(req.account)),
+    admin: teamRole(req.account) === 'Admin',
     teamRole: teamRole(req.account)
   });
 export const changePassword: RequestHandler = async (req, res) => {

@@ -1,14 +1,12 @@
-import { managerCanAct } from '../../../server/src/workflow';
+import type { Role } from '../../../server/src/workflow';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
 
 export type Member = {
   firstName?: string;
   lastName?: string;
-  access?: string;
+  access: Role;
   grantedBy?: string;
-  requestedAccess?: string;
-  role?: string;
 
   id: string;
   email: string;
@@ -16,7 +14,7 @@ export type Member = {
   verified: boolean;
   approvedBy?: string;
   self?: boolean;
-  admin: boolean;
+  protected: boolean;
   suspended: boolean;
   invited: boolean;
   createdAt?: string;
@@ -27,7 +25,6 @@ export type Member = {
 };
 export type AccountList = {
   items: Member[];
-  limited: boolean;
   more: boolean;
   total: number;
   inviteOnly: boolean;
@@ -50,8 +47,8 @@ export const labels = {
   registration: 'Change registration'
 };
 export type Action = keyof typeof labels;
-export function accountActions(member: Member, limited: boolean) {
-  if (member.admin || member.self) return [];
+export function accountActions(member: Member) {
+  if (member.protected || member.self) return [];
   const actions: Action[] = ['edit'];
   if (member.verified && !member.invited) actions.push('message', 'warning');
   if (
@@ -67,7 +64,7 @@ export function accountActions(member: Member, limited: boolean) {
     if (member.sessions) actions.push('revoke');
   }
   actions.push(member.suspended ? 'restore' : 'suspend', 'delete');
-  return limited ? actions.filter((action) => managerCanAct(action, member)) : actions;
+  return actions;
 }
 
 export type Intent = { action: Action; member?: Member };
@@ -103,7 +100,7 @@ export async function perform({
       ...fields,
       action,
       expectedEmail: member?.email,
-      expectedAccess: member ? (member.access ?? 'Member') : undefined
+      expectedAccess: member?.access
     })
   });
   if (!response.ok) throw await responseError(response, 'Could not complete the request.');

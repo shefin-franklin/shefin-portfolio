@@ -14,10 +14,7 @@ async function save(site: Save): Promise<WorkingCopy> {
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...site,
-      locked: undefined,
-      pending: undefined,
-      conflicts: undefined,
-      direct: undefined
+      conflicts: undefined
     })
   });
   if (response.status === 401) throw Error('Admin session required. Sign in again in another tab.');

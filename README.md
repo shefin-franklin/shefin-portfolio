@@ -2,7 +2,7 @@
 
 A personal website for Shefin Franklin’s projects, writing, education and contact links. The Next.js frontend renders public pages and an admin dashboard. An Express API stores content and accounts in MongoDB.
 
-[Google Search setup](#get-the-site-into-google-search) · [Local development](#local-development) · [Publishing](#managing-the-portfolio) · [Team permissions](#team-access-and-reviews) · [Deployment](#deployment)
+[Google Search setup](#get-the-site-into-google-search) · [Local development](#local-development) · [Publishing](#managing-the-portfolio) · [Account roles](#account-roles) · [Deployment](#deployment)
 
 ## Get the site into Google Search
 
@@ -66,7 +66,7 @@ Open [Google Search Console](https://search.google.com/search-console/welcome) a
 | Sitemap returns 503 or the homepage says “Reconnecting” | Check the API’s `/health` endpoint, MongoDB connectivity and Vercel’s `API_ORIGIN`. The sitemap asks crawlers to retry after 60 seconds during an outage. |
 | Google sees 401 or 403 | Check production deployment protection and firewall settings with **Test live URL**. Keep authentication enabled on private routes. |
 | Google chose another canonical | Compare the canonical in the page source with the primary domain. Align `NEXT_PUBLIC_APP_URL`, redirects, shared links and sitemap URLs. |
-| A post is missing | Check its published status and review queue, then inspect the exact detail URL. Drafts, admin pages and demo accounts are intentionally excluded from the sitemap. |
+| A post is missing | Check its published status and scheduled time, then inspect the exact detail URL. Drafts, admin pages and demo accounts are intentionally excluded from the sitemap. |
 
 Google documentation — [Verify ownership](https://support.google.com/webmasters/answer/9008080) · [Submit a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Request a recrawl](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl)
 
@@ -126,24 +126,24 @@ Follow the [Render API and Vercel frontend guide](server/README.md) or [host Nex
 
 The public pages at `/`, `/projects` and `/blog` load published content from the Express API. Start both services with `bun run dev` and keep MongoDB running. Deploy the API and frontend together when updating from the dashboard starter.
 
-1. Set `ADMIN_EMAILS` to your own email address on the API server. Use the root `.env.local` for local development or Render environment variables for production. Restart the API after changes. Separate multiple addresses with commas. All listed accounts can edit the same site. Keep at least one owner configured to manage team access.
+1. Set `ADMIN_EMAILS` to your own email address on the API server. Use the root `.env.local` for local development or Render environment variables for production. Restart the API after changes. Separate multiple addresses with commas. All listed accounts can edit the same site. Keep at least one verified admin configured.
 2. Sign in at `/auth/sign-in`. New accounts must first complete email verification at `/auth/sign-up` with Mailtrap configured. Signing up alone grants no admin rights.
-3. Open **Dashboard** at `/admin` for open reviews, new enquiries, publishing totals, traffic and upcoming events. Use **Edit portfolio** at `/admin/portfolio` to update your profile, education and links. Open `/admin/projects` or `/admin/blog` to search entries by title, filter by publication status or update selected entries together.
-4. Select a title or **Edit** to open the editor. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Choose **Automatic** for a suggestion based on title, tags, summary, slug and body. Select an illustration or use **New variation** to change the colours or composition. The chosen variation is saved with the entry. Preview the result, then save directly as an admin or submit for review as an editor. Keep the publish switch off for private drafts.
+3. Open **Dashboard** at `/admin` for account totals, new enquiries, publishing totals, traffic and upcoming events. Use **Edit portfolio** at `/admin/portfolio` to update your profile, education and links. Open `/admin/projects` or `/admin/blog` to search entries by title, filter by publication status or update selected entries together.
+4. Select a title or **Edit** to open the editor. Each entry needs a title, a unique slug within its section and a summary. Use lowercase letters, digits and single hyphens, for example `first-post`. Content is plain text with line breaks. Choose **Automatic** for a suggestion based on title, tags, summary, slug and body. Select an illustration or use **New variation** to change the colours or composition. The chosen variation is saved with the entry. Preview the result, then save directly. Keep the publish switch off for private drafts.
 5. The overview refreshes every ten seconds while open. It shows up to four drafts and four upcoming events. Select a draft to resume editing. **New enquiries** opens the New filter for the latest 200 messages. Page views cover seven UTC calendar days.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
 ### Site settings
 
-Owners and admins can open **Portfolio → Site settings** at `/admin/tools`. Other team members keep their existing editorial permissions. The header bell and **Notifications** page share the latest 50 updates. Foreground tabs check every four seconds. Each team member has their own read status. Only owners and admins see enquiry alerts. Opening an alert leaves the shared inbox status unchanged.
+Admins can open **Portfolio → Site settings** at `/admin/tools`. The header bell and **Notifications** page share the latest 50 updates. Foreground tabs check every four seconds. Each admin has their own notification read status. Opening an alert leaves the shared inbox status unchanged.
 
-Expand **Site settings** in the dashboard sidebar to choose a section. On mobile, open the sidebar first. Bookmark individual views such as `/admin/tools?tab=inbox`. Open **Reviews** from the main sidebar. Search or filter the tables and expand a row to view a message, compare changes or make a decision.
+Expand **Site settings** in the dashboard sidebar to choose a section. On mobile, open the sidebar first. Bookmark individual views such as `/admin/tools?tab=inbox`. Search or filter the inbox and expand a row to view a message.
 
 - **Security** lists your signed-in browsers. Revoke one session or sign out on the current device. To enable two-factor authentication, enter your current password and add the setup key to an authenticator as a time-based account (SHA-1, six digits, 30 seconds). Verify within ten minutes. Save the six single-use recovery codes somewhere private, then sign in again with a fresh code. The API uses a key derived from `JWT_SECRET` to encrypt authenticator secrets. Use a stable random value of at least 32 bytes across replicas. Before rotating it, plan for re-enrollment. Changing the secret invalidates sessions and prevents decryption of existing keys.
 - **Activity** shows the latest 150 actions and service errors for the portfolio and applications you own with timestamps, status codes and request IDs. Records expire after 90 days. **System health** polls every 15 seconds for API uptime, database latency, mail configuration and the result of the latest delivery attempt on the responding instance. For independent monitoring during outages, use the API’s `/health` endpoint.
-- **Backups** saves a copy of the previous portfolio before each committed revision. Compare entries, download JSON or restore a whole version. A whole restore replaces profile and content immediately, preserving the current maintenance settings. **Recycle bin** recovers missing URLs, including renamed entries. Restoring one entry replaces the matching slug with a private draft and clears its publication time. Resolve reviews in the affected section first. Snapshots expire after 30 days in the same MongoDB database. Enable separate database backups for disaster recovery, including accounts, settings and inbox messages.
+- **Backups** saves a copy of the previous portfolio before each committed revision. Compare entries, download JSON or restore a whole version. A whole restore replaces profile and content immediately, preserving the current maintenance settings. **Recycle bin** recovers missing URLs, including renamed entries. Restoring one entry replaces the matching slug with a private draft and clears its publication time. Resolve earlier submissions in the affected section first. Snapshots expire after 30 days in the same MongoDB database. Enable separate database backups for disaster recovery, including accounts, settings and inbox messages.
 - **Schedule** lets you set one maintenance window and see approved entries awaiting publication. The manual maintenance switch cancels a scheduled window. Keep the API running. It checks schedules on startup and every five seconds. Times are entered in local time and stored in UTC.
-- **Blog** and **Projects** save unfinished changes to session storage in the current tab. After reloading, reopen the same entry or choose **Add post** or **Add project** to recover a new draft. Save to the server before closing the tab. Turn on publishing and set **Publish at** to schedule an entry. A future time hides even an existing public version. Approval is still required for editors. Late approvals publish immediately. The post date is for display only.
+- **Blog** and **Projects** save unfinished changes to session storage in the current tab. After reloading, reopen the same entry or choose **Add post** or **Add project** to recover a new draft. Save to the server before closing the tab. Turn on publishing and set **Publish at** to schedule an entry. A future time hides even an existing public version. The post date is for display only.
 - **Inbox** receives messages from **Get in touch** on the homepage. Review, mark, archive or permanently delete enquiries. Choose **View → Reply by email** to send directly to the original sender. Configure `MAILTRAP_API_TOKEN`, a verified `MAIL_FROM` and `APP_ORIGIN` on the API. Setting `MAILTRAP_INBOX_ID` directs replies to the sandbox only. Live acceptance marks new enquiries read. Check Mailtrap for final delivery or before retrying an unconfirmed send. The last 20 replies expire with the enquiry after 180 days. **Analytics** shows page totals over 30 days. First views per tab approximate visits without identifying individuals. Daily counters expire after 90 days.
 - **Error pages** changes the headings and messages for 404, 500 and maintenance screens. Empty fields and unavailable settings use the built-in text.
 
@@ -163,7 +163,7 @@ For live Google indexing status, enable the Search Console API in Google Cloud a
 
 ### Live updates and maintenance
 
-Open **Admin → Edit portfolio → Maintenance mode** as an owner or admin. Confirm to pause the homepage, blog and project pages. Turning it off restores each open URL automatically. The switch writes only availability, so existing submissions and unsaved form inputs remain separate. Sign-in, administration and legal pages stay available.
+Open **Admin → Edit portfolio → Maintenance mode** as an admin. Confirm to pause the homepage, blog and project pages. Turning it off restores each open URL automatically. The switch writes only availability, so existing submissions and unsaved form inputs remain separate. Sign-in, administration and legal pages stay available.
 
 The portfolio API, sitemap and individual entry image routes return HTTP 503 with a retry interval during maintenance. Public pages render a temporary notice. Existing static screenshots and third-party caches can remain visible.
 
@@ -173,7 +173,7 @@ MongoDB replica sets and Atlas propagate changes between API instances via chang
 
 ### Publish starter content
 
-Run `npm --prefix server run seed:portfolio` to publish the ten posts and ten project case studies in the database selected by the server’s `MONGODB_URI`. The command creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if a section it would update has a pending review. Running it again leaves existing slugs untouched.
+Run `npm --prefix server run seed:portfolio` to publish the ten posts and ten project case studies in the database selected by the server’s `MONGODB_URI`. The command creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if a section it would update has an earlier submission. Running it again leaves existing slugs untouched.
 
 ### Covers
 
@@ -189,14 +189,18 @@ Portfolio retains the existing records and is the only workspace with the public
 
 Choose **Authentication** at `/admin/authentication` to copy the selected app’s registration and login links. These pages run on the portfolio domain. Additional apps use `/apps/<id>/sign-up`, `/apps/<id>/sign-in` and `/apps/<id>/account`. Portfolio keeps its existing `/auth` paths. Each app has separate verification codes, passwords, reset links and sessions. Configure Mailtrap and APP_ORIGIN on the API for email delivery.
 
-Members can update their name, change their password and sign out. Verified Portfolio accounts in `ADMIN_EMAILS` are protected owners. Owners and admins manage logins and portfolio roles under **Authentication**. A job title in the directory or a login in another application never grants team access.
+### Account roles
 
-### Team access and reviews
+| Role | After sign-in | Permissions |
+|---|---|---|
+| User | `/auth/account` | Manage personal details and password, sign out and read public content. |
+| Admin | `/admin` | Manage the portfolio, publish directly, change settings and manage accounts. |
 
-1. In **Authentication**, owners and admins can assign roles immediately. Role changes end the affected user's sessions. Choose **Member** to remove dashboard access. Owner accounts remain protected.
-2. **Admin** and **Owner** save, publish, unpublish and delete directly. They edit the approved version. If the same section has a pending submission, saving requires confirmation to discard it. Other sections stay in review.
-3. **Blog editor** and **Projects editor** can submit changes to their own sections. **Editor** can submit to both. The submitter can revise or withdraw an open request. A revision restarts approval. Saving a section that exactly matches the approved version withdraws the open submission and releases the section lock.
-4. In **Reviews**, a **Team lead** reviews the changes before a separate **Manager** applies them. Both can return feedback. An admin or owner can apply or withdraw a submission directly.
+In **Authentication → Manage → Edit details**, select **User** or **Admin** under **Portfolio role**. A role change ends the affected account’s sessions. Admin access requires a confirmed mailbox, an active account and either an explicit Admin grant or an address listed in `ADMIN_EMAILS`. Configured addresses are protected from changes in the dashboard. Admins cannot change their own role. Directory job titles and logins in other applications never grant portfolio privileges.
+
+Deploy the API and frontend together. The API treats retired roles and unknown grants as User on every request, including requests from existing sessions. Former owner addresses in `ADMIN_EMAILS` keep Admin access. Old role requests have no effect. No manual database migration is required.
+
+If earlier content submissions exist, the dashboard shows **Earlier submissions**. Compare, apply or discard them before restoring the affected section from a backup. Saving directly over a submitted section asks for confirmation. New edits never enter a review queue.
 
 ### Account management
 
@@ -206,7 +210,7 @@ Members can update their name, change their password and sign out. Verified Port
 - Suspension and signing out everywhere invalidate setup links and password resets. After restoring a pending account, resend its setup link. Deleting a login leaves the Users directory unchanged.
 - Set MAIL_FROM, MAILTRAP_API_TOKEN and APP_ORIGIN on the API. MAILTRAP_INBOX_ID routes messages to a sandbox. A successful submission means the provider accepted the message. Check Mailtrap for final delivery.
 - Deploy the API with the dashboard. On startup it fills missing email fields from existing account IDs and creates a unique index per application. Existing IDs stay unchanged. Historical creation and login dates may be unavailable.
-- In Authentication, owners and admins manage accounts. Managers can verify ordinary portfolio accounts, send password resets or warnings, and issue demo codes. Staff approval requires independent identity checks. It permits account messages but never proves mailbox ownership. Invitations require password setup and team permissions require a confirmed mailbox. Password reset links expire after 15 minutes. Configure Mailtrap as described above.
+- In Authentication, admins can verify accounts, send password resets or warnings, and issue demo codes. Staff approval requires independent identity checks. It permits account messages but never proves mailbox ownership. Invitations require password setup and admin permissions require a confirmed mailbox. Password reset links expire after 15 minutes. Configure Mailtrap as described above.
 - **Create demo code** issues a single-use code valid for 15 minutes at `/auth/demo`. Demo edits affect only local sample data and disappear on reload. Demo visitors have no live dashboard session.
 
 ## Maintenance and license

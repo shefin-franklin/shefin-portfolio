@@ -14,30 +14,16 @@ import { Cover } from '../cover';
 import { postDate, type Entry, type Section } from '../entries';
 
 type Props = {
-  direct: boolean;
-  locked: boolean;
   section: Section;
-  pending: string[];
   items: Entry[];
   edit: (item: Entry) => void;
   saving: boolean;
   save: (items: Entry[]) => void;
 };
-function makeColumns(
-  section: Section,
-  edit: Props['edit'],
-  pending: string[],
-  locked: boolean
-): ColumnDef<DataTableFeatures, Entry>[] {
+const status = (item: Entry) =>
+  item.published && item.publishAt ? 'Scheduled' : item.published ? 'Published' : 'Draft';
+function makeColumns(section: Section, edit: Props['edit']): ColumnDef<DataTableFeatures, Entry>[] {
   const blog = section === 'blog';
-  const status = (item: Entry) =>
-    pending.includes(item.slug)
-      ? 'In review'
-      : item.published && item.publishAt
-        ? 'Scheduled'
-        : item.published
-          ? 'Published'
-          : 'Draft';
   return [
     {
       id: 'select',
@@ -48,7 +34,6 @@ function makeColumns(
         <Subscribe source={row.table.store} selector={(state) => !!state.rowSelection[row.id]}>
           {(checked) => (
             <Checkbox
-              disabled={locked}
               checked={checked}
               aria-label={'Select ' + row.original.title}
               onCheckedChange={(value) => row.toggleSelected(value)}
@@ -73,7 +58,7 @@ function makeColumns(
         <button
           type='button'
           className='flex w-full min-w-0 cursor-pointer items-center gap-3 text-left'
-          disabled={locked}
+
           onClick={() => edit(row.original)}
         >
           <div className='w-16 shrink-0 overflow-hidden rounded-md'>
@@ -95,7 +80,7 @@ function makeColumns(
       meta: {
         label: 'Status',
         variant: 'multiSelect',
-        options: ['In review', 'Scheduled', 'Published', 'Draft'].map((value) => ({
+        options: ['Scheduled', 'Published', 'Draft'].map((value) => ({
           value,
           label: value
         }))
@@ -149,7 +134,7 @@ function makeColumns(
             variant='ghost'
             size='sm'
             aria-label={'Edit ' + row.original.title}
-            disabled={locked}
+
             onClick={() => edit(row.original)}
           >
             <Icons.edit />
@@ -171,9 +156,9 @@ function makeColumns(
     }
   ];
 }
-export function EntryTable({ direct, locked, section, items, edit, saving, save, pending }: Props) {
+export function EntryTable({ section, items, edit, saving, save }: Props) {
   const blog = section === 'blog';
-  const [columns] = useState(() => makeColumns(section, edit, pending, locked));
+  const [columns] = useState(() => makeColumns(section, edit));
   const { table } = useDataTable({
     mode: 'client',
     columns,
@@ -192,13 +177,7 @@ export function EntryTable({ direct, locked, section, items, edit, saving, save,
     }
     if (
       !window.confirm(
-        (direct
-          ? published
-            ? 'Publish '
-            : 'Move to drafts: '
-          : published
-            ? 'Request publication of '
-            : 'Request draft status: ') +
+        (published ? 'Publish ' : 'Move to drafts: ') +
           selected.size +
           ' selected entries, including any hidden by filters? This clears their schedules.'
       )
@@ -220,12 +199,10 @@ export function EntryTable({ direct, locked, section, items, edit, saving, save,
             <Button variant='outline' onClick={() => table.resetRowSelection()}>
               Clear selection
             </Button>
-            <Button variant='outline' disabled={locked} onClick={() => setPublished(false)}>
-              {direct ? 'Move to drafts' : 'Request draft status'}
+            <Button variant='outline' onClick={() => setPublished(false)}>
+              Move to drafts
             </Button>
-            <Button disabled={locked} onClick={() => setPublished(true)}>
-              {direct ? 'Publish selected' : 'Request publication'}
-            </Button>
+            <Button onClick={() => setPublished(true)}>Publish selected</Button>
           </div>
         }
       >

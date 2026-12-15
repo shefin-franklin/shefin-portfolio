@@ -69,7 +69,7 @@ function Traffic({ traffic }: Pick<DashboardSummary, 'traffic'>) {
 function Overview({ data }: { data: DashboardSummary }) {
   const scheduled = data.content.reduce((n, item) => n + item.scheduled, 0);
   const metrics = [
-    { label: 'Open reviews', value: data.reviews, href: '/admin/reviews', Icon: Icons.checks },
+    { label: 'Accounts', value: data.users, href: '/admin/authentication', Icon: Icons.teams },
     {
       label: 'New enquiries',
       value: data.enquiries,
@@ -85,6 +85,14 @@ function Overview({ data }: { data: DashboardSummary }) {
   ];
   return (
     <div className='grid gap-4'>
+      {data.submissions > 0 && (
+        <Link
+          href='/admin/reviews'
+          className='bg-card rounded-lg border p-4 text-sm hover:underline'
+        >
+          Earlier submissions ({data.submissions}) · Compare unpublished changes
+        </Link>
+      )}
       <div className='grid gap-3 sm:grid-cols-3 sm:gap-4'>
         {metrics.map(({ label, value, href, Icon }) => (
           <Link
