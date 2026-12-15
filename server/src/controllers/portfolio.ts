@@ -82,7 +82,8 @@ export const setMaintenance: RequestHandler = async (req, res) => {
     .parse(req.body);
   const state = await load();
   if (revision !== state.approved.revision) return res.status(409).json(stale);
-  if (state.approved.maintenance !== maintenance) {
+  if (state.approved.maintenance !== maintenance || state.window) {
+    state.window = undefined;
     state.approved.maintenance = maintenance;
     state.history.unshift({
       area: 'profile',

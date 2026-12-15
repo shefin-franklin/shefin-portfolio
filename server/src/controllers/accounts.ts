@@ -58,6 +58,7 @@ export const createAccount: RequestHandler = async (req, res) => {
   if (!mail) return unavailable(res);
   const { code, setup } = invitation(input.email);
   const owner = token();
+  if (res.locals) res.locals.auditTarget = input.email;
   try {
     await accounts.insertOne({
       _id: token(),
@@ -166,6 +167,7 @@ export const manageAccount: RequestHandler = async (req, res) => {
   const scopeFilter = { ...accountScope(req), owner: z.string().min(1).parse(req.params.id) };
   const account = await accounts.findOne(scopeFilter);
   if (!account) return res.status(404).json({ error: 'Account not found.' });
+  if (res.locals) res.locals.auditTarget = account.email;
   if (reserved(account.email, account.appId) || account.owner === req.account.owner)
     return res.status(403).json({ error: 'Administrator accounts are protected.' });
   if (

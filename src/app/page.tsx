@@ -1,3 +1,4 @@
+import { Contact } from '@/features/portfolio/visitor';
 import Link from 'next/link';
 import {
   IconArrowRight,
@@ -60,6 +61,7 @@ export default async function Page() {
                 </a>
               )}
             </div>
+            <Contact />
           </section>
         </div>
       </div>

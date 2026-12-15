@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+
+const email = 'owner@example.org';
+const password = randomUUID();
+const origin = 'https://example.org';
+Object.assign(process.env, {
+  NODE_ENV: 'test',
+  ADMIN_EMAILS: email,
+  JWT_SECRET: randomUUID(),
+  APP_ORIGIN: origin,
+  MONGODB_URI: 'mongodb://127.0.0.1:27017/tools_' + randomUUID().replaceAll('-', '')
+});
+const { app } = await import('./dist/app.js');
+const { accounts, db, client, connect } = await import('./dist/config/database.js');
+const { credentials } = await import('./dist/utils/crypto.js');
+const { totp } = await import('./dist/services/security.js');
+const { tick } = await import('./dist/services/schedule.js');
+const { collection } = await import('./dist/services/portfolio-store.js');
+
+test('site tools and access controls', async (t) => {
+  await connect();
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.dropDatabase();
+    await client.close();
+  });
+  const identity = await credentials(password);
+  for (const address of [email, 'editor@example.org'])
+    await accounts.insertOne({
+      ...identity,
+      _id: address,
+      email: address,
+      owner: randomUUID(),
+      name: 'Tester',
+      emailVerifiedAt: new Date(),
+      access: 'Blog editor'
+    });
+  let cookie = '';
+  async function request(path, method = 'GET', body, status = 200, session = cookie, extra = {}) {
+    const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
+      method,
+      body: JSON.stringify(body),
+      headers: { cookie: session, origin, 'content-type': 'application/json', ...extra }
+    });
+    assert.equal(res.status, status, path + ' returned ' + res.status);
+    if (path === 'auth/login' && status === 200) return res.headers.get('set-cookie').split(';')[0];
+    return res.status === 204 ? null : res.json();
+  }
+  const tools = (path, ...args) => request('admin/tools/' + path, ...args);
+  const login = (factor, status = 200) =>
+    request('auth/login', 'POST', { email, password, factor }, status, '');
+  const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
+  await tools('history', 'GET', undefined, 403, editor);
+  await tools('notices', 'GET', undefined, 200, editor);
+  cookie = await login();
+  const other = await login();
+  const devices = await tools('devices');
+  assert.equal(devices.sessions.length, 2);
+  await tools('devices/' + devices.sessions.find((s) => !s.current).id, 'DELETE');
+  await tools('devices', 'GET', undefined, 401, other);
+  assert.equal((await tools('health')).database, true);
+
+  await t.test('backups, public visibility, scheduled changes and stale restore', async () => {
+    const site = await request('admin/portfolio');
+    const [deleted, next, ...rest] = site.blog;
+    const future = new Date(Date.now() + 600000).toISOString();
+    const scheduled = {
+      ...next,
+      published: true,
+      publishAt: future,
+      url: origin + '/blog/missing'
+    };
+    await request('admin/portfolio', 'PUT', { ...site, blog: [scheduled, ...rest] });
+    assert.ok(!(await request('portfolio')).blog.some((e) => e.slug === next.slug));
+    const bin = await tools('bin');
+    assert.equal(bin.items[0].slug, deleted.slug);
+    const version = bin.items[0].id;
+    assert.equal((await tools('history/' + version)).site.blog[0].title, deleted.title);
+    await tools('history/' + version, 'POST', { revision: 0 }, 409);
+    await tools('history/' + version, 'POST', {
+      revision: bin.revision,
+      section: 'blog',
+      slug: deleted.slug
+    });
+    assert.equal((await request('admin/portfolio')).blog[0].published, false);
+    const { revision } = await tools('schedule');
+    await tools('schedule', 'POST', {
+      revision,
+      window: { start: future, end: new Date(Date.now() + 800000).toISOString() }
+    });
+    const past = new Date(Date.now() - 1000).toISOString();
+    await collection.updateOne(
+      { _id: 'site' },
+      { $set: { 'window.start': past, 'blog.1.publishAt': past } }
+    );
+    await tick();
+    await request('portfolio', 'GET', undefined, 503);
+    await collection.updateOne({ _id: 'site' }, { $set: { 'window.end': past } });
+    await tick();
+    assert.ok((await request('portfolio')).blog.some((e) => e.slug === next.slug));
+    assert.ok((await tools('search')).checks.some((c) => c.result === 'Check destination'));
+    assert.ok((await tools('notices')).some((n) => n.event.includes('Portfolio')));
+    await tools('history/' + version, 'POST', { revision: (await tools('history')).revision });
+    assert.deepEqual((await request('admin/portfolio')).blog, site.blog);
+  });
+
+  await t.test('inbox, screen text and anonymous page counters', async () => {
+    await request(
+      'contact',
+      'POST',
+      { name: 'Guest', email: 'guest@example.org', message: 'Please reply' },
+      201,
+      ''
+    );
+    const [{ _id: id }] = await tools('inbox');
+    await tools('inbox', 'POST', { id, status: 'Read' });
+    assert.equal((await tools('inbox'))[0].status, 'Read');
+    await tools('inbox', 'POST', { id, status: 'Delete' });
+    assert.deepEqual(await tools('inbox'), []);
+    const text = { title: 'Custom', description: 'Message' };
+    await tools('screens', 'PUT', { missing: text, error: text, maintenance: text });
+    assert.deepEqual((await request('screens')).missing, text);
+    for (const first of [true, false])
+      await request('visit', 'POST', { first, path: '/' }, 204, '');
+    await request('visit', 'POST', { first: true, path: '/' }, 204, '', { dnt: '1' });
+    assert.deepEqual(await tools('analytics'), [{ _id: '/', visitors: 1, views: 2 }]);
+  });
+
+  await t.test('search status and link checks without external traffic', async (context) => {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    process.env.GOOGLE_PRIVATE_KEY = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    process.env.GOOGLE_CLIENT_EMAIL = 'test@example.org';
+    process.env.GOOGLE_SITE_PROPERTY = 'sc-domain:example.org';
+    const original = globalThis.fetch;
+    context.mock.method(globalThis, 'fetch', async (url, options) => {
+      if (String(url).startsWith('http://127.0.0.1:')) return original(url, options);
+      if (String(url) === 'https://oauth2.googleapis.com/token')
+        return Response.json({ access_token: 'test' });
+      if (String(url).startsWith('https://searchconsole.googleapis.com/')) {
+        assert.deepEqual(JSON.parse(options.body), {
+          inspectionUrl: origin + '/blog',
+          siteUrl: 'sc-domain:example.org'
+        });
+        return Response.json({
+          inspectionResult: { indexStatusResult: { coverageState: 'Indexed' } }
+        });
+      }
+      assert.equal(new URL(url).hostname, 'github.com');
+      assert.equal(options.redirect, 'manual');
+      return new Response(null, { status: 404 });
+    });
+    const report = await tools('search');
+    assert.equal(report.configured, true);
+    assert.equal((await tools('inspect', 'POST', { path: '/blog' })).result, 'Indexed');
+    const link = report.checks.find(
+      (item) => item.canCheck && item.link.startsWith('https://github.com/')
+    ).link;
+    assert.equal((await tools('check', 'POST', { link })).result, 'Broken · 404');
+    await tools('check', 'POST', { link: origin }, 400);
+  });
+
+  await t.test('TOTP enrollment, revocation and replay protection', async () => {
+    assert.equal(totp(Buffer.from('12345678901234567890'), 1), '287082');
+    const { challenge, secret } = await tools('factor', 'POST', { action: 'start', password });
+    const bits = [...secret]
+      .map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'))
+      .join('');
+    const key = Buffer.from(bits.match(/.{8}/g).map((chunk) => parseInt(chunk, 2)));
+    const code = totp(key, Math.floor(Date.now() / 30000));
+    const { recovery } = await tools('factor', 'POST', {
+      action: 'enable',
+      challenge,
+      password,
+      code
+    });
+    await tools('health', 'GET', undefined, 401);
+    assert.equal((await login(undefined, 401)).factorRequired, true);
+    await login(code, 401);
+    cookie = await login(recovery[0]);
+    await login(recovery[0], 401);
+    await tools('factor', 'POST', { action: 'disable', password, code: recovery[1] });
+    cookie = await login();
+    const logs = await tools('activity');
+    assert.ok(logs.some((row) => row.event.includes('enable')));
+    for (const value of [password, secret, challenge, ...recovery])
+      assert.ok(!JSON.stringify(logs).includes(value));
+  });
+});

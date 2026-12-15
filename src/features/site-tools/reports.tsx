@@ -1,0 +1,267 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Report, Row, date, useChange } from './shared';
+type HealthData = {
+  uptime: number;
+  ms: number;
+  database: boolean;
+  mail: string;
+  delivery: { at: string; accepted: boolean } | null;
+};
+export function Health() {
+  return (
+    <Report<HealthData> path='health' interval={15000}>
+      {(h) => (
+        <>
+          <Row title='API' note={'Running for ' + Math.floor(h.uptime / 60) + ' minutes'}>
+            <Badge>Online</Badge>
+          </Row>
+          <Row title='MongoDB' note={h.ms + ' ms to ping'}>
+            <Badge variant={h.database ? 'default' : 'destructive'}>
+              {h.database ? 'Connected' : 'Unavailable'}
+            </Badge>
+          </Row>
+          <Row
+            title='Mailtrap'
+            note={
+              h.delivery
+                ? 'Last attempt · ' + date(h.delivery.at)
+                : 'No delivery attempts on this process yet.'
+            }
+          >
+            <Badge variant='outline'>{h.mail}</Badge>
+            {h.delivery && (
+              <Badge variant={h.delivery.accepted ? 'default' : 'destructive'}>
+                {h.delivery.accepted ? 'Accepted' : 'Failed'}
+              </Badge>
+            )}
+          </Row>
+        </>
+      )}
+    </Report>
+  );
+}
+type Audit = {
+  _id: string;
+  event: string;
+  app: string;
+  actor: string;
+  target?: string;
+  at: string;
+  request?: string;
+  status: number;
+};
+export function Activity() {
+  return (
+    <Report<Audit[]> path='activity' interval={10000}>
+      {(list) =>
+        list.map(({ _id, app, event, actor, at, status, target, request }) => (
+          <Row
+            key={_id}
+            title={event + (target ? ' · ' + target : '')}
+            note={app + ' · ' + actor + ' · ' + date(at) + (request ? ' · ' + request : '')}
+          >
+            <Badge variant={status >= 400 ? 'destructive' : 'secondary'}>{status}</Badge>
+          </Row>
+        ))
+      }
+    </Report>
+  );
+}
+type Counts = { _id: string; views: number; visitors: number };
+export function Analytics() {
+  return (
+    <Report<Counts[]> path='analytics' interval={30000}>
+      {(list) => (
+        <>
+          <Row
+            title={
+              list.reduce((total, row) => total + row.views, 0).toLocaleString() + ' total views'
+            }
+            note='First views estimate visits per page per browser tab.'
+          />
+          {list.map(({ _id, views, visitors }) => (
+            <Row
+              key={_id}
+              title={
+                <a href={_id} className='hover:underline'>
+                  {_id}
+                </a>
+              }
+              note={visitors + ' first views'}
+            >
+              <Badge variant='secondary'>{views + ' views'}</Badge>
+              <div className='h-1 w-full rounded bg-muted'>
+                <div
+                  className='h-full rounded bg-primary'
+                  style={{ width: (100 * views) / list[0].views + '%' }}
+                />
+              </div>
+            </Row>
+          ))}
+        </>
+      )}
+    </Report>
+  );
+}
+type Letter = {
+  _id: string;
+  name: string;
+  email: string;
+  message: string;
+  status: string;
+  at: string;
+};
+export function Inbox() {
+  const change = useChange();
+  const [filter, setFilter] = useState('All');
+  return (
+    <Report<Letter[]> path='inbox' interval={15000}>
+      {(rows) => (
+        <>
+          <div className='flex flex-wrap gap-2 pb-3'>
+            {['All', 'New', 'Read', 'Archived'].map((value) => (
+              <Button
+                size='sm'
+                key={value}
+                variant={filter === value ? 'secondary' : 'ghost'}
+                onClick={() => setFilter(value)}
+              >
+                {value} (
+                {value === 'All' ? rows.length : rows.filter((r) => r.status === value).length})
+              </Button>
+            ))}
+          </div>
+          {rows
+            .filter((r) => filter === 'All' || filter === r.status)
+            .map(({ _id, name, email, at, message, status }) => (
+              <Row key={_id} title={name} note={email + ' · ' + date(at)}>
+                <Badge variant='secondary'>{status}</Badge>
+                <p className='basis-full whitespace-pre-wrap'>{message}</p>
+                <a
+                  className='underline'
+                  href={'mailto:' + encodeURIComponent(email).replace('%40', '@')}
+                >
+                  Reply by email
+                </a>
+                {['Read', 'New', 'Archived', 'Delete']
+                  .filter((v) => v !== status)
+                  .map((v) => (
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      disabled={change.isPending}
+                      key={v}
+                      onClick={() => {
+                        if (v !== 'Delete' || window.confirm('Permanently delete this enquiry?'))
+                          change.mutate({ path: 'inbox', body: { id: _id, status: v } });
+                      }}
+                    >
+                      {v === 'Delete' ? v : 'Mark ' + v.toLowerCase()}
+                    </Button>
+                  ))}
+              </Row>
+            ))}
+        </>
+      )}
+    </Report>
+  );
+}
+type SearchData = {
+  rows: { path: string; title: string; description: string }[];
+  checks: { link: string; result: string; canCheck: boolean }[];
+  configured: boolean;
+  maintenance: boolean;
+  base: string;
+};
+function IndexCheck({ path, external = false }: { path: string; external?: boolean }) {
+  const check = useChange<{ result: string }>();
+  return (
+    <>
+      <Button
+        size='sm'
+        variant='outline'
+        disabled={check.isPending}
+        onClick={() =>
+          check.mutate({
+            path: external ? 'check' : 'inspect',
+            body: external ? { link: path } : { path }
+          })
+        }
+      >
+        {external ? 'Check link' : 'Inspect URL'}
+      </Button>
+      {check.data?.result}
+    </>
+  );
+}
+export function Search() {
+  return (
+    <Report<SearchData> path='search'>
+      {({ rows, checks, configured, maintenance, base }) => (
+        <>
+          <Row
+            title={base}
+            note={
+              maintenance
+                ? 'Maintenance is active. These are the normal page settings.'
+                : configured
+                  ? 'Inspect individual pages in Google’s index.'
+                  : 'Connect Search Console on the server to see indexing status.'
+            }
+          >
+            <a className='underline' href='/sitemap.xml' target='_blank' rel='noopener'>
+              Sitemap
+            </a>
+            <a className='underline' href='/robots.txt' target='_blank' rel='noopener'>
+              Robots
+            </a>
+          </Row>
+          {rows.map(({ path, title, description }) => (
+            <Row
+              key={path}
+              title={
+                <a href={path} target='_blank' rel='noopener' className='hover:underline'>
+                  {title}
+                </a>
+              }
+              note={description}
+            >
+              <span className='text-muted-foreground'>{path}</span>
+              <Badge
+                variant={
+                  title.length > 60 || description.length > 160 || !description
+                    ? 'destructive'
+                    : 'secondary'
+                }
+              >
+                {title.length} title · {description.length} description
+              </Badge>
+              {rows.some((r) => r.path !== path && r.title === title) && (
+                <Badge variant='outline'>Duplicate title</Badge>
+              )}
+              {configured && <IndexCheck path={path} />}
+            </Row>
+          ))}
+          <h3 className='pt-6 pb-3 font-semibold'>Links · verify unlisted hosts manually</h3>
+          {checks.map(({ link, result, canCheck }) => (
+            <Row
+              key={link}
+              title={
+                <a href={link} target='_blank' rel='noreferrer' className='underline'>
+                  {link}
+                </a>
+              }
+            >
+              <Badge variant={result === 'Check destination' ? 'destructive' : 'secondary'}>
+                {result}
+              </Badge>
+              {canCheck && <IndexCheck path={link} external />}
+            </Row>
+          ))}
+        </>
+      )}
+    </Report>
+  );
+}

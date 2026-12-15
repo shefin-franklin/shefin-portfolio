@@ -1,3 +1,4 @@
+import { Notices } from '@/features/site-tools/notices';
 import Link from 'next/link';
 import { canEdit, type Role } from '../../../server/src/workflow';
 import { DashboardState } from '@/components/layout/dashboard-state';
@@ -29,6 +30,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div data-application-id='portfolio'>
         <nav className='flex flex-wrap items-center gap-5 border-b p-4 text-sm font-medium'>
           <strong>{role}</strong>
+          <Notices />
           <Link href='/admin/reviews'>Reviews</Link>
           {role === 'Manager' && <Link href='/admin/authentication'>Authentication</Link>}
           {canEdit(role, 'blog') && <Link href='/admin/blog'>Blog</Link>}
@@ -85,12 +87,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
               className='flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto'
             >
               {current.id === 'portfolio' && (
-                <Link
-                  className='mx-6 mt-3 w-fit text-sm font-medium underline underline-offset-4'
-                  href='/admin/reviews'
-                >
-                  Review queue →
-                </Link>
+                <div className='mx-6 mt-3 flex items-center justify-between gap-3'>
+                  <Link
+                    className='w-fit text-sm font-medium underline underline-offset-4'
+                    href='/admin/reviews'
+                  >
+                    Review queue →
+                  </Link>
+                  <Notices />
+                </div>
               )}
               {children}
             </div>

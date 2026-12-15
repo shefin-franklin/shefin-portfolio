@@ -1,0 +1,325 @@
+import type { RequestHandler } from 'express';
+import { z } from 'zod';
+import { db, ping } from '../config/database.ts';
+import { activity, expiry } from '../services/activity.ts';
+import { load, commit, loadPublished, backups } from '../services/portfolio-store.ts';
+import { fitsPortfolio } from '../services/portfolio-workflow.ts';
+import { portfolioSchema } from '../portfolio-schema.ts';
+import { mailtrapConfig, mailStatus } from '../services/mailtrap.ts';
+import { email } from '../schemas/input.ts';
+import { apps } from './applications.ts';
+import { ObjectId } from 'mongodb';
+import { teamRole } from '../services/identity.ts';
+import { isAdmin } from '../workflow.ts';
+
+const inbox = db.collection<{
+  name: string;
+  email: string;
+  message: string;
+  status: string;
+  at: Date;
+  expires: Date;
+}>('inbox');
+const visits = db.collection<{
+  _id: string;
+  day: string;
+  path: string;
+  views: number;
+  visitors: number;
+  expires: Date;
+}>('visits');
+const copy = z.object({
+  title: z.string().trim().max(90),
+  description: z.string().trim().max(320)
+});
+const messages = z.object({ missing: copy, error: copy, maintenance: copy });
+const screens = db.collection<{ _id: string; messages: z.infer<typeof messages> }>('screens');
+const sections = ['blog', 'projects'] as const;
+export const contact: RequestHandler = async (req, res) => {
+  const fields = z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      email,
+      message: z.string().trim().min(5).max(3000)
+    })
+    .parse(req.body);
+  await inbox.insertOne({ ...fields, status: 'New', at: new Date(), expires: expiry(180) });
+  res.status(201).json({ ok: true });
+};
+export const track: RequestHandler = async (req, res) => {
+  const { path, first } = z
+    .object({
+      path: z.string().regex(/^\/(?:(blog|projects)(\/[a-z0-9-]{1,100})?)?$/),
+      first: z.boolean()
+    })
+    .parse(req.body);
+  if (
+    req.get('dnt') === '1' ||
+    req.get('sec-gpc') === '1' ||
+    /bot|crawler|spider/i.test(req.get('user-agent') ?? '')
+  )
+    return res.sendStatus(204);
+  const [, section, slug] = path.split('/');
+  if (
+    slug &&
+    (section === 'blog' || section === 'projects') &&
+    !(await loadPublished())[section].some((v) => v.slug === slug)
+  )
+    return res.sendStatus(204);
+  const day = new Date().toISOString().slice(0, 10);
+  await visits.updateOne(
+    { _id: day + path },
+    {
+      $setOnInsert: { day, path, expires: expiry(90) },
+      $inc: { views: 1, visitors: first ? 1 : 0 }
+    },
+    { upsert: true }
+  );
+  res.sendStatus(204);
+};
+export const readScreens: RequestHandler = async (_req, res) =>
+  res.json((await screens.findOne({ _id: 'site' }))?.messages ?? {});
+export const writeScreens: RequestHandler = async (req, res) => {
+  await screens.updateOne(
+    { _id: 'site' },
+    { $set: { messages: messages.parse(req.body) } },
+    { upsert: true }
+  );
+  res.json({ ok: true });
+};
+function describe(event: string, status: number) {
+  if (status >= 500) return 'Service failure · ' + status;
+  if (status >= 400) return 'Update failed · ' + status;
+  if (event.includes('/admin/reviews')) {
+    if (event.endsWith('approve')) return 'Review approved';
+    if (event.endsWith('return')) return 'Changes requested';
+    if (event.endsWith('withdraw')) return 'Review withdrawn';
+  }
+  if (event.includes('/maintenance') || event.includes('/schedule'))
+    return 'Maintenance settings updated';
+  if (event.includes('/history/')) return 'Portfolio restored';
+  if (event.includes('/admin/portfolio')) return 'Portfolio changes saved';
+  return event;
+}
+export const notices: RequestHandler = async (req, res) => {
+  const admin = isAdmin(teamRole(req.account));
+  const rows = await activity
+    .find({
+      app: 'portfolio',
+      $or: [
+        { event: /reviews|portfolio|Published|Maintenance|tools\/(schedule|history)/ },
+        { status: { $gte: 500 } }
+      ]
+    })
+    .sort({ at: -1 })
+    .limit(15)
+    .toArray();
+  res.json(
+    rows.map(({ _id, event, status, at, actor }) => ({
+      id: _id,
+      at,
+      status,
+      event: describe(event, status),
+      actor: admin ? actor : undefined
+    }))
+  );
+};
+export const report: RequestHandler = async (req, res) => {
+  const tab = req.params.tab;
+  if (tab === 'activity') {
+    const owned = await apps
+      .find({ owner: req.account.owner }, { projection: { name: 1 } })
+      .toArray();
+    const names = new Map(owned.map(({ _id, name }) => [_id, name]));
+    names.set('portfolio', 'Portfolio');
+    const events = await activity
+      .find({ app: { $in: [...names.keys()] } })
+      .sort({ at: -1 })
+      .limit(150)
+      .toArray();
+    return res.json(events.map((row) => ({ ...row, app: names.get(row.app) })));
+  }
+  if (tab === 'inbox') return res.json(await inbox.find().sort({ at: -1 }).limit(200).toArray());
+  if (tab === 'analytics')
+    return res.json(
+      await visits
+        .aggregate([
+          {
+            $match: {
+              day: { $gte: new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10) }
+            }
+          },
+          { $group: { _id: '$path', views: { $sum: '$views' }, visitors: { $sum: '$visitors' } } },
+          { $sort: { views: -1 } }
+        ])
+        .toArray()
+    );
+  if (tab === 'health') {
+    const start = Date.now();
+    const ok = await ping().then(
+      () => true,
+      () => false
+    );
+    const config = mailtrapConfig(process.env);
+    return res.json({
+      uptime: Math.floor(process.uptime()),
+      database: ok,
+      ms: Date.now() - start,
+      mail: config ? (config.sandbox ? 'Sandbox' : 'Live') : 'Unconfigured',
+      delivery: mailStatus
+    });
+  }
+  if (tab === 'screens') return readScreens(req, res, () => {});
+  const { approved, window, submissions } = await load();
+  if (tab === 'schedule')
+    return res.json({
+      revision: approved.revision,
+      window,
+      maintenance: approved.maintenance,
+      entries: sections.flatMap((section) =>
+        approved[section]
+          .filter((e) => e.publishAt && e.published)
+          .map((e) => ({ title: e.title, section, at: e.publishAt }))
+      )
+    });
+  if (tab === 'bin') {
+    // Project only identifiers and titles. Newest version wins for each removed URL.
+    const present = new Set(
+      sections.flatMap((section) => approved[section].map((entry) => section + '/' + entry.slug))
+    );
+    const items = [];
+    const cursor = backups
+      .find(
+        {},
+        {
+          projection: {
+            at: 1,
+            'site.blog.title': 1,
+            'site.blog.slug': 1,
+            'site.projects.title': 1,
+            'site.projects.slug': 1
+          }
+        }
+      )
+      .sort({ _id: -1 });
+    for await (const { _id, site, at } of cursor) {
+      for (const section of sections)
+        for (const { slug, title } of site[section]) {
+          const path = section + '/' + slug;
+          if (present.has(path)) continue;
+          present.add(path);
+          items.push({ section, slug, title, at, id: _id });
+        }
+    }
+    return res.json({ revision: approved.revision, items });
+  }
+  if (tab === 'history') {
+    const snapshots = await backups
+      .find({}, { projection: { at: 1 } })
+      .sort({ _id: -1 })
+      .toArray();
+    return res.json({
+      snapshots: snapshots.map(({ _id, at }) => ({ id: _id, at })),
+      revision: approved.revision,
+      open: submissions.map((s) => s.area)
+    });
+  }
+  res.status(404).json({ error: 'Report not found.' });
+};
+export const mailAction: RequestHandler = async (req, res) => {
+  const { id, status } = z
+    .object({
+      id: z.string().regex(/^[a-f0-9]{24}$/),
+      status: z.enum(['New', 'Read', 'Archived', 'Delete'])
+    })
+    .parse(req.body);
+  const filter = { _id: new ObjectId(id) };
+  if (status === 'Delete') await inbox.deleteOne(filter);
+  else await inbox.updateOne(filter, { $set: { status } });
+  res.json({ ok: true });
+};
+export const schedule: RequestHandler = async (req, res) => {
+  const { revision, window } = z
+    .object({
+      revision: z.int(),
+      window: z
+        .object({ start: z.iso.datetime({ precision: 3 }), end: z.iso.datetime({ precision: 3 }) })
+        .nullable()
+    })
+    .parse(req.body);
+  const state = await load();
+  if (revision !== state.approved.revision)
+    return res.status(409).json({ error: 'Refresh before changing this schedule.' });
+  if (
+    window &&
+    (Date.parse(window.start) <= Date.now() ||
+      window.end <= window.start ||
+      state.approved.maintenance)
+  )
+    return res
+      .status(400)
+      .json({ error: 'Choose a future start and a later end while the site is live.' });
+  if (!window && state.window && state.approved.maintenance) state.approved.maintenance = false;
+  state.window = window ?? undefined;
+  if (!(await commit(state))) return res.status(409).json({ error: 'Refresh before scheduling.' });
+  res.json({ ok: true });
+};
+export const snapshot: RequestHandler = async (req, res) => {
+  const id = z.coerce.number().int().nonnegative().parse(req.params.id);
+  const saved = await backups.findOne({ _id: id });
+  if (!saved) return res.status(404).json({ error: 'Snapshot expired.' });
+  const old = portfolioSchema.parse(saved.site);
+  const state = await load();
+  if (req.method !== 'POST') {
+    const deleted = sections.flatMap((section) =>
+      old[section]
+        .filter((e) => !state.approved[section].some((v) => v.slug === e.slug))
+        .map((e) => section + '/' + e.slug)
+    );
+    return res.json({ site: old, deleted });
+  }
+  const { revision, section, slug } = z
+    .object({
+      revision: z.int(),
+      section: z.enum(sections).optional(),
+      slug: z.string().max(100).optional()
+    })
+    .parse(req.body);
+  if ((section === undefined) !== (slug === undefined))
+    return res.status(400).json({ error: 'Provide both section and slug for an entry restore.' });
+  if (
+    revision !== state.approved.revision ||
+    state.submissions.some((s) => !section || s.area === section)
+  )
+    return res
+      .status(409)
+      .json({ error: 'Refresh and resolve any open reviews before restoring.' });
+  if (section) {
+    const entry = old[section].find((e) => e.slug === slug);
+    if (!entry) return res.status(404).json({ error: 'Version not found.' });
+    // Always restore a single entry as a draft, even if the original was live.
+    delete entry.publishAt;
+    const entries = state.approved[section];
+    const current = entries.findIndex((e) => e.slug === slug);
+    // Restoring text should not reorder the rest of the homepage.
+    entries.splice(current < 0 ? old[section].indexOf(entry) : current, current < 0 ? 0 : 1, {
+      ...entry,
+      published: false
+    });
+  } else state.approved = { ...old, revision, maintenance: state.approved.maintenance };
+  if (
+    !portfolioSchema.safeParse(state.approved).success ||
+    !fitsPortfolio(state.approved, state.submissions)
+  )
+    return res.status(409).json({ error: 'Restore would exceed the portfolio limits.' });
+  state.history.unshift({
+    author: req.account.email,
+    by: req.account.email,
+    area: section ?? 'profile',
+    at: new Date().toISOString(),
+    decision: 'Restored version ' + id + (slug ? ' · ' + slug : '')
+  });
+  state.history = state.history.slice(0, 50);
+  if (!(await commit(state))) return res.status(409).json({ error: 'Refresh before restoring.' });
+  res.json({ ok: true });
+};

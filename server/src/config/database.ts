@@ -1,5 +1,6 @@
 import { MongoClient, type Document } from 'mongodb';
 export interface Account {
+  factor?: { secret: string; last: number; recovery: string[] };
   firstName?: string;
   lastName?: string;
   phone?: string;
@@ -51,6 +52,8 @@ export const verifications = db.collection<{
   expires: Date;
 }>('signup_codes');
 export const sessions = db.collection<{
+  device?: string;
+  started?: Date;
   appId?: string;
   _id: string;
   email: string;
@@ -69,6 +72,11 @@ export async function connect() {
     { $set: { email: { $arrayElemAt: [{ $split: ['$_id', ':'] }, -1] } } }
   ]);
   await Promise.all([
+    ...['portfolio_backups', 'activity', 'visits', 'inbox'].map((name) =>
+      db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
+    ),
+    db.collection('activity').createIndex({ at: -1 }),
+
     db.collection('applications').createIndex({ owner: 1, key: 1 }, { unique: true }),
     accounts.createIndex({ appId: 1, owner: 1 }),
     accounts.createIndex({ appId: 1, email: 1 }, { unique: true }),

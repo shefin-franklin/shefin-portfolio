@@ -31,7 +31,13 @@ function makeColumns(
 ): ColumnDef<DataTableFeatures, Entry>[] {
   const blog = section === 'blog';
   const status = (item: Entry) =>
-    pending.includes(item.slug) ? 'In review' : item.published ? 'Published' : 'Draft';
+    pending.includes(item.slug)
+      ? 'In review'
+      : item.published && item.publishAt
+        ? 'Scheduled'
+        : item.published
+          ? 'Published'
+          : 'Draft';
   return [
     {
       id: 'select',
@@ -89,7 +95,10 @@ function makeColumns(
       meta: {
         label: 'Status',
         variant: 'multiSelect',
-        options: ['In review', 'Published', 'Draft'].map((value) => ({ value, label: value }))
+        options: ['In review', 'Scheduled', 'Published', 'Draft'].map((value) => ({
+          value,
+          label: value
+        }))
       },
       size: 150,
       header: ({ column }) => <DataTableColumnHeader column={column} label='Status' />,
@@ -173,7 +182,11 @@ export function EntryTable({ direct, locked, section, items, edit, saving, save,
   });
   function setPublished(published: boolean) {
     const selected = new Set(table.getSelectedRowIds());
-    if (!items.some((item) => selected.has(item.slug) && item.published !== published)) {
+    if (
+      !items.some(
+        (item) => selected.has(item.slug) && (item.published !== published || item.publishAt)
+      )
+    ) {
       table.resetRowSelection();
       return;
     }
@@ -187,11 +200,15 @@ export function EntryTable({ direct, locked, section, items, edit, saving, save,
             ? 'Request publication of '
             : 'Request draft status: ') +
           selected.size +
-          ' selected entries, including any hidden by filters?'
+          ' selected entries, including any hidden by filters? This clears their schedules.'
       )
     )
       return;
-    save(items.map((entry) => (selected.has(entry.slug) ? { ...entry, published } : entry)));
+    save(
+      items.map((entry) =>
+        selected.has(entry.slug) ? { ...entry, published, publishAt: undefined } : entry
+      )
+    );
   }
   return (
     <div className='flex min-h-96 flex-1 flex-col [&_table]:table-fixed' inert={saving}>

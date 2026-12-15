@@ -20,12 +20,20 @@ export default function PrivacyPolicy() {
         error reports and performance data to help diagnose problems. Links to GitHub and other
         sites take you to services with their own privacy policies.
       </p>
+      <p>
+        We count page views and first views per tab using temporary browser storage. Analytics store
+        daily page totals for 90 days without visitor identifiers. We skip counting when Do Not
+        Track or Global Privacy Control is enabled. Contact messages, names and email addresses are
+        available to portfolio administrators for up to 180 days to handle enquiries.
+      </p>
       <h2>Accounts and email</h2>
       <p>
         Each application keeps its own accounts. The service stores your name, email address, a
         salted password hash, verification status, role and session information. Authorised staff
         can manage access and send account messages. Mailtrap processes the recipient address and
-        message to deliver invitations, codes and other account emails.
+        message to deliver invitations, codes and other account emails. We store the browser
+        description for active sessions and retain activity records including account email, action
+        and time for 90 days. Authenticator keys are encrypted and recovery codes are hashed.
       </p>
       <h2>Cookies and browser storage</h2>
       <p>
@@ -38,7 +46,8 @@ export default function PrivacyPolicy() {
         The database stores workspace records, submissions and editorial changes. Staff with the
         relevant permissions can review drafts. Published text, links and covers are public and may
         appear in search results and shared previews. Copies may remain on other services after an
-        entry is removed.
+        entry is removed. Automatic portfolio snapshots expire after 30 days. The editor saves
+        unfinished work in this tab until you discard or save it, or close the tab.
       </p>
       <h2>Cover images</h2>
       <p>

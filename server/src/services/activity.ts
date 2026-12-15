@@ -1,0 +1,73 @@
+import { db } from '../config/database.ts';
+import type { RequestHandler } from 'express';
+export const expiry = (days: number) => new Date(Date.now() + days * 86400000);
+export const activity = db.collection<{
+  at: Date;
+  actor: string;
+  event: string;
+  target?: string;
+  status: number;
+  expires: Date;
+  app: string;
+  request?: string;
+}>('activity');
+export function record(
+  actor: string,
+  event: string,
+  status = 200,
+  target?: string,
+  app = 'portfolio',
+  request?: string
+) {
+  return activity
+    .insertOne({ at: new Date(), actor, event, status, target, app, request, expires: expiry(90) })
+    .catch(() => console.error('Activity log unavailable'));
+}
+const verbs = new Set([
+  'approve',
+  'return',
+  'withdraw',
+  'verify',
+  'reset',
+  'cancel',
+  'resend',
+  'delete',
+  'edit',
+  'suspend',
+  'restore',
+  'revoke',
+  'warning',
+  'message',
+  'enable',
+  'disable',
+  'start'
+]);
+export const audit: RequestHandler = (req, res, next) => {
+  res.once('finish', () => {
+    if (req.method === 'GET' && res.statusCode < 500) return;
+    // Only authenticated identities or an address proven by a successful login/reset.
+    const actor = req.account?.email ?? res.locals.auditActor;
+    if (!actor && res.statusCode < 500) return;
+    if (res.statusCode === 503 && res.get('Retry-After') === '60' && req.path === '/api/portfolio')
+      return;
+    const path = req.route?.path;
+    if (typeof path !== 'string') return;
+    const action =
+      ['/admin/reviews', '/admin/accounts/:id', '/admin/tools/factor'].includes(path) &&
+      verbs.has(req.body?.action)
+        ? ' · ' + req.body.action
+        : '';
+    // Keep content, messages, credentials, codes and session tokens out of the log.
+    const target =
+      path === '/admin/tools/devices/:id' ? '' : String(req.params?.id ?? '').slice(0, 12);
+    void record(
+      actor ?? 'System',
+      req.method + ' ' + path + action,
+      res.statusCode,
+      res.locals.auditTarget ?? target,
+      req.application?.id,
+      res.get('X-Request-Id')
+    );
+  });
+  next();
+};

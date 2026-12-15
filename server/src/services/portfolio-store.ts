@@ -4,12 +4,16 @@ import { initial } from '../portfolio-defaults.ts';
 import { portfolioSchema, type Portfolio } from '../portfolio-schema.ts';
 import type { ReviewData, Submission } from '../workflow.ts';
 
+type Window = { start: string; end: string };
+export type Snapshot = { _id: number; at: Date; expires: Date; site: Portfolio };
+export const backups = db.collection<Snapshot>('portfolio_backups');
 type Stored = Portfolio & {
   _id: string;
+  window?: Window;
   submissions?: Submission[];
   history?: ReviewData['history'];
 };
-const collection = db.collection<Stored>('portfolio');
+export const collection = db.collection<Stored>('portfolio');
 // Invalid persisted data is a server fault, never a visitor validation error.
 class StoredPortfolioError extends Error {}
 function parseStored(value: unknown) {
@@ -20,8 +24,11 @@ function parseStored(value: unknown) {
 
 export async function load() {
   const doc = await collection.findOne({ _id: 'site' });
+  const approved = parseStored(doc ?? initial);
   return {
-    approved: parseStored(doc ?? initial),
+    window: doc?.window,
+    original: structuredClone(approved),
+    approved,
     submissions: (doc?.submissions ?? []).map((submission) => ({
       ...submission,
       proposed: parseStored(submission.proposed)
@@ -38,8 +45,12 @@ export async function loadPublished() {
   const site = parseStored(live ?? initial);
   return {
     ...site,
-    projects: site.projects.filter((item) => item.published),
-    blog: site.blog.filter((item) => item.published)
+    projects: site.projects.filter(
+      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= Date.now())
+    ),
+    blog: site.blog.filter(
+      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= Date.now())
+    )
   };
 }
 
@@ -61,10 +72,21 @@ export async function commit(state: State) {
   const { revision } = state.approved;
 
   try {
+    // Write the previous approved version before replacing it. Concurrent
+    // writers share the same immutable snapshot for the same revision.
+    const at = new Date();
+    await backups.updateOne(
+      { _id: revision },
+      {
+        $setOnInsert: { site: state.original, at, expires: new Date(at.getTime() + 30 * 86400000) }
+      },
+      { upsert: true }
+    );
     const write = await collection.replaceOne(
       { _id: 'site', revision },
       {
         ...state.approved,
+        ...(state.window && { window: state.window }),
         revision: revision + 1,
         submissions: state.submissions,
         history: state.history

@@ -1,0 +1,136 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { EncryptJWT, jwtDecrypt } from 'jose';
+import { z } from 'zod';
+import type { RequestHandler } from 'express';
+import { accounts, sessions, type Account } from '../config/database.ts';
+import { derive, digest, token } from '../utils/crypto.ts';
+import { sessionCookie } from './identity.ts';
+import { signIn } from './session.ts';
+
+// A separate derived key keeps authenticator secrets encrypted at rest.
+const key = process.env.JWT_SECRET && Buffer.from(digest('totp:' + process.env.JWT_SECRET), 'hex');
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function base32(bytes: Buffer) {
+  const bits = [...bytes].map((n) => n.toString(2).padStart(8, '0')).join('');
+  return bits
+    .match(/.{5}/g)!
+    .map((chunk) => alphabet[parseInt(chunk, 2)])
+    .join('');
+}
+export function totp(secret: Buffer, counter: number) {
+  const bytes = Buffer.alloc(8);
+  bytes.writeBigUInt64BE(BigInt(counter));
+  const mac = createHmac('sha1', secret).update(bytes).digest();
+  return String((mac.readUInt32BE(mac[19] & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+async function match(account: Account, sealed: string, code: string, setup = false) {
+  if (!key || !/^\d{6}$/.test(code)) return null;
+  const result = await jwtDecrypt(sealed, key, { subject: account.owner }).catch(() => null);
+  if (setup && result?.payload.version !== account.version) return null;
+  if (!result || typeof result.payload.secret !== 'string') return null;
+  const secret = Buffer.from(result.payload.secret, 'hex');
+  const now = Math.floor(Date.now() / 30000);
+  const counter = [now, now - 1, now + 1].find((n) =>
+    timingSafeEqual(Buffer.from(totp(secret, n)), Buffer.from(code))
+  );
+  return counter === undefined ? null : { secret, counter };
+}
+export async function checkFactor(account: Account, code: string) {
+  if (!account.factor) return true;
+  const filter = { owner: account.owner, version: account.version };
+  const proof = await match(account, account.factor.secret, code);
+  // Consume either a time step or a recovery code atomically, even across replicas.
+  if (proof)
+    return !!(
+      await accounts.updateOne(
+        { ...filter, 'factor.last': { $lt: proof.counter } },
+        { $set: { 'factor.last': proof.counter } }
+      )
+    ).matchedCount;
+  const hash = digest(code);
+  if (!account.factor.recovery.includes(hash)) return false;
+  return !!(
+    await accounts.updateOne(
+      { ...filter, 'factor.recovery': hash },
+      { $pull: { 'factor.recovery': hash } }
+    )
+  ).matchedCount;
+}
+
+export const configureFactor: RequestHandler = async (req, res) => {
+  if (!key)
+    return res.status(503).json({ error: 'Configure a stable JWT_SECRET before enrollment.' });
+  const { action, password, code, challenge } = z
+    .object({
+      action: z.enum(['start', 'enable', 'disable']),
+      password: z.string().max(128),
+      code: z.string().max(48).default(''),
+      challenge: z.string().max(2048).default('')
+    })
+    .parse(req.body);
+  const account = req.account;
+  const { _id } = account;
+  if (!timingSafeEqual(await derive(password, account.salt), Buffer.from(account.hash, 'hex')))
+    return res.status(403).json({ error: 'Check your current password.' });
+  const seal = (secret: Buffer, setup = false) =>
+    new EncryptJWT({ secret: secret.toString('hex'), ...(setup && { version: account.version }) })
+      .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+      .setSubject(account.owner);
+  const version = token();
+  const filter = { owner: account.owner, version: account.version };
+  if (action === 'disable') {
+    if (!account.factor || !(await checkFactor(account, code)))
+      return res.status(403).json({ error: 'Enter a fresh authenticator or recovery code.' });
+    if (
+      !(await accounts.updateOne(filter, { $unset: { factor: 1 }, $set: { version } })).matchedCount
+    )
+      return res.status(409).json({ error: 'Account changed. Sign in again.' });
+    return signIn(req, res, { ...account, version });
+  }
+  if (account.factor)
+    return res.status(409).json({ error: 'Two-factor authentication is already enabled.' });
+  if (action === 'start') {
+    const secret = randomBytes(20);
+    return res.json({
+      secret: base32(secret),
+      challenge: await seal(secret, true).setExpirationTime('10m').encrypt(key)
+    });
+  }
+  const proof = await match(account, challenge, code, true);
+  if (!proof)
+    return res.status(400).json({ error: 'Check the code or restart setup after ten minutes.' });
+  const recovery = Array.from({ length: 6 }, () => randomBytes(10).toString('hex'));
+  const factor = {
+    secret: await seal(proof.secret).encrypt(key),
+    last: proof.counter,
+    recovery: recovery.map(digest)
+  };
+  if (!(await accounts.updateOne(filter, { $set: { factor, version } })).matchedCount)
+    return res.status(409).json({ error: 'Account changed. Sign in again.' });
+  // End all old sessions. Display recovery codes only once.
+  await sessions.deleteMany({ email: _id, version: account.version });
+  res.json({ recovery });
+};
+export const devices: RequestHandler = async (req, res) => {
+  const current = digest(req.cookies[sessionCookie()]);
+  const { _id } = req.account;
+  const filter = { email: _id, version: req.account.version, expires: { $gt: new Date() } };
+  if (req.method === 'DELETE') {
+    const id = z.string().length(64).parse(req.params.id);
+    if (id === current) return res.status(400).json({ error: 'Use Sign out for this session.' });
+    await sessions.deleteOne({ ...filter, _id: id });
+    return res.json({ ok: true });
+  }
+  const rows = await sessions.find(filter).sort({ expires: -1 }).toArray();
+  res.json({
+    enabled: !!req.account.factor,
+    configured: !!key,
+    sessions: rows.map(({ _id, device, expires, started }) => ({
+      id: _id,
+      current: _id === current,
+      device,
+      expires,
+      started
+    }))
+  });
+};

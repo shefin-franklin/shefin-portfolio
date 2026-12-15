@@ -133,6 +133,32 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 5. New portfolios start with ten project case studies and ten blog posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
+### Site tools
+
+Owners and admins can open **Portfolio → Site tools** at `/admin/tools`. Other team members keep their existing editorial permissions. **Notifications** shows recent decisions, changes and service failures to the team. Foreground tabs check every four seconds.
+
+- **Security** lists your signed-in browsers. Revoke one session or sign out on the current device. To enable two-factor authentication, enter your current password and add the setup key to an authenticator as a time-based account (SHA-1, six digits, 30 seconds). Verify within ten minutes. Save the six single-use recovery codes somewhere private, then sign in again with a fresh code. The API uses a key derived from `JWT_SECRET` to encrypt authenticator secrets. Use a stable random value of at least 32 bytes across replicas. Before rotating it, plan for re-enrollment. Changing the secret invalidates sessions and prevents decryption of existing keys.
+- **Activity** shows the latest 150 actions and service errors for the portfolio and applications you own with timestamps, status codes and request IDs. Records expire after 90 days. **System health** polls every 15 seconds for API uptime, database latency, mail configuration and the result of the latest delivery attempt on the responding instance. For independent monitoring during outages, use the API’s `/health` endpoint.
+- **Backups** saves a copy of the previous portfolio before each committed revision. Compare entries, download JSON or restore a whole version. A whole restore replaces profile and content immediately, preserving the current maintenance settings. **Recycle bin** recovers missing URLs, including renamed entries. Restoring one entry replaces the matching slug with a private draft and clears its publication time. Resolve reviews in the affected section first. Snapshots expire after 30 days in the same MongoDB database. Enable separate database backups for disaster recovery, including accounts, settings and inbox messages.
+- **Schedule** lets you set one maintenance window and see approved entries awaiting publication. The manual maintenance switch cancels a scheduled window. Keep the API running. It checks schedules on startup and every five seconds. Times are entered in local time and stored in UTC.
+- **Blog** and **Projects** save unfinished changes to session storage in the current tab. After reloading, reopen the same entry or choose **Add post** or **Add project** to recover a new draft. Save to the server before closing the tab. Turn on publishing and set **Publish at** to schedule an entry. A future time hides even an existing public version. Approval is still required for editors. Late approvals publish immediately. The post date is for display only.
+- **Inbox** receives messages from **Get in touch** on the homepage. Review, mark, archive or permanently delete enquiries. Reply opens your email client. Messages expire after 180 days. **Analytics** shows page totals over 30 days. First views per tab approximate visits without identifying individuals. Daily counters expire after 90 days.
+- **Error pages** changes the headings and messages for 404, 500 and maintenance screens. Empty fields and unavailable settings use the built-in text.
+
+### Search monitoring
+
+**SEO** lists public page metadata and flags long titles, descriptions, duplicate titles and missing internal destinations. **Check link** makes a single HEAD request to a published GitHub or LinkedIn link. Other hosts, redirects and sites blocking automated checks need manual verification.
+
+For live Google indexing status, enable the Search Console API in Google Cloud and grant a service account access to your verified Search Console property. Set these variables only on the Express server, then restart it.
+
+| Variable | Value |
+| --- | --- |
+| `GOOGLE_CLIENT_EMAIL` | Service account email |
+| `GOOGLE_PRIVATE_KEY` | Private PKCS#8 PEM key from that service account, with actual newlines or escaped `\n` |
+| `GOOGLE_SITE_PROPERTY` | `sc-domain:shefin.dev` for the verified domain, or the exact URL-prefix property including the trailing slash |
+
+**Inspect URL** reads Google’s last known coverage state. Indexing requests still go through Search Console. No credentials are needed for the other reports.
+
 ### Live updates and maintenance
 
 Open **Admin → Edit portfolio → Maintenance mode** as an owner or admin. Confirm to pause the homepage, blog and project pages. Turning it off restores each open URL automatically. The switch writes only availability, so existing submissions and unsaved form inputs remain separate. Sign-in, administration and legal pages stay available.

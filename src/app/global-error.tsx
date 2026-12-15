@@ -1,5 +1,6 @@
 'use client';
 
+import { useCopy } from '@/hooks/use-screen-copy';
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 
@@ -12,6 +13,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const copy = useCopy('error');
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
@@ -29,9 +31,11 @@ export default function GlobalError({
         }}
       >
         <div style={{ textAlign: 'center', padding: '1rem' }}>
-          <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Something went wrong</h1>
+          <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>
+            {copy.title || 'Something went wrong'}
+          </h1>
           <p style={{ color: '#6b7280', marginBottom: '1.25rem' }}>
-            An unexpected error occurred. Please try again.
+            {copy.description || 'An unexpected error occurred. Please try again.'}
           </p>
           <button
             onClick={() => reset()}

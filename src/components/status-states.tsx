@@ -1,5 +1,6 @@
 'use client';
 
+import { useCopy } from '@/hooks/use-screen-copy';
 import Link from 'next/link';
 import { GoBackButton } from '@/components/go-back-button';
 import { Icons } from '@/components/icons';
@@ -25,12 +26,13 @@ export function NotFoundState({
   description?: string;
   className?: string;
 }) {
+  const copy = useCopy('missing');
   return (
     <StatusPage
       className={className}
       code='404'
-      title={title}
-      description={description}
+      title={copy.title || title}
+      description={copy.description || description}
       actions={
         <>
           <GoBackButton />
@@ -53,12 +55,16 @@ export function ErrorState({
   retrying?: boolean;
   className?: string;
 }) {
+  const copy = useCopy('error');
   return (
     <StatusPage
       className={className}
       code='500'
-      title='Something went wrong'
-      description='An unexpected error stopped this page from loading. Try again, and if it keeps happening, contact support.'
+      title={copy.title || 'Something went wrong'}
+      description={
+        copy.description ||
+        'An unexpected error stopped this page from loading. Try again, and if it keeps happening, contact support.'
+      }
       actions={
         <>
           {onRetry && (
@@ -101,12 +107,16 @@ export function ForbiddenState({ className }: { className?: string }) {
 }
 
 export function MaintenanceState({ className }: { className?: string }) {
+  const copy = useCopy('maintenance');
   return (
     <StatusPage
       className={className}
       icon={<Icons.settings />}
-      title='Back soon'
-      description='This portfolio is temporarily offline for maintenance. This page will reopen automatically.'
+      title={copy.title || 'Back soon'}
+      description={
+        copy.description ||
+        'This portfolio is temporarily offline for maintenance. This page will reopen automatically.'
+      }
       actions={
         <Button variant='outline' onClick={() => window.location.reload()}>
           Check again

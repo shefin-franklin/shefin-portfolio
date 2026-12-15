@@ -68,7 +68,12 @@ function Changes({ submission, approved }: { submission: Submission; approved: P
                       </div>
                       <p>
                         Position {(i ? after : before).indexOf(entry) + 1} ·{' '}
-                        {entry.published ? 'Public' : 'Draft'} · {entry.cover ?? 'Automatic'}
+                        {entry.published
+                          ? entry.publishAt
+                            ? 'Scheduled ' + new Date(entry.publishAt).toLocaleString()
+                            : 'Public'
+                          : 'Draft'}{' '}
+                        · {entry.cover ?? 'Automatic'}
                       </p>
                       <h3 className='text-xl font-semibold'>{entry.title}</h3>
                       <p>

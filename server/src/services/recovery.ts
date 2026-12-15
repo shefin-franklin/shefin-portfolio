@@ -63,7 +63,7 @@ export async function resetPassword(input: { code: string; password: string }, a
         $unset: { approval: 1, setup: 1, invited: 1, reset: 1, until: 1 }
       }
     );
-    return !!result.matchedCount;
+    return result.matchedCount ? { email: target ?? account.email } : false;
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) return 'conflict';
     throw error;

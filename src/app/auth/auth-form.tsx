@@ -61,6 +61,7 @@ export function AuthForm({
   application?: Application;
 }) {
   const { api, base } = authPaths(application);
+  const [factor, showFactor] = useState(false);
   const [busy, pending] = useState(false);
   const [error, fail] = useState('');
   const [notice, inform] = useState('');
@@ -160,6 +161,7 @@ export function AuthForm({
         body: JSON.stringify(data)
       });
       const result = await res.json().catch(() => ({}));
+      if (login && result.factorRequired) showFactor(true);
       if (!res.ok) {
         fail(
           result.error ||
@@ -312,6 +314,14 @@ export function AuthForm({
             minLength={12}
             maxLength={128}
             placeholder={login ? 'Enter your password' : 'At least 12 characters'}
+          />
+        )}
+        {login && factor && (
+          <Field
+            label='Authenticator or recovery code'
+            name='factor'
+            autoComplete='one-time-code'
+            maxLength={48}
           />
         )}
         {!login && mode !== 'forgot' && (

@@ -14,9 +14,29 @@ import { usePortfolio } from './use-portfolio';
 import { EntryTable } from './entry-table';
 import { EntryEditor } from './entry-editor';
 
-export function EntryManager({ initial, section }: { initial: Portfolio; section: Section }) {
+export function EntryManager({
+  initial,
+  section,
+  owner
+}: {
+  owner: string;
+  initial: Portfolio;
+  section: Section;
+}) {
   const { site, mutation, setSite } = usePortfolio(initial);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
+  const draftKey = editing
+    ? 'portfolio-draft:' + owner + ':' + section + ':' + (editing === 'new' ? '@new' : editing.slug)
+    : undefined;
+  function closeEditor() {
+    if (draftKey)
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {
+        /* Storage may be blocked. */
+      }
+    open(null);
+  }
   const saving = mutation.isPending;
   useEffect(() => {
     if (!editing && !saving && initial.revision > site.revision) setSite(initial);
@@ -50,7 +70,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
       return;
     const request = mutation.mutateAsync(
       { ...site, [section]: next, supersede },
-      { onSuccess: () => open(null) }
+      { onSuccess: closeEditor }
     );
     toast.promise(request, {
       loading: blog ? 'Saving posts…' : 'Saving projects…',
@@ -75,7 +95,8 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
         items={items}
         error={mutation.error?.message}
         saving={mutation.isPending}
-        cancel={() => open(null)}
+        cancel={closeEditor}
+        draftKey={draftKey}
         save={(entry) =>
           save(
             editing === 'new'
@@ -93,8 +114,10 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
       pageDescription={
         items.length +
         ' total · ' +
-        items.filter((item) => item.published).length +
+        items.filter((item) => item.published && !item.publishAt).length +
         (direct ? ' published · ' : ' marked for publication · ') +
+        items.filter((item) => item.published && item.publishAt).length +
+        ' scheduled · ' +
         items.filter((item) => !item.published).length +
         ' drafts'
       }

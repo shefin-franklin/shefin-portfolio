@@ -1,6 +1,8 @@
 'use client';
 import { z } from 'zod';
-import { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { localTime } from '@/features/site-tools/shared';
+import { useEffect, useState } from 'react';
 import { useSelector } from '@tanstack/react-form';
 import { useAppForm } from '@/lib/form';
 import { Icons } from '@/components/icons';
@@ -18,6 +20,7 @@ import { CoverPicker } from './cover-picker';
 import { useUnsavedChanges } from './use-portfolio';
 
 type Props = {
+  draftKey?: string;
   direct?: boolean;
   demo?: boolean;
   author: string;
@@ -50,6 +53,7 @@ function slugify(title: string) {
 }
 
 export function EntryEditor({
+  draftKey,
   direct = false,
   demo = false,
   author,
@@ -79,20 +83,55 @@ export function EntryEditor({
         'This slug is already in use.'
       )
   });
+  const [restored, setRestored] = useState<Entry>();
   const form = useAppForm({
-    defaultValues: original ?? empty,
+    defaultValues: restored ?? original ?? empty,
     validators: { onSubmit: schema },
     // TanStack validates with Zod but passes the original field values to onSubmit.
     onSubmit: ({ value }) => {
       const entry = schema.parse(value);
-      save({ ...entry, date: entry.date || undefined });
+      save({
+        ...entry,
+        publishAt: entry.published ? entry.publishAt : undefined,
+        date: entry.date || undefined
+      });
     }
   });
-  const dirty = useSelector(form.store, (state) => state.isDirty);
+  const [backup, setBackup] = useState<Entry | undefined>(() => {
+    try {
+      const stored = draftKey && sessionStorage.getItem(draftKey);
+      if (stored)
+        return entrySchema
+          .extend({
+            title: z.string(),
+            slug: z.string(),
+            summary: z.string(),
+            content: z.string(),
+            url: z.string(),
+            demo: z.string().optional(),
+            date: z.string().optional()
+          })
+          .parse(JSON.parse(stored));
+    } catch {
+      /* An old draft can become incompatible after a schema change. */
+    }
+  });
+
+  const [failed, setFailed] = useState(false);
+  const values = useSelector(form.store, (state) => state.values);
+  const dirty = useSelector(form.store, (state) => state.isDirty) || !!restored;
+  useEffect(() => {
+    if (!dirty || !draftKey || backup) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(values));
+    } catch {
+      queueMicrotask(() => setFailed(true));
+    }
+  }, [dirty, draftKey, values, backup]);
   const published = useSelector(form.store, (state) => state.values.published);
   useUnsavedChanges(dirty);
   function back() {
-    if (!dirty || window.confirm('Discard unsaved changes?')) cancel();
+    if ((!dirty && !backup) || window.confirm('Discard unsaved changes?')) cancel();
   }
   return (
     <PageContainer
@@ -113,7 +152,36 @@ export function EntryEditor({
         </>
       }
     >
+      {backup && (
+        <div className='mb-4 flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm'>
+          <span className='mr-auto'>Unfinished draft · {backup.title || 'Untitled'}</span>
+          <Button
+            onClick={() => {
+              form.reset(backup);
+              setRestored(backup);
+              setCustom(true);
+              setBackup(undefined);
+            }}
+          >
+            Recover draft
+          </Button>
+          <Button
+            variant='outline'
+            onClick={() => {
+              try {
+                if (draftKey) sessionStorage.removeItem(draftKey);
+              } catch {
+                /* Storage is unavailable. */
+              }
+              setBackup(undefined);
+            }}
+          >
+            Discard draft
+          </Button>
+        </div>
+      )}
       <form
+        hidden={!!backup}
         noValidate
         className={
           original
@@ -270,12 +338,37 @@ export function EntryEditor({
                         demo
                           ? 'Changes are local to this demo.'
                           : direct
-                            ? 'Saving updates the site immediately. Turn off to keep this entry private.'
+                            ? 'Publish now or choose a later time. Turn off to keep this entry private.'
                             : 'Submit for team review before changes go live.'
                       }
                     />
                   )}
                 </form.AppField>
+                {published && !demo && (
+                  <form.Field name='publishAt'>
+                    {(field) => (
+                      <label htmlFor='publish-at' className='grid gap-2 text-sm'>
+                        Publish at (local time)
+                        <Input
+                          id='publish-at'
+                          type='datetime-local'
+                          value={localTime(field.state.value)}
+                          onChange={(event) =>
+                            field.handleChange(
+                              event.target.value
+                                ? new Date(event.target.value).toISOString()
+                                : undefined
+                            )
+                          }
+                        />
+                        <span className='text-muted-foreground'>
+                          Leave blank for immediate publication after approval. A future time hides
+                          this entry until then.
+                        </span>
+                      </label>
+                    )}
+                  </form.Field>
+                )}
               </FieldGroup>
             </CardContent>
           </Card>
@@ -290,7 +383,9 @@ export function EntryEditor({
                       ? 'Demo preview'
                       : published
                         ? direct
-                          ? 'Public on save'
+                          ? entry.publishAt
+                            ? 'Scheduled · ' + new Date(entry.publishAt).toLocaleString()
+                            : 'Public on save'
                           : 'Proposed for publication'
                         : 'Draft'}{' '}
                     · /{section}/{entry.slug}
@@ -344,7 +439,7 @@ export function EntryEditor({
             </Button>
           )}
           <span className='mr-auto text-xs text-muted-foreground'>
-            {dirty ? 'Unsaved changes' : ''}
+            {dirty ? (draftKey && !failed ? 'Draft saved in this tab' : 'Unsaved changes') : ''}
           </span>
           <Button variant='outline' type='button' disabled={saving} onClick={back}>
             Cancel
@@ -354,9 +449,11 @@ export function EntryEditor({
               ? 'Save in demo'
               : direct
                 ? published
-                  ? original?.published
-                    ? 'Save changes'
-                    : 'Publish now'
+                  ? values.publishAt
+                    ? 'Schedule publication'
+                    : original?.published
+                      ? 'Save changes'
+                      : 'Publish now'
                   : original?.published
                     ? 'Move to drafts'
                     : 'Save draft'

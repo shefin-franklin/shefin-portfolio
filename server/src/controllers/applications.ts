@@ -4,7 +4,7 @@ import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { db } from '../config/database.ts';
 
-const apps = db.collection<{ _id: string; owner: string; name: string; key: string }>(
+export const apps = db.collection<{ _id: string; owner: string; name: string; key: string }>(
   'applications'
 );
 const input = z.object({ name: z.string().trim().min(1).max(60) });

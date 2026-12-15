@@ -1,3 +1,4 @@
+import { checkFactor } from '../services/security.ts';
 import { requestReset, resetPassword } from '../services/recovery.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
@@ -76,6 +77,16 @@ export const login: RequestHandler = async (req, res) => {
     !timingSafeEqual(key, Buffer.from(account.hash, 'hex'))
   )
     return res.status(401).json({ error: 'Incorrect email or password.' });
+  if (account.factor) {
+    if (!req.body.factor)
+      return res
+        .status(401)
+        .json({ factorRequired: true, error: 'Enter an authenticator or recovery code.' });
+    if (!(await checkFactor(account, z.string().trim().max(48).parse(req.body.factor))))
+      return res
+        .status(401)
+        .json({ factorRequired: true, error: 'Invalid or already used code. Try a fresh code.' });
+  }
   await signIn(req, res, account);
 };
 export const forgot: RequestHandler = async (req, res) => {
@@ -94,7 +105,10 @@ export const reset: RequestHandler = async (req, res) => {
     return res
       .status(409)
       .json({ error: 'This address is unavailable. Contact your administrator.' });
-  if (result) return res.json({ ok: true });
+  if (result) {
+    res.locals.auditActor = result.email;
+    return res.json({ ok: true });
+  }
   res.status(400).json({ error: 'Invalid or expired reset link.' });
 };
 export const logout: RequestHandler = async (req, res) => {

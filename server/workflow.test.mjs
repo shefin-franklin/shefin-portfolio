@@ -79,6 +79,7 @@ test('publication, returns, re-edits, access grants and withdrawals', async (t) 
     }
   };
   t.mock.method(db, 'collection', (name) => {
+    if (name === 'portfolio_backups') return { updateOne: async () => ({}) };
     assert.equal(name, 'portfolio');
     return storage;
   });

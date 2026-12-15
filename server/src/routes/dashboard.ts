@@ -1,3 +1,6 @@
+import { inspect, searchReport, checkLink } from '../controllers/search.ts';
+import * as tools from '../controllers/site-tools.ts';
+import { configureFactor, devices } from '../services/security.ts';
 import { issueDemo } from '../controllers/demo.ts';
 import { createAccount, manageAccount } from '../controllers/accounts.ts';
 import { changeRegistration, listAccounts } from '../controllers/account-directory.ts';
@@ -30,10 +33,14 @@ dashboard.use((req, res, next) => {
 });
 dashboard.get('/admin/session', (_req, res) => res.sendStatus(204));
 dashboard.get('/admin/team', (req, res) => res.json({ role: teamRole(req.account) }));
-dashboard.use(['/admin/portfolio', '/admin/reviews'], selectApplication, (req, res, next) => {
-  if (req.application) return res.status(403).json({ error: 'Switch to Portfolio first.' });
-  next();
-});
+dashboard.use(
+  ['/admin/portfolio', '/admin/reviews', '/admin/tools'],
+  selectApplication,
+  (req, res, next) => {
+    if (req.application) return res.status(403).json({ error: 'Switch to Portfolio first.' });
+    next();
+  }
+);
 dashboard.patch('/admin/portfolio/maintenance', requireAdmin, setMaintenance);
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
 dashboard.route('/admin/reviews').get(reviews).post(adminLimit, decide);
@@ -48,7 +55,19 @@ const support: import('express').RequestHandler = (req, res, next) => {
 dashboard.get('/admin/accounts', selectApplication, support, listAccounts);
 dashboard.post('/admin/accounts/:id', selectApplication, support, adminLimit, manageAccount);
 dashboard.post('/admin/demo', selectApplication, support, adminLimit, issueDemo);
+dashboard.get('/admin/tools/notices', tools.notices);
 dashboard.use(requireAdmin);
+dashboard.get('/admin/tools/devices', devices);
+dashboard.delete('/admin/tools/devices/:id', devices);
+dashboard.post('/admin/tools/factor', adminLimit, configureFactor);
+dashboard.get('/admin/tools/search', searchReport);
+dashboard.post('/admin/tools/check', adminLimit, checkLink);
+dashboard.post('/admin/tools/inspect', adminLimit, inspect);
+dashboard.get('/admin/tools/:tab', tools.report);
+dashboard.put('/admin/tools/screens', tools.writeScreens);
+dashboard.post('/admin/tools/inbox', tools.mailAction);
+dashboard.post('/admin/tools/schedule', tools.schedule);
+dashboard.route('/admin/tools/history/:id').get(tools.snapshot).post(tools.snapshot);
 dashboard.route('/admin/applications').get(listApplications).post(saveApplication);
 dashboard.patch('/admin/applications/:id', saveApplication);
 dashboard.use(selectApplication);

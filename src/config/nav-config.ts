@@ -38,6 +38,13 @@ export const navGroups: NavGroup[] = [
     label: 'Overview',
     items: [
       {
+        title: 'Site tools',
+        url: '/admin/tools',
+        icon: 'settings',
+        isActive: false,
+        items: []
+      },
+      {
         title: 'Edit portfolio',
         url: '/admin',
         icon: 'edit',

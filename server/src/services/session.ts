@@ -43,11 +43,14 @@ export async function signIn(req: Request, res: Response, account: Account) {
   await endSession(req);
   await sessions.insertOne({
     _id: digest(jwt),
+    started: new Date(),
+    device: req.get('user-agent')?.slice(0, 180),
     email,
     ...(account.appId && { appId: account.appId }),
     version: account.version,
     expires: new Date(Date.now() + maxAge)
   });
+  res.locals.auditActor = account.email;
   res.cookie(cookie, jwt, { ...options, maxAge }).json({
     name: account.name,
     email: address(account),

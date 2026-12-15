@@ -145,7 +145,18 @@ export async function sendVerification(
   await sendMessage(config, email, 'Email verification', verificationMessage(code, brand));
 }
 
-async function sendMessage(
+export let mailStatus: { at: Date; accepted: boolean } | null = null;
+async function sendMessage(...args: Parameters<typeof deliver>) {
+  try {
+    await deliver(...args);
+    mailStatus = { at: new Date(), accepted: true };
+  } catch (error) {
+    mailStatus = { at: new Date(), accepted: false };
+    throw error;
+  }
+}
+
+async function deliver(
   config: NonNullable<ReturnType<typeof mailtrapConfig>>,
   email: string,
   category: string,

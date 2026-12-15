@@ -48,6 +48,11 @@ test('unavailable storage and invalid stored content are server errors, includin
   const base = await listen(t);
   const logs = [];
   t.mock.method(console, 'error', (...args) => logs.push(args.join(' ')));
+  t.mock.method(
+    (await import('./dist/services/activity.js')).activity,
+    'insertOne',
+    async () => ({})
+  );
   let unavailable = true;
   t.mock.method(Collection.prototype, 'findOne', async () => {
     if (unavailable) throw new MongoNetworkError('private database details');

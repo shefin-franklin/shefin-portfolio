@@ -61,6 +61,7 @@ export const entrySchema = z.object({
   tags: z.string().trim().max(180).optional(),
   date: z.iso.date().optional(),
   demo: z.union([link, z.literal('')]).optional(),
+  publishAt: z.iso.datetime({ precision: 3 }).optional(),
   published: z.boolean()
 });
 const entries = z

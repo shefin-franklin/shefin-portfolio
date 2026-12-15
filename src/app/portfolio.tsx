@@ -1,3 +1,4 @@
+import { Visit } from '@/features/portfolio/visitor';
 import { MaintenanceState } from '@/components/status-states';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ export function Frame({ site, children }: { site: Portfolio; children: ReactNode
   return (
     <Showcase name={site.name} github={site.github}>
       <LivePortfolio revision={site === offline ? null : site.revision} />
+      {site !== offline && <Visit />}
       <main>{children}</main>
       <footer className={styles.wrap}>
         <Brand name={site.name} />
