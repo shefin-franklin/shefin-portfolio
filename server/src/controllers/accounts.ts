@@ -7,7 +7,7 @@ import { accountScope, reserved, teamRole, roleChange } from '../services/identi
 import { email } from '../schemas/input.ts';
 import { token, digest } from '../utils/crypto.ts';
 import { mailtrapConfig, sendAccountMail } from '../services/mailtrap.ts';
-import { requestReset } from '../services/recovery.ts';
+import { requestReset, ResetDeliveryError } from '../services/recovery.ts';
 
 const mail = mailtrapConfig(process.env);
 const profile = z.object({
@@ -270,7 +270,8 @@ export const manageAccount: RequestHandler = async (req, res) => {
         await sendAccountMail(mail, account.email, req.application, input);
       else if (!(await requestReset(mail, account.email, req.application, account.owner)))
         return stale(res);
-    } catch {
+    } catch (error) {
+      if (action === 'reset' && !(error instanceof ResetDeliveryError)) throw error;
       return failed(res);
     }
   } else if (action === 'delete') {

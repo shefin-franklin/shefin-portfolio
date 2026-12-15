@@ -10,13 +10,21 @@ type Stored = Portfolio & {
   history?: ReviewData['history'];
 };
 const collection = db.collection<Stored>('portfolio');
+// Invalid persisted data is a server fault, never a visitor validation error.
+class StoredPortfolioError extends Error {}
+function parseStored(value: unknown) {
+  const result = portfolioSchema.safeParse(value);
+  if (!result.success) throw new StoredPortfolioError('Invalid stored portfolio');
+  return result.data;
+}
+
 export async function load() {
   const doc = await collection.findOne({ _id: 'site' });
   return {
-    approved: portfolioSchema.parse(doc ?? initial),
+    approved: parseStored(doc ?? initial),
     submissions: (doc?.submissions ?? []).map((submission) => ({
       ...submission,
-      proposed: portfolioSchema.parse(submission.proposed)
+      proposed: parseStored(submission.proposed)
     })),
     history: doc?.history ?? []
   };
@@ -27,7 +35,7 @@ export async function loadPublished() {
     { _id: 'site' },
     { projection: { submissions: 0, history: 0 } }
   );
-  const site = portfolioSchema.parse(live ?? initial);
+  const site = parseStored(live ?? initial);
   return {
     ...site,
     projects: site.projects.filter((item) => item.published),

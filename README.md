@@ -90,6 +90,14 @@ Before registration, set `APP_ORIGIN=http://localhost:3000`, `ADMIN_EMAILS`, `MA
 
 Run `bun run typecheck`, `bun run lint` and `bun run build` to check the frontend. Run `bun run test:api` with MongoDB on `127.0.0.1:27017` for the isolated integration tests. The tests simulate email delivery.
 
+### Diagnosing API failures
+
+Express sets `X-Request-Id` on each response. For unexpected server errors, match the reference in the dashboard or browser Network panel to the API log entry. The error handler records the route template, method, status and error category without logging request bodies, cookies or database messages.
+
+- **400, 413 or 415** indicate invalid input, a JSON body over 1 MB or an unsupported request format.
+- **409** means the write conflicted with current data. Keep a copy of unsaved edits before refreshing.
+- **503** with `DATABASE_UNAVAILABLE` means a temporary storage failure. Check `/health` and respect `Retry-After`. Confirm whether a write succeeded before submitting again. Maintenance responses instead include `maintenance: true` and a revision number.
+
 ### Where to make changes
 
 | Task | Files |

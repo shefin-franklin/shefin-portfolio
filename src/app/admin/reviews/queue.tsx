@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Cover } from '@/features/portfolio/cover';
+import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
 import type { Portfolio } from '../../../../server/src/portfolio-schema';
 import {
@@ -106,7 +107,7 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
           headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, action, note: notes[id] })
         });
-        if (!response.ok) throw Error((await response.json()).error || 'Review failed.');
+        if (!response.ok) throw await responseError(response, 'Review failed.');
         router.refresh();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Review failed.');

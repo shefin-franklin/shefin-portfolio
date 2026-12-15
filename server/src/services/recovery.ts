@@ -4,6 +4,8 @@ import { credentials, digest, token } from '../utils/crypto.ts';
 import { sendReset, mailtrapConfig } from './mailtrap.ts';
 import { reserved } from './identity.ts';
 
+export class ResetDeliveryError extends Error {}
+
 export async function requestReset(
   mail: NonNullable<ReturnType<typeof mailtrapConfig>>,
   email: string,
@@ -25,7 +27,7 @@ export async function requestReset(
   if (!result.matchedCount) return false;
   const delivery = sendReset(mail, email, code, fetch, application).catch(async () => {
     await accounts.updateOne({ reset }, { $unset: { reset: 1, until: 1 } });
-    throw Error('Reset delivery failed');
+    throw new ResetDeliveryError('Reset delivery failed');
   });
   // Public recovery never discloses whether an address exists.
   if (owner) await delivery;

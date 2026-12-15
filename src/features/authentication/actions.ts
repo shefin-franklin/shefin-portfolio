@@ -1,4 +1,5 @@
 import { managerCanAct } from '../../../server/src/workflow';
+import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
 
 export type Member = {
@@ -105,8 +106,8 @@ export async function perform({
       expectedAccess: member ? (member.access ?? 'Member') : undefined
     })
   });
+  if (!response.ok) throw await responseError(response, 'Could not complete the request.');
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.ok)
-    throw Error(result?.error ?? 'Could not complete the request. Please retry.');
+  if (!result?.ok) throw Error(result?.error ?? 'Could not complete the request. Please retry.');
   return !!result.emailed || ['reset', 'warning', 'message', 'resend'].includes(action);
 }

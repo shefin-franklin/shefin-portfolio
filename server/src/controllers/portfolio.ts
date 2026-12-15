@@ -46,12 +46,16 @@ export const watchPortfolio: RequestHandler = async (req, res) => {
       : NaN;
   if (!Number.isSafeInteger(since) || since < 0)
     return res.status(400).json({ error: 'Invalid revision.' });
-  function finish(revision: number) {
-    if (finished) return;
+  // A timeout is a successful heartbeat. A failed read must trigger client backoff.
+  function release() {
+    if (finished) return false;
     finished = true;
     unsubscribe();
     clearTimeout(timeout);
-    if (!res.destroyed) res.json({ revision });
+    return true;
+  }
+  function finish(revision: number) {
+    if (release() && !res.destroyed) res.json({ revision });
   }
   function send(revision: number) {
     if (revision !== since) finish(revision);
@@ -59,11 +63,11 @@ export const watchPortfolio: RequestHandler = async (req, res) => {
   let finished = false;
   const unsubscribe = subscribe(send);
   const timeout = setTimeout(() => finish(since), 20000);
-  res.once('close', () => finish(since));
+  res.once('close', release);
   try {
     send(await latestRevision());
-  } catch {
-    finish(since);
+  } catch (error) {
+    if (release()) throw error;
   }
 };
 

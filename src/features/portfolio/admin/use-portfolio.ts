@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
+import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
 import type { WorkingCopy } from '../../../../server/src/workflow';
 
@@ -21,8 +22,11 @@ async function save(site: Save): Promise<WorkingCopy> {
   });
   if (response.status === 401) throw Error('Admin session required. Sign in again in another tab.');
   if (response.status === 413) throw Error('Content exceeds the 1 MB limit. Shorten your entries.');
-  const data = await response.json();
-  if (!response.ok) throw Error(data.error || 'Could not save. Check the fields and try again.');
+  if (!response.ok)
+    throw await responseError(response, 'Could not save. Check your changes before retrying.');
+  const data = await response.json().catch(() => null);
+  if (!Number.isSafeInteger(data?.revision))
+    throw Error('Save could not be confirmed. Refresh before retrying.');
   return data;
 }
 export function usePortfolio(initial: WorkingCopy) {

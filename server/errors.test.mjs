@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { Collection, MongoNetworkError } from 'mongodb';
+
+process.env.NODE_ENV = 'test';
+process.env.APP_ORIGIN = 'https://example.org';
+process.env.MAILTRAP_API_TOKEN = 'test-only';
+process.env.MAIL_FROM = 'support@example.org';
+const { app } = await import('./dist/app.js');
+
+async function listen(t) {
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+test('invalid requests return safe JSON with distinct server request IDs', async (t) => {
+  const base = await listen(t);
+  const ids = new Set();
+  for (const [body, status, code, type = 'application/json'] of [
+    ['{"password":"private"', 400, 'INVALID_JSON'],
+    ['{"email":{"toString":null}}', 400, 'INVALID_INPUT'],
+    ['{}', 415, 'UNSUPPORTED_MEDIA_TYPE', 'text/plain'],
+    [JSON.stringify({ data: 'x'.repeat(1024 * 1024) }), 413, 'BODY_TOO_LARGE']
+  ]) {
+    const res = await fetch(base + '/api/auth/login', {
+      method: 'POST',
+      body,
+      headers: { 'Content-Type': type, origin: process.env.APP_ORIGIN, 'X-Request-Id': 'client' }
+    });
+    assert.equal(res.status, status);
+    const message = await res.json();
+    assert.equal(message.code, code);
+    assert.doesNotMatch(JSON.stringify(message), /private/);
+    const id = res.headers.get('X-Request-Id');
+    assert.match(id, /^[a-f0-9-]{36}$/);
+    assert.ok(!ids.has(id));
+    ids.add(id);
+  }
+  const missing = await fetch(base + '/missing');
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).code, 'NOT_FOUND');
+});
+
+test('unavailable storage and invalid stored content are server errors, including live reads', async (t) => {
+  const base = await listen(t);
+  const logs = [];
+  t.mock.method(console, 'error', (...args) => logs.push(args.join(' ')));
+  let unavailable = true;
+  t.mock.method(Collection.prototype, 'findOne', async () => {
+    if (unavailable) throw new MongoNetworkError('private database details');
+    return { name: 'private' };
+  });
+  for (const path of ['/api/portfolio', '/api/portfolio/updates?since=0']) {
+    const res = await fetch(base + path);
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get('Retry-After'), '5');
+    const problem = await res.json();
+    assert.equal(problem.code, 'DATABASE_UNAVAILABLE');
+    assert.equal(problem.requestId, res.headers.get('X-Request-Id'));
+    assert.ok(logs.some((line) => line.includes(problem.requestId)));
+    assert.doesNotMatch(JSON.stringify(problem), /private/);
+  }
+  unavailable = false;
+  const invalid = await fetch(base + '/api/portfolio');
+  assert.equal(invalid.status, 500);
+  assert.equal((await invalid.json()).code, 'INTERNAL_ERROR');
+  assert.doesNotMatch(logs.join(' '), /private/);
+});
+
+test('admin reset distinguishes failed delivery from a failed database write', async (t) => {
+  const { accounts } = await import('./dist/config/database.js');
+  const { manageAccount } = await import('./dist/controllers/accounts.js');
+  const target = {
+    owner: 'recipient',
+    email: 'recipient@example.org',
+    emailVerifiedAt: new Date()
+  };
+  const req = {
+    account: { ...target, owner: 'admin', email: 'admin@example.org', access: 'Admin' },
+    params: { id: target.owner },
+    body: { action: 'reset' }
+  };
+  const res = {
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json() {}
+  };
+  t.mock.method(accounts, 'findOne', async () => target);
+  const writes = [];
+  t.mock.method(accounts, 'updateOne', async (filter, change) => {
+    writes.push({ filter, change });
+    return { matchedCount: 1 };
+  });
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ success: false }, { status: 403 })
+  );
+  await manageAccount(req, res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(writes.length, 2);
+  assert.equal(writes[1].filter.reset, writes[0].change.$set.reset);
+  accounts.updateOne.mock.mockImplementation(async () => {
+    throw new MongoNetworkError('unavailable');
+  });
+  await assert.rejects(manageAccount(req, res), MongoNetworkError);
+});

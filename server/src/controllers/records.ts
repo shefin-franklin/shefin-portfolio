@@ -17,6 +17,7 @@ export function recordController(name: keyof typeof schemas) {
   const schema = schemas[name],
     records = db.collection(name),
     singular = name.slice(0, -1);
+  const missing = { success: false, error: 'Record not found.' };
   const list: RequestHandler = async (req, res) => {
     const { rows, total, offset, limit } = await listRecords(name, req.dataOwner, req.query);
     res.json({
@@ -29,7 +30,7 @@ export function recordController(name: keyof typeof schemas) {
   };
   const read: RequestHandler = async (req, res) => {
     const row = await records.findOne(key(req));
-    if (!row) return res.status(404).json({ success: false });
+    if (!row) return res.status(404).json(missing);
     res.json({ ...ok(), [singular]: expose(row) });
   };
   const create: RequestHandler = async (req, res) => {
@@ -49,11 +50,13 @@ export function recordController(name: keyof typeof schemas) {
     const result = await records.updateOne(key(req), {
       $set: { ...schema.parse(req.body), updated_at: new Date().toISOString() }
     });
-    res.status(result.matchedCount ? 200 : 404).json({ success: !!result.matchedCount });
+    if (!result.matchedCount) return res.status(404).json(missing);
+    res.json({ success: true });
   };
   const remove: RequestHandler = async (req, res) => {
     const result = await records.deleteOne(key(req));
-    res.status(result.deletedCount ? 200 : 404).json({ success: !!result.deletedCount });
+    if (!result.deletedCount) return res.status(404).json(missing);
+    res.json({ success: true });
   };
   return { list, read, create, update, remove };
 }
