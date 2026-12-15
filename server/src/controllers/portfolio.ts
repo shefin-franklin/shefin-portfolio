@@ -31,7 +31,12 @@ export const readPortfolio: RequestHandler = async (req, res) => {
   res.json(editorView(await load(), teamRole(req.account), req.account.email));
 };
 export const publishedPortfolio: RequestHandler = async (_req, res) => {
-  res.json(await loadPublished());
+  const site = await loadPublished();
+  if (site.maintenance) {
+    res.set('Retry-After', '60');
+    return res.status(503).json({ maintenance: true, revision: site.revision });
+  }
+  res.json(site);
 };
 
 export const watchPortfolio: RequestHandler = async (req, res) => {
@@ -63,6 +68,31 @@ export const watchPortfolio: RequestHandler = async (req, res) => {
 };
 
 const stale = { error: 'This request has changed. Refresh before continuing.' };
+// A toggle cannot publish a draft, replace a review or save incomplete profile fields.
+export const setMaintenance: RequestHandler = async (req, res) => {
+  const { maintenance, revision } = z
+    .object({
+      maintenance: z.boolean(),
+      revision: z.int().nonnegative()
+    })
+    .parse(req.body);
+  const state = await load();
+  if (revision !== state.approved.revision) return res.status(409).json(stale);
+  if (state.approved.maintenance !== maintenance) {
+    state.approved.maintenance = maintenance;
+    state.history.unshift({
+      area: 'profile',
+      author: req.account.email,
+      by: req.account.email,
+      at: new Date().toISOString(),
+      decision: maintenance ? 'Maintenance enabled' : 'Site reopened'
+    });
+    state.history = state.history.slice(0, 50);
+    if (!(await commit(state))) return res.status(409).json(stale);
+  }
+  res.json(editorView(state, teamRole(req.account), req.account.email));
+};
+
 export const savePortfolio: RequestHandler = async (req, res) => {
   const role = teamRole(req.account);
   if (reviewer(role)) return res.status(403).json({ error: 'Reviewers cannot edit submissions.' });

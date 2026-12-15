@@ -71,6 +71,7 @@ const entries = z
     'Each slug must be unique within its section.'
   );
 export const portfolioSchema = z.object({
+  maintenance: z.boolean().default(false),
   revision: z.int().nonnegative(),
   name: line,
   bio: z.string().trim().min(1).max(1000),

@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const [origin, site] = await Promise.all([siteOrigin(), getPublishedSite().catch(() => null)]);
   // Keep the previous sitemap valid while the API restarts.
-  if (!site)
+  if (!site || site.maintenance)
     return new Response('Please retry shortly.', {
       status: 503,
       headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' }

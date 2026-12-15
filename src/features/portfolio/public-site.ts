@@ -13,6 +13,11 @@ export const getSite = cache(async (): Promise<Portfolio> => {
       cache: 'no-store',
       signal: AbortSignal.timeout(4000)
     });
+    if (res.status === 503) {
+      const status = await res.json();
+      if (status.maintenance === true && Number.isSafeInteger(status.revision))
+        return { ...offline, maintenance: true, revision: status.revision };
+    }
     if (res.ok) {
       const site = portfolioSchema.parse(await res.json());
       return {
@@ -39,6 +44,6 @@ export async function getPublishedSite() {
 export async function resolvePage(section?: Section, slug?: string) {
   const site = slug ? await getPublishedSite() : await getSite();
   const item = section && site[section].find((entry) => entry.slug === slug);
-  if (slug && !item) notFound();
+  if (slug && !item && !site.maintenance) notFound();
   return { site, item };
 }

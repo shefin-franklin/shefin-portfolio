@@ -5,9 +5,11 @@ import { useMutation } from '@tanstack/react-query';
 import { applicationHeaders } from '@/lib/applications';
 import type { WorkingCopy } from '../../../../server/src/workflow';
 
-async function save(site: WorkingCopy & { supersede?: string }): Promise<WorkingCopy> {
-  const response = await fetch('/api/admin/portfolio', {
-    method: 'PUT',
+type Save = (WorkingCopy & { supersede?: string }) | Pick<WorkingCopy, 'revision' | 'maintenance'>;
+async function save(site: Save): Promise<WorkingCopy> {
+  const toggle = !('blog' in site);
+  const response = await fetch('/api/admin/portfolio' + (toggle ? '/maintenance' : ''), {
+    method: toggle ? 'PATCH' : 'PUT',
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...site,
@@ -33,7 +35,7 @@ export function usePortfolio(initial: WorkingCopy) {
       router.refresh();
     }
   });
-  return { site, mutation };
+  return { site, mutation, setSite };
 }
 
 export function useUnsavedChanges(dirty: boolean) {

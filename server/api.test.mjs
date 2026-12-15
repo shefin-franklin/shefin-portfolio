@@ -289,7 +289,24 @@ test('accounts, private records, preferences and session revocation', async (t) 
   const draft = (await request(edit, 'GET', undefined, editorCookie)).body;
   await request(edit, 'PUT', { ...draft, blog: [{ ...post, published: true }] }, editorCookie);
   assert.deepEqual((await request('portfolio')).body.blog, []);
+  const mode = edit + '/maintenance';
+  const revision = (await request('portfolio')).body.revision;
+  const pause = { maintenance: true, revision };
+  for (const cookie of [editorCookie, leadCookie, managerCookie])
+    await request(mode, 'PATCH', pause, cookie, 403);
+  const waiting = request('portfolio/updates?since=' + revision);
+  const paused = (await request(mode, 'PATCH', pause, adminCookie)).body;
+  assert.equal(paused.maintenance, true);
+  assert.equal((await waiting).body.revision, paused.revision);
+  await request(mode, 'PATCH', pause, alice.cookie, 409);
+  assert.deepEqual((await request('portfolio', 'GET', undefined, '', 503)).body, {
+    maintenance: true,
+    revision: paused.revision
+  });
+  // The pending submission survives the switch, and approval cannot reopen the site.
   await approve();
+  const hidden = (await request('portfolio', 'GET', undefined, '', 503)).body;
+  await request(mode, 'PATCH', { maintenance: false, revision: hidden.revision }, alice.cookie);
   const published = (await request('portfolio')).body;
   assert.equal(published.blog[0].slug, 'first-post');
   assert.deepEqual(published.projects, []);

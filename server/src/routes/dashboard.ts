@@ -8,7 +8,13 @@ import {
   selectApplication
 } from '../controllers/applications.ts';
 import { teamRole } from '../services/identity.ts';
-import { readPortfolio, savePortfolio, reviews, decide } from '../controllers/portfolio.ts';
+import {
+  readPortfolio,
+  savePortfolio,
+  setMaintenance,
+  reviews,
+  decide
+} from '../controllers/portfolio.ts';
 import { readOverview } from '../controllers/overview.ts';
 import { Router } from 'express';
 import { recordController } from '../controllers/records.ts';
@@ -28,6 +34,7 @@ dashboard.use(['/admin/portfolio', '/admin/reviews'], selectApplication, (req, r
   if (req.application) return res.status(403).json({ error: 'Switch to Portfolio first.' });
   next();
 });
+dashboard.patch('/admin/portfolio/maintenance', requireAdmin, setMaintenance);
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
 dashboard.route('/admin/reviews').get(reviews).post(adminLimit, decide);
 dashboard.get('/admin/applications', (req, res, next) => {

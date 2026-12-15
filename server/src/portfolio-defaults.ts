@@ -2,6 +2,7 @@ import type { Portfolio } from './portfolio-schema.js';
 
 // Public content only. Used before the first save and when the API is offline.
 export const initial: Portfolio = {
+  maintenance: false,
   revision: 0,
   name: 'Shefin Franklin',
   bio: 'I’m a first-year B.Tech student at the College of Engineering Trivandrum. I build web apps with TypeScript and write about the small decisions behind them, from a sign-in form to a publishing workflow.',

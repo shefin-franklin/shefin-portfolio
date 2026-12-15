@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { LivePortfolio } from '../live-portfolio';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -14,8 +15,12 @@ import { EntryTable } from './entry-table';
 import { EntryEditor } from './entry-editor';
 
 export function EntryManager({ initial, section }: { initial: Portfolio; section: Section }) {
-  const { site, mutation } = usePortfolio(initial);
+  const { site, mutation, setSite } = usePortfolio(initial);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
+  const saving = mutation.isPending;
+  useEffect(() => {
+    if (!editing && !saving && initial.revision > site.revision) setSite(initial);
+  }, [editing, saving, initial, site.revision, setSite]);
   const direct = !!site.direct;
   const supersede = site.conflicts?.[section];
   const locked = site.locked?.[section];
@@ -124,6 +129,7 @@ export function EntryManager({ initial, section }: { initial: Portfolio; section
         </>
       }
     >
+      <LivePortfolio revision={site.revision} />
       <p className='mb-4 text-sm text-muted-foreground'>
         {direct
           ? supersede

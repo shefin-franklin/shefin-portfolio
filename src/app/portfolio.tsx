@@ -1,3 +1,4 @@
+import { MaintenanceState } from '@/components/status-states';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
@@ -20,6 +21,13 @@ function Reconnecting() {
   );
 }
 export function Frame({ site, children }: { site: Portfolio; children: ReactNode }) {
+  if (site.maintenance)
+    return (
+      <main className='flex min-h-dvh items-center justify-center p-6'>
+        <LivePortfolio revision={site.revision} />
+        <MaintenanceState />
+      </main>
+    );
   return (
     <Showcase name={site.name} github={site.github}>
       <LivePortfolio revision={site === offline ? null : site.revision} />

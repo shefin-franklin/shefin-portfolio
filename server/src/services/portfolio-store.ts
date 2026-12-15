@@ -74,16 +74,43 @@ export async function commit(state: State) {
   return false;
 }
 
+// A replica set (including Atlas) can wake readers on other API instances.
+// Standalone MongoDB and interrupted streams retain the shared polling fallback.
+let streaming = false;
+export async function watchChanges() {
+  const topology = await db.command({ hello: 1 });
+  if (!topology.setName && topology.msg !== 'isdbgrid') return;
+  const stream = collection.watch([{ $match: { 'documentKey._id': 'site' } }]);
+  try {
+    streaming = true;
+    for await (const change of stream) {
+      if (change.operationType === 'invalidate') break;
+      if (waiting.size) notify(await latestRevision());
+    }
+  } finally {
+    streaming = false;
+    await stream.close();
+  }
+}
+
+let checking = false;
+let lastCheck = 0;
 // One poller serves all open connections on this process.
 export function subscribe(send: (revision: number) => void) {
   waiting.add(send);
   timer ??= setInterval(() => {
+    if (checking || (streaming && Date.now() - lastCheck < 5000)) return;
+    checking = true;
+    lastCheck = Date.now();
     latestRevision()
       .then(notify)
       .catch(() => {
-        // Allow outstanding requests to time out and reconnect.
+        // A failed check must not cancel all the outstanding subscriptions.
+      })
+      .finally(() => {
+        checking = false;
       });
-  }, 5000);
+  }, 1000);
 
   return () => {
     waiting.delete(send);

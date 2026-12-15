@@ -63,7 +63,14 @@ export function mayReview(role: Role, email: string, request: Signoff, target?: 
 }
 export function mergeArea(live: Portfolio, proposal: Portfolio, area: Area): Portfolio {
   if (area === 'profile')
-    return { ...proposal, blog: live.blog, projects: live.projects, revision: live.revision };
+    // Only the dedicated admin switch changes availability, even for old reviews.
+    return {
+      ...proposal,
+      maintenance: live.maintenance,
+      blog: live.blog,
+      projects: live.projects,
+      revision: live.revision
+    };
   return { ...live, [area]: proposal[area] };
 }
 export function visibleSite(site: Portfolio, role: Role): Portfolio {

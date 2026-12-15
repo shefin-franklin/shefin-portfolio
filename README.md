@@ -125,6 +125,16 @@ The public pages at `/`, `/projects` and `/blog` load published content from the
 5. New portfolios start with ten project case studies and ten blog posts. For an existing portfolio, choose **Add sample entries** in Projects or Blog to save missing examples as drafts. Review them before publishing.
 6. The first three published entries in each section appear on the homepage. New entries go first. The editor allows 100 entries per section and the combined request must fit the API’s 1 MB limit.
 
+### Live updates and maintenance
+
+Open **Admin → Edit portfolio → Maintenance mode** as an owner or admin. Confirm to pause the homepage, blog and project pages. Turning it off restores each open URL automatically. The switch writes only availability, so existing submissions and unsaved form inputs remain separate. Sign-in, administration and legal pages stay available.
+
+The portfolio API, sitemap and individual entry image routes return HTTP 503 with a retry interval during maintenance. Public pages render a temporary notice. Existing static screenshots and third-party caches can remain visible.
+
+Deploy the Express API and frontend together. Each open tab holds a request to `/api/portfolio/updates` for up to 20 seconds. Allow these requests through the proxy without caching. A save wakes waiting requests immediately and the page reloads its published data. Unapproved changes stay private. Network latency and background tab suspension can delay rendering.
+
+MongoDB replica sets and Atlas propagate changes between API instances via change streams. A shared revision check runs while browsers are connected, every second on standalone MongoDB or during stream outages and every five seconds as a backup on a healthy stream. No extra service is required.
+
 ### Publish starter content
 
 Run `npm --prefix server run seed:portfolio` to publish the ten posts and ten project case studies in the database selected by the server’s `MONGODB_URI`. The command creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if a section it would update has a pending review. Running it again leaves existing slugs untouched. Use **Add sample entries** in the dashboard if you want drafts for review instead.

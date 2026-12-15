@@ -10,6 +10,8 @@ export const linkedInUrl = 'https://www.linkedin.com/in/shefin-franklin/';
 const labels = { projects: 'Projects', blog: 'Blog' };
 export async function details(section?: Section, slug?: string): Promise<Metadata> {
   const { site, item } = await resolvePage(section, slug);
+  if (site.maintenance)
+    return { title: 'Under maintenance', robots: { index: true, follow: true, nosnippet: true } };
   const title = section
     ? (item?.title ?? labels[section]) + ' | ' + site.name
     : site.name + ' | Portfolio';

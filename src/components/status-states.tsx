@@ -105,14 +105,19 @@ export function MaintenanceState({ className }: { className?: string }) {
     <StatusPage
       className={className}
       icon={<Icons.settings />}
-      title='Down for scheduled maintenance'
-      description='We’re upgrading the dashboard to make it faster. It’ll be back shortly, and nothing you saved is affected.'
+      title='Back soon'
+      description='This portfolio is temporarily offline for maintenance. This page will reopen automatically.'
       actions={
         <Button variant='outline' onClick={() => window.location.reload()}>
           Check again
         </Button>
       }
-      footer={<p className='text-muted-foreground text-xs'>Usually takes under 30 minutes.</p>}
+      footer={
+        <p role='status' className='text-muted-foreground text-xs inline-flex items-center gap-2'>
+          <span className='size-2 rounded-full bg-primary motion-safe:animate-pulse' /> Waiting for
+          updates
+        </p>
+      }
     />
   );
 }

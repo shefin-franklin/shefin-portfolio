@@ -10,6 +10,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ parts: 
   if (parts.length > 2 || (section !== 'blog' && section !== 'projects'))
     return new Response(null, { status: 404 });
   const site = await getPublishedSite();
+  if (site.maintenance)
+    return new Response(null, {
+      status: 503,
+      headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' }
+    });
   const item = site[section].find((i) => i.slug === slug && i.published);
   if (!item) return new Response(null, { status: 404 });
   const label = section === 'blog' ? 'Blog' : 'Projects';
