@@ -17,7 +17,7 @@ const META_THEME_COLORS = {
 export const metadata: Metadata = {
   title: { default: 'Shefin Franklin | Portfolio', template: '%s | Shefin Franklin' },
   description:
-    'Web projects and notes by Shefin Franklin, a first-year B.Tech student in Computer Science and Engineering at College of Engineering Trivandrum.',
+    'Web projects and development notes from Shefin Franklin, a B.Tech student at College of Engineering Trivandrum.',
   robots: { index: false, follow: false },
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION,

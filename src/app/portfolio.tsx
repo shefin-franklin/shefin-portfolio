@@ -1,13 +1,14 @@
 import { siteOrigin } from './site-origin';
+import { publicPage } from '../../server/src/shared/public-page';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { PublishedPage } from '@/features/portfolio/published-page';
-import { resolvePage } from '@/features/portfolio/public-site';
+import { offline, resolvePage } from '@/features/portfolio/public-site';
 import type { Section } from '@/features/portfolio/entries';
 
 /** Resolve visibility on the server so first paint, HTTP 404s and SEO agree. */
 export async function PortfolioPage({ section, slug }: { section?: Section; slug?: string }) {
-  const [page, origin] = await Promise.all([resolvePage(section, slug), siteOrigin()]);
-  if (!page)
+  const [{ site }, origin] = await Promise.all([resolvePage(section, slug), siteOrigin()]);
+  if (site === offline)
     return (
       <main className='flex min-h-dvh items-center justify-center p-6'>
         <LivePortfolio revision={null} />
@@ -22,8 +23,8 @@ export async function PortfolioPage({ section, slug }: { section?: Section; slug
   const view = section ?? 'home';
   return (
     <PublishedPage
-      key={view + '/' + (slug ?? '') + '/' + page.revision}
-      initial={page}
+      key={view + '/' + (slug ?? '') + '/' + site.revision}
+      initial={publicPage(site, view, slug)}
       view={view}
       slug={slug}
       origin={origin}

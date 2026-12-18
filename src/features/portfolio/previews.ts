@@ -1,35 +1,34 @@
-import { pageHead, labels, pagePath } from '../../../server/src/shared/page-head';
-import type { VisiblePage } from '../../../server/src/shared/public-page';
-import { entryTopics } from './entries';
+import type { Section } from './entries';
 
-/** Keep canonical URLs stable. Only version a share image when its public page changes. */
-export function imagePath(path: string, modified?: string) {
-  const route = path === '/' ? '/share/home' : '/share' + path;
-  return modified ? route + '?v=' + encodeURIComponent(modified) : route;
-}
+// Dimensions describe the static screenshots in public/. Update both crops together.
+export const pagePreviews = {
+  home: {
+    wide: '/portfolio-homepage.png',
+    square: '/portfolio-homepage-square.png',
+    width: 2320,
+    height: 1218,
+    size: 1120
+  },
+  blog: {
+    wide: '/portfolio-blog.png',
+    square: '/portfolio-blog-square.png',
+    width: 2320,
+    height: 1218,
+    size: 1600
+  },
+  projects: {
+    wide: '/portfolio-projects.png',
+    square: '/portfolio-projects-square.png',
+    width: 2240,
+    height: 1176,
+    size: 1560
+  }
+};
 
-export function pagePreview(page: VisiblePage, origin: string) {
-  const site = page.profile;
-  const entries = page.kind === 'home' ? [...page.projects, ...page.blog] : (page.items ?? []);
-  const topics = page.item
-    ? entryTopics(page.item)
-    : [...new Set(entries.flatMap((entry) => entry.topics))].slice(0, 8);
-  const path = pagePath(page.section ?? 'home', page.item?.slug);
-  const head = pageHead(site, page.section, page.item, entries[0]);
-  const alt = page.item
-    ? page.item.title + ' by ' + site.name
-    : site.name + ' ' + (page.section ? labels[page.section] : 'portfolio');
+export function previewSchema(origin: string, section?: Section) {
+  const { square, size } = pagePreviews[section ?? 'home'];
   return {
-    ...head,
-    url: origin + path,
-    topics,
-    keywords: [site.name, ...(page.kind === 'home' ? [site.degree, site.college] : []), ...topics],
-    image: {
-      url: origin + imagePath(path, page.modified),
-      width: 1200,
-      height: 630,
-      type: 'image/png',
-      alt
-    }
+    primaryImageOfPage: { '@type': 'ImageObject', url: origin + square, width: size, height: size },
+    thumbnailUrl: origin + square
   };
 }

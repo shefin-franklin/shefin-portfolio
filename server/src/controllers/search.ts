@@ -61,7 +61,7 @@ export const searchReport: RequestHandler = async (_req, res) => {
     ...(['blog', 'projects'] as const).flatMap((section) => [
       {
         path: '/' + section,
-        ...pageHead(site, section, undefined, site[section][0]),
+        ...pageHead(site, section),
         links: []
       },
       ...site[section].map((entry) => ({

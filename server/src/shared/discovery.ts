@@ -1,35 +1,18 @@
-import { profileLinks, type Portfolio } from '../portfolio-schema.ts';
-import { entryTopics, type Section } from './entries.ts';
+import type { Portfolio } from '../portfolio-schema.ts';
 
-/** Keep the sitemap, RSS and AI reader index on one public revision without sending bodies. */
+/** Build the sitemap and feed from a single filtered revision without sending article bodies. */
 export function discovery(site: Portfolio, dates: Record<string, string> = {}) {
   const pages = ['/', '/blog', '/projects'].map((path) => ({ path, modified: dates[path] }));
-  const now = Date.now();
-  function entries(section: Section) {
-    const summaries = [];
+  const posts = [];
+  for (const section of ['blog', 'projects'] as const) {
     for (const item of site[section]) {
       // Also guard the legacy response path during mixed-version deployments.
-      if (!item.published || (item.publishAt && Date.parse(item.publishAt) > now)) continue;
+      if (!item.published || (item.publishAt && Date.parse(item.publishAt) > Date.now())) continue;
       const path = '/' + section + '/' + item.slug;
       pages.push({ path, modified: dates[path] });
-      summaries.push({
-        path,
-        title: item.title,
-        summary: item.summary,
-        date: item.date,
-        topics: entryTopics(item)
-      });
+      if (section === 'blog')
+        posts.push({ path, title: item.title, summary: item.summary, date: item.date });
     }
-    return summaries;
   }
-  const { name, bio, degree, college } = site;
-  const posts = entries('blog');
-  const projects = entries('projects');
-  return {
-    name,
-    profile: { bio, degree, college, links: profileLinks(site) },
-    pages,
-    posts,
-    projects
-  };
+  return { name: site.name, pages, posts };
 }

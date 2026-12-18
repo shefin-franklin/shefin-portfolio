@@ -1,8 +1,6 @@
 # [Shefin Franklin’s portfolio](https://www.shefin.dev/)
 
-I’m Shefin Franklin, a first-year B.Tech student in Computer Science and Engineering at College of Engineering Trivandrum. I built this site to share my projects and write about what I learn.
-
-Next.js renders the portfolio, blog and project pages. An Express API stores content and accounts in MongoDB. Owners and admins can preview, publish and schedule content without redeploying the site.
+Shefin Franklin’s personal site and publishing dashboard. Next.js renders the portfolio, blog and project pages. An Express API stores content and accounts in MongoDB. Owners and admins can preview, publish and schedule content without redeploying the site.
 
 | [Home](https://www.shefin.dev/) | [Blog](https://www.shefin.dev/blog) | [Projects](https://www.shefin.dev/projects) |
 | --- | --- | --- |
@@ -61,7 +59,6 @@ npm run typecheck
 npm run lint:strict
 npm run test:api
 npm run test:http
-npm run test:discovery
 npm run build
 ```
 
@@ -133,7 +130,7 @@ Owners and admins can expand **Site settings** in the Portfolio sidebar. Bookmar
 | Inbox | `inbox` | Latest 200 enquiries from **Get in touch**. Enquiries and their last 20 replies expire after 180 days. |
 | Schedule | `schedule` | One maintenance window and upcoming approved publications, earliest first. Times display locally and are stored in UTC. |
 | Analytics | `analytics` | Page views over 30 days. First views per tab approximate visits. Daily counters expire after 90 days. |
-| SEO & GEO | `seo` | Metadata, AI reader guide, link checks and optional [Google indexing reports](#search-monitoring). |
+| SEO | `seo` | Metadata, link checks and optional [Google indexing reports](#search-monitoring). |
 | Error pages | `screens` | Custom headings and messages for 404, 500 and maintenance pages. Blank fields use the defaults. |
 | Backups | `backups` | Previous portfolio revisions for 30 days. Compare entries, download JSON or restore a version. |
 | Recycle bin | `bin` | Removed and renamed URLs recoverable from retained snapshots. |
@@ -159,13 +156,13 @@ Keep `JWT_SECRET` stable across restarts and replicas. The API derives a key fro
 
 ### Live updates and maintenance
 
-Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin`. The overlay starts off. Glass ornaments and gold stars hang below the header, and the logo wears a Santa hat. The decorations replace the floating icons on the homepage and appear in a smaller cluster on blog and project pages. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
+Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin`. The overlay starts off. It adds hanging paper stars and a Santa hat on the logo across the homepage, blog and projects. A snowy village sits below the homepage buttons. The layout, colours and fonts stay the same. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
 
 Both switches save immediately and update open public pages without saving other profile edits. Switching decorations off removes the overlay and remembers the snowfall preference. Restoring a content backup leaves these settings unchanged.
 
 Open **Edit portfolio → Maintenance mode** as an owner or admin. Confirm to pause the homepage, blog and project pages. Turning it off restores each open URL automatically. A manual toggle cancels any scheduled maintenance window. Existing submissions and unsaved form inputs stay separate. Sign-in, administration and legal pages stay available.
 
-The portfolio API, discovery files and sharing image routes return HTTP 503 with a retry interval during maintenance. Public pages render a temporary notice. Existing static screenshots and third-party caches can remain visible.
+The portfolio API, sitemap and individual entry image routes return HTTP 503 with a retry interval during maintenance. Public pages render a temporary notice. Existing static screenshots and third-party caches can remain visible.
 
 The homepage requests up to three public entries per section. Listings request their own section, and detail pages request one entry and a preview of the next. The full `GET /api/portfolio` response remains available. All views apply publication and maintenance rules before selecting entries. Hidden tabs pause live updates and check the current revision when you return.
 
@@ -278,7 +275,6 @@ Open [Google Search Console](https://search.google.com/search-console/welcome) a
 | [Homepage](https://www.shefin.dev/) | Loads without signing in and displays the correct name, bio and published work |
 | [robots.txt](https://www.shefin.dev/robots.txt) | Allows public pages and lists the sitemap on the primary domain |
 | [sitemap.xml](https://www.shefin.dev/sitemap.xml) | Lists canonical URLs for the homepage, blog, projects and published entries, each with its preview image |
-| [llms.txt](https://www.shefin.dev/llms.txt) | Provides a Markdown guide to the public profile, projects and blog posts for AI readers |
 | [feed.xml](https://www.shefin.dev/feed.xml) | Returns an RSS feed of published blog posts in the order set by the editor |
 
 1. In Search Console, open **Sitemaps**. For the Domain property, paste `https://www.shefin.dev/sitemap.xml`. Click **Submit** and check for **Success**.
@@ -288,9 +284,7 @@ Open [Google Search Console](https://search.google.com/search-console/welcome) a
 
 The sitemap includes `lastmod` only when the server has recorded a public change for that URL. Existing pages without a known modification time omit the field until a relevant edit. Draft edits and toggling maintenance leave these dates unchanged. The optional date in the editor is the publication date and appears in the feed when supplied.
 
-The homepage links to `/llms.txt` as a plain-text alternative. It uses the current public biography, education, profile links, titles, summaries, dates and tags. Each entry links to its canonical HTML page. Those pages share the same author and work identifiers in JSON-LD. This helps readers trace a summary back to its source. AI services decide which pages they crawl or cite.
-
-The sitemap, RSS feed and `/llms.txt` read a compact public index from `/api/portfolio?view=discovery`. During maintenance or an API outage they return HTTP 503 with a retry interval. Deploy the Express API and Next.js frontend together. The frontend can read the previous public portfolio format during a rolling deployment. With an older compact index, the guide links to the project archive until the API supplies individual project summaries.
+Both XML routes read a compact public index from `/api/portfolio?view=discovery`. During maintenance or an API outage they return HTTP 503 with a retry interval. Deploy the Express API and Next.js frontend together. The frontend can read the previous public portfolio format during a rolling deployment.
 
 ### 4. Help readers find the right page
 
@@ -312,11 +306,7 @@ Google documentation — [Verify ownership](https://support.google.com/webmaster
 
 ### Search monitoring
 
-When you save a public profile or publish a post or project, the affected pages update their search and social tags, structured data and sharing images automatically. Open tabs receive the changes through the live portfolio connection. Crawlers get the current version on their next request. You can keep the same sitemap submission in Search Console.
-
-Scheduled entries appear when they go live. Unpublishing removes the entry from the public lists, sitemap, AI guide and any applicable feed. Other sites may keep cached previews until they fetch the page again.
-
-**SEO & GEO** shows the same titles and descriptions as the published pages. It flags duplicate titles and descriptions, long titles and missing internal destinations. The site suggests concise search snippets without changing the full bio or article summary. Search engines may choose different text.
+**SEO** shows the same titles and descriptions as the published pages. It flags duplicate titles and descriptions, long titles and missing internal destinations. The site suggests concise search snippets without changing the full bio or article summary. Search engines may choose different text.
 
 The homepage identifies the author and links to their public profiles. Lists and detail pages include breadcrumb data. Blog posts use `BlogPosting` and projects use `CreativeWork`. Test representative URLs with [Google’s Rich Results Test](https://search.google.com/test/rich-results) and [Schema.org’s validator](https://validator.schema.org/). Generated sharing images omit emoji so the image renderer does not depend on a remote emoji service. Page titles, image alt text and RSS keep the original characters.
 
@@ -355,7 +345,7 @@ If local development reports `Cannot find module './sitemap.ts'` after switching
 | Trace a public update from Express to React | [`public-portfolio.ts`](server/src/controllers/public-portfolio.ts) and [`live-portfolio.tsx`](src/features/portfolio/live-portfolio.tsx) |
 | Update live titles and JSON-LD | [`page-head.ts`](server/src/shared/page-head.ts) and [`structured-data.tsx`](src/features/portfolio/structured-data.tsx) |
 | Adjust published content loading and outage handling | [`src/features/portfolio/public-site.ts`](src/features/portfolio/public-site.ts) |
-| Update search and sharing previews | [`src/features/portfolio/metadata.tsx`](src/features/portfolio/metadata.tsx), [`previews.ts`](src/features/portfolio/previews.ts) and [the sharing image route](src/app/share/%5B...parts%5D/route.tsx) |
+| Update search and sharing previews | [`src/features/portfolio/metadata.tsx`](src/features/portfolio/metadata.tsx), [`previews.ts`](src/features/portfolio/previews.ts) and the wide and square screenshots in `public/portfolio-*.png` |
 | Change entry editing or cover selection | [`src/features/portfolio/admin/entry-editor.tsx`](src/features/portfolio/admin/entry-editor.tsx) and [`cover-picker.tsx`](src/features/portfolio/admin/cover-picker.tsx) |
 | Change role rules used by both the dashboard and API | [`server/src/workflow.ts`](server/src/workflow.ts) |
 | Change working copies, section locks or size checks | [`server/src/services/portfolio-workflow.ts`](server/src/services/portfolio-workflow.ts) |
@@ -366,7 +356,7 @@ If local development reports `Cannot find module './sitemap.ts'` after switching
 | Change tools, alerts and inbox replies | `src/features/site-tools/` and [`server/src/controllers/site-tools.ts`](server/src/controllers/site-tools.ts) |
 | Change account search or account actions | [`server/src/controllers/account-directory.ts`](server/src/controllers/account-directory.ts) and [`accounts.ts`](server/src/controllers/accounts.ts) |
 
-Keep browser imports from the API limited to shared types, schemas, defaults and pure rules. Database access and session handling belong on the server. The screenshots above illustrate this README. The site generates its sharing images from published content at `/share/home`, `/share/blog`, `/share/projects` and `/share/{section}/{slug}`. Image URLs include the page modification time when available. Canonical page URLs stay independent of that timestamp.
+Keep browser imports from the API limited to shared types, schemas, defaults and pure rules. Database access and session handling belong on the server. When a layout changes, refresh both static screenshots and their dimensions in [`previews.ts`](src/features/portfolio/previews.ts). Individual entry previews use the dynamic route under `src/app/share`.
 
 ## Maintenance and license
 

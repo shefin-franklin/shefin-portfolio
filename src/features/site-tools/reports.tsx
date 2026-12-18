@@ -270,9 +270,6 @@ export function Search() {
                   : 'Connect Search Console on the server to see indexing status.'
             }
           >
-            <a className='underline' href='/llms.txt' target='_blank' rel='noopener'>
-              AI guide
-            </a>
             <a className='underline' href='/sitemap.xml' target='_blank' rel='noopener'>
               Sitemap
             </a>

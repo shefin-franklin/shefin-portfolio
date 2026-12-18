@@ -12,11 +12,7 @@ export const siteSettings = [
   ],
   ['schedule', 'Schedule', 'Maintenance and publication times use your device’s local time zone.'],
   ['analytics', 'Analytics', 'Most viewed pages in the past 30 days.'],
-  [
-    'seo',
-    'SEO & GEO',
-    'Publishing updates search metadata, share images and the AI reader guide automatically. External services refresh on their own schedules.'
-  ],
+  ['seo', 'SEO', 'Review page titles, descriptions and links. Length warnings are guidelines.'],
   ['screens', 'Error pages', 'Leave any field blank to use the default text.'],
   [
     'backups',

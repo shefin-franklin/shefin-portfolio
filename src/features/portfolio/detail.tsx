@@ -38,20 +38,13 @@ export function Detail({
       )}
       <div role='article' aria-labelledby='entry-title'>
         <h1 id='entry-title'>{item.title}</h1>
-        <div className={s.meta}>
-          <span>
-            By{' '}
-            {preview ? (
-              author
-            ) : (
-              <Link href='/' rel='author' className='hover:underline'>
-                {author}
-              </Link>
-            )}
-          </span>
-          {date && <time dateTime={date}>{postDate(date)}</time>}
-          {blog && <span>{minutes} min read</span>}
-        </div>
+        {blog && (
+          <div className={s.meta}>
+            <span>By {author}</span>
+            {date && <time dateTime={date}>{postDate(date)}</time>}
+            <span>{minutes} min read</span>
+          </div>
+        )}
         <p className={s.lead}>{item.summary}</p>
         {topics.length > 0 && (
           <div className={s.tags}>

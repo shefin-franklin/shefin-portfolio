@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
-import { getSite, offline } from '@/features/portfolio/public-site';
-import { labels } from '../../../../server/src/shared/page-head';
+import { getPublishedSite } from '@/features/portfolio/public-site';
+import { pagePreviews } from '@/features/portfolio/previews';
 
 // Next's image renderer downloads emoji from a CDN. Keep previews available
 // during CDN outages without altering the original title, alt text or feed.
@@ -15,35 +15,22 @@ function cardText(text: string, limit: number) {
 export async function GET(_req: Request, { params }: { params: Promise<{ parts: string[] }> }) {
   const { parts } = await params;
   const [section, slug] = parts;
-  if (
-    parts.length > 2 ||
-    (section !== 'blog' && section !== 'projects' && section !== 'home') ||
-    (section === 'home' && slug)
-  )
+  if (!slug && (section === 'home' || section === 'blog' || section === 'projects'))
+    return new Response(null, { status: 308, headers: { Location: pagePreviews[section].wide } });
+  if (parts.length > 2 || (section !== 'blog' && section !== 'projects'))
     return new Response(null, { status: 404 });
-  const site = await getSite(section, slug);
-  if (site === offline || site.maintenance)
+  const site = await getPublishedSite(section, slug).catch(() => null);
+  if (!site || site.maintenance)
     return new Response(null, {
       status: 503,
       headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' }
     });
-  const entries = section === 'home' ? [] : site[section];
-  const item = slug ? entries.find((entry) => entry.slug === slug) : undefined;
-  if (slug && !item)
-    return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
-  const home = section === 'home';
-  const label = home ? 'Portfolio' : labels[section];
+  const item = site[section].find((i) => i.slug === slug && i.published);
+  if (!item) return new Response(null, { status: 404 });
+  const label = section === 'blog' ? 'Blog' : 'Projects';
+  const title = cardText(item.title, 160) || label;
   const owner = cardText(site.name, 40);
-  const title = cardText(item?.title ?? (home ? site.name : label), 140) || label;
-  const subtitle = cardText(
-    item?.summary ?? (home ? site.bio : (entries[0]?.title ?? '')),
-    title.length > 85 ? 85 : 170
-  );
-  const caption = home
-    ? site.degree + '  ·  ' + site.college
-    : item
-      ? item.tags?.split(',').slice(0, 3).join('  ·  ')
-      : owner;
+  const tags = cardText(item.tags?.split(',').slice(0, 3).join('  ·  ') ?? '', 55);
   return new ImageResponse(
     <div
       style={{
@@ -54,16 +41,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ parts: 
         height: '100%',
         background: '#151515',
         color: '#fff7e4',
-        padding: 64
+        padding: 72
       }}
     >
       <div style={{ display: 'flex', fontSize: 34, color: '#9bcfc2' }}>
-        {item && owner ? owner + ' / ' + label : label}
+        {owner ? owner + ' / ' + label : label}
       </div>
       <div
         style={{
           display: 'flex',
-          fontSize: title.length > 85 ? 42 : title.length > 44 ? 56 : 78,
+          fontSize: title.length > 120 ? 42 : title.length > 85 ? 50 : 76,
           letterSpacing: -2,
           lineHeight: 1.12,
           wordBreak: 'break-word'
@@ -71,25 +58,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ parts: 
       >
         {title}
       </div>
-      {subtitle && (
-        <div
-          style={{
-            display: 'flex',
-            fontSize: 32,
-            lineHeight: 1.3,
-            color: '#dedbd6',
-            wordBreak: 'break-word'
-          }}
-        >
-          {subtitle}
-        </div>
-      )}
-      {caption && (
-        <div style={{ display: 'flex', fontSize: 27, color: '#c4bff8' }}>
-          {cardText(caption, 68)}
-        </div>
-      )}
+      <div style={{ display: 'flex', fontSize: 30, color: '#c4bff8' }}>
+        {tags || 'Web development  /  Design'}
+      </div>
     </div>,
-    { width: 1200, height: 630, headers: { 'Cache-Control': 'no-store' } }
+    { width: 1200, height: 630 }
   );
 }

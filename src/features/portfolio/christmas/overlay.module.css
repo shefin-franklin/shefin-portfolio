@@ -1,212 +1,128 @@
+/* The hat uses the existing logo as an anchor. The village fits in the
+   hero's bottom padding, so neither decoration moves the page content. */
 .hat {
   position: relative;
 }
-.hat::before {
+.hat::before,
+.village::after {
   content: '';
   position: absolute;
   pointer-events: none;
-  width: 26px;
+  background: center / contain no-repeat;
+}
+.hat::before {
+  width: 32px;
   aspect-ratio: 60 / 42;
-  top: -10px;
-  left: -8px;
-  background: url('/christmas/hat.svg') center / contain no-repeat;
+  top: -14px;
+  left: -10px;
+  background-image: url('/christmas/hat.svg');
+}
+.village::after {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -1.25rem;
+  width: min(100%, 23rem);
+  aspect-ratio: 540 / 110;
+  background-image: url('/christmas/village.svg');
 }
 
+/* Paper stars hang below the sticky header and scroll away with the page.
+   Keep shorter strings above article links and the row of mobile icons. */
 .overlay {
   position: relative;
   z-index: 1;
   height: 0;
   pointer-events: none;
   user-select: none;
+  --stars-width: min(14vw, 12.5rem);
+  --stars-inset: 2vw;
 }
-
-.overlay::before {
+.overlay::before,
+.overlay::after {
   content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--line);
-}
-
-.degree {
-  max-width: 68%;
-  overflow-wrap: anywhere;
-}
-
-.scene {
-  position: relative;
-  width: min(70rem, 100% - 2rem);
-  margin-inline: auto;
-  font-size: clamp(72px, 8vw, 100px);
-}
-
-/* A pendant's height is its thread length. The artwork hangs from the end. */
-.scene span {
   position: absolute;
   top: 0;
-  transform-origin: top center;
-  background: linear-gradient(#ac854b80, #e2bd7e) center / 1px 100% no-repeat;
+  width: var(--stars-width);
+  aspect-ratio: 220 / 158;
+  background: url('/christmas/stars.svg') top center / contain no-repeat;
 }
-.scene span::after {
-  content: '';
-  display: block;
-  position: relative;
-  top: 100%;
-  aspect-ratio: 6 / 7;
-  background: url('/christmas/ornaments.svg') left / 200% 100% no-repeat;
+.overlay::before {
+  left: var(--stars-inset);
 }
-.ruby {
-  left: 3%;
-  width: 1em;
-  height: 1.25em;
+.overlay::after {
+  right: var(--stars-inset);
+  transform: scaleX(-1);
 }
-.evergreen {
-  right: 2%;
-  width: 0.92em;
-  height: 1.7em;
-}
-.scene .evergreen::after {
-  background-position: right;
-}
-.star {
-  left: 15%;
-  width: 0.44em;
-  height: 0.65em;
-}
-.secondStar {
-  right: 13%;
-  width: 0.52em;
-  height: 0.82em;
-}
-.scene :is(.star, .secondStar)::after {
-  aspect-ratio: 1;
-  background: url('/christmas/star.svg') center / contain no-repeat;
-  filter: drop-shadow(0 0 12px #ffcb6030);
+.overlay[data-home='false'] {
+  --stars-width: clamp(2.5rem, (100vw - 70rem) / 2, 10rem);
+  --stars-inset: max(0px, 5vw - 5rem);
 }
 
-/* Keep archive headings and back links clear on the left. */
-.overlay[data-home='false'] .scene {
-  font-size: clamp(32px, 4vw, 52px);
-}
-.overlay[data-home='false'] .ruby {
-  left: auto;
-  right: 1%;
-  height: 0.55em;
-}
-.overlay[data-home='false'] .star {
-  left: auto;
-  right: 1.5em;
-  height: 0.38em;
-}
-
+/* Keep flakes in the margins. Moving two tiled layers avoids timers, canvas
+   work and large collections of independently animated DOM nodes. */
 .snow {
   position: fixed;
   inset: 65px 0 0;
   overflow: hidden;
-  color: #f5faff;
-  mask-image: linear-gradient(90deg, #000, transparent 25% 75%, #000);
-}
-:global([data-mode='light']) .snow {
-  color: #546977;
+  mask-image: linear-gradient(to right, #000, transparent 22%, transparent 78%, #000);
 }
 .snow::before,
 .snow::after {
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--step)) -24px 0;
-  --step: 320px;
-  opacity: 0.65;
-  background:
-    radial-gradient(circle at 15% 12%, currentColor 1px, transparent 2px),
-    radial-gradient(circle at 64% 28%, currentColor 1.5px, transparent 2.5px),
-    radial-gradient(circle at 34% 60%, currentColor 1px, transparent 1.5px),
-    radial-gradient(circle at 90% 78%, currentColor 1px, transparent 2px),
-    radial-gradient(circle at 52% 94%, currentColor 0.5px, transparent 1.5px);
-  background-size: var(--step) var(--step);
+  inset: -420px -35px 0;
+  background: url('/christmas/snow.svg') repeat;
+  background-size: 260px 420px;
+  opacity: 0.72;
 }
 .snow::after {
-  --step: 203px;
-  background-position: 31px 77px;
-  opacity: 0.32;
+  opacity: 0.38;
+  background-size: 169px 273px;
+  background-position: 77px 25px;
 }
-
+:global([data-mode='light']) .snow {
+  filter: brightness(0.47) sepia(0.25) hue-rotate(145deg);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .scene :is(.star, .secondStar) {
-    animation: sway 5s ease-in-out infinite alternate;
-  }
-  .scene .secondStar {
-    animation-delay: -4s;
-  }
   .snow::before {
-    animation: drift 16s linear infinite;
+    animation: fall 24s linear infinite;
   }
   .snow::after {
-    animation: drift 21s linear -7s infinite;
+    animation: fall 34s linear infinite;
+    --travel: 273px;
+    animation-delay: -12s;
   }
 }
-@keyframes sway {
-  from {
-    transform: rotate(-4deg);
+@keyframes fall {
+  0% {
+    transform: translate(0, 0);
   }
-  to {
-    transform: rotate(4deg);
-  }
-}
-@keyframes drift {
   50% {
-    transform: translate(20px, calc(var(--step) / 2));
+    transform: translate(24px, calc(var(--travel, 420px) / 2));
   }
-  to {
-    transform: translateY(var(--step));
+  100% {
+    transform: translate(0, var(--travel, 420px));
   }
 }
-
 @media (max-width: 1023px) {
-  .overlay[data-home='true'] .scene {
-    font-size: clamp(34px, 7vw, 56px);
-  }
-  .ruby {
-    left: 0;
-    height: 0.65em;
-  }
-  .evergreen {
-    right: 0;
-    height: 0.7em;
-  }
-  .star {
-    left: 10%;
-    height: 0.4em;
-  }
-  .secondStar {
-    right: 10%;
-    height: 0.3em;
+  .overlay[data-home='true'] {
+    --stars-width: clamp(2.75rem, (100vw - 19rem) / 2, 10rem);
+    --stars-inset: 1vw;
   }
 }
 @media (max-width: 767px) {
-  .overlay[data-home='true'] .scene {
-    font-size: clamp(40px, 12.5vw, 50px);
-  }
-  /* Shorten the threads as the baubles grow to keep the name clear. */
-  .overlay[data-home='true'] .ruby {
-    height: calc(70px - 1.17em);
-  }
-  .evergreen {
-    height: calc(70px - 1.08em);
-  }
-  .overlay[data-home='false'] .scene {
-    font-size: clamp(36px, 10.5vw, 42px);
-  }
-  .overlay[data-home='true'] .star,
-  .secondStar {
-    display: none;
+  .village::after {
+    width: min(100%, 20rem);
   }
   .snow {
-    mask-image: linear-gradient(90deg, #000, transparent 12% 88%, #000);
+    opacity: 0.65;
+    mask-image: linear-gradient(to right, #000, transparent 12%, transparent 88%, #000);
   }
 }
 @media print, (forced-colors: active) {
   .overlay,
-  .hat::before {
+  .hat::before,
+  .village::after {
     display: none;
   }
 }
