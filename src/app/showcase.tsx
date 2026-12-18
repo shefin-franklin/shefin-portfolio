@@ -82,7 +82,10 @@ export function Showcase({
           {!auth && (
             <nav>
               <Link href='/#about'>About</Link>
-              <Link href='/projects' aria-current={section === 'projects' ? 'location' : undefined}>
+              <Link
+                href='/projects'
+                aria-current={section === 'projects' || section === 'qr' ? 'location' : undefined}
+              >
                 Projects
               </Link>
               <Link href='/blog' aria-current={section === 'blog' ? 'location' : undefined}>

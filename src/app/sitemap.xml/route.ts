@@ -25,6 +25,7 @@ export function GET() {
             '</image:loc></image:image></url>'
         ].join('')
       ),
+      '<url><loc>' + xml(origin + '/qr') + '</loc></url>',
       '</urlset>'
     ].join('\n')
   );

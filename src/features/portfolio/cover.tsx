@@ -3,7 +3,7 @@ import { GeneratedCover } from './generated-cover';
 import { coverSeed, recommendCover, type Summary, type Entry, type Section } from './entries';
 import styles from './collection.module.css';
 
-// Shared print colours for the three project illustrations.
+// Shared print colours for the project illustrations.
 const ink = '#22232c';
 const paper = '#fff7e4';
 const coral = '#fa815e';
@@ -180,6 +180,35 @@ export function Cover({
       >
         <path d='M36 51h14m-7-7v14m226 47h12m-6-6v12M61 124h6m-3-3v6m202-99h8m-4-4v8' />
         <Illustration />
+      </svg>
+    </div>
+  );
+}
+
+export function QrCover() {
+  return (
+    <div className={styles.cover} style={{ backgroundColor: '#a1cebf' }} aria-hidden>
+      <svg
+        viewBox='0 0 320 190'
+        fill='none'
+        stroke={ink}
+        strokeWidth='4'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      >
+        <path d='M54 67h20m-10-10v20m178-32h14m-7-7v14m-9 88h20m-10-10v20m-184-24h10m-5-5v10' />
+        <g transform='rotate(-8 160 95)'>
+          <rect x='103' y='37' width='126' height='132' rx='15' fill={ink} />
+          <rect x='96' y='29' width='126' height='132' rx='15' fill={paper} />
+          <g strokeWidth='6'>
+            <rect x='116' y='50' width='31' height='31' rx='5' />
+            <rect x='171' y='50' width='31' height='31' rx='5' />
+            <rect x='116' y='108' width='31' height='31' rx='5' />
+            <path d='M159 50v11m0 12v11m-42 10h9m12 0h33m12 0h19m-43 14v11h13v20m-13 0v-7m25-24h18v12m0 13v6h-17v-10m0-10h5' />
+            <path strokeWidth='11' d='M131 65h1m54 0h1m-56 58h1' />
+          </g>
+        </g>
+        <rect x='74' y='89' width='171' height='11' rx='5.5' fill={coral} />
       </svg>
     </div>
   );

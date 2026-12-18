@@ -1,4 +1,5 @@
 import { labels, pageHead } from '../../../server/src/shared/page-head';
+import { qrProject } from '../qr/project';
 import { previewSchema } from './previews';
 import { entryTopics, type Entry, type Section, type Summary } from './entries';
 import type { VisiblePage } from '../../../server/src/shared/public-page';
@@ -96,19 +97,32 @@ function graphFor(page: VisiblePage, origin: string) {
   });
   const webPage = { '@id': url + '#page', url, ...common, breadcrumb };
   if (page.kind === 'list') {
+    const works: { url: string; name: string }[] = page.items.map((entry) =>
+      describeWork(section, entry)
+    );
+    if (section === 'projects') {
+      const generator = {
+        '@type': 'WebApplication',
+        name: qrProject.title,
+        url: origin + qrProject.href,
+        description: qrProject.summary,
+        author
+      };
+      works.unshift(generator);
+    }
     graph.push({
       '@type': 'CollectionPage',
       ...webPage,
       ...previewSchema(origin, section),
       mainEntity: {
         '@type': 'ItemList',
-        numberOfItems: page.items.length,
-        itemListElement: page.items.map((entry, i) => ({
+        numberOfItems: works.length,
+        itemListElement: works.map((item, i) => ({
           '@type': 'ListItem',
           position: i + 1,
-          url: base + '/' + entry.slug,
-          name: entry.title,
-          item: describeWork(section, entry)
+          url: item.url,
+          name: item.name,
+          item
         }))
       }
     });

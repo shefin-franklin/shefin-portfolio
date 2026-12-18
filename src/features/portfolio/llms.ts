@@ -42,6 +42,7 @@ export function renderLlms(
     '',
     `- [About ${plain(name)}](${origin}/)`,
     `- [All projects](${origin}/projects)`,
+    `- [QR code generator](${origin}/qr)`,
     `- [All posts](${origin}/blog)`
   );
   for (const { label, url } of profile?.links ?? []) {

@@ -60,8 +60,22 @@ npm run lint:strict
 npm run test:api
 npm run test:http
 npm run test:discovery
+npm run test:qr
 npm run build
 ```
+
+## QR code generator
+
+Open [Projects → QR code generator](https://www.shefin.dev/qr) or visit `/qr` locally. This built-in project ships with the site. It works without an account and has no database entry to publish.
+
+- Choose a website, text, contact card, phone call, email, SMS, Wi-Fi network, social profile, multi-link list or map location.
+- Customise colours, patterns, corners, quiet zone and error correction. Adding a centre logo enables high error correction. PNG, JPEG and WebP logos up to 5 MB are processed locally.
+- Check the live preview, copy a PNG, or download a PNG or SVG. The browser tries to read the rendered artwork with jsQR. Test the final size on a phone before printing.
+- QR contents and logo files stay in browser memory while editing. Anyone with the finished code can read its contents, including Wi-Fi credentials.
+
+Multi-link codes open `/qr/links` on the configured site origin. The URL fragment contains 2–10 public destinations and optional labels. The page displays each URL and waits for the visitor to choose. Keep that route available after deployment. Changing the links requires a new code.
+
+The editor, payload rules and artwork renderer live in [src/features/qr](src/features/qr). Run `npm run test:qr` to verify payloads, unsafe link handling and artwork decoding.
 
 ## Managing the portfolio
 
