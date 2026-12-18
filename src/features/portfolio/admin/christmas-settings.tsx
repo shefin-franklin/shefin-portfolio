@@ -24,7 +24,7 @@ export function ChristmasSettings({
         <div className='flex items-center gap-4'>
           <div
             aria-hidden
-            className="hidden h-16 w-20 shrink-0 rounded-lg border bg-[#172330] bg-[url('/christmas/penguin.svg')] bg-contain bg-center bg-no-repeat sm:block"
+            className="hidden h-16 w-20 shrink-0 rounded-lg border bg-[#201e1b] bg-[url('/christmas/penguin.svg')] bg-contain bg-center bg-no-repeat sm:block"
           />
           <div className='flex-1 space-y-1'>
             <div className='flex flex-wrap items-center gap-3'>
@@ -37,7 +37,7 @@ export function ChristmasSettings({
             </div>
             <p id='christmas-hint' className='text-muted-foreground text-sm'>
               {value
-                ? 'Add festive lights and a Santa hat across the portfolio, plus a penguin and tree on the homepage.'
+                ? 'Show warm lights and a Santa hat, with gold line art on the homepage.'
                 : 'Update the portfolio API to enable decorations.'}
             </p>
           </div>

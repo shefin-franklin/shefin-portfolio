@@ -156,7 +156,7 @@ Keep `JWT_SECRET` stable across restarts and replicas. The API derives a key fro
 
 ### Live updates and maintenance
 
-Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin`. The overlay starts off. It adds a string of lights and a Santa hat on the logo across the homepage, blog and projects. A penguin and Christmas tree replace the floating icons on the homepage. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
+Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin`. The overlay starts off. It adds a strand of warm lights and a Santa hat on the logo across the homepage, blog and projects. Gold line drawings of a penguin and Christmas tree replace the floating icons on the homepage. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
 
 Both switches save immediately and update open public pages without saving other profile edits. Switching decorations off removes the overlay and remembers the snowfall preference. Restoring a content backup leaves these settings unchanged.
 

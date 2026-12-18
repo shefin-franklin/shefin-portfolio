@@ -5,10 +5,10 @@
   content: '';
   position: absolute;
   pointer-events: none;
-  width: 32px;
+  width: 26px;
   aspect-ratio: 60 / 42;
-  top: -14px;
-  left: -10px;
+  top: -10px;
+  left: -8px;
   background: url('/christmas/hat.svg') center / contain no-repeat;
 }
 
@@ -23,11 +23,11 @@
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: 48px;
+  height: 32px;
   background: url('/christmas/garland.svg') center top / auto 100% repeat-x;
 }
 .overlay[data-home='false']::before {
-  height: 26px;
+  height: 22px;
 }
 
 /* Leave the middle of the hero clear for profile text and actions. */
@@ -37,13 +37,14 @@
   position: absolute;
   inset: 0;
   align-items: center;
+  padding-inline: 2%;
   pointer-events: none;
 }
 .scene::before,
 .scene::after {
   content: '';
-  width: min(13.5rem, (100% - 43rem) / 2);
-  aspect-ratio: 240 / 224;
+  width: min(14%, 9rem);
+  aspect-ratio: 1;
   background: center / contain no-repeat;
 }
 .scene::before {
@@ -51,6 +52,11 @@
 }
 .scene::after {
   background-image: url('/christmas/tree.svg');
+}
+
+:global([data-mode='light']) .scene,
+:global([data-mode='light']) .overlay::before {
+  filter: brightness(0.64) saturate(1.4);
 }
 
 /* Keep flakes in the margins. Moving two tiled layers avoids timers, canvas
@@ -68,10 +74,10 @@
   inset: -420px -35px 0;
   background: url('/christmas/snow.svg') repeat;
   background-size: 260px 420px;
-  opacity: 0.72;
+  opacity: 0.48;
 }
 .snow::after {
-  opacity: 0.38;
+  opacity: 0.22;
   background-size: 169px 273px;
   background-position: 77px 25px;
 }
@@ -103,14 +109,14 @@
   .scene {
     position: static;
     justify-content: center;
-    margin-bottom: 1rem;
+    margin-bottom: 0.625rem;
   }
   .scene::before,
   .scene::after {
-    width: min(42%, 8rem);
+    width: 4.5rem;
   }
   .overlay[data-home='true']::before {
-    height: 34px;
+    height: 24px;
   }
 }
 @media (max-width: 767px) {
