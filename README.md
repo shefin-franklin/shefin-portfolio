@@ -138,7 +138,7 @@ Owners and admins can expand **Site settings** in the Portfolio sidebar. Bookmar
 
 ### Notifications and inbox replies
 
-The bell and **Notifications** share the latest 50 updates. Active tabs check every four seconds. Each dashboard account has their own read status. Only owners and admins see enquiry alerts. An alert can open an older message beyond the latest 200 while it is retained. Opening the alert leaves the shared inbox status unchanged.
+The bell and **Notifications** share the latest 50 updates. Active tabs refresh on inbox, activity and read-status changes, with a one-minute fallback. Each dashboard account has their own read status. Only owners and admins see enquiry alerts. An alert can open an older message beyond the latest 200 while it is retained. Opening the alert leaves the shared inbox status unchanged.
 
 Choose **View → Reply by email** to reply to the original sender. A sandbox reply goes only to Mailtrap. Live acceptance marks a new enquiry as read. Check Mailtrap for final delivery before retrying an uncertain send. Archive messages to keep them until expiry. Deletion is permanent.
 
@@ -162,11 +162,15 @@ The portfolio API, sitemap and individual entry image routes return HTTP 503 wit
 
 The homepage requests up to three public entries per section. Listings request their own section, and detail pages request one entry and a preview of the next. The full `GET /api/portfolio` response remains available. All views apply publication and maintenance rules before selecting entries. Hidden tabs pause live updates and check the current revision when you return.
 
-The API checks schedules on startup and every five seconds. Public reads also check the current time at maintenance and publication boundaries. Keep Express running for timely updates to open pages.
+The API sets a timer for the next publication or maintenance boundary on startup and after each portfolio commit. A five-second check covers missed deadlines and schedules written by other instances. Public reads also check the current time at maintenance and publication boundaries. Keep Express running for timely updates to open pages.
 
-Each open tab holds a request to `/api/portfolio/updates` for up to 20 seconds. Allow these requests through the proxy without caching. A save wakes waiting requests immediately and the page reloads its published data. Unapproved changes stay private. Network latency and background tab suspension can delay rendering.
+Each visible portfolio tab holds a request to `/api/portfolio/updates` for up to 20 seconds. Allow these requests through the proxy without caching. A save wakes waiting requests immediately and the page reloads its published data. Unapproved changes stay private. Network latency and background tab suspension can delay rendering.
 
-MongoDB replica sets and Atlas propagate changes between API instances via change streams. A shared revision check runs while browsers are connected, every second on standalone MongoDB or during stream outages and every five seconds as a backup on a healthy stream. No extra service is required.
+Dashboard tabs use one authenticated request to `/api/admin/updates` for dashboard data. It returns opaque change tokens scoped to the signed-in account and selected application. The browser refreshes affected queries and open views, while the portfolio editor keeps its revision checks. Only the analytics view subscribes to visit updates. Health probes still run every 15 seconds.
+
+Sign-in and registration, account details and custom error screens have separate, scoped update endpoints. Live requests pause offline and in hidden tabs, then reconnect with the last cursor. Allow uncached long polling for at least 20 seconds on all `/updates` routes. A shared MongoDB check picks up token changes from other API instances about once a second while clients are connected. Tokens expire after 30 days. No message bodies, credentials or draft text are stored with them.
+
+MongoDB replica sets and Atlas propagate portfolio changes between API instances via change streams. A shared revision check runs while browsers are connected, every second on standalone MongoDB or during stream outages and every five seconds as a backup on a healthy stream. No extra service is required.
 
 ## Switching applications
 
@@ -311,7 +315,8 @@ If local development reports `Cannot find module './sitemap.ts'` after switching
 | Change entry editing or cover selection | [`src/features/portfolio/admin/entry-editor.tsx`](src/features/portfolio/admin/entry-editor.tsx) and [`cover-picker.tsx`](src/features/portfolio/admin/cover-picker.tsx) |
 | Change role rules used by both the dashboard and API | [`server/src/workflow.ts`](server/src/workflow.ts) |
 | Change working copies, section locks or size checks | [`server/src/services/portfolio-workflow.ts`](server/src/services/portfolio-workflow.ts) |
-| Change MongoDB revision checks or live updates | [`server/src/services/portfolio-store.ts`](server/src/services/portfolio-store.ts) |
+| Change dashboard and account updates | [`server/src/services/live.ts`](server/src/services/live.ts) and [`src/hooks/use-live-updates.ts`](src/hooks/use-live-updates.ts) |
+| Change MongoDB portfolio revision checks | [`server/src/services/portfolio-store.ts`](server/src/services/portfolio-store.ts) |
 | Change maintenance and publishing schedules | [`server/src/services/schedule.ts`](server/src/services/schedule.ts) |
 | Change tools, alerts and inbox replies | `src/features/site-tools/` and [`server/src/controllers/site-tools.ts`](server/src/controllers/site-tools.ts) |
 | Change account search or account actions | [`server/src/controllers/account-directory.ts`](server/src/controllers/account-directory.ts) and [`accounts.ts`](server/src/controllers/accounts.ts) |

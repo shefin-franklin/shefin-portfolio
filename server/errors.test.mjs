@@ -53,6 +53,8 @@ test('unavailable storage and invalid stored content are server errors, includin
     'insertOne',
     async () => ({})
   );
+  // Isolate the live invalidations emitted by the mocked audit insert.
+  t.mock.method(Collection.prototype, 'updateOne', async () => ({}));
   let unavailable = true;
   t.mock.method(Collection.prototype, 'findOne', async () => {
     if (unavailable) throw new MongoNetworkError('private database details');

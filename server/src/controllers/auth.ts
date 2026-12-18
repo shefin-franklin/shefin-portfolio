@@ -108,13 +108,18 @@ export const reset: RequestHandler = async (req, res) => {
       .json({ error: 'This address is unavailable. Contact your administrator.' });
   if (result) {
     res.locals.auditActor = result.email;
+    res.locals.changedOwner = result.owner;
     return res.json({ ok: true });
   }
   res.status(400).json({ error: 'Invalid or expired reset link.' });
 };
 export const logout: RequestHandler = async (req, res) => {
   const cookie = sessionCookie(req.application?.id);
-  await endSession(req);
+  const ended = await endSession(req);
+  if (ended) {
+    res.locals.endedSession = true;
+    res.locals.changedOwner = ended.owner;
+  }
   res.clearCookie(cookie, options).json({ ok: true });
 };
 export const me: RequestHandler = (req, res) =>
@@ -146,6 +151,7 @@ export const profile: RequestHandler = async (req, res) => {
     { $set: { name }, $unset: { firstName: 1, lastName: 1 } }
   );
   if (!result.matchedCount) return unauthorized(res);
+  res.locals.changedOwner = req.account.owner;
   res.json({ name });
 };
 

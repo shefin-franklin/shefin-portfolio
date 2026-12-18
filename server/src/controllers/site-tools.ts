@@ -1,3 +1,4 @@
+import { signal } from '../services/live.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { db, ping } from '../config/database.ts';
@@ -61,6 +62,22 @@ export const contact: RequestHandler = async (req, res) => {
   await inbox.insertOne({ ...fields, status: 'New', at: new Date(), expires: expiry(180) });
   res.status(201).json({ ok: true });
 };
+// Count every visit, but coalesce invalidations under sustained traffic.
+let nextSignal = 0;
+let queued: ReturnType<typeof setTimeout> | undefined;
+function announceVisits() {
+  if (queued) return;
+  const delay = nextSignal - Date.now();
+  if (delay <= 0) {
+    nextSignal = Date.now() + 200;
+    void signal('analytics');
+  } else {
+    queued = setTimeout(() => {
+      queued = undefined;
+      announceVisits();
+    }, delay).unref();
+  }
+}
 export const track: RequestHandler = async (req, res) => {
   const { path, first } = z
     .object({
@@ -90,6 +107,7 @@ export const track: RequestHandler = async (req, res) => {
     },
     { upsert: true }
   );
+  announceVisits();
   res.sendStatus(204);
 };
 export const readScreens: RequestHandler = async (_req, res) =>

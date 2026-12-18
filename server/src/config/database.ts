@@ -51,6 +51,7 @@ export const verifications = db.collection<{
   expires: Date;
 }>('signup_codes');
 export const sessions = db.collection<{
+  owner?: string; // Older sessions predate live device updates.
   device?: string; // Legacy user agent
   deviceLabel?: string;
   started?: Date;
@@ -72,7 +73,7 @@ export async function connect() {
     { $set: { email: { $arrayElemAt: [{ $split: ['$_id', ':'] }, -1] } } }
   ]);
   await Promise.all([
-    ...['portfolio_backups', 'activity', 'visits', 'inbox'].map((name) =>
+    ...['portfolio_backups', 'activity', 'visits', 'inbox', 'live_versions'].map((name) =>
       db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
     ),
     db.collection('activity').createIndex({ at: -1 }),

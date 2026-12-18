@@ -37,7 +37,7 @@ export function useFeed(portfolio: boolean) {
     queryKey,
     queryFn: () => apiClient<Notice[]>(path),
     enabled: portfolio,
-    refetchInterval: 4000,
+    refetchInterval: 60000,
     retry: false,
     gcTime: 0
   });

@@ -31,7 +31,7 @@ export function Report<T>({
   showEmpty?: boolean;
 }) {
   const query = useReport<T>(path, interval);
-  if (query.error)
+  if (query.error && query.data === undefined)
     return (
       <div role='alert'>
         {query.error.message}{' '}
@@ -43,7 +43,19 @@ export function Report<T>({
   if (!query.data) return <p role='status'>Loading…</p>;
   if (!showEmpty && Array.isArray(query.data) && !query.data.length)
     return <p className='text-muted-foreground'>Nothing to show yet.</p>;
-  return <div className='divide-y text-sm wrap-anywhere'>{children(query.data)}</div>;
+  return (
+    <div className='divide-y text-sm wrap-anywhere'>
+      {query.error && (
+        <p role='status' className='pb-3 text-muted-foreground'>
+          Showing the last available data.{' '}
+          <button className='underline' type='button' onClick={() => query.refetch()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {children(query.data)}
+    </div>
+  );
 }
 type Change = { path: string; body?: unknown; method?: string; message?: string };
 export function useChange<T = unknown>() {

@@ -1,3 +1,4 @@
+import { watchDashboard } from '../services/live.ts';
 import { inspect, searchReport, checkLink } from '../controllers/search.ts';
 import * as tools from '../controllers/site-tools.ts';
 import { configureFactor, devices } from '../services/security.ts';
@@ -29,6 +30,7 @@ dashboard.use(requireAccount, requireAdmin);
 dashboard.get('/admin/session', (req, res) =>
   res.set('X-Portfolio-Role', teamRole(req.account)).sendStatus(204)
 );
+dashboard.get('/admin/updates', selectApplication, watchDashboard);
 dashboard.get('/admin/team', (req, res) =>
   res.json({ role: teamRole(req.account), name: req.account.name })
 );

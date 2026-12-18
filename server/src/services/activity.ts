@@ -1,3 +1,4 @@
+import { signal } from './live.ts';
 import { db } from '../config/database.ts';
 import type { RequestHandler } from 'express';
 export const expiry = (days: number) => new Date(Date.now() + days * 86400000);
@@ -17,10 +18,23 @@ export function record(
   status = 200,
   target?: string,
   app = 'portfolio',
-  request?: string
+  request?: string,
+  appOwner?: string
 ) {
   return activity
     .insertOne({ at: new Date(), actor, event, status, target, app, request, expires: expiry(90) })
+    .then(() => {
+      if (appOwner && app !== 'portfolio' && !event.startsWith('GET '))
+        void signal('appActivity', appOwner);
+      if (app === 'portfolio') {
+        if (!event.startsWith('GET ')) void signal('activity');
+        if (
+          status >= 500 ||
+          /reviews|portfolio|Published|Maintenance|tools\/(schedule|history)/.test(event)
+        )
+          void signal('notices');
+      }
+    })
     .catch(() => console.error('Activity log unavailable'));
 }
 const verbs = new Set([
@@ -51,7 +65,8 @@ export const audit: RequestHandler = (req, res, next) => {
     if (res.statusCode === 503 && res.get('Retry-After') === '60' && req.path === '/api/portfolio')
       return;
     const path = req.route?.path;
-    if (typeof path !== 'string' || path === '/admin/tools/notices') return;
+    if (typeof path !== 'string' || path === '/admin/tools/notices' || path.endsWith('/updates'))
+      return;
     const action =
       ['/admin/reviews', '/admin/accounts/:id', '/admin/tools/factor'].includes(path) &&
       verbs.has(req.body?.action)
@@ -66,7 +81,8 @@ export const audit: RequestHandler = (req, res, next) => {
       res.statusCode,
       res.locals.auditTarget ?? target,
       req.application?.id,
-      res.get('X-Request-Id')
+      res.get('X-Request-Id'),
+      res.locals.appOwner
     );
   });
   next();

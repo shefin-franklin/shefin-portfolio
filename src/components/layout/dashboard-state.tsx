@@ -1,5 +1,6 @@
 'use client';
-import { useEffect } from 'react';
+import { apiClient } from '@/lib/api-client';
+import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
 import { useTaskStore } from '@/features/kanban/utils/store';
@@ -18,17 +19,58 @@ function connect<T extends object, K extends keyof T>(
   for (const field of fields) if (saved?.[field] !== undefined) patch[field] = saved[field];
   store.setState(patch);
   let queue = Promise.resolve();
-  return store.subscribe((next, prev) => {
-    if (fields.every((k) => next[k] === prev[k])) return;
+  let applying = false;
+  let failed = false;
+  let latest: AbortController | undefined;
+  const unsubscribe = store.subscribe((next, prev) => {
+    if (applying || fields.every((k) => next[k] === prev[k])) return;
+    latest?.abort();
     const values = Object.fromEntries(fields.map((k) => [k, next[k]]));
     queue = queue
       .then(async () => {
         await saveSettings(key, values);
+        failed = false;
       })
       .catch(() => {
+        failed = true;
         toast.error('Unable to save ' + key + '. Check your connection.');
       });
   });
+  async function sync() {
+    latest?.abort();
+    const request = new AbortController();
+    latest = request;
+    // Do not race a pending save or discard changes after a failed write.
+    await queue;
+    if (request.signal.aborted || failed) return;
+    try {
+      const remote = await apiClient<Partial<T> | null>('/state/' + key, {
+        signal: request.signal
+      });
+      if (request.signal.aborted || !remote) return;
+      const changes: Partial<T> = {};
+      for (const field of fields)
+        if (
+          remote[field] !== undefined &&
+          JSON.stringify(remote[field]) !== JSON.stringify(store.getState()[field])
+        )
+          changes[field] = remote[field];
+      if (!Object.keys(changes).length) return;
+      applying = true;
+      store.setState(changes);
+    } catch {
+      if (!request.signal.aborted) toast.error('Could not sync ' + key + '.');
+    } finally {
+      applying = false;
+    }
+  }
+  const event = 'dashboard:sync:' + key;
+  window.addEventListener(event, sync);
+  return () => {
+    unsubscribe();
+    latest?.abort();
+    window.removeEventListener(event, sync);
+  };
 }
 type Saved<T extends { getState: () => object }> = Partial<ReturnType<T['getState']>> | null;
 export function DashboardState({
@@ -40,7 +82,11 @@ export function DashboardState({
   chat: Saved<typeof useChatStore>;
   notifications: Saved<typeof useNotificationStore>;
 }) {
+  // The layout is keyed by application. Subsequent server refreshes must not
+  // reinitialize the stores while a local write is in flight.
+  const seed = useRef({ board, chat, notifications });
   useEffect(() => {
+    const { board, chat, notifications } = seed.current;
     const stop = [
       connect(useTaskStore, 'kanban', ['columns'], board),
       connect(
@@ -52,6 +98,6 @@ export function DashboardState({
       connect(useNotificationStore, 'notifications', ['notifications'], notifications)
     ];
     return () => stop.forEach((fn) => fn());
-  }, [board, chat, notifications]);
+  }, []);
   return null;
 }

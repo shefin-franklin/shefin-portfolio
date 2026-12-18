@@ -1,8 +1,11 @@
+import { watchRegistration, watchIdentity } from '../services/live.ts';
 import { Router } from 'express';
 import * as auth from '../controllers/auth.ts';
 import { throttle, sendLimit, signupLimit } from '../middleware/limits.ts';
 import { requireAccount } from '../middleware/auth.ts';
 export const authRoutes = Router();
+authRoutes.get('/registration/updates', watchRegistration);
+authRoutes.get('/me/updates', requireAccount, watchIdentity);
 authRoutes.get('/registration', auth.registration);
 authRoutes.post('/request-code', sendLimit, auth.registrationOpen, auth.requestCode);
 authRoutes.post('/signup', signupLimit, auth.registrationOpen, auth.signup);

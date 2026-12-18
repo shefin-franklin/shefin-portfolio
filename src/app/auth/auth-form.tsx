@@ -1,5 +1,6 @@
 'use client';
 import { fetchResponse, requestMessage } from '@/lib/http';
+import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { useQuery } from '@tanstack/react-query';
 import { authPaths, type Application } from '@/lib/applications';
 import { buttonVariants } from '@/components/ui/button';
@@ -70,7 +71,7 @@ export function AuthForm({
   const register = mode === 'signup',
     login = mode === 'login',
     change = mode === 'password';
-  const { data: inviteOnly } = useQuery({
+  const { data: inviteOnly, refetch: refreshRegistration } = useQuery({
     queryKey: ['registration', api],
     enabled: login || register,
     retry: false,
@@ -79,6 +80,9 @@ export function AuthForm({
       if (!response.ok) throw Error('Registration settings unavailable');
       return Boolean((await response.json()).inviteOnly);
     }
+  });
+  useLiveUpdates(login || register ? api + '/registration/updates' : null, () => {
+    void refreshRegistration();
   });
   const [address, setAddress] = useState('');
   const [sandbox, setSandbox] = useState(false);

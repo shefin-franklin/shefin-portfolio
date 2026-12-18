@@ -1,4 +1,4 @@
-import { load, commit, collection } from './portfolio-store.ts';
+import { load, commit, collection, observeSchedule, type State } from './portfolio-store.ts';
 import { record } from './activity.ts';
 
 export function due(now = new Date()) {
@@ -44,4 +44,48 @@ export function tick() {
   return (running ??= advance().finally(() => {
     running = undefined;
   }));
+}
+
+const report = () => console.error('Scheduling check failed');
+// Arm one timer per process, even if many articles publish together. The periodic
+// check also covers writes from other instances and temporary database failures.
+export function startScheduler() {
+  let revision = -1;
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const advanceNow = () => {
+    if (stopped) return;
+    // A second deadline may arrive while the previous commit is being logged.
+    if (running) void running.then(advanceNow, report);
+    else void tick().catch(report);
+  };
+  function arm({ approved, window }: State) {
+    if (stopped || approved.revision < revision) return;
+    revision = approved.revision;
+    clearTimeout(timer);
+    let next = window ? Date.parse(approved.maintenance ? window.end : window.start) : Infinity;
+    for (const entry of [...approved.blog, ...approved.projects]) {
+      if (entry.published && entry.publishAt) next = Math.min(next, Date.parse(entry.publishAt));
+    }
+    if (!Number.isFinite(next)) return;
+    const delay = next - Date.now();
+    // Re-read distant dates instead of overflowing Node's timer range.
+    timer =
+      delay > 86400000
+        ? setTimeout(refresh, 86400000)
+        : setTimeout(advanceNow, Math.max(1, delay + 1));
+    timer.unref();
+  }
+  function refresh() {
+    void load().then(arm).catch(report);
+  }
+  const unsubscribe = observeSchedule(arm);
+  refresh();
+  const fallback = setInterval(advanceNow, 5000).unref();
+  return () => {
+    stopped = true;
+    unsubscribe();
+    clearTimeout(timer);
+    clearInterval(fallback);
+  };
 }

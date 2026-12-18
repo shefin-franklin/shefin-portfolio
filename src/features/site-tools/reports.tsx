@@ -57,7 +57,7 @@ type Audit = {
 };
 export function Activity() {
   return (
-    <Report<Audit[]> path='activity' interval={10000}>
+    <Report<Audit[]> path='activity' interval={60000}>
       {(list) => (
         <ListTable
           label='Activity'
@@ -90,7 +90,7 @@ export function Activity() {
 type Counts = { _id: string; views: number; visitors: number };
 export function Analytics() {
   return (
-    <Report<Counts[]> path='analytics' interval={30000}>
+    <Report<Counts[]> path='analytics' interval={60000}>
       {(list) => (
         <>
           <Row
@@ -149,7 +149,7 @@ export function Inbox() {
       {recipient && <Reply recipient={recipient} close={() => setRecipient(undefined)} />}
       <Report<Letter[]>
         path={messageId ? 'inbox?message=' + messageId : 'inbox'}
-        interval={10000}
+        interval={60000}
         showEmpty
       >
         {(rows) => (

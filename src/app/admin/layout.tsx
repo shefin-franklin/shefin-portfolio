@@ -1,5 +1,6 @@
 import { Toaster } from '@/components/ui/sonner';
 import QueryProvider from '@/components/layout/query-provider';
+import { DashboardLive } from '@/components/layout/dashboard-live';
 import { DashboardState } from '@/components/layout/dashboard-state';
 import { backend, getApplications } from '@/lib/backend';
 import KBar from '@/components/kbar';
@@ -51,7 +52,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
           >
             Skip to content
           </a>
-          <DashboardState board={board} chat={chat} notifications={notifications} />
+          <DashboardLive appId={current.id} />
+          <DashboardState
+            key={current.id}
+            board={board}
+            chat={chat}
+            notifications={notifications}
+          />
           <AppSidebar apps={apps} current={current} />
           <SidebarInset
             id='main-content'

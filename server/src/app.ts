@@ -1,3 +1,4 @@
+import { announceChanges, watchScreens } from './services/live.ts';
 import { audit } from './services/activity.ts';
 import { track, contact, readScreens } from './controllers/site-tools.ts';
 import { enterDemo } from './controllers/demo.ts';
@@ -14,7 +15,7 @@ import { ping } from './config/database.ts';
 export const app = express();
 app.disable('x-powered-by');
 if (process.env.RENDER === 'true') app.set('trust proxy', 1);
-app.use(requestContext, audit);
+app.use(requestContext, audit, announceChanges);
 app.get('/health', async (_req, res) => {
   try {
     await ping();
@@ -66,6 +67,7 @@ app.use('/api/apps/:appId/auth', resolveApplication, authRoutes);
 app.get('/api/apps/:appId', resolveApplication, (req, res) => res.json(req.application));
 app.get('/api/portfolio/updates', watchPortfolio);
 app.get('/api/portfolio', publishedPortfolio);
+app.get('/api/screens/updates', watchScreens);
 app.get('/api/screens', readScreens);
 app.post(
   '/api/contact',

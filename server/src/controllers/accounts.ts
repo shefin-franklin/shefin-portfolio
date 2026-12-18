@@ -174,7 +174,10 @@ export const manageAccount: RequestHandler = async (req, res) => {
   const scopeFilter = { ...accountScope(req), owner: z.string().min(1).parse(req.params.id) };
   const account = await accounts.findOne(scopeFilter);
   if (!account) return res.status(404).json({ error: 'Account not found.' });
-  if (res.locals) res.locals.auditTarget = account.email;
+  if (res.locals) {
+    res.locals.auditTarget = account.email;
+    res.locals.changedOwner = account.owner;
+  }
   const currentRole = assignedRole(account);
   const actor = teamRole(req.account);
   // Protect invited and suspended admins as well as active ones.

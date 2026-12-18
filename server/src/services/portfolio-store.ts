@@ -1,3 +1,4 @@
+import { signal } from './live.ts';
 import { MongoServerError } from 'mongodb';
 import { db } from '../config/database.ts';
 import { initial } from '../portfolio-defaults.ts';
@@ -79,6 +80,13 @@ export async function latestRevision() {
 }
 
 export type State = Awaited<ReturnType<typeof load>>;
+let onCommit: ((state: State) => void) | undefined;
+export function observeSchedule(listener: (state: State) => void) {
+  onCommit = listener;
+  return () => {
+    if (onCommit === listener) onCommit = undefined;
+  };
+}
 // Only the writer that still owns this revision may publish and wake readers.
 export async function commit(state: State) {
   const { revision } = state.approved;
@@ -108,6 +116,8 @@ export async function commit(state: State) {
     if (write.matchedCount || write.upsertedCount) {
       state.approved.revision = revision + 1;
       notify(state.approved.revision);
+      onCommit?.(state);
+      void signal('portfolio');
       return true;
     }
   } catch (error) {

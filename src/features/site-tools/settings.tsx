@@ -13,7 +13,7 @@ type ScheduleInfo = {
 export function Schedule() {
   const change = useChange();
   return (
-    <Report<ScheduleInfo> path='schedule' interval={15000}>
+    <Report<ScheduleInfo> path='schedule' interval={60000}>
       {({ revision, window: period, maintenance, entries }) => (
         <>
           <Row
@@ -40,7 +40,6 @@ export function Schedule() {
           </Row>
           {!maintenance && (
             <form
-              key={period && period.start + period.end}
               className='flex flex-wrap items-end gap-3 py-5'
               onSubmit={(event) => {
                 event.preventDefault();

@@ -13,6 +13,7 @@ export const resolveApplication: RequestHandler = async (req, res, next) => {
   if (!result.success) return res.status(404).json({ error: 'Application not found.' });
   const app = await apps.findOne({ _id: result.data });
   if (!app) return res.status(404).json({ error: 'Application not found.' });
+  res.locals.appOwner = app.owner;
   req.application = { id: result.data, name: app.name };
   next();
 };
@@ -56,6 +57,7 @@ export const selectApplication: RequestHandler = async (req, res, next) => {
   } else {
     const app = z.uuid().safeParse(id).success ? await apps.findOne({ _id: id, owner }) : null;
     if (!app) return res.status(404).json({ error: 'Application not found.' });
+    res.locals.appOwner = app.owner;
     req.application = { id, name: app.name };
     req.dataOwner = owner + ':app:' + id;
   }

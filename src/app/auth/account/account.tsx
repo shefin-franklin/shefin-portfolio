@@ -1,6 +1,7 @@
 'use client';
 import { fetchResponse, readJson, responseError, requestMessage } from '@/lib/http';
-import { useEffect, useState } from 'react';
+import { useLiveUpdates } from '@/hooks/use-live-updates';
+import { useEffect, useRef, useState } from 'react';
 import { authPaths, type Application } from '@/lib/applications';
 import { Showcase } from '@/app/showcase';
 import { Button } from '@/components/ui/button';
@@ -12,21 +13,35 @@ export function Account({ application }: { application?: Application }) {
   const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const refresh = useRef<() => void>(() => {});
+  useLiveUpdates(
+    api + '/me/updates',
+    () => refresh.current(),
+    undefined,
+    () => window.location.replace(base + '/sign-in')
+  );
   useEffect(() => {
-    const controller = new AbortController();
-    fetchResponse(api + '/me', { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        if (response.status === 401) return window.location.replace(base + '/sign-in');
-        if (!response.ok) throw await responseError(response);
-        const data = await readJson<{ name: string; email: string }>(response);
-        if (typeof data?.name !== 'string' || typeof data.email !== 'string') throw Error();
-        if (!controller.signal.aborted) setProfile(data);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setMessage(requestMessage(error, 'Unable to load your account.'));
-      });
-    return () => controller.abort();
+    let current: AbortController | undefined;
+    function read() {
+      current?.abort();
+      const controller = new AbortController();
+      current = controller;
+      fetchResponse(api + '/me', { cache: 'no-store', signal: controller.signal })
+        .then(async (response) => {
+          if (response.status === 401) return window.location.replace(base + '/sign-in');
+          if (!response.ok) throw await responseError(response);
+          const data = await readJson<{ name: string; email: string }>(response);
+          if (typeof data?.name !== 'string' || typeof data.email !== 'string') throw Error();
+          if (!controller.signal.aborted) setProfile(data);
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted)
+            setMessage(requestMessage(error, 'Unable to load your account.'));
+        });
+    }
+    refresh.current = read;
+    read();
+    return () => current?.abort();
   }, [api, base]);
   async function save(name?: string) {
     setBusy(true);

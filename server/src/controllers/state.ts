@@ -1,3 +1,4 @@
+import { signal } from '../services/live.ts';
 import { z } from 'zod';
 import type { Request, RequestHandler } from 'express';
 import { state } from '../config/database.ts';
@@ -19,8 +20,10 @@ export const read: RequestHandler = async (req, res) => {
   res.json(doc?.value ?? null);
 };
 export const write: RequestHandler = async (req, res) => {
-  const value = states[stateKeys.parse(req.params.key)].parse(req.body);
+  const key = stateKeys.parse(req.params.key);
+  const value = states[key].parse(req.body);
   if ('email' in value) value.email = req.account.email;
   await state.updateOne({ _id: stateId(req) }, { $set: { value } }, { upsert: true });
+  void signal(key, req.dataOwner);
   res.json(value);
 };

@@ -1,11 +1,9 @@
 import { app } from './app.ts';
 import { connect, client } from './config/database.ts';
 import { watchChanges } from './services/portfolio-store.ts';
-import { tick } from './services/schedule.ts';
+import { startScheduler } from './services/schedule.ts';
 await connect();
-const advance = () => void tick().catch(() => console.error('Scheduling check failed'));
-advance();
-setInterval(advance, 5000).unref();
+const stopScheduler = startScheduler();
 const shutdown = new AbortController();
 async function monitor() {
   while (!shutdown.signal.aborted) {
@@ -26,6 +24,7 @@ const server = app.listen(port, local ? '127.0.0.1' : '0.0.0.0', () =>
   process.stdout.write('Shefin API ready\n')
 );
 process.once('SIGTERM', () => {
+  stopScheduler();
   shutdown.abort();
   server.close(() => void client.close());
 });

@@ -16,8 +16,11 @@ export const options = { httpOnly: true, sameSite: 'lax', secure: production, pa
 export async function endSession(req: Request) {
   const appId = req.application?.id;
   const jwt = req.cookies[sessionCookie(appId)];
-  if (typeof jwt === 'string')
-    await sessions.deleteOne({ _id: digest(jwt), appId: appId ?? { $exists: false } });
+  if (typeof jwt !== 'string') return;
+  return sessions.findOneAndDelete(
+    { _id: digest(jwt), appId: appId ?? { $exists: false } },
+    { projection: { owner: 1 } }
+  );
 }
 export async function signIn(req: Request, res: Response, account: Account) {
   const cookie = sessionCookie(account.appId);
@@ -45,6 +48,7 @@ export async function signIn(req: Request, res: Response, account: Account) {
   await endSession(req);
   await sessions.insertOne({
     _id: digest(jwt),
+    owner: account.owner,
     started: new Date(),
     deviceLabel: deviceLabel(req.get('user-agent')),
     email,
@@ -53,6 +57,7 @@ export async function signIn(req: Request, res: Response, account: Account) {
     expires: new Date(Date.now() + maxAge)
   });
   res.locals.auditActor = account.email;
+  res.locals.changedOwner = account.owner;
   res.cookie(cookie, jwt, { ...options, maxAge }).json({
     name: account.name,
     email: address(account),
