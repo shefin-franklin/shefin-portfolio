@@ -1,61 +1,56 @@
-/* The hat uses the existing logo as an anchor. The village fits in the
-   hero's bottom padding, so neither decoration moves the page content. */
 .hat {
   position: relative;
 }
-.hat::before,
-.village::after {
+.hat::before {
   content: '';
   position: absolute;
   pointer-events: none;
-  background: center / contain no-repeat;
-}
-.hat::before {
   width: 32px;
   aspect-ratio: 60 / 42;
   top: -14px;
   left: -10px;
-  background-image: url('/christmas/hat.svg');
-}
-.village::after {
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: -1.25rem;
-  width: min(100%, 23rem);
-  aspect-ratio: 540 / 110;
-  background-image: url('/christmas/village.svg');
+  background: url('/christmas/hat.svg') center / contain no-repeat;
 }
 
-/* Paper stars hang below the sticky header and scroll away with the page.
-   Keep shorter strings above article links and the row of mobile icons. */
 .overlay {
   position: relative;
   z-index: 1;
   height: 0;
   pointer-events: none;
   user-select: none;
-  --stars-width: min(14vw, 12.5rem);
-  --stars-inset: 2vw;
-}
-.overlay::before,
-.overlay::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: var(--stars-width);
-  aspect-ratio: 220 / 158;
-  background: url('/christmas/stars.svg') top center / contain no-repeat;
 }
 .overlay::before {
-  left: var(--stars-inset);
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 48px;
+  background: url('/christmas/garland.svg') center top / auto 100% repeat-x;
 }
-.overlay::after {
-  right: var(--stars-inset);
-  transform: scaleX(-1);
+.overlay[data-home='false']::before {
+  height: 26px;
 }
-.overlay[data-home='false'] {
-  --stars-width: clamp(2.5rem, (100vw - 70rem) / 2, 10rem);
-  --stars-inset: max(0px, 5vw - 5rem);
+
+/* Leave the middle of the hero clear for profile text and actions. */
+.scene {
+  display: flex;
+  justify-content: space-between;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  pointer-events: none;
+}
+.scene::before,
+.scene::after {
+  content: '';
+  width: min(13.5rem, (100% - 43rem) / 2);
+  aspect-ratio: 240 / 224;
+  background: center / contain no-repeat;
+}
+.scene::before {
+  background-image: url('/christmas/penguin.svg');
+}
+.scene::after {
+  background-image: url('/christmas/tree.svg');
 }
 
 /* Keep flakes in the margins. Moving two tiled layers avoids timers, canvas
@@ -105,15 +100,20 @@
   }
 }
 @media (max-width: 1023px) {
-  .overlay[data-home='true'] {
-    --stars-width: clamp(2.75rem, (100vw - 19rem) / 2, 10rem);
-    --stars-inset: 1vw;
+  .scene {
+    position: static;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+  .scene::before,
+  .scene::after {
+    width: min(42%, 8rem);
+  }
+  .overlay[data-home='true']::before {
+    height: 34px;
   }
 }
 @media (max-width: 767px) {
-  .village::after {
-    width: min(100%, 20rem);
-  }
   .snow {
     opacity: 0.65;
     mask-image: linear-gradient(to right, #000, transparent 12%, transparent 88%, #000);
@@ -122,7 +122,7 @@
 @media print, (forced-colors: active) {
   .overlay,
   .hat::before,
-  .village::after {
+  .scene {
     display: none;
   }
 }

@@ -25,11 +25,8 @@ export function Home({ page }: { page: HomePage }) {
   const site = page.profile;
   return (
     <>
-      <div
-        id='about'
-        className={cn(styles.hero, styles.wrap, site.christmas?.enabled && christmas.village)}
-      >
-        <Art />
+      <div id='about' className={cn(styles.hero, styles.wrap)}>
+        {site.christmas?.enabled ? <div className={christmas.scene} aria-hidden /> : <Art />}
         <a className={styles.student} href='#education'>
           <IconSchool size={18} /> {site.degree}
         </a>
