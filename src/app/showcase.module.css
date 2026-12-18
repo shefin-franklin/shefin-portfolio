@@ -86,6 +86,24 @@
 .showcase .hero {
   padding: 7rem 0 4rem;
 }
+/* On larger screens the village sits below the actions. Phones use the
+   same space as the technology icons, keeping links still on live updates. */
+.village::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -1.25rem;
+  width: min(100%, 23rem);
+  aspect-ratio: 540 / 110;
+  background: url('/christmas/village.svg') center / contain no-repeat;
+}
+@media print, (forced-colors: active) {
+  .village::after {
+    display: none;
+  }
+}
 .showcase h1,
 .showcase h2 {
   letter-spacing: -0.025em;
@@ -356,10 +374,35 @@
 }
 @media (max-width: 767px) {
   .showcase .hero {
-    padding: 40px 0 56px;
+    padding: 32px 0 24px;
   }
-  .showcase .hero h1 {
-    font-size: 2.25rem;
+  .showcase .hero .orbit {
+    align-items: center;
+    height: 72px;
+    margin-bottom: 28px;
+    gap: clamp(8px, 3vw, 20px);
+  }
+  .showcase .hero .orbit i:nth-child(n + 5),
+  .showcase .hero.village .orbit i {
+    display: none;
+  }
+  .village::after {
+    top: 32px;
+    bottom: auto;
+    width: min(100%, 22rem);
+    height: 72px;
+  }
+  .showcase .hero .actions {
+    flex-flow: row wrap;
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .showcase .hero .actions a {
+    flex: 1 1 130px;
+    max-width: 158px;
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 0.875rem;
   }
   .showcase h2 {
     font-size: 1.875rem;
@@ -376,19 +419,9 @@
   .showcase header .signIn {
     display: none;
   }
-  .showcase .hero .orbit {
-    gap: 12px;
-  }
-  .showcase .hero .orbit i:nth-child(5),
-  .showcase .hero .orbit i:nth-child(6) {
-    bottom: 72px;
-  }
   .showcase .actions {
     flex-direction: column;
     align-items: center;
-  }
-  .showcase .hero .actions a {
-    width: 138px;
   }
   .showcase .palette {
     right: 16px;
@@ -1131,6 +1164,16 @@
   .showcase .hero.wrap h1,
   .showcase .hero.wrap p {
     max-width: 36rem;
+  }
+}
+@media (max-width: 767px) {
+  .showcase .hero.wrap h1 {
+    font-size: clamp(2.4rem, 10.8vw, 3.5rem);
+  }
+  .showcase .hero.wrap p {
+    margin-top: 18px;
+    max-width: 27rem;
+    font-size: 1rem;
   }
 }
 @media (max-width: 639px) {

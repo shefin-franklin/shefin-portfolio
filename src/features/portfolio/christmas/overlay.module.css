@@ -1,31 +1,16 @@
-/* The hat uses the existing logo as an anchor. The village fits in the
-   hero's bottom padding, so neither decoration moves the page content. */
 .hat {
   position: relative;
 }
-.hat::before,
-.village::after {
+.hat::before {
   content: '';
   position: absolute;
   pointer-events: none;
-  background: center / contain no-repeat;
-}
-.hat::before {
   width: 32px;
   aspect-ratio: 60 / 42;
   top: -14px;
   left: -10px;
-  background-image: url('/christmas/hat.svg');
+  background: url('/christmas/hat.svg') center / contain no-repeat;
 }
-.village::after {
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: -1.25rem;
-  width: min(100%, 23rem);
-  aspect-ratio: 540 / 110;
-  background-image: url('/christmas/village.svg');
-}
-
 /* Paper stars hang below the sticky header and scroll away with the page.
    Keep shorter strings above article links and the row of mobile icons. */
 .overlay {
@@ -111,18 +96,34 @@
   }
 }
 @media (max-width: 767px) {
-  .village::after {
-    width: min(100%, 20rem);
+  .hat::before {
+    width: 26px;
+    top: -10px;
+    left: -6px;
+  }
+  /* Keep one cluster opposite the title and back link on inner pages. */
+  .overlay::before,
+  .overlay[data-home='true']::after {
+    display: none;
+  }
+  .overlay[data-home='false'] {
+    --stars-width: 5.25rem;
+    --stars-inset: 1rem;
   }
   .snow {
-    opacity: 0.65;
-    mask-image: linear-gradient(to right, #000, transparent 12%, transparent 88%, #000);
+    opacity: 0.55;
+    mask-image: linear-gradient(
+      to right,
+      #000,
+      transparent 1.5rem,
+      transparent calc(100% - 1.5rem),
+      #000
+    );
   }
 }
 @media print, (forced-colors: active) {
   .overlay,
-  .hat::before,
-  .village::after {
+  .hat::before {
     display: none;
   }
 }

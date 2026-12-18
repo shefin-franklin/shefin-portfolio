@@ -1,4 +1,3 @@
-import christmas from './christmas/overlay.module.css';
 import { Contact } from './contact';
 import Link from 'next/link';
 import {
@@ -27,7 +26,7 @@ export function Home({ page }: { page: HomePage }) {
     <>
       <div
         id='about'
-        className={cn(styles.hero, styles.wrap, site.christmas?.enabled && christmas.village)}
+        className={cn(styles.hero, styles.wrap, site.christmas?.enabled && styles.village)}
       >
         <Art />
         <a className={styles.student} href='#education'>
