@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { siteOrigin } from '@/app/site-origin';
-import { labels, pageHead } from './page-head';
+import { labels, pageHead } from '../../../server/src/shared/page-head';
 import { entryTopics, type Section } from './entries';
 import { offline, resolvePage } from './public-site';
 import { pagePreviews } from './previews';
@@ -21,7 +21,15 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
   const url = origin + path;
   const preview = pagePreviews[section ?? 'home'];
   const images = item
-    ? [origin + '/share' + path]
+    ? [
+        {
+          url: origin + '/share' + path,
+          width: 1200,
+          height: 630,
+          type: 'image/png',
+          alt: item.title + ' by ' + site.name
+        }
+      ]
     : [
         {
           url: origin + preview.wide,
@@ -36,14 +44,14 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
     title: { absolute: title },
     description,
     authors: [{ name: site.name, url: origin }],
-    alternates: { canonical: url },
+    alternates: { canonical: url, types: { 'application/rss+xml': origin + '/feed.xml' } },
     robots: {
       index: true,
       follow: true,
       googleBot: { 'max-image-preview': 'large', 'max-snippet': -1 }
     },
     keywords: [site.name, site.name.split(' ')[0], site.name + ' portfolio', ...topics],
-    ...(!item && { other: { thumbnail: origin + preview.square } }),
+    other: { thumbnail: item ? origin + '/share' + path : origin + preview.square },
     openGraph: {
       title,
       description,

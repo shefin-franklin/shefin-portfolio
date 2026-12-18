@@ -190,10 +190,24 @@ test('scoped updates and scheduled wakeups', async (t) => {
     assert.deepEqual(missing.page, { kind: 'missing', revision: saved.revision });
     // A save between connections must produce the same snapshot on reconnect.
     assert.deepEqual(await watch('blog'), list);
+    const index = await request('portfolio?view=discovery');
+    assert.deepEqual(
+      index.posts.map((item) => item.path),
+      ['/blog/' + post.slug, '/blog/' + second.slug]
+    );
+    assert.doesNotMatch(
+      JSON.stringify(index),
+      /Secret draft|Secret schedule|Only on the article page/
+    );
+    assert.deepEqual(
+      index.pages.filter((page) => page.modified).map((page) => page.path),
+      ['/', '/blog', '/blog/' + post.slug]
+    );
     const paused = await request('admin/portfolio/maintenance', 'PATCH', {
       maintenance: true,
       revision: saved.revision
     });
+    await request('portfolio?view=discovery', 'GET', undefined, 503);
     const closed = await watch('blog&slug=' + post.slug);
     assert.deepEqual(closed.page, { kind: 'maintenance', revision: paused.revision });
     await request('admin/portfolio/maintenance', 'PATCH', {
@@ -201,6 +215,7 @@ test('scoped updates and scheduled wakeups', async (t) => {
       revision: paused.revision
     });
     assert.equal((await watch('blog&slug=' + post.slug)).page.kind, 'detail');
+    assert.deepEqual(await request('portfolio?view=discovery'), index);
   });
   await t.test('maintenance starts and ends before the safety interval', async (t) => {
     const stop = startScheduler();

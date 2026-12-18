@@ -1,3 +1,4 @@
+import { pageHead } from '../shared/page-head.ts';
 import type { RequestHandler } from 'express';
 import type { Portfolio } from '../portfolio-schema.ts';
 import { importPKCS8, SignJWT } from 'jose';
@@ -54,24 +55,18 @@ export const searchReport: RequestHandler = async (_req, res) => {
   const rows = [
     {
       path: '/',
-      title: site.name + ' | Portfolio',
-      description: site.bio,
+      ...pageHead(site),
       links: profileUrls(site)
     },
     ...(['blog', 'projects'] as const).flatMap((section) => [
       {
         path: '/' + section,
-        title: (section === 'blog' ? 'Blog' : 'Projects') + ' | ' + site.name,
-        description:
-          section === 'blog'
-            ? 'Writing by ' + site.name + ' on interface design, publishing and building web apps.'
-            : 'Explore projects by ' + site.name + ' with implementation notes and source code.',
+        ...pageHead(site, section),
         links: []
       },
       ...site[section].map((entry) => ({
         path: '/' + section + '/' + entry.slug,
-        title: entry.title + ' | ' + site.name,
-        description: entry.summary,
+        ...pageHead(site, section, entry),
         links: [entry.url, entry.demo || '']
       }))
     ])

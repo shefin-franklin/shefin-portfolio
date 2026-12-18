@@ -273,6 +273,9 @@ export function Search() {
             <a className='underline' href='/sitemap.xml' target='_blank' rel='noopener'>
               Sitemap
             </a>
+            <a className='underline' href='/feed.xml' target='_blank' rel='noopener'>
+              RSS feed
+            </a>
             <a className='underline' href='/robots.txt' target='_blank' rel='noopener'>
               Robots
             </a>
@@ -299,6 +302,9 @@ export function Search() {
               </Badge>
               {rows.some((r) => r.path !== path && r.title === title) && (
                 <Badge variant='outline'>Duplicate title</Badge>
+              )}
+              {rows.some((row) => row.path !== path && row.description === description) && (
+                <Badge variant='outline'>Duplicate description</Badge>
               )}
               {configured && <IndexCheck path={path} />}
             </Row>

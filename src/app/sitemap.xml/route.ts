@@ -1,33 +1,31 @@
-import { getPublishedSite } from '@/features/portfolio/public-site';
-import { siteOrigin } from '../site-origin';
+import { discoveryResponse, xml } from '@/features/portfolio/discovery';
+import { pagePreviews } from '@/features/portfolio/previews';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  const [origin, site] = await Promise.all([siteOrigin(), getPublishedSite().catch(() => null)]);
-  // Keep the previous sitemap valid while the API restarts.
-  if (!site || site.maintenance)
-    return new Response('Please retry shortly.', {
-      status: 503,
-      headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' }
-    });
-  const paths = [
-    '/',
-    '/blog',
-    '/projects',
-    ...(['blog', 'projects'] as const).flatMap((section) =>
-      site[section].map((item) => '/' + section + '/' + item.slug)
-    )
-  ];
-  // The schema limits slugs to lowercase ASCII letters, numbers and hyphens.
-  const urls = paths.map((path) => '<url><loc>' + origin + path + '</loc></url>');
-  return new Response(
+/** Match each canonical URL with the image used in its social preview. */
+function imagePath(path: string) {
+  if (path === '/') return pagePreviews.home.wide;
+  if (path === '/blog') return pagePreviews.blog.wide;
+  if (path === '/projects') return pagePreviews.projects.wide;
+  return '/share' + path;
+}
+
+/** Omit unknown modification times instead of dating every page on each crawl. */
+export function GET() {
+  return discoveryResponse('application/xml', (origin, { pages }) =>
     [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...urls,
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+      ...pages.map(({ path, modified }) =>
+        [
+          '<url><loc>' + xml(origin + path) + '</loc>',
+          modified ? '<lastmod>' + modified + '</lastmod>' : '',
+          '<image:image><image:loc>' +
+            xml(origin + imagePath(path)) +
+            '</image:loc></image:image></url>'
+        ].join('')
+      ),
       '</urlset>'
-    ].join('\n'),
-    { headers: { 'Content-Type': 'application/xml; charset=utf-8' } }
+    ].join('\n')
   );
 }

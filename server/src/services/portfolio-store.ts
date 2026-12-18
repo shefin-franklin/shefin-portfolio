@@ -1,3 +1,4 @@
+import { publicDates, type PageDates } from './public-dates.ts';
 import { publicPage, type PublicView, type PublicPage } from '../shared/public-page.ts';
 import { signal } from './live.ts';
 import { MongoServerError } from 'mongodb';
@@ -12,6 +13,7 @@ export const backups = db.collection<Snapshot>('portfolio_backups');
 type Stored = Portfolio & {
   _id: string;
   window?: Window;
+  modified?: PageDates;
   submissions?: Submission[];
   history?: ReviewData['history'];
 };
@@ -31,6 +33,7 @@ export async function load() {
   const approved = parseStored(doc ?? initial);
   return {
     window: doc?.window,
+    modified: doc?.modified ?? {},
     original: structuredClone(approved),
     approved,
     submissions: (doc?.submissions ?? []).map((submission) => ({
@@ -53,6 +56,11 @@ export function maintenanceAt(manual: boolean, window?: Window, now = Date.now()
 
 /** Read only the public document fields. All reads and notifications use the same visibility rules. */
 export async function loadPublished(section?: 'blog' | 'projects') {
+  return (await loadPublication(section)).site;
+}
+
+/** Read dates and content atomically. Dates are only used for published URLs. */
+export async function loadPublication(section?: 'blog' | 'projects') {
   // Exclude the opposite collection at the database boundary. With large posts
   // this avoids transferring and validating an entire unused section per request.
   const omit = section === 'blog' ? 'projects' : section === 'projects' ? 'blog' : undefined;
@@ -62,7 +70,7 @@ export async function loadPublished(section?: 'blog' | 'projects') {
   );
   const data = live ?? initial;
   const site = parseStored(omit ? { ...data, [omit]: [] } : data);
-  return publishedAt(site, live?.window);
+  return { site: publishedAt(site, live?.window), modified: live?.modified };
 }
 
 /** Never expose scheduled entries early, including between a deadline and a scheduler tick. */
@@ -140,6 +148,7 @@ export async function commit(state: State) {
       { _id: 'site', revision },
       {
         ...state.approved,
+        modified: publicDates(state.original, state.approved, state.modified, at),
         ...(state.window && { window: state.window }),
         revision: revision + 1,
         submissions: state.submissions,

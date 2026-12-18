@@ -9,7 +9,7 @@ import { LivePortfolio } from './live-portfolio';
 import dynamic from 'next/dynamic';
 import { Visit } from './visitor';
 import { StructuredData } from './structured-data';
-import { pageHead } from './page-head';
+import { pageHead } from '../../../server/src/shared/page-head';
 
 // Keep the home contact form, list filters and detail actions in separate
 // client bundles. Each active view still renders to HTML on the server.

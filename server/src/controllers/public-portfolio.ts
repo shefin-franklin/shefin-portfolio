@@ -1,7 +1,8 @@
+import { discovery } from '../shared/discovery.ts';
 import type { RequestHandler } from 'express';
 import {
   latestRevision,
-  loadPublished,
+  loadPublication,
   publicViews,
   subscribe
 } from '../services/portfolio-store.ts';
@@ -9,13 +10,16 @@ import {
 /** Serve public data for Next.js, crawlers and older API clients. */
 export const publishedPortfolio: RequestHandler = async (req, res) => {
   const { view, slug } = req.query;
-  const site = await loadPublished(view === 'blog' || view === 'projects' ? view : undefined);
+  const { site, modified } = await loadPublication(
+    view === 'blog' || view === 'projects' ? view : undefined
+  );
   if (site.maintenance) {
     res.set('Retry-After', '60');
     return res.status(503).json({ maintenance: true, revision: site.revision });
   }
   // Scope responses only after removing drafts and future entries. Keep the
-  // full endpoint for sitemap generation and existing clients.
+  // full endpoint for existing clients.
+  if (view === 'discovery') return res.json(discovery(site, modified));
   if (view === 'home') {
     site.blog = site.blog.slice(0, 3);
     site.projects = site.projects.slice(0, 3);

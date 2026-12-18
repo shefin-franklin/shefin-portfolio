@@ -270,12 +270,17 @@ Open [Google Search Console](https://search.google.com/search-console/welcome) a
 | --- | --- |
 | [Homepage](https://www.shefin.dev/) | Loads without signing in and displays the correct name, bio and published work |
 | [robots.txt](https://www.shefin.dev/robots.txt) | Allows public pages and lists the sitemap on the primary domain |
-| [sitemap.xml](https://www.shefin.dev/sitemap.xml) | Returns XML with the homepage, blog, projects and published entries |
+| [sitemap.xml](https://www.shefin.dev/sitemap.xml) | Lists canonical URLs for the homepage, blog, projects and published entries, each with its preview image |
+| [feed.xml](https://www.shefin.dev/feed.xml) | Returns an RSS feed of published blog posts in the order set by the editor |
 
 1. In Search Console, open **Sitemaps**. For the Domain property, paste `https://www.shefin.dev/sitemap.xml`. Click **Submit** and check for **Success**.
 2. Open **URL inspection** and paste the full homepage URL. Choose **Test live URL**. If the page is available to Google and is new or recently changed, select **Request indexing**.
 3. Repeat for `/blog`, `/projects` and a few important published detail pages. The sitemap updates automatically as entries are published or unpublished.
 4. Check **Page indexing** for exclusions and **Performance → Search results → Queries** for impressions and clicks. Google may take days or weeks to crawl changes. Repeated requests do not speed up crawling.
+
+The sitemap includes `lastmod` only when the server has recorded a public change for that URL. Existing pages without a known modification time omit the field until a relevant edit. Draft edits and toggling maintenance leave these dates unchanged. The optional date in the editor is the publication date and appears in the feed when supplied.
+
+Both XML routes read a compact public index from `/api/portfolio?view=discovery`. During maintenance or an API outage they return HTTP 503 with a retry interval. Deploy the Express API and Next.js frontend together. The frontend can read the previous public portfolio format during a rolling deployment.
 
 ### 4. Help readers find the right page
 
@@ -297,7 +302,11 @@ Google documentation — [Verify ownership](https://support.google.com/webmaster
 
 ### Search monitoring
 
-**SEO** lists public page metadata and flags long titles, descriptions, duplicate titles and missing internal destinations. **Check link** makes a single HEAD request to a published GitHub or LinkedIn link. Other hosts, redirects and sites blocking automated checks need manual verification.
+**SEO** shows the same titles and descriptions as the published pages. It flags duplicate titles and descriptions, long titles and missing internal destinations. The site suggests concise search snippets without changing the full bio or article summary. Search engines may choose different text.
+
+The homepage identifies the author and links to their public profiles. Lists and detail pages include breadcrumb data. Blog posts use `BlogPosting` and projects use `CreativeWork`. Test representative URLs with [Google’s Rich Results Test](https://search.google.com/test/rich-results) and [Schema.org’s validator](https://validator.schema.org/). Generated sharing images omit emoji so the image renderer does not depend on a remote emoji service. Page titles, image alt text and RSS keep the original characters.
+
+**Check link** makes a single HEAD request to a published GitHub or LinkedIn link. Other hosts, redirects and sites blocking automated checks need manual verification.
 
 For live Google indexing status, enable the Search Console API in Google Cloud and grant a service account access to your verified Search Console property. Set these variables only on the Express server, then restart it.
 
@@ -330,13 +339,14 @@ If local development reports `Cannot find module './sitemap.ts'` after switching
 | Edit the homepage, contact form, lists or articles | [`home.tsx`](src/features/portfolio/home.tsx), [`contact.tsx`](src/features/portfolio/contact.tsx), [`browser.tsx`](src/features/portfolio/browser.tsx) and [`detail.tsx`](src/features/portfolio/detail.tsx) |
 | Change public response fields and card summaries | [`server/src/shared/public-page.ts`](server/src/shared/public-page.ts) and [`entries.ts`](server/src/shared/entries.ts) |
 | Trace a public update from Express to React | [`public-portfolio.ts`](server/src/controllers/public-portfolio.ts) and [`live-portfolio.tsx`](src/features/portfolio/live-portfolio.tsx) |
-| Update live titles and JSON-LD | [`page-head.ts`](src/features/portfolio/page-head.ts) and [`structured-data.tsx`](src/features/portfolio/structured-data.tsx) |
+| Update live titles and JSON-LD | [`page-head.ts`](server/src/shared/page-head.ts) and [`structured-data.tsx`](src/features/portfolio/structured-data.tsx) |
 | Adjust published content loading and outage handling | [`src/features/portfolio/public-site.ts`](src/features/portfolio/public-site.ts) |
 | Update search and sharing previews | [`src/features/portfolio/metadata.tsx`](src/features/portfolio/metadata.tsx), [`previews.ts`](src/features/portfolio/previews.ts) and the wide and square screenshots in `public/portfolio-*.png` |
 | Change entry editing or cover selection | [`src/features/portfolio/admin/entry-editor.tsx`](src/features/portfolio/admin/entry-editor.tsx) and [`cover-picker.tsx`](src/features/portfolio/admin/cover-picker.tsx) |
 | Change role rules used by both the dashboard and API | [`server/src/workflow.ts`](server/src/workflow.ts) |
 | Change working copies, section locks or size checks | [`server/src/services/portfolio-workflow.ts`](server/src/services/portfolio-workflow.ts) |
 | Change dashboard and account updates | [`server/src/services/live.ts`](server/src/services/live.ts) and [`src/hooks/use-live-updates.ts`](src/hooks/use-live-updates.ts) |
+| Update sitemap dates, search discovery or RSS | [`public-dates.ts`](server/src/services/public-dates.ts), [`discovery.ts`](src/features/portfolio/discovery.ts), [`sitemap.xml`](src/app/sitemap.xml/route.ts) and [`feed.xml`](src/app/feed.xml/route.ts) |
 | Change MongoDB portfolio revision checks | [`server/src/services/portfolio-store.ts`](server/src/services/portfolio-store.ts) |
 | Change maintenance and publishing schedules | [`server/src/services/schedule.ts`](server/src/services/schedule.ts) |
 | Change tools, alerts and inbox replies | `src/features/site-tools/` and [`server/src/controllers/site-tools.ts`](server/src/controllers/site-tools.ts) |
