@@ -1,3 +1,4 @@
+import { qrProject } from '@/features/qr/project';
 import { discoveryResponse, xml } from '@/features/portfolio/discovery';
 import { pagePreviews } from '@/features/portfolio/previews';
 
@@ -5,6 +6,7 @@ export const dynamic = 'force-dynamic';
 
 /** Match each canonical URL with the image used in its social preview. */
 function imagePath(path: string) {
+  if (path === qrProject.href || path === qrProject.app) return qrProject.image;
   if (path === '/') return pagePreviews.home.wide;
   if (path === '/blog') return pagePreviews.blog.wide;
   if (path === '/projects') return pagePreviews.projects.wide;
@@ -16,7 +18,10 @@ export function GET() {
   return discoveryResponse('application/xml', (origin, { pages }) =>
     [
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
-      ...pages.map(({ path, modified }) =>
+      ...[
+        ...pages,
+        ...[qrProject.href, qrProject.app].map((path) => ({ path, modified: undefined }))
+      ].map(({ path, modified }) =>
         [
           '<url><loc>' + xml(origin + path) + '</loc>',
           modified ? '<lastmod>' + modified + '</lastmod>' : '',
@@ -25,7 +30,6 @@ export function GET() {
             '</image:loc></image:image></url>'
         ].join('')
       ),
-      '<url><loc>' + xml(origin + '/qr') + '</loc></url>',
       '</urlset>'
     ].join('\n')
   );

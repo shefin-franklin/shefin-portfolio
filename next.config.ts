@@ -6,6 +6,22 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 const baseConfig: NextConfig = {
   devIndicators: false,
   agentRules: false,
+  async headers() {
+    // Scanned content is user-supplied. Keep it out of search, shared caches and referrers.
+    const headers = [
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+      { key: 'Cache-Control', value: 'private, no-store' },
+      {
+        key: 'Content-Security-Policy',
+        value: "frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+      }
+    ];
+    return [
+      { source: '/qr/links/:path*', headers },
+      { source: '/qr/text', headers }
+    ];
+  },
   async rewrites() {
     return [
       {

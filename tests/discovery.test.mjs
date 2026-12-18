@@ -33,6 +33,9 @@ test('the reader guide follows published custom slugs and the same order as the 
   const guide = renderLlms(origin, index);
   assert.ok(guide.startsWith('# Example Author\n\n> ' + site.bio));
   assert.ok(guide.includes(site.college) && guide.includes(site.degree));
+  assert.ok(guide.includes('](' + origin + '/projects/tools/qr-code-generator)'));
+  assert.ok(guide.includes('](' + origin + '/qr)'));
+  assert.doesNotMatch(guide, /\/qr\/(links|text)/);
   assert.match(guide, /TypeScript, CSS\)/);
   assert.match(guide, /2026-01-20/);
   assert.ok(

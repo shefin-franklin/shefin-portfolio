@@ -3,7 +3,7 @@ import { Icons } from '@/components/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CopyLink } from './copy-link';
-import { Cover } from './cover';
+import { Cover, QrCover } from './cover';
 import { entryParagraphs, summarize, postDate, type Entry, type Section } from './entries';
 import s from './collection.module.css';
 
@@ -13,12 +13,14 @@ export function Detail({
   next,
   item,
   author,
+  generator,
   preview = false
 }: {
   section: Section;
   next?: Pick<Entry, 'slug' | 'title'>;
   item: Entry;
   author: string;
+  generator?: string;
   preview?: boolean;
 }) {
   const blog = section === 'blog';
@@ -69,29 +71,43 @@ export function Detail({
             )}
           </div>
         )}
-        <Cover item={card} section={section} />
+        {generator ? (
+          <>
+            <div className='mt-6 flex flex-wrap items-center gap-3'>
+              <Link className={buttonVariants()} href={generator}>
+                Open generator <Icons.arrowRight />
+              </Link>
+              <CopyLink />
+            </div>
+            <QrCover />
+          </>
+        ) : (
+          <Cover item={card} section={section} />
+        )}
         <div className={s.prose}>
           {paragraphs.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}
         </div>
-        <div className='flex flex-wrap items-center gap-3'>
-          {!blog && item.demo && (
-            <a className={cn(buttonVariants())} href={preview ? undefined : item.demo}>
-              Live demo <Icons.externalLink />
-            </a>
-          )}
-          {item.url && (
-            <a
-              className={cn(buttonVariants({ variant: 'outline' }))}
-              href={preview ? undefined : item.url}
-            >
-              {blog ? 'Related link' : source ? 'View on GitHub' : 'View project'}{' '}
-              {source ? <Icons.github /> : <Icons.externalLink />}
-            </a>
-          )}
-          {!preview && <CopyLink />}
-        </div>
+        {!generator && (
+          <div className='flex flex-wrap items-center gap-3'>
+            {!blog && item.demo && (
+              <a className={cn(buttonVariants())} href={preview ? undefined : item.demo}>
+                Live demo <Icons.externalLink />
+              </a>
+            )}
+            {item.url && (
+              <a
+                className={cn(buttonVariants({ variant: 'outline' }))}
+                href={preview ? undefined : item.url}
+              >
+                {blog ? 'Related link' : source ? 'View on GitHub' : 'View project'}{' '}
+                {source ? <Icons.github /> : <Icons.externalLink />}
+              </a>
+            )}
+            {!preview && <CopyLink />}
+          </div>
+        )}
       </div>
       {next && (
         <Link className={s.next} href={'/' + section + '/' + next.slug}>

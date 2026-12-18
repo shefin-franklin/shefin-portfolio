@@ -102,7 +102,9 @@ function graphFor(page: VisiblePage, origin: string) {
     );
     if (section === 'projects') {
       const generator = {
-        '@type': 'WebApplication',
+        '@type': 'WebPage',
+        '@id': origin + qrProject.href + '#page',
+        mainEntity: { '@id': origin + qrProject.app + '#app' },
         name: qrProject.title,
         url: origin + qrProject.href,
         description: qrProject.summary,

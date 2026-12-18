@@ -1,3 +1,4 @@
+import { qrProject } from '../qr/project.ts';
 import { entryParagraphs, entryTopics } from '../../../server/src/shared/entries.ts';
 import { pagePath } from '../../../server/src/shared/page-head.ts';
 import type { VisiblePage } from '../../../server/src/shared/public-page';
@@ -42,7 +43,7 @@ export function renderLlms(
     '',
     `- [About ${plain(name)}](${origin}/)`,
     `- [All projects](${origin}/projects)`,
-    `- [QR code generator](${origin}/qr)`,
+    `- [QR code generator](${origin}${qrProject.app}) · [Project details](${origin}${qrProject.href}) — ${qrProject.summary}`,
     `- [All posts](${origin}/blog)`
   );
   for (const { label, url } of profile?.links ?? []) {

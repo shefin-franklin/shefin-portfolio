@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { payload, readLinks, website } from '../src/features/qr/payload.ts';
+import {
+  payload,
+  readLinks,
+  readText,
+  protectLinks,
+  unlockLinks,
+  website
+} from '../src/features/qr/payload.ts';
 import sharp from 'sharp';
 import jsQR from 'jsqr';
 import { graphic, defaults, contrast, patterns, corners } from '../src/features/qr/graphics.ts';
@@ -21,7 +28,13 @@ test('links, profiles, maps and Unicode text preserve the intended destination',
     payload('Location', { place: 'A & B' }),
     'https://www.google.com/maps/search/?api=1&query=A%20%26%20B'
   );
-  assert.equal(payload('Text', { text: '  🌍 മലയാളം  ' }), '  🌍 മലയാളം  ');
+  const text = '  🌍 മലയാളം  \n<script>alert(0)</script>';
+  const viewer = new URL(payload('Text', { text }, [], origin));
+  assert.equal(viewer.pathname, '/qr/text');
+  assert.equal(viewer.search, '');
+  assert.equal(readText(viewer.hash), text);
+  assert.throws(() => readText('#invalid'));
+  assert.equal(payload('Text', { text, offline: 'true' }, [], origin), text);
   assert.throws(() => payload('Text', { text: ' ' }));
 });
 
@@ -69,15 +82,25 @@ test('open networks omit previously entered credentials', () => {
   );
 });
 
-test('multi-link fragments preserve international labels and reject unsafe scanned links', () => {
+test('multi-link paths preserve international labels and reject unsafe scanned links', () => {
   const links = [
     { label: '中文', url: origin + '/one' },
     { label: 'Portfolio', url: origin + '/two' }
   ];
   const url = new URL(payload('Multi-link', {}, links, origin));
-  assert.equal(url.pathname, '/qr/links');
+  assert.match(url.pathname, /^\/qr\/links\/v1-[\w-]+$/);
+  assert.equal(url.hash, '');
   assert.equal(url.search, '');
-  assert.deepEqual(readLinks(url.hash), links);
+  const token = url.pathname.split('/').at(-1);
+  assert.deepEqual(readLinks(token), links);
+  assert.deepEqual(readLinks('#' + token.slice(3)), links);
+  assert.throws(() => readLinks('v1-' + 'a'.repeat(5000)));
+  assert.throws(() =>
+    payload('Multi-link', {}, [links[0], { label: '', url: 'http://example.org' }], origin)
+  );
+  assert.throws(() =>
+    payload('Multi-link', {}, [links[0], { label: 'fake\u202E', url: origin }], origin)
+  );
   assert.throws(() => readLinks('#bad-data'));
   assert.throws(() => payload('Multi-link', {}, [links[0]], origin));
   for (const url of [
@@ -88,8 +111,31 @@ test('multi-link fragments preserve international labels and reject unsafe scann
     'ftp://example.org'
   ]) {
     assert.throws(() => website(url));
-    assert.throws(() => readLinks('#' + btoa(JSON.stringify([{ label: '', url }, links[1]]))));
+    const bytes = Buffer.from(JSON.stringify([{ label: '', url }, links[1]])).toString('base64url');
+    assert.throws(() => readLinks('#' + bytes));
+    assert.throws(() => readLinks('v1-' + bytes));
   }
+});
+
+test('protected lists require the password, reject edits and never fall back to a public URL', async () => {
+  const links = [
+    { label: '🌍', url: origin + '/launch' },
+    { label: 'Docs', url: origin + '/help' }
+  ];
+  const password = 'test-only-password';
+  assert.throws(() => payload('Multi-link', { protect: 'true' }, links, origin));
+  await assert.rejects(protectLinks(links, 'short', origin));
+  const url = new URL(await protectLinks(links, password, origin));
+  assert.equal(url.hash, '');
+  assert.equal(url.search, '');
+  assert.match(url.pathname, /^\/qr\/links\/p1-[\w-]+$/);
+  const token = url.pathname.split('/').at(-1);
+  assert.throws(() => readLinks(token));
+  assert.deepEqual(await unlockLinks(token, password), links);
+  await assert.rejects(unlockLinks(token, 'wrong'));
+  const edited = token.slice(0, 47) + (token[47] === 'B' ? 'C' : 'B') + token.slice(48);
+  await assert.rejects(unlockLinks(edited, password));
+  assert.notEqual(await protectLinks(links, password, origin), url.href);
 });
 
 test('artwork excludes raw text, supports colour checks and rejects oversized and unsafe inputs', () => {

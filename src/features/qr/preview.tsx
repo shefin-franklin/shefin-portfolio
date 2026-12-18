@@ -70,7 +70,7 @@ function Scan({ result, size }: { result: Result; size: number }) {
   );
 }
 
-export function Preview({ result, multiple }: { result: Result; multiple: boolean }) {
+export function Preview({ result, viewer }: { result: Result; viewer?: string }) {
   const [format, setFormat] = useState('PNG');
   const [size, setSize] = useState(1024);
   const [busy, setBusy] = useState(false);
@@ -141,9 +141,9 @@ export function Preview({ result, multiple }: { result: Result; multiple: boolea
       <div className={s.info}>
         {/* Bound the scan cost for high-resolution exports. */}
         <Scan result={result} size={format === 'PNG' ? Math.min(size, 1024) : 1024} />
-        {multiple && 'value' in result && (
+        {viewer && 'value' in result && (
           <a href={result.value} target='_blank' rel='noopener noreferrer'>
-            View links <IconExternalLink size={14} />
+            {viewer} <IconExternalLink size={14} />
           </a>
         )}
       </div>

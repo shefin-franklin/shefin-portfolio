@@ -66,14 +66,20 @@ npm run build
 
 ## QR code generator
 
-Open [Projects → QR code generator](https://www.shefin.dev/qr) or visit `/qr` locally. This built-in project ships with the site. It works without an account and has no database entry to publish.
+Open the [project details](https://www.shefin.dev/projects/tools/qr-code-generator) and choose **Open generator**, or go directly to [the editor](https://www.shefin.dev/qr). This built-in project ships with the site. It works without an account and has no database entry to publish.
 
 - Choose a website, text, contact card, phone call, email, SMS, Wi-Fi network, social profile, multi-link list or map location.
 - Customise colours, patterns, corners, quiet zone and error correction. Adding a centre logo enables high error correction. PNG, JPEG and WebP logos up to 5 MB are processed locally.
 - Check the live preview, copy a PNG, or download a PNG or SVG. The browser tries to read the rendered artwork with jsQR. Test the final size on a phone before printing.
 - QR contents and logo files stay in browser memory while editing. Anyone with the finished code can read its contents, including Wi-Fi credentials.
 
-Multi-link codes open `/qr/links` on the configured site origin. The URL fragment contains 2–10 public destinations and optional labels. The page displays each URL and waits for the visitor to choose. Keep that route available after deployment. Changing the links requires a new code.
+**Text** opens a simple copyable message at `/qr/text`. The message travels in the fragment and stays out of the HTTP request. Choose **Plain text · offline** to embed the exact text without a web page. Some phone cameras offer a search for raw text.
+
+**Multi-link** opens `/qr/links/<token>` on the configured site origin. The public format encodes 2–10 HTTPS destinations with optional labels in the URL path. Anyone who sees that URL, including in a server log, can read the list. The viewer shows the host and full URL before the visitor follows a link. Existing `/qr/links#…` codes still open.
+
+Enable **Password protect this list** to encrypt the links in the browser with AES-256-GCM and a key derived from a unique passphrase using PBKDF2-SHA-256. Share the password separately. A forgotten password cannot be recovered. Use HTTPS in production for Web Crypto. Neither viewer appears in the sitemap, and both request no indexing, caching or referrer sharing.
+
+Keep the site origin and viewer routes available after deployment. Changing the list or its password creates a new QR code. Existing printed codes cannot be revoked.
 
 The editor, payload rules and artwork renderer live in [src/features/qr](src/features/qr). Run `npm run test:qr` to verify payloads, unsafe link handling and artwork decoding.
 

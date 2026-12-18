@@ -152,7 +152,7 @@ export function Browse({ section, items: published }: { section: Section; items:
                   )}
                 </div>
                 <span className={s.action}>
-                  {'href' in item ? 'Open generator' : !blog && 'Explore project'}
+                  {!blog && 'Explore project'}
                   <Icons.arrowRight size={18} aria-hidden />
                 </span>
               </Link>
