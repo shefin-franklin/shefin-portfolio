@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 158">
+  <defs>
+    <!-- Two triangular faces per fold, with holes punched through the paper. -->
+    <g id="fold">
+      <path d="M0 0 -8-19 0-50 8-19Z" fill="currentColor"/>
+      <path d="M0 0 8-19 0-50Z" fill="#46212b" opacity=".32"/>
+      <path d="M0 0 -8-19 0-50Z" fill="#fff9cf" opacity=".19"/>
+      <path d="M0-12 -2-21 0-30 2-21Z" fill="#fff8d8"/>
+      <circle cy="-34" r="1.1" fill="#fff8d8"/>
+      <circle cy="-9" r="1" fill="#fff8d8"/>
+    </g>
+    <g id="pair">
+      <use href="#fold"/><use href="#fold" transform="rotate(45)"/>
+    </g>
+    <g id="star">
+      <use href="#pair"/><use href="#pair" transform="rotate(90)"/>
+      <use href="#pair" transform="rotate(180)"/><use href="#pair" transform="rotate(270)"/>
+      <circle r="4" fill="#ffefbb"/><circle r="2" fill="#e29943"/>
+    </g>
+    <path id="glint" fill="#ffce73" d="M0-8Q1-1 6 0 1 1 0 8-1 1-6 0-1-1 0-8"/>
+  </defs>
+  <g fill="none" stroke="#cd9e60" stroke-width="1.3">
+    <path d="M21 0V41 M83 0V62 M146 0V23 M191 0V77"/>
+  </g>
+  <g fill="#edbf74">
+    <circle cx="21" cy="19" r="2"/><circle cx="83" cy="24" r="3"/>
+    <circle cx="83" cy="33" r="1.8"/><circle cx="191" cy="39" r="2.5"/>
+  </g>
+  <use href="#star" transform="translate(21 53) scale(.36)" color="#54c7b1"/>
+  <use href="#star" transform="translate(83 103)" color="#ffbd54"/>
+  <use href="#star" transform="translate(146 47) scale(.6)" color="#ed5351"/>
+  <use href="#star" transform="translate(191 84) scale(.37)" color="#f6d59a"/>
+  <use href="#glint" transform="translate(52 36) scale(.75)"/>
+  <use href="#glint" transform="translate(152 112)"/>
+  <use href="#glint" transform="translate(18 117) scale(.65)"/>
+  <use href="#glint" transform="translate(120 11) scale(.5)"/>
+</svg>

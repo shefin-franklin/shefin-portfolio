@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 110">
+  <defs>
+    <g id="fir">
+      <path fill="#286961" d="M0-68-15-40h6l-12 20h10L-26 0h52L11-20h10L9-40h6Z"/>
+      <path fill="#123f42" d="M0-68 15-40H9l12 20H11L26 0H0Z"/>
+      <path fill="#eff9f7" d="M0-68-10-49l10-5 10 5ZM-9-40h18l5 8-14-4-14 4ZM-11-20h22l6 8-17-4-17 4Z"/>
+    </g>
+    <g id="window">
+      <rect width="10" height="13" rx="1" fill="#ffdc80"/>
+      <path d="M0 6h10M5 0v13" stroke="#905036" stroke-width="1.4"/>
+    </g>
+    <g id="house">
+      <path fill="currentColor" d="M-30 0v-43L0-71l30 28V0Z"/>
+      <path fill="#582f42" d="M30 0v-43h23V0Z"/>
+      <path fill="#355366" d="M0-71h26l34 31H33Z"/>
+      <path d="M36-60v-14h10v24" fill="#a9443b"/>
+      <path d="M35-74h12M-34-40 0-72h26L59-41M0-72l34 31h24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" stroke="#fff7e7"/>
+      <use href="#window" x="-23" y="-30"/><use href="#window" x="13" y="-30"/>
+      <use href="#window" x="36" y="-30"/>
+      <path fill="#283b4e" d="M-7 0v-20a7 7 0 0114 0V0Z"/>
+      <circle cx="3" cy="-12" r="1.6" fill="#ffde83"/>
+      <circle cy="-46" r="7" fill="#ffdd88" stroke="#fff5df" stroke-width="2"/>
+      <path d="M0-52v12m-6-6H6" stroke="#7a3933" stroke-width="1.8"/>
+    </g>
+    <path id="spark" fill="#ffd071" d="M0-7 1.7-1.7 6 0 1.7 1.7 0 7-1.7 1.7-6 0-1.7-1.7Z"/>
+  </defs>
+  <!-- Distant pines and rolling snowdrifts -->
+  <g opacity=".72">
+    <use href="#fir" transform="translate(111 88) scale(.7)"/>
+    <use href="#fir" transform="translate(202 90) scale(1.04)"/>
+    <use href="#fir" transform="translate(317 90) scale(.8)"/>
+    <use href="#fir" transform="translate(430 87) scale(.95)"/>
+  </g>
+  <path fill="#b0d1df" d="M5 97Q98 76 160 79T302 77Q419 71 535 97Q284 106 5 97Z"/>
+  <use href="#house" transform="translate(137 90) scale(.76)" color="#d54944"/>
+  <use href="#house" transform="translate(385 91) scale(-.84 .84)" color="#c13f44"/>
+  <use href="#fir" transform="translate(75 96) scale(.55)"/>
+  <use href="#fir" transform="translate(99 96) scale(.36)"/>
+  <use href="#fir" transform="translate(180 97) scale(.55)"/>
+  <use href="#fir" transform="translate(458 96) scale(.6)"/>
+  <use href="#fir" transform="translate(485 97) scale(.39)"/>
+  <!-- The tree and its paper star -->
+  <g transform="translate(270 94)">
+    <use href="#fir" transform="scale(1.3 1.12)"/>
+    <path fill="#ffcc56" stroke="#ffdf8c" d="M0-92 3-84 12-84 5-78 7-70 0-75-7-70-5-78-12-84-3-84Z"/>
+    <path d="M-14-49Q0-35 15-48M-21-25Q4-10 21-28" fill="none" stroke="#ffcc64" stroke-width="2"/>
+    <g fill="#ff5749">
+      <circle cx="-5" cy="-52" r="3.4"/><circle cx="11" cy="-31" r="3.5"/>
+      <circle cx="-18" cy="-9" r="3.7"/>
+    </g>
+    <g fill="#ffe18c">
+      <circle cx="8" cy="-56" r="2.5"/><circle cx="-9" cy="-33" r="3"/>
+      <circle cx="12" cy="-10" r="3.4"/>
+    </g>
+  </g>
+  <g transform="translate(218 86)">
+    <path d="M-9-5-20-13M9-5l12-10" stroke="#af7147" stroke-linecap="round" stroke-width="2.5"/>
+    <circle r="14" fill="#e1f3f8"/><circle cy="-21" r="10.5" fill="#fffdf5"/>
+    <path d="M-8-12H8l3 10" fill="none" stroke="#ef4842" stroke-linecap="round" stroke-width="5"/>
+    <path fill="#273e4c" d="M-10-29v-10H5v10h5v4h-23v-4Z"/>
+    <circle cx="3" cy="-22" r="1.4"/><path fill="#f38434" d="M5-21l11 2-11 2Z"/>
+  </g>
+  <path fill="#f4faf9" d="M0 98Q72 88 139 92T270 91Q390 85 540 98Q295 116 0 98Z"/>
+  <path d="M30 101q101 1 162 6M350 103l97-1" stroke="#b6d7e1" stroke-width="2" stroke-linecap="round"/>
+  <use href="#spark" x="64" y="38"/><use href="#spark" x="230" y="18"/>
+  <use href="#spark" x="325" y="24"/><use href="#spark" x="479" y="45"/>
+  <g fill="#e4b45b">
+    <circle cx="46" cy="70" r="2"/><circle cx="114" cy="21" r="1.8"/>
+    <circle cx="166" cy="13" r="2"/><circle cx="209" cy="39" r="2"/>
+    <circle cx="304" cy="44" r="1.8"/><circle cx="394" cy="10" r="2"/>
+    <circle cx="454" cy="30" r="1.6"/><circle cx="497" cy="68" r="2"/>
+  </g>
+</svg>

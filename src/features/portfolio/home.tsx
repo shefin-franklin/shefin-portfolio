@@ -1,3 +1,4 @@
+import christmas from './christmas/overlay.module.css';
 import { Contact } from './contact';
 import Link from 'next/link';
 import {
@@ -8,6 +9,7 @@ import {
   IconNotes
 } from '@tabler/icons-react';
 import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 import type { VisiblePage } from '../../../server/src/shared/public-page';
 import { Art } from '@/app/showcase';
@@ -23,7 +25,10 @@ export function Home({ page }: { page: HomePage }) {
   const site = page.profile;
   return (
     <>
-      <div id='about' className={[styles.hero, styles.wrap].join(' ')}>
+      <div
+        id='about'
+        className={cn(styles.hero, styles.wrap, site.christmas?.enabled && christmas.village)}
+      >
         <Art />
         <a className={styles.student} href='#education'>
           <IconSchool size={18} /> {site.degree}

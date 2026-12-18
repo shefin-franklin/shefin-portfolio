@@ -20,10 +20,10 @@ import {
 } from '@tabler/icons-react';
 
 import type { Portfolio } from '../../server/src/portfolio-schema';
-export function Brand({ name }: { name: string }) {
+export function Brand({ name, iconClassName }: { name: string; iconClassName?: string }) {
   return (
     <Link className={styles.brand} href='/' aria-label={name + ' home'}>
-      <b aria-hidden='true'>
+      <b aria-hidden='true' className={iconClassName}>
         <svg width='22' height='22' viewBox='0 0 24 24' fill='currentColor'>
           <path d='M22 2H8L2 8v2l4 4h10l-4 4H6l-4 4h14l6-6v-2l-4-4H8l4-4h6Z' />
         </svg>
@@ -56,8 +56,9 @@ export function Showcase({
   children,
   auth,
   name,
+  iconClassName,
   github
-}: { children: ReactNode } & (
+}: { children: ReactNode; iconClassName?: string } & (
   | { auth: true; name?: never; github?: never }
   | ({ auth?: false } & Pick<Portfolio, 'name' | 'github'>)
 )) {
@@ -76,7 +77,7 @@ export function Showcase({
               ← Back to home
             </Link>
           ) : (
-            <Brand name={name} />
+            <Brand name={name} iconClassName={iconClassName} />
           )}
           {!auth && (
             <nav>
