@@ -1,7 +1,7 @@
 'use client';
 
 import { useCopy } from '@/hooks/use-screen-copy';
-import * as Sentry from '@sentry/nextjs';
+import { reportError } from '@/lib/client-monitoring';
 import { useEffect } from 'react';
 
 // global-error replaces the root layout when it errors, so globals.css is not
@@ -15,7 +15,7 @@ export default function GlobalError({
 }) {
   const copy = useCopy('error');
   useEffect(() => {
-    Sentry.captureException(error);
+    reportError(error);
   }, [error]);
 
   return (

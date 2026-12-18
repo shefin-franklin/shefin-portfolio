@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse } from '@/lib/http';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ type Save = (WorkingCopy & { supersede?: string }) | Pick<WorkingCopy, 'revision
 class RevisionConflict extends Error {}
 async function save(site: Save): Promise<WorkingCopy> {
   const toggle = !('blog' in site);
-  const response = await fetch('/api/admin/portfolio' + (toggle ? '/maintenance' : ''), {
+  const response = await fetchResponse('/api/admin/portfolio' + (toggle ? '/maintenance' : ''), {
     method: toggle ? 'PATCH' : 'PUT',
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -24,7 +25,12 @@ async function save(site: Save): Promise<WorkingCopy> {
   if (!response.ok)
     throw await responseError(response, 'Could not save. Check your changes before retrying.');
   const data = await response.json().catch(() => null);
-  if (!Number.isSafeInteger(data?.revision))
+  if (
+    !Number.isSafeInteger(data?.revision) ||
+    !Array.isArray(data.blog) ||
+    !Array.isArray(data.projects) ||
+    typeof data.maintenance !== 'boolean'
+  )
     throw Error('Save could not be confirmed. Refresh before retrying.');
   return data;
 }

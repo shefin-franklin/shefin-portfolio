@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse, readJson, responseError, requestMessage } from '@/lib/http';
 import { useEffect, useState } from 'react';
 import { authPaths, type Application } from '@/lib/applications';
 import { Showcase } from '@/app/showcase';
@@ -13,14 +14,17 @@ export function Account({ application }: { application?: Application }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    fetch(api + '/me', { cache: 'no-store', signal: controller.signal })
+    fetchResponse(api + '/me', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         if (response.status === 401) return window.location.replace(base + '/sign-in');
-        if (!response.ok) throw Error();
-        setProfile(await response.json());
+        if (!response.ok) throw await responseError(response);
+        const data = await readJson<{ name: string; email: string }>(response);
+        if (typeof data?.name !== 'string' || typeof data.email !== 'string') throw Error();
+        if (!controller.signal.aborted) setProfile(data);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setMessage('Unable to load your account. Reload to retry.');
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setMessage(requestMessage(error, 'Unable to load your account.'));
       });
     return () => controller.abort();
   }, [api, base]);
@@ -28,16 +32,21 @@ export function Account({ application }: { application?: Application }) {
     setBusy(true);
     try {
       const logout = name === undefined;
-      const response = await fetch(api + (logout ? '/logout' : '/me'), {
+      const response = await fetchResponse(api + (logout ? '/logout' : '/me'), {
         method: logout ? 'POST' : 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name })
       });
-      if (response.status === 401 || (response.ok && logout))
-        return window.location.replace(base + '/sign-in');
-      setMessage(response.ok ? 'Name updated.' : 'Could not update your account. Try again.');
-    } catch {
-      setMessage('Connection failed. Please try again.');
+      if (response.status === 401) return window.location.replace(base + '/sign-in');
+      if (!response.ok) throw await responseError(response);
+      const result = await readJson<{ ok?: boolean; name?: string }>(response);
+      if (logout && result?.ok === true) return window.location.replace(base + '/sign-in');
+      const savedName = result?.name;
+      if (logout || typeof savedName !== 'string') throw Error();
+      setProfile((current) => current && { ...current, name: savedName });
+      setMessage('Name updated.');
+    } catch (error) {
+      setMessage(requestMessage(error, 'Could not update your account. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -84,6 +93,11 @@ export function Account({ application }: { application?: Application }) {
         <div role='status' className='text-muted-foreground text-sm'>
           {message || (!profile ? 'Loading account…' : '')}
         </div>
+        {!profile && message && (
+          <Button variant='outline' onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        )}
         {profile && <AuthForm mode='password' application={application} />}
       </main>
     </Showcase>

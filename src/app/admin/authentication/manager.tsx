@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse } from '@/lib/http';
 import {
   Table,
   TableHeader,
@@ -127,6 +128,7 @@ export function AccountManager({
             return (
               <div key={url} className='flex items-center gap-1'>
                 <Link
+                  prefetch={false}
                   className='inline-flex items-center gap-1 text-sm hover:underline'
                   href={url}
                   target='_blank'
@@ -159,13 +161,15 @@ export function AccountManager({
                 setIssuing(true);
                 setNotice('');
                 try {
-                  const response = await fetch('/api/admin/demo', {
+                  const response = await fetchResponse('/api/admin/demo', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: '{}'
                   });
                   if (!response.ok) throw Error();
-                  setDemo((await response.json()).code);
+                  const result = await response.json();
+                  if (typeof result?.code !== 'string' || !result.code) throw Error();
+                  setDemo(result.code);
                 } catch {
                   setNotice('Cannot issue a demo code. Try again later.');
                 } finally {
@@ -197,6 +201,7 @@ export function AccountManager({
         <div className='flex flex-wrap gap-1'>
           {Object.entries(totals).map(([filter, count]) => (
             <Link
+              prefetch={false}
               key={filter}
               href={href(filter)}
               aria-current={filter === status ? 'page' : undefined}
@@ -226,6 +231,7 @@ export function AccountManager({
           </Button>
           {q && (
             <Link
+              prefetch={false}
               className={cn(buttonVariants({ variant: 'ghost' }))}
               href={'?status=' + status + '&pageSize=' + pageSize + '&order=' + order}
             >
@@ -262,6 +268,7 @@ export function AccountManager({
               </TableHead>
               <TableHead scope='col' aria-sort={order === 'asc' ? 'ascending' : 'descending'}>
                 <Link
+                  prefetch={false}
                   href={href(status, 1, pageSize, order === 'asc' ? 'desc' : 'asc')}
                   className='inline-flex items-center gap-2'
                 >

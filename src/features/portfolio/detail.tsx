@@ -50,7 +50,11 @@ export function Detail({
               preview ? (
                 <span key={t}>{t}</span>
               ) : (
-                <Link key={t} href={{ pathname: '/' + section, query: { tag: t } }}>
+                <Link
+                  prefetch={false}
+                  key={t}
+                  href={{ pathname: '/' + section, query: { tag: t } }}
+                >
                   {t}
                 </Link>
               )

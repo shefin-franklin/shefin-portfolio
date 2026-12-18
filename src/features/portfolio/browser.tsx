@@ -111,7 +111,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
         <ul className={blog ? s.posts : s.grid}>
           {results.map((item) => (
             <li key={item.slug}>
-              <Link className={s.entry} href={'/' + section + '/' + item.slug}>
+              <Link prefetch={false} className={s.entry} href={'/' + section + '/' + item.slug}>
                 {blog ? (
                   <div className={s.postCover}>
                     <Cover item={item} section={section} thumbnail />

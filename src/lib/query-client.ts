@@ -1,5 +1,6 @@
 // Mirrors TanStack's official Next.js App Router example:
 // https://github.com/TanStack/query/blob/main/examples/react/nextjs-app-prefetching/app/get-query-client.ts
+import { RequestError } from './http';
 import {
   QueryClient,
   defaultShouldDehydrateQuery,
@@ -10,7 +11,12 @@ function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 60 * 1000
+        staleTime: 60 * 1000,
+        // Avoid repeated permission failures and long retry loops during an outage.
+        retry: (count, error) =>
+          !environmentManager.isServer() &&
+          count < 1 &&
+          (!(error instanceof RequestError) || error.status === 0 || error.status >= 500)
       },
       dehydrate: {
         // include pending queries in dehydration

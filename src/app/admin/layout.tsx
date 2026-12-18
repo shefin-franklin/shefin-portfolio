@@ -1,3 +1,5 @@
+import { Toaster } from '@/components/ui/sonner';
+import QueryProvider from '@/components/layout/query-provider';
 import { DashboardState } from '@/components/layout/dashboard-state';
 import { backend, getApplications } from '@/lib/backend';
 import KBar from '@/components/kbar';
@@ -20,55 +22,57 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { apps, current } = await getApplications();
-  const {
-    kanban: board,
-    chat,
-    notifications
-  } = await backend<Record<'kanban' | 'chat' | 'notifications', Record<string, unknown> | null>>(
-    '/state'
-  );
+  const [{ apps, current }, { kanban: board, chat, notifications }, cookieStore] =
+    await Promise.all([
+      getApplications(),
+      backend<Record<'kanban' | 'chat' | 'notifications', Record<string, unknown> | null>>(
+        '/state'
+      ),
+      cookies()
+    ]);
   // Persisting the sidebar state in the cookie.
-  const cookieStore = await cookies();
   const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
   return (
-    <KBar portfolio={current.id === 'portfolio'}>
-      {/* Fixed-height shell: the sidebar sits on the --sidebar canvas and the page is an
+    <QueryProvider>
+      <Toaster />
+      <KBar portfolio={current.id === 'portfolio'}>
+        {/* Fixed-height shell: the sidebar sits on the --sidebar canvas and the page is an
           inset panel with a single scroller, so nothing needs calc(100vh - header) maths.
           The 2.375rem icon rail leaves 12px either side of the 32px icons. */}
-      <SidebarProvider
-        data-application-id={current.id}
-        defaultOpen={defaultOpen}
-        className='h-dvh'
-        style={{ '--sidebar-width-icon': '2.375rem' } as CSSProperties}
-      >
-        <a
-          href='#main-content'
-          className='bg-background ring-ring sr-only rounded-md px-3 py-2 text-sm font-medium shadow focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-50 focus:ring-2'
+        <SidebarProvider
+          data-application-id={current.id}
+          defaultOpen={defaultOpen}
+          className='h-dvh'
+          style={{ '--sidebar-width-icon': '2.375rem' } as CSSProperties}
         >
-          Skip to content
-        </a>
-        <DashboardState board={board} chat={chat} notifications={notifications} />
-        <AppSidebar apps={apps} current={current} />
-        <SidebarInset
-          id='main-content'
-          tabIndex={-1}
-          // Collapsed, the icon rail box is 2px wider than its spacer: a 2px margin (not the
-          // default 8px) leaves the same 8px gap on both sides of the rail
-          className='md:ring-foreground/10 min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0.5'
-        >
-          <Header portfolio={current.id === 'portfolio'} />
-          <InfobarProvider defaultOpen={false} className='min-h-0'>
-            <div
-              data-slot='page-scroller'
-              className='flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto'
-            >
-              {children}
-            </div>
-            <InfoSidebar side='right' />
-          </InfobarProvider>
-        </SidebarInset>
-      </SidebarProvider>
-    </KBar>
+          <a
+            href='#main-content'
+            className='bg-background ring-ring sr-only rounded-md px-3 py-2 text-sm font-medium shadow focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-50 focus:ring-2'
+          >
+            Skip to content
+          </a>
+          <DashboardState board={board} chat={chat} notifications={notifications} />
+          <AppSidebar apps={apps} current={current} />
+          <SidebarInset
+            id='main-content'
+            tabIndex={-1}
+            // Collapsed, the icon rail box is 2px wider than its spacer: a 2px margin (not the
+            // default 8px) leaves the same 8px gap on both sides of the rail
+            className='md:ring-foreground/10 min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0.5'
+          >
+            <Header portfolio={current.id === 'portfolio'} />
+            <InfobarProvider defaultOpen={false} className='min-h-0'>
+              <div
+                data-slot='page-scroller'
+                className='flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto'
+              >
+                {children}
+              </div>
+              <InfoSidebar side='right' />
+            </InfobarProvider>
+          </SidebarInset>
+        </SidebarProvider>
+      </KBar>
+    </QueryProvider>
   );
 }

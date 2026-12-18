@@ -75,11 +75,19 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
       }
     >
       <div className='mb-5 flex flex-wrap gap-2'>
-        <Link href='/admin/projects' className={cn(buttonVariants({ variant: 'outline' }))}>
+        <Link
+          prefetch={false}
+          href='/admin/projects'
+          className={cn(buttonVariants({ variant: 'outline' }))}
+        >
           <Icons.code />
           Projects ({site.projects.length})
         </Link>
-        <Link href='/admin/blog' className={cn(buttonVariants({ variant: 'outline' }))}>
+        <Link
+          prefetch={false}
+          href='/admin/blog'
+          className={cn(buttonVariants({ variant: 'outline' }))}
+        >
           <Icons.post />
           Blog ({site.blog.length})
         </Link>
@@ -87,7 +95,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
       {site.conflicts?.profile && (
         <p className='mb-4 text-sm text-muted-foreground'>
           Saving will replace an earlier profile submission.{' '}
-          <Link href='/admin/reviews' className='underline'>
+          <Link prefetch={false} href='/admin/reviews' className='underline'>
             Compare unpublished changes
           </Link>
         </p>

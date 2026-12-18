@@ -1,3 +1,4 @@
+import { fetchResponse } from '@/lib/http';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { apiOrigin } from '@/lib/api-origin';
@@ -18,7 +19,7 @@ export default async function ApplicationAccess({
   const { appId, action } = await params;
   if (!z.uuid().safeParse(appId).success || (action !== 'account' && !Object.hasOwn(modes, action)))
     notFound();
-  const response = await fetch(apiOrigin + '/api/apps/' + appId, { cache: 'no-store' });
+  const response = await fetchResponse(apiOrigin + '/api/apps/' + appId, { cache: 'no-store' });
   if (response.status === 404) notFound();
   if (!response.ok) throw Error('Application unavailable');
   const application = await response.json();

@@ -2,12 +2,17 @@ import type { Metadata } from 'next';
 import { siteOrigin } from '@/app/site-origin';
 import { profileLinks, type Portfolio } from '../../../server/src/portfolio-schema';
 import { summarize, type Section } from './entries';
-import { resolvePage } from './public-site';
+import { offline, resolvePage } from './public-site';
 import { pagePreviews, previewSchema } from './previews';
 
 const labels = { projects: 'Projects', blog: 'Blog' };
 export async function details(section?: Section, slug?: string): Promise<Metadata> {
   const { site, item } = await resolvePage(section, slug);
+  if (site === offline)
+    return {
+      title: section ? labels[section] : 'Portfolio',
+      robots: { index: true, follow: true, nosnippet: true }
+    };
   if (site.maintenance)
     return { title: 'Under maintenance', robots: { index: true, follow: true, nosnippet: true } };
   const title = section

@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse } from '@/lib/http';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -23,18 +24,21 @@ export default function Demo() {
             setBusy(true);
             report('');
             try {
-              const res = await fetch('/api/auth/demo', {
+              const res = await fetchResponse('/api/auth/demo', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ code })
               });
+              if (res.status >= 500) throw Error();
               if (!res.ok)
                 return report(
                   res.status === 429
                     ? 'Too many attempts. Try again later.'
                     : 'Invalid or expired demo code.'
                 );
-              setSamples(await res.json());
+              const data = await res.json();
+              if (!Array.isArray(data?.blog) || !Array.isArray(data.projects)) throw Error();
+              setSamples(data);
             } catch {
               report('Demo unavailable. Try again later.');
             } finally {

@@ -33,8 +33,10 @@ export default async function Authentication({
     page: String(page),
     pageSize: String(pageSize)
   });
-  const { current } = await getApplications();
-  const result = await backend<AccountList>('/admin/accounts?' + query);
+  const [{ current }, result] = await Promise.all([
+    getApplications(),
+    backend<AccountList>('/admin/accounts?' + query)
+  ]);
   const last = Math.max(1, Math.ceil(result.total / pageSize));
   if (page > last) {
     query.set('page', String(last));

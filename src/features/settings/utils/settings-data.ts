@@ -1,4 +1,4 @@
-import { applicationHeaders } from '@/lib/applications';
+import { apiClient } from '@/lib/api-client';
 import * as z from 'zod';
 
 export const profileSchema = z.object({
@@ -107,11 +107,5 @@ export const NOTIFY_ABOUT = [
 ];
 
 export async function saveSettings<T>(key: string, values: T): Promise<T> {
-  const res = await fetch('/api/state/' + key, {
-    method: 'PUT',
-    headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify(values)
-  });
-  if (!res.ok) throw Error('Unable to save');
-  return res.json();
+  return apiClient<T>('/state/' + key, { method: 'PUT', body: JSON.stringify(values) });
 }

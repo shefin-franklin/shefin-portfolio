@@ -9,8 +9,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ parts: 
     return new Response(null, { status: 308, headers: { Location: pagePreviews[section].wide } });
   if (parts.length > 2 || (section !== 'blog' && section !== 'projects'))
     return new Response(null, { status: 404 });
-  const site = await getPublishedSite();
-  if (site.maintenance)
+  const site = await getPublishedSite(section, slug).catch(() => null);
+  if (!site || site.maintenance)
     return new Response(null, {
       status: 503,
       headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' }

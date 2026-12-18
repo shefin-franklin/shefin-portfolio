@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse, requestMessage } from '@/lib/http';
 import { useQuery } from '@tanstack/react-query';
 import { authPaths, type Application } from '@/lib/applications';
 import { buttonVariants } from '@/components/ui/button';
@@ -74,7 +75,7 @@ export function AuthForm({
     enabled: login || register,
     retry: false,
     queryFn: async () => {
-      const response = await fetch(api + '/registration', { cache: 'no-store' });
+      const response = await fetchResponse(api + '/registration', { cache: 'no-store' });
       if (!response.ok) throw Error('Registration settings unavailable');
       return Boolean((await response.json()).inviteOnly);
     }
@@ -96,7 +97,7 @@ export function AuthForm({
     fail('');
     inform('');
     try {
-      const response = await fetch(api + '/request-code', {
+      const response = await fetchResponse(api + '/request-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email })
@@ -122,8 +123,8 @@ export function AuthForm({
       if (response.ok) setCode('');
       if (result.cooldown) inform('Use the most recent code or wait a minute to resend.');
       else if (verifying) inform('New code sent. Use the latest email.');
-    } catch {
-      fail('Unable to connect. Please try again.');
+    } catch (error) {
+      fail(requestMessage(error, 'Unable to connect. Please try again.'));
     } finally {
       pending(false);
     }
@@ -155,20 +156,28 @@ export function AuthForm({
     if (mode === 'reset') data.code = window.location.hash.slice(1);
     pending(true);
     try {
-      const res = await fetch(api + '/' + mode, {
+      const res = await fetchResponse(api + '/' + mode, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
       const result = await res.json().catch(() => ({}));
-      if (login && result.factorRequired) showFactor(true);
+      if (login && result?.factorRequired) showFactor(true);
       if (!res.ok) {
         fail(
-          result.error ||
+          (typeof result?.error === 'string' && result.error) ||
             (res.status === 429
               ? 'Too many attempts. Please try later.'
               : 'Unable to complete your request.')
         );
+        return;
+      }
+      if (
+        mode === 'forgot' || mode === 'reset'
+          ? result?.ok !== true
+          : typeof result?.admin !== 'boolean' || typeof result.email !== 'string'
+      ) {
+        fail('The server did not confirm your request. Check your account before trying again.');
         return;
       }
       if (mode === 'forgot')
@@ -180,8 +189,8 @@ export function AuthForm({
         window.location.replace(
           mode === 'reset' ? base + '/sign-in' : result.admin ? '/admin' : base + '/account'
         );
-    } catch {
-      fail('Unable to connect. Please try again.');
+    } catch (error) {
+      fail(requestMessage(error, 'Unable to connect. Please try again.'));
     } finally {
       pending(false);
     }

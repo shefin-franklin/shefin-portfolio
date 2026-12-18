@@ -16,11 +16,29 @@ import { editorView, fitsPortfolio } from '../services/portfolio-workflow.ts';
 export const readPortfolio: RequestHandler = async (_req, res) => {
   res.json(editorView(await load()));
 };
-export const publishedPortfolio: RequestHandler = async (_req, res) => {
+export const publishedPortfolio: RequestHandler = async (req, res) => {
   const site = await loadPublished();
   if (site.maintenance) {
     res.set('Retry-After', '60');
     return res.status(503).json({ maintenance: true, revision: site.revision });
+  }
+  // Scope responses only after removing drafts and future entries. Keep the
+  // full endpoint for sitemap generation and existing clients.
+  const { view, slug } = req.query;
+  if (view === 'home') {
+    site.blog = site.blog.slice(0, 3);
+    site.projects = site.projects.slice(0, 3);
+  } else if (view === 'blog' || view === 'projects') {
+    site[view === 'blog' ? 'projects' : 'blog'] = [];
+    if (typeof slug === 'string') {
+      const items = site[view];
+      const index = items.findIndex((item) => item.slug === slug);
+      const entry = items[index];
+      // Detail pages use only the title and slug of the following entry.
+      site[view] = entry ? [entry] : [];
+      if (entry && items.length > 1)
+        site[view].push({ ...items[(index + 1) % items.length], content: '' });
+    }
   }
   res.json(site);
 };

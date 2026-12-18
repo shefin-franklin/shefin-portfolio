@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse } from '@/lib/http';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -117,7 +118,7 @@ export function ReviewQueue({ data }: { data: ReviewData }) {
     start(async () => {
       setError('');
       try {
-        const response = await fetch('/api/admin/reviews', {
+        const response = await fetchResponse('/api/admin/reviews', {
           method: 'POST',
           headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, action, revision: approved.revision })

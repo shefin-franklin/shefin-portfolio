@@ -202,6 +202,24 @@ test('site tools and access controls', async (t) => {
     assert.deepEqual(result.socialLinks, links.socialLinks);
     await request('admin/portfolio', 'PUT', { ...live, revision: result.revision });
   });
+  await t.test('public page views share a revision and only send requested entries', async () => {
+    const all = await request('portfolio');
+    const home = await request('portfolio?view=home');
+    assert.equal(home.revision, all.revision);
+    for (const view of ['blog', 'projects']) {
+      const other = view === 'blog' ? 'projects' : 'blog';
+      const list = await request('portfolio?view=' + view);
+      assert.deepEqual(home[view], all[view].slice(0, 3));
+      assert.deepEqual(list[view], all[view]);
+      assert.deepEqual(list[other], []);
+      const last = list[view].at(-1);
+      const detail = await request('portfolio?view=' + view + '&slug=' + last.slug);
+      assert.deepEqual(detail[view], [last, { ...list[view][0], content: '' }]);
+      assert.deepEqual(detail[other], []);
+      assert.equal(detail.revision, all.revision);
+      assert.deepEqual((await request('portfolio?view=' + view + '&slug=missing-slug'))[view], []);
+    }
+  });
   await t.test('backups, public visibility, scheduled changes and stale restore', async () => {
     const site = await request('admin/portfolio');
     const [deleted, next, ...rest] = site.blog;
@@ -225,6 +243,10 @@ test('site tools and access controls', async (t) => {
       slug: deleted.slug
     });
     assert.equal((await request('admin/portfolio')).blog[0].published, false);
+    for (const hidden of [deleted, next]) {
+      assert.deepEqual((await request('portfolio?view=blog&slug=' + hidden.slug)).blog, []);
+    }
+    assert.deepEqual((await request('portfolio?view=home')).blog, rest.slice(0, 3));
     const { revision } = await tools('schedule');
     await tools('schedule', 'POST', {
       revision,
@@ -237,6 +259,9 @@ test('site tools and access controls', async (t) => {
     );
     // Visibility follows the clock even before the background job persists the transition.
     await request('portfolio', 'GET', undefined, 503);
+    const paused = await request('portfolio?view=blog&slug=' + next.slug, 'GET', undefined, 503);
+    assert.equal(paused.blog, undefined);
+    assert.equal(paused.maintenance, true);
     assert.equal((await request('admin/portfolio')).maintenance, true);
     assert.deepEqual((await tools('schedule')).entries, []);
     await tick();

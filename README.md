@@ -58,6 +58,7 @@ Run these commands from the repository root. The API tests create disposable dat
 npm run typecheck
 npm run lint:strict
 npm run test:api
+npm run test:http
 npm run build
 ```
 
@@ -158,6 +159,8 @@ Keep `JWT_SECRET` stable across restarts and replicas. The API derives a key fro
 Open **Edit portfolio → Maintenance mode** as an owner or admin. Confirm to pause the homepage, blog and project pages. Turning it off restores each open URL automatically. A manual toggle cancels any scheduled maintenance window. Existing submissions and unsaved form inputs stay separate. Sign-in, administration and legal pages stay available.
 
 The portfolio API, sitemap and individual entry image routes return HTTP 503 with a retry interval during maintenance. Public pages render a temporary notice. Existing static screenshots and third-party caches can remain visible.
+
+The homepage requests up to three public entries per section. Listings request their own section, and detail pages request one entry and a preview of the next. The full `GET /api/portfolio` response remains available. All views apply publication and maintenance rules before selecting entries. Hidden tabs pause live updates and check the current revision when you return.
 
 The API checks schedules on startup and every five seconds. Public reads also check the current time at maintenance and publication boundaries. Keep Express running for timely updates to open pages.
 
@@ -286,6 +289,8 @@ For live Google indexing status, enable the Search Console API in Google Cloud a
 **Inspect URL** reads Google’s last known coverage state. Indexing requests still go through Search Console. No credentials are needed for the other reports.
 
 ## Diagnosing API failures
+
+The dashboard checks the session before loading protected routes. An expired session sends you to sign-in. A failed session check returns HTTP 503 with a retry link that keeps your URL. If a save times out, keep your draft and check the saved version in a second tab before submitting again. The client never retries a write automatically.
 
 Express sets `X-Request-Id` on each response. For unexpected server errors, match the reference in the dashboard or browser Network panel to the API log entry. The error handler records the route template, method, status and error category without logging request bodies, cookies or database messages.
 

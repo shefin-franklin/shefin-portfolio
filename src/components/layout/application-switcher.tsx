@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse } from '@/lib/http';
 import { usePathname } from 'next/navigation';
 import { useRef, useState, type SubmitEvent } from 'react';
 import {
@@ -68,7 +69,7 @@ export function ApplicationSwitcher({
     setBusy(true);
     setError('');
     try {
-      const response = await fetch(
+      const response = await fetchResponse(
         '/api/admin/applications' + (mode === 'rename' ? '/' + current.id : ''),
         {
           method: mode === 'rename' ? 'PATCH' : 'POST',
@@ -81,6 +82,7 @@ export function ApplicationSwitcher({
         setError(result.error || 'Unable to save application.');
         return;
       }
+      if (typeof result?.id !== 'string' || !result.id) throw Error();
       setMode(null);
       if (mode === 'rename') window.location.reload();
       else select(result.id);

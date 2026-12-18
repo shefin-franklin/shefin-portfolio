@@ -1,8 +1,7 @@
-import { redirect } from 'next/navigation';
-import { getApplications } from '@/lib/backend';
+import { requirePortfolio } from '@/lib/backend';
 import { SiteTools } from '@/features/site-tools/dashboard';
 
 export default async function ToolsPage() {
-  if ((await getApplications()).current.id !== 'portfolio') redirect('/admin/overview');
+  await requirePortfolio();
   return <SiteTools />;
 }

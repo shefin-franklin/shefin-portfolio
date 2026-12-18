@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse, readJson } from '@/lib/http';
 import { ApplicationSwitcher } from './application-switcher';
 import { canNavigate, type Application } from '@/lib/applications';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -123,6 +124,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
         <SidebarMenuButton
           render={
             <Link
+              prefetch={false}
               href={item.url}
               aria-label={item.title}
               aria-current={active ? 'page' : undefined}
@@ -187,6 +189,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
                     key={child.title}
                     render={
                       <Link
+                        prefetch={false}
                         href={child.url}
                         aria-label={child.title}
                         aria-current={active ? 'page' : undefined}
@@ -239,6 +242,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
                 <SidebarMenuSubButton
                   render={
                     <Link
+                      prefetch={false}
                       href={child.url}
                       aria-label={child.title}
                       aria-current={active ? 'page' : undefined}
@@ -300,12 +304,15 @@ function NavUser() {
               <DropdownMenuItem
                 onClick={async () => {
                   if (!canNavigate()) return;
-                  const response = await fetch('/api/auth/logout', {
+                  const response = await fetchResponse('/api/auth/logout', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: '{}'
                   }).catch(() => null);
-                  if (response?.ok) {
+                  if (
+                    response?.ok &&
+                    (await readJson<{ ok?: boolean }>(response).catch(() => null))?.ok === true
+                  ) {
                     // Discard was confirmed before signing out. Clear private caches on navigation.
                     window.dispatchEvent(new Event('dashboard:signed-out'));
                     window.location.replace('/auth/sign-in');

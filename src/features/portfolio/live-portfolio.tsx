@@ -15,28 +15,51 @@ export function LivePortfolio({
   const router = useRouter();
   useEffect(() => {
     let active = true;
+    let observed = revision;
+    const [, section, slug] = window.location.pathname.split('/');
+    const probe =
+      missing && (section === 'blog' || section === 'projects') && slug
+        ? '/api/portfolio?' + new URLSearchParams({ view: section, slug })
+        : '/api/portfolio?view=home';
     let current: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
     let backoff = 500;
     async function watch() {
       clearTimeout(timer);
+      if (!active || document.hidden || !navigator.onLine) return;
       current?.abort();
       const request = new AbortController();
       current = request;
       try {
         const response = await fetch(
-          revision === null ? '/api/portfolio' : '/api/portfolio/updates?since=' + revision,
+          observed === null ? probe : '/api/portfolio/updates?since=' + observed,
           {
             cache: 'no-store',
             signal: AbortSignal.any([request.signal, AbortSignal.timeout(26000)])
           }
         );
-        if (!response.ok && response.status !== 503) throw Error();
+        if (!response.ok && !(observed === null && response.status === 503)) throw Error();
         const update = await response.json();
-        if (!Number.isSafeInteger(update.revision)) throw Error();
+        if (
+          !Number.isSafeInteger(update?.revision) ||
+          (observed === null &&
+            (response.ok
+              ? !Array.isArray(update.blog) || !Array.isArray(update.projects)
+              : update.maintenance !== true))
+        )
+          throw Error();
         if (request.signal.aborted) return;
         backoff = 500;
-        if (revision !== update.revision) {
+        // A missing route may be restored between server rendering and hydration.
+        // Begin long polling only once we've checked the slug is still absent.
+        if (
+          missing &&
+          observed === null &&
+          response.ok &&
+          !update[section]?.some((entry: { slug: string }) => entry.slug === slug)
+        )
+          observed = update.revision;
+        if (observed !== update.revision) {
           // Next retains a not-found boundary on a soft refresh of the same URL.
           if (missing) {
             window.location.reload();
@@ -55,19 +78,27 @@ export function LivePortfolio({
       }
     }
     function resume() {
-      if (!document.hidden) void watch();
+      if (document.hidden || !navigator.onLine) {
+        clearTimeout(timer);
+        current?.abort();
+      } else void watch();
+    }
+    function restored(event: PageTransitionEvent) {
+      if (event.persisted) resume();
     }
     void watch();
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('online', resume);
-    window.addEventListener('pageshow', resume);
+    window.addEventListener('offline', resume);
+    window.addEventListener('pageshow', restored);
     return () => {
       active = false;
       current?.abort();
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('online', resume);
-      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('offline', resume);
+      window.removeEventListener('pageshow', restored);
     };
   }, [revision, router, missing]);
   return null;

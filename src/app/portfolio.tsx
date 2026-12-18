@@ -14,14 +14,19 @@ import { offline, resolvePage } from '@/features/portfolio/public-site';
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
 
-function Reconnecting() {
-  return (
-    <p role='status' className={styles.wrap}>
-      Projects and posts are temporarily unavailable. Reconnecting…
-    </p>
-  );
-}
 export function Frame({ site, children }: { site: Portfolio; children: ReactNode }) {
+  if (site === offline)
+    return (
+      <main className='flex min-h-dvh items-center justify-center p-6'>
+        <LivePortfolio revision={null} />
+        <section className='max-w-md space-y-4 text-center' role='status'>
+          <h1 className='text-2xl font-semibold'>Temporarily unavailable</h1>
+          <p className='text-muted-foreground'>
+            We couldn’t load the portfolio. Reconnecting automatically…
+          </p>
+        </section>
+      </main>
+    );
   const profiles = profileLinks(site);
   if (site.maintenance)
     return (
@@ -32,8 +37,8 @@ export function Frame({ site, children }: { site: Portfolio; children: ReactNode
     );
   return (
     <Showcase name={site.name} github={site.github}>
-      <LivePortfolio revision={site === offline ? null : site.revision} />
-      {site !== offline && <Visit />}
+      <LivePortfolio revision={site.revision} />
+      <Visit />
       <main>{children}</main>
       <footer className={styles.wrap}>
         <Brand name={site.name} />
@@ -66,7 +71,6 @@ export function Entries({
   section: Section;
   home?: boolean;
 }) {
-  if (site === offline) return <Reconnecting />;
   const projects = section === 'projects';
   const items = home ? site[section].slice(0, 3) : site[section];
   return (
@@ -86,7 +90,12 @@ export function Entries({
         {items.map((item) => {
           const { topics, minutes } = summarize(item);
           return (
-            <Link className={styles.entry} href={'/' + section + '/' + item.slug} key={item.slug}>
+            <Link
+              prefetch={false}
+              className={styles.entry}
+              href={'/' + section + '/' + item.slug}
+              key={item.slug}
+            >
               {projects ? (
                 <Cover item={item} section={section} />
               ) : (
@@ -132,9 +141,7 @@ export async function Collection({ section, slug }: { section: Section; slug?: s
   return (
     <Frame site={site}>
       <StructuredData site={site} section={section} slug={slug} />
-      {site === offline ? (
-        <Reconnecting />
-      ) : item ? (
+      {item ? (
         <Detail section={section} item={item} items={site[section]} author={site.name} />
       ) : (
         <Browse section={section} items={site[section].map(summarize)} />

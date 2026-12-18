@@ -1,3 +1,4 @@
+import { fetchResponse } from '@/lib/http';
 import type { Role } from '../../../server/src/workflow';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
@@ -94,7 +95,7 @@ export async function perform({
     : member
       ? 'accounts/' + encodeURIComponent(member.id)
       : 'accounts';
-  const response = await fetch('/api/admin/' + path, {
+  const response = await fetchResponse('/api/admin/' + path, {
     method: registration ? 'PATCH' : 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({

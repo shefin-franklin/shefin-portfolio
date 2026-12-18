@@ -1,4 +1,5 @@
 'use client';
+import { fetchResponse, readJson, requestMessage, RequestError } from '@/lib/http';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ export function Visit() {
       const key = 'viewed:' + path;
       const first = !sessionStorage.getItem(key);
       sessionStorage.setItem(key, '1');
-      void fetch('/api/visit', {
+      void fetchResponse('/api/visit', {
         method: 'POST',
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
@@ -81,10 +82,11 @@ export function Contact() {
           className='grid gap-4 sm:grid-cols-2'
           onSubmit={async (event) => {
             event.preventDefault();
+            if (pending) return;
             setPending(true);
             setMessage('');
             try {
-              const response = await fetch('/api/contact', {
+              const response = await fetchResponse('/api/contact', {
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'omit',
                 method: 'POST',
@@ -95,10 +97,15 @@ export function Contact() {
                   response,
                   'Unable to send your message. Please try again.'
                 );
+              const result = await readJson<{ ok?: boolean }>(response);
+              if (result?.ok !== true)
+                throw new RequestError(
+                  'Delivery could not be confirmed. Your message is still here.'
+                );
               setDraft(emptyDraft);
               setMessage('Thanks, your message was received.');
             } catch (error) {
-              setMessage(error instanceof Error ? error.message : 'Please try again.');
+              setMessage(requestMessage(error, 'Unable to send your message. Please try again.'));
             } finally {
               setPending(false);
             }
