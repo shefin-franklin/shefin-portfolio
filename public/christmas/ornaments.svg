@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140">
+  <defs>
+    <radialGradient id="ruby" cx=".34" cy=".25" r=".79">
+      <stop stop-color="#fd8173"/><stop offset=".38" stop-color="#d63640"/>
+      <stop offset=".72" stop-color="#9d1126"/><stop offset=".93" stop-color="#610f21"/>
+      <stop offset="1" stop-color="#bd5050"/>
+    </radialGradient>
+    <radialGradient id="fir" cx=".34" cy=".25" r=".79">
+      <stop stop-color="#6ab6a4"/><stop offset=".38" stop-color="#248571"/>
+      <stop offset=".72" stop-color="#08524b"/><stop offset=".93" stop-color="#083635"/>
+      <stop offset="1" stop-color="#387b70"/>
+    </radialGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#ae7338"/><stop offset=".28" stop-color="#fff1bd"/>
+      <stop offset=".6" stop-color="#e1af5d"/><stop offset=".84" stop-color="#ab7137"/>
+      <stop offset="1" stop-color="#ffeaba"/>
+    </linearGradient>
+    <linearGradient id="foil" x2=".25" y2="1">
+      <stop stop-color="#fff6d3"/><stop offset=".5" stop-color="#ffdfa0"/>
+      <stop offset="1" stop-color="#cb8e4c"/>
+    </linearGradient>
+    <g id="glass">
+      <circle cx="60" cy="80" r="54" stroke="#ffedc2" stroke-opacity=".28"/>
+      <path fill="#fff" opacity=".18" d="M16 75C16 47 46 29 66 34Q32 42 16 75"/>
+      <path d="M98 51a48 48 0 0 1-3 62" fill="none" stroke="#fff9dc" stroke-width="2" opacity=".27"/>
+      <path d="M15 96q16 33 50 29-32-3-50-29" fill="#ffcc9d" opacity=".25"/>
+      <path d="M60 1v6a6 6 0 1 0 .1 0" fill="none" stroke="#e1bd80" stroke-width="2"/>
+      <path d="M46 32l2-13q12-3 24 0l2 13q-14-4-28 0" fill="url(#brass)"/>
+      <path d="M47 22q13-3 26 0M46 31q14-4 28 0" fill="none" stroke="#ffe4a9" stroke-width="1.5"/>
+    </g>
+    <path id="arm" d="M0 0v-33m-7 6 7 7 7-7M-9-18l9 9 9-9"/>
+    <path id="pine" d="M0-46l-9 16h5l-9 14h7l-11 16h34L6-16h7L4-30h5Z"/>
+    <path id="spark" d="M0-6Q1-1 5 0 1 1 0 6-1 1-5 0-1-1 0-6"/>
+  </defs>
+  <!-- Each half is one pendant, including its loop. -->
+  <use href="#glass" fill="url(#ruby)"/>
+  <g transform="translate(60 80)" fill="none" stroke="#ffe4ac" stroke-width="2.35" stroke-linecap="round">
+    <use href="#arm"/><use href="#arm" transform="rotate(60)"/>
+    <use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/>
+    <use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+  </g>
+  <g fill="#ffdf9a">
+    <circle cx="43" cy="50" r="2"/><circle cx="77" cy="50" r="2"/>
+    <circle cx="26" cy="80" r="2"/><circle cx="94" cy="80" r="2"/>
+    <circle cx="43" cy="110" r="2"/><circle cx="77" cy="110" r="2"/>
+  </g>
+  <g transform="translate(120)">
+    <use href="#glass" fill="url(#fir)"/>
+    <g fill="url(#foil)">
+      <use href="#spark" x="60" y="47"/>
+      <use href="#pine" transform="translate(60 103) scale(1.08)"/>
+      <use href="#pine" transform="translate(35 100) scale(.64)"/>
+      <use href="#pine" transform="translate(85 100) scale(.64)"/>
+      <path d="M22 108q31-12 75 2-40-7-75-2"/>
+    </g>
+    <g fill="#ffe5b6">
+      <circle cx="42" cy="62" r="1.8"/><circle cx="78" cy="58" r="1.5"/>
+      <circle cx="25" cy="73" r="1.4"/><circle cx="89" cy="66" r="1.8"/>
+      <circle cx="97" cy="82" r="1.2"/><circle cx="69" cy="114" r="1.6"/>
+    </g>
+  </g>
+</svg>
