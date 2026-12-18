@@ -1,7 +1,8 @@
-import { defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
+import { defaultChristmas, defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
 
 // Public content only. Used before the first save and when the API is offline.
 export const initial: Portfolio = {
+  christmas: { ...defaultChristmas },
   maintenance: false,
   revision: 0,
   name: 'Shefin Franklin',

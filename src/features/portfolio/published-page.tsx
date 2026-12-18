@@ -5,6 +5,7 @@ import { Showcase, Brand } from '@/app/showcase';
 import styles from '@/app/showcase.module.css';
 import { MaintenanceState, NotFoundState } from '@/components/status-states';
 import type { PublicPage, PublicView, VisiblePage } from '../../../server/src/shared/public-page';
+import { ChristmasOverlay } from './christmas/overlay';
 import { LivePortfolio } from './live-portfolio';
 import dynamic from 'next/dynamic';
 import { Visit } from './visitor';
@@ -66,6 +67,9 @@ function Content({ page, origin }: { page: VisiblePage; origin: string }) {
   const profiles = site.links;
   return (
     <Showcase name={site.name} github={site.github}>
+      {site.christmas?.enabled && (
+        <ChristmasOverlay snow={site.christmas.snow} home={page.kind === 'home'} />
+      )}
       <main>
         <StructuredData page={page} origin={origin} />
         {page.kind === 'home' ? (

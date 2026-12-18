@@ -1,0 +1,102 @@
+/* Anchor the garland just below the header. It scrolls out with the page,
+   leaving the sticky navigation and the reading area unobstructed. */
+.overlay {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+  --branch-width: min(9vw, 8.25rem);
+  --lights-width: min(48vw, 28rem);
+}
+.overlay[data-home='true'] {
+  --branch-width: min(16vw, 17rem);
+  --lights-width: min(47vw, 36rem);
+}
+.overlay::before,
+.overlay::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  width: var(--branch-width);
+  aspect-ratio: 5 / 3;
+  background: url('/christmas/evergreen.svg') top center / contain no-repeat;
+}
+.overlay::before {
+  left: 0;
+}
+.overlay::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+.lights {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--lights-width);
+  aspect-ratio: 600 / 92;
+  background: url('/christmas/lights.svg') top center / contain no-repeat;
+}
+
+/* Keep flakes in the margins. Moving two tiled layers avoids timers, canvas
+   work and large collections of independently animated DOM nodes. */
+.snow {
+  position: fixed;
+  inset: 65px 0 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000, transparent 22%, transparent 78%, #000);
+}
+.snow::before,
+.snow::after {
+  content: '';
+  position: absolute;
+  inset: -420px -35px 0;
+  background: url('/christmas/snow.svg') repeat;
+  background-size: 260px 420px;
+  opacity: 0.72;
+}
+.snow::after {
+  opacity: 0.38;
+  background-size: 169px 273px;
+  background-position: 77px 25px;
+}
+:global([data-mode='light']) .snow {
+  filter: brightness(0.47) sepia(0.25) hue-rotate(145deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .snow::before {
+    animation: fall 24s linear infinite;
+  }
+  .snow::after {
+    animation: fall 34s linear infinite;
+    --travel: 273px;
+    animation-delay: -12s;
+  }
+}
+@keyframes fall {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(24px, calc(var(--travel, 420px) / 2));
+  }
+  100% {
+    transform: translate(0, var(--travel, 420px));
+  }
+}
+@media (max-width: 767px) {
+  .overlay,
+  .overlay[data-home='true'] {
+    --branch-width: min(14vw, 4rem);
+    --lights-width: min(63vw, 16rem);
+  }
+  .snow {
+    opacity: 0.65;
+    mask-image: linear-gradient(to right, #000, transparent 12%, transparent 88%, #000);
+  }
+}
+@media print, (forced-colors: active) {
+  .overlay {
+    display: none;
+  }
+}

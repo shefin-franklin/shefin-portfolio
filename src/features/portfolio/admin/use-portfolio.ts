@@ -7,12 +7,15 @@ import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
 import type { WorkingCopy } from '../../../../server/src/workflow';
 
-type Save = (WorkingCopy & { supersede?: string }) | Pick<WorkingCopy, 'revision' | 'maintenance'>;
+type Save =
+  | (WorkingCopy & { supersede?: string })
+  | Pick<WorkingCopy, 'revision' | 'maintenance'>
+  | Pick<WorkingCopy, 'revision' | 'christmas'>;
 class RevisionConflict extends Error {}
 async function save(site: Save): Promise<WorkingCopy> {
-  const toggle = !('blog' in site);
-  const response = await fetchResponse('/api/admin/portfolio' + (toggle ? '/maintenance' : ''), {
-    method: toggle ? 'PATCH' : 'PUT',
+  const path = 'blog' in site ? '' : 'maintenance' in site ? '/maintenance' : '/christmas';
+  const response = await fetchResponse('/api/admin/portfolio' + path, {
+    method: path ? 'PATCH' : 'PUT',
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...site,

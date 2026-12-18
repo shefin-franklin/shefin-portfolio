@@ -2,6 +2,7 @@
 import { useSelector } from '@tanstack/react-form';
 import { useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
+import { ChristmasSettings } from '@/features/portfolio/admin/christmas-settings';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import Link from 'next/link';
 import PageContainer from '@/components/layout/page-container';
@@ -23,6 +24,7 @@ import {
 const schema = portfolioSchema
   .omit({
     maintenance: true,
+    christmas: true,
     revision: true,
     projects: true,
     blog: true
@@ -55,7 +57,8 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const newer = initial.revision > site.revision;
   const conflict =
     newer && dirty && JSON.stringify(schema.parse(site)) !== JSON.stringify(schema.parse(initial));
-  const maintenanceActive = newer ? initial.maintenance : site.maintenance;
+  const current = newer ? initial : site;
+  const maintenanceActive = current.maintenance;
   useEffect(() => {
     if (newer && !saving && !conflict) {
       setSite(initial);
@@ -63,6 +66,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
     }
   }, [initial, newer, conflict, form, dirty, saving, setSite]);
   const toggling = mutation.variables && !('blog' in mutation.variables);
+  const updatingChristmas = toggling && 'christmas' in mutation.variables;
 
   return (
     <PageContainer
@@ -126,7 +130,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                 Maintenance mode
               </label>
               <span role='status' className='bg-muted rounded-full px-2 py-1 text-xs'>
-                {saving && toggling
+                {saving && toggling && !updatingChristmas
                   ? 'Updating…'
                   : maintenanceActive
                     ? 'Maintenance active'
@@ -138,7 +142,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                 ? 'Visitors see a maintenance notice. Switch off to reopen their pages automatically.'
                 : 'Replace the homepage, blog and projects with a maintenance notice. Admin access stays available.'}
             </p>
-            {toggling && mutation.error && (
+            {toggling && !updatingChristmas && mutation.error && (
               <p role='alert' className='text-destructive text-sm'>
                 {mutation.error.message}
               </p>
@@ -157,6 +161,13 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
           />
         </CardContent>
       </Card>
+      <ChristmasSettings
+        value={current.christmas}
+        saving={saving && !!updatingChristmas}
+        disabled={saving || conflict}
+        error={updatingChristmas ? mutation.error?.message : undefined}
+        onChange={(christmas) => mutation.mutate({ revision: current.revision, christmas })}
+      />
       {site.linkedin === undefined && (
         <p role='alert' className='mb-4 text-sm text-destructive'>
           Update the portfolio API to enable saving social links.

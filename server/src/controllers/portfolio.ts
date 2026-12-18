@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { portfolioSchema } from '../portfolio-schema.ts';
+import { christmasSchema, portfolioSchema } from '../portfolio-schema.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { areas, mergeArea, type ReviewData } from '../workflow.ts';
@@ -12,6 +12,21 @@ export const readPortfolio: RequestHandler = async (_req, res) => {
   res.json(editorView(await load()));
 };
 const stale = { error: 'This request has changed. Refresh before continuing.' };
+// Change only decoration settings. The same revision check and notification path
+// used by the editor protect concurrent saves and wake already-open pages.
+export const setChristmas: RequestHandler = async (req, res) => {
+  const { christmas, revision } = z
+    .strictObject({ christmas: christmasSchema, revision: z.int().nonnegative() })
+    .parse(req.body);
+  const state = await load();
+  if (revision !== state.approved.revision) return res.status(409).json(stale);
+  if (!isDeepStrictEqual(christmas, state.approved.christmas)) {
+    state.approved.christmas = christmas;
+    if (!(await commit(state))) return res.status(409).json(stale);
+  }
+  res.json(editorView(state));
+};
+
 // A toggle cannot publish a draft, replace a review or save incomplete profile fields.
 export const setMaintenance: RequestHandler = async (req, res) => {
   const { maintenance, revision } = z

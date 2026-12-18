@@ -59,10 +59,11 @@ export function changedEntries(before: Portfolio['blog'], after: Portfolio['blog
 
 export function mergeArea(live: Portfolio, proposal: Portfolio, area: Area): Portfolio {
   if (area === 'profile')
-    // Only the dedicated admin switch changes availability, even for old reviews.
+    // Content edits and old reviews must preserve both live display switches.
     return {
       ...proposal,
       maintenance: live.maintenance,
+      christmas: live.christmas,
       blog: live.blog,
       projects: live.projects,
       revision: live.revision

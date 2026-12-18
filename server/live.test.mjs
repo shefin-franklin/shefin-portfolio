@@ -146,6 +146,45 @@ test('scoped updates and scheduled wakeups', async (t) => {
       await request(updates, 'GET', undefined, 401, other);
     }
   );
+  await t.test(
+    'Christmas decorations update live and stay separate from profile edits',
+    async () => {
+      const path = 'admin/portfolio/christmas';
+      const before = await request('admin/portfolio');
+      assert.deepEqual(before.christmas, { enabled: false, snow: true });
+      const change = { revision: before.revision, christmas: { enabled: true, snow: false } };
+      await request(path, 'PATCH', change, 401, '');
+      await request(path, 'PATCH', change, 403, editor);
+      await request(path, 'PATCH', { ...change, maintenance: true }, 400);
+      await request(path, 'PATCH', { ...change, christmas: { enabled: true, snow: 'no' } }, 400);
+
+      const [live, saved] = await Promise.all([
+        request(
+          'portfolio/updates?since=' + before.revision + '&view=home',
+          'GET',
+          undefined,
+          200,
+          ''
+        ),
+        request(path, 'PATCH', change, 200, admin)
+      ]);
+      assert.deepEqual(live.page.profile.christmas, change.christmas);
+      assert.equal(saved.revision, before.revision + 1);
+      assert.equal(live.revision, saved.revision);
+      await request(path, 'PATCH', change, 409);
+      const same = await request(path, 'PATCH', { ...change, revision: saved.revision });
+      assert.equal(same.revision, saved.revision);
+
+      // A dashboard built before the switches existed omits this field.
+      const legacy = await request('admin/portfolio', 'PUT', { ...saved, christmas: undefined });
+      assert.deepEqual(legacy.christmas, change.christmas);
+      const off = await request(path, 'PATCH', {
+        revision: legacy.revision,
+        christmas: before.christmas
+      });
+      assert.deepEqual(off.christmas, before.christmas);
+    }
+  );
   await t.test('public snapshots exclude hidden content and match the saved revision', async () => {
     const site = await request('admin/portfolio');
     const [post, second] = site.blog;

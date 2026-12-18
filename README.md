@@ -156,6 +156,10 @@ Keep `JWT_SECRET` stable across restarts and replicas. The API derives a key fro
 
 ### Live updates and maintenance
 
+Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin`. The overlay starts off. It adds evergreen branches, ornaments and lights to the homepage, blog and projects while keeping the existing layout, colours and fonts. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
+
+Both switches save immediately and update open public pages without saving other profile edits. Switching decorations off removes the overlay and remembers the snowfall preference. Restoring a content backup leaves these settings unchanged.
+
 Open **Edit portfolio → Maintenance mode** as an owner or admin. Confirm to pause the homepage, blog and project pages. Turning it off restores each open URL automatically. A manual toggle cancels any scheduled maintenance window. Existing submissions and unsaved form inputs stay separate. Sign-in, administration and legal pages stay available.
 
 The portfolio API, sitemap and individual entry image routes return HTTP 503 with a retry interval during maintenance. Public pages render a temporary notice. Existing static screenshots and third-party caches can remain visible.

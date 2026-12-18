@@ -15,6 +15,7 @@ import { teamRole } from '../services/identity.ts';
 import {
   readPortfolio,
   savePortfolio,
+  setChristmas,
   setMaintenance,
   reviews,
   decide
@@ -43,6 +44,7 @@ dashboard.use(
   }
 );
 dashboard.patch('/admin/portfolio/maintenance', setMaintenance);
+dashboard.patch('/admin/portfolio/christmas', setChristmas);
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);
 dashboard.route('/admin/reviews').get(reviews).post(adminLimit, decide);
 dashboard.get('/admin/accounts', selectApplication, listAccounts);

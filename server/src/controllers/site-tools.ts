@@ -129,6 +129,7 @@ function describe(event: string, status: number) {
     if (event.endsWith('return')) return 'Changes requested';
     if (event.endsWith('withdraw')) return 'Submission discarded';
   }
+  if (event.includes('/portfolio/christmas')) return 'Christmas decorations updated';
   if (event.includes('/maintenance') || event.includes('/schedule'))
     return 'Maintenance settings updated';
   if (event.includes('/history/')) return 'Portfolio restored';
@@ -492,7 +493,13 @@ export const snapshot: RequestHandler = async (req, res) => {
       ...entry,
       published: false
     });
-  } else state.approved = { ...old, revision, maintenance: state.approved.maintenance };
+  } else
+    state.approved = {
+      ...old,
+      revision,
+      maintenance: state.approved.maintenance,
+      christmas: state.approved.christmas
+    };
   if (
     !portfolioSchema.safeParse(state.approved).success ||
     !fitsPortfolio(state.approved, state.submissions)

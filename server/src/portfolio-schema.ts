@@ -140,7 +140,11 @@ const entries = z
     for (const entry of items) if (!entry.published) delete entry.publishAt;
     return items;
   });
+// Older documents keep the regular site until an administrator opts in.
+export const christmasSchema = z.strictObject({ enabled: z.boolean(), snow: z.boolean() });
+export const defaultChristmas = { enabled: false, snow: true };
 export const portfolioSchema = z.object({
+  christmas: christmasSchema.default(defaultChristmas),
   maintenance: z.boolean().default(false),
   revision: z.int().nonnegative(),
   name: line,
