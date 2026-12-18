@@ -1,3 +1,4 @@
+import { pagePath } from '../shared/page-head.ts';
 import { publicDates, type PageDates } from './public-dates.ts';
 import { publicPage, type PublicView, type PublicPage } from '../shared/public-page.ts';
 import { signal } from './live.ts';
@@ -90,15 +91,18 @@ function publishedAt(site: Portfolio, window?: Window) {
 
 // Generate a public view only when a listener needs it. Tabs on the same page
 // share the promise, including the database read for a cross-instance wakeup.
-export function publicViews(local?: Portfolio) {
-  let source: Promise<Portfolio> | undefined;
+type Publication = Awaited<ReturnType<typeof loadPublication>>;
+export function publicViews(local?: Publication) {
+  let source: Promise<Publication> | undefined;
   const pages = new Map<string, Promise<PublicPage>>();
   return (view: PublicView, slug?: string) => {
     const key = view + '/' + (slug ?? '');
     const existing = pages.get(key);
     if (existing) return existing;
-    source ??= local ? Promise.resolve(local) : loadPublished();
-    const result = source.then((site) => publicPage(site, view, slug));
+    source ??= local ? Promise.resolve(local) : loadPublication();
+    const result = source.then(({ site, modified }) =>
+      publicPage(site, view, slug, modified?.[pagePath(view, slug)])
+    );
     pages.set(key, result);
     return result;
   };
@@ -108,9 +112,9 @@ const waiting = new Set<Listener>();
 let timer: ReturnType<typeof setInterval> | undefined;
 
 /** A successful local commit already has the approved document in memory. */
-function notify(revision: number, site?: Portfolio) {
+function notify(revision: number, publication?: Publication) {
   if (!waiting.size) return;
-  const views = publicViews(site);
+  const views = publicViews(publication);
   for (const send of waiting) send(revision, views);
 }
 
@@ -144,11 +148,12 @@ export async function commit(state: State) {
       },
       { upsert: true }
     );
+    const modified = publicDates(state.original, state.approved, state.modified, at);
     const write = await collection.replaceOne(
       { _id: 'site', revision },
       {
         ...state.approved,
-        modified: publicDates(state.original, state.approved, state.modified, at),
+        modified,
         ...(state.window && { window: state.window }),
         revision: revision + 1,
         submissions: state.submissions,
@@ -158,7 +163,12 @@ export async function commit(state: State) {
     );
     if (write.matchedCount || write.upsertedCount) {
       state.approved.revision = revision + 1;
-      if (waiting.size) notify(state.approved.revision, publishedAt(state.approved, state.window));
+      state.modified = modified;
+      if (waiting.size)
+        notify(state.approved.revision, {
+          site: publishedAt(state.approved, state.window),
+          modified
+        });
       onCommit?.(state);
       void signal('portfolio');
       return true;
@@ -183,8 +193,8 @@ export async function watchChanges() {
       if (waiting.size) {
         // Read the newest published document once, even if several writes
         // arrived before MongoDB delivered this event.
-        const site = await loadPublished();
-        notify(site.revision, site);
+        const publication = await loadPublication();
+        notify(publication.site.revision, publication);
       }
     }
   } finally {

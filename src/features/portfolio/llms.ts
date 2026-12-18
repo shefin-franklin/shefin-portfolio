@@ -9,7 +9,10 @@ function plain(value: string) {
 }
 
 /** The public HTML pages remain the canonical sources for citations. */
-export function renderLlms(origin: string, { name, profile, projects, posts }: DiscoveryIndex) {
+export function renderLlms(
+  origin: string,
+  { name, profile, projects, posts, pages }: DiscoveryIndex
+) {
   const lines = ['# ' + plain(name), ''];
   if (profile) {
     lines.push(
@@ -20,9 +23,13 @@ export function renderLlms(origin: string, { name, profile, projects, posts }: D
     );
   }
 
+  const dates = new Map(pages.map(({ path, modified }) => [path, modified]));
   function links(entries: DiscoveryIndex['posts']) {
     return entries.map(({ path, title, summary, date, topics }) => {
-      const context = [date, topics?.map(plain).join(', ')].filter(Boolean).join(' · ');
+      const modified = dates.get(path);
+      const context = [date, modified && 'Updated ' + modified, topics?.map(plain).join(', ')]
+        .filter(Boolean)
+        .join(' · ');
       return `- [${plain(title)}](${origin}${path}) — ${plain(summary)}${context ? ' (' + context + ')' : ''}`;
     });
   }
@@ -34,6 +41,12 @@ export function renderLlms(origin: string, { name, profile, projects, posts }: D
     `- [All projects](${origin}/projects)`,
     `- [All posts](${origin}/blog)`
   );
+  for (const { label, url } of profile?.links ?? []) {
+    const profileUrl = new URL(url);
+    if (profileUrl.protocol !== 'https:' || profileUrl.username || profileUrl.password) continue;
+    const href = profileUrl.href.replaceAll('(', '%28').replaceAll(')', '%29');
+    lines.push(`- [${plain(label)}](${href})`);
+  }
   if (projects?.length) lines.push('', '## Projects', '', ...links(projects));
   if (posts.length) lines.push('', '## Blog', '', ...links(posts));
   lines.push(

@@ -15,17 +15,19 @@ export function publicDates(before: Portfolio, after: Portfolio, previous: PageD
     if (changed) dates[path] = stamp;
     else if (previous[path]) dates[path] = previous[path];
   }
-  const profileChanged = before.name !== after.name;
-  let homeChanged =
-    profileChanged ||
+  // Every page includes the public author graph and profile links.
+  const profileChanged =
+    before.name !== after.name ||
     before.bio !== after.bio ||
     before.college !== after.college ||
-    before.degree !== after.degree ||
     before.github !== after.github ||
     before.linkedin !== after.linkedin ||
-    before.contact !== after.contact ||
-    before.contactUrl !== after.contactUrl ||
     !isDeepStrictEqual(before.socialLinks, after.socialLinks);
+  let homeChanged =
+    profileChanged ||
+    before.degree !== after.degree ||
+    before.contact !== after.contact ||
+    before.contactUrl !== after.contactUrl;
   for (const section of ['blog', 'projects'] as const) {
     const old = before[section].filter((entry) => entry.published && !entry.publishAt);
     const live = after[section].filter((entry) => entry.published && !entry.publishAt);

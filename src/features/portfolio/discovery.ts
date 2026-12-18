@@ -24,7 +24,16 @@ const indexSchema = z.object({
     .min(3),
   posts: z.array(summary.extend({ path: z.string().regex(/^\/blog\/[a-z0-9-]+$/) })),
   // Older compact indexes only supplied the author's name, paths and RSS summaries.
-  profile: z.object({ bio: z.string(), college: z.string(), degree: z.string() }).optional(),
+  profile: z
+    .object({
+      bio: z.string(),
+      college: z.string(),
+      degree: z.string(),
+      links: z
+        .array(z.object({ label: z.string(), url: z.url({ protocol: /^https?$/ }) }))
+        .optional()
+    })
+    .optional(),
   projects: z
     .array(summary.extend({ path: z.string().regex(/^\/projects\/[a-z0-9-]+$/) }))
     .optional()

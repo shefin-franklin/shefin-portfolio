@@ -1,4 +1,4 @@
-import type { Portfolio } from '../portfolio-schema.ts';
+import { profileLinks, type Portfolio } from '../portfolio-schema.ts';
 import { entryTopics, type Section } from './entries.ts';
 
 /** Keep the sitemap, RSS and AI reader index on one public revision without sending bodies. */
@@ -25,5 +25,11 @@ export function discovery(site: Portfolio, dates: Record<string, string> = {}) {
   const { name, bio, degree, college } = site;
   const posts = entries('blog');
   const projects = entries('projects');
-  return { name, profile: { bio, degree, college }, pages, posts, projects };
+  return {
+    name,
+    profile: { bio, degree, college, links: profileLinks(site) },
+    pages,
+    posts,
+    projects
+  };
 }

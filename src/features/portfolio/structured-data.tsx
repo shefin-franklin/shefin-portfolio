@@ -1,5 +1,5 @@
-import { labels, pageHead } from '../../../server/src/shared/page-head';
-import { previewSchema } from './previews';
+import { labels } from '../../../server/src/shared/page-head';
+import { pagePreview } from './previews';
 import { entryTopics, type Entry, type Section, type Summary } from './entries';
 import type { VisiblePage } from '../../../server/src/shared/public-page';
 
@@ -9,7 +9,9 @@ function graphFor(page: VisiblePage, origin: string) {
   const home = origin + '/';
   const author = { '@id': home + '#author' };
   const website = { '@id': home + '#website' };
-  const head = pageHead(site, page.section, page.item);
+  const head = pagePreview(page, origin);
+  const { url: imageUrl, width, height } = head.image;
+  const image = { '@type': 'ImageObject', url: imageUrl, width, height };
   const graph: object[] = [
     {
       '@type': 'Person',
@@ -35,6 +37,9 @@ function graphFor(page: VisiblePage, origin: string) {
     name: head.title,
     description: head.description,
     inLanguage: 'en',
+    dateModified: page.modified,
+    primaryImageOfPage: image,
+    thumbnailUrl: imageUrl,
     isPartOf: website
   };
   // Use one identity for each work wherever it appears, including featured cards.
@@ -67,7 +72,6 @@ function graphFor(page: VisiblePage, origin: string) {
       '@id': home + '#page',
       ...common,
       url: home,
-      ...previewSchema(origin),
       mainEntity: author,
       hasPart: featured.length ? featured : undefined
     });
@@ -98,7 +102,6 @@ function graphFor(page: VisiblePage, origin: string) {
     graph.push({
       '@type': 'CollectionPage',
       ...webPage,
-      ...previewSchema(origin, section),
       mainEntity: {
         '@type': 'ItemList',
         numberOfItems: page.items.length,
@@ -116,32 +119,38 @@ function graphFor(page: VisiblePage, origin: string) {
 
   const { item } = page;
   const work = describeWork(section, item);
-  const image = {
-    '@type': 'ImageObject',
-    url: origin + '/share/' + section + '/' + item.slug,
-    width: 1200,
-    height: 630
-  };
   // Project links can point to docs, a repository or a demo. Keep the local page canonical.
   const links = [item.url, section === 'projects' && item.demo].filter(Boolean);
   graph.push({
     '@type': 'WebPage',
     ...webPage,
-    primaryImageOfPage: image,
     mainEntity: { '@id': work['@id'] },
     relatedLink: links.length ? links : undefined
   });
-  graph.push({ ...work, image });
+  graph.push({ ...work, image, dateModified: page.modified });
   return graph;
 }
 
 /** Render on the server and refresh on edits. Escape markup from author-supplied text. */
 export function StructuredData({ page, origin }: { page: VisiblePage; origin: string }) {
   const data = { '@context': 'https://schema.org', '@graph': graphFor(page, origin) };
+  // React hoists these tags to the head and removes obsolete values on a live edit.
+  const post = page.section === 'blog' && page.item;
   return (
-    <script
-      type='application/ld+json'
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
-    />
+    <>
+      {post && (
+        <>
+          {post.date && <meta property='article:published_time' content={post.date} />}
+          {page.modified && <meta property='article:modified_time' content={page.modified} />}
+          {entryTopics(post).map((topic) => (
+            <meta key={topic} property='article:tag' content={topic} />
+          ))}
+        </>
+      )}
+      <script
+        type='application/ld+json'
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
+      />
+    </>
   );
 }

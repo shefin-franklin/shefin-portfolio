@@ -11,7 +11,8 @@ import { LivePortfolio } from './live-portfolio';
 import dynamic from 'next/dynamic';
 import { Visit } from './visitor';
 import { StructuredData } from './structured-data';
-import { pageHead } from '../../../server/src/shared/page-head';
+import { useRouter } from 'next/navigation';
+import { pagePreview } from './previews';
 
 // Keep the home contact form, list filters and detail actions in separate
 // client bundles. Each active view still renders to HTML on the server.
@@ -26,27 +27,38 @@ export function PublishedPage({ initial, view, slug, origin }: Props) {
   // The server keys this component by route and initial revision. A restored
   // database may restart its counter, so a changed revision can also be lower.
   const [page, setLive] = useState(initial);
+  const router = useRouter();
   useEffect(() => {
     if (page === initial) return;
-    const head =
-      page.kind === 'maintenance'
-        ? { title: 'Under maintenance', description: '' }
-        : page.kind === 'missing'
-          ? { title: 'Page not found', description: '' }
-          : pageHead(page.profile, page.section, page.item);
-    document.title = head.title;
-    // Keep the tab and existing preview tags consistent between navigations.
-    for (const tag of document.querySelectorAll(
-      'meta[property="og:title"],meta[name="twitter:title"]'
-    )) {
-      tag.setAttribute('content', head.title);
+    if (page.kind === 'maintenance' || page.kind === 'missing' || page.kind !== initial.kind) {
+      // Next owns the robots and canonical tags when a page closes or reopens.
+      router.refresh();
+      return;
     }
-    for (const tag of document.querySelectorAll(
-      'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]'
-    )) {
-      tag.setAttribute('content', head.description);
+    const { title, description, image, keywords } = pagePreview(page, origin);
+    // Update existing Next metadata without remounting forms or resetting archive filters.
+    document.title = title;
+    const tags: Record<string, string> = {
+      author: page.profile.name,
+      keywords: keywords.join(','),
+      description,
+      thumbnail: image.url,
+      'og:site_name': page.profile.name,
+      'og:title': title,
+      'og:description': description,
+      'og:image': image.url,
+      'og:image:alt': image.alt,
+      'twitter:title': title,
+      'twitter:description': description,
+      'twitter:image': image.url,
+      'twitter:image:alt': image.alt
+    };
+    for (const [name, content] of Object.entries(tags)) {
+      document
+        .querySelector<HTMLMetaElement>(`meta[name="${name}"], meta[property="${name}"]`)
+        ?.setAttribute('content', content);
     }
-  }, [page, initial]);
+  }, [page, initial, origin, router]);
   return (
     <>
       <Visit enabled={page.kind !== 'maintenance' && page.kind !== 'missing'} />

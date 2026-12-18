@@ -71,3 +71,26 @@ test('older compact indexes still list posts and link to the project archive', (
   assert.ok(guide.includes(origin + posts[0].path));
   assert.doesNotMatch(guide, /undefined|\n## Projects/);
 });
+
+test('guide reflects current profiles and page changes without exposing contact addresses', () => {
+  const site = {
+    ...initial,
+    github: 'https://github.com/new-profile',
+    linkedin: '',
+    contactUrl: 'mailto:private@example.org',
+    socialLinks: [{ label: 'Notes', url: 'https://example.org/writing(1)' }]
+  };
+  const path = '/projects/' + site.projects[0].slug;
+  const stamp = '2026-01-01T11:30:00.000Z';
+  const guide = renderLlms(origin, discovery(site, { [path]: stamp }));
+  assert.ok(guide.includes('[GitHub](https://github.com/new-profile)'));
+  assert.ok(guide.includes('writing%281%29'));
+  assert.equal(guide.split('\n').filter((line) => line.includes(stamp)).length, 1);
+  assert.ok(
+    guide
+      .split('\n')
+      .find((line) => line.includes(stamp))
+      .includes(path)
+  );
+  assert.doesNotMatch(guide, /private@example|LinkedIn/);
+});

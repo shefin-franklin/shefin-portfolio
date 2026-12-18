@@ -1,45 +1,24 @@
 import type { Metadata } from 'next';
 import { siteOrigin } from '@/app/site-origin';
-import { labels, pageHead } from '../../../server/src/shared/page-head';
-import { entryTopics, type Section } from './entries';
-import { offline, resolvePage } from './public-site';
-import { pagePreviews } from './previews';
+import { labels } from '../../../server/src/shared/page-head';
+import type { Section } from './entries';
+import { resolvePage } from './public-site';
+import { pagePreview } from './previews';
 
 /** Generate canonical URLs and social previews from the same public data as the page. */
 export async function details(section?: Section, slug?: string): Promise<Metadata> {
-  const { site, item } = await resolvePage(section, slug);
-  if (site === offline)
+  const page = await resolvePage(section, slug);
+  if (!page)
     return {
       title: section ? labels[section] : 'Portfolio',
       robots: { index: true, follow: true, nosnippet: true }
     };
-  if (site.maintenance)
+  if (page.kind === 'maintenance')
     return { title: 'Under maintenance', robots: { index: true, follow: true, nosnippet: true } };
-  const { title, description } = pageHead(site, section, item);
   const origin = await siteOrigin();
-  const path = section ? '/' + section + (slug ? '/' + slug : '') : '/';
-  const url = origin + path;
-  const preview = pagePreviews[section ?? 'home'];
-  const images = item
-    ? [
-        {
-          url: origin + '/share' + path,
-          width: 1200,
-          height: 630,
-          type: 'image/png',
-          alt: item.title + ' by ' + site.name
-        }
-      ]
-    : [
-        {
-          url: origin + preview.wide,
-          width: preview.width,
-          height: preview.height,
-          type: 'image/png',
-          alt: site.name + ' ' + (section ? labels[section] : 'portfolio homepage')
-        }
-      ];
-  const topics = item ? entryTopics(item) : [];
+  const site = page.profile;
+  const { title, description, url, image, keywords } = pagePreview(page, origin);
+  const images = [image];
   return {
     title: { absolute: title },
     description,
@@ -56,16 +35,16 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
       follow: true,
       googleBot: { 'max-image-preview': 'large', 'max-snippet': -1 }
     },
-    keywords: [site.name, site.name.split(' ')[0], site.name + ' portfolio', ...topics],
-    other: { thumbnail: item ? origin + '/share' + path : origin + preview.square },
+    keywords,
+    other: { thumbnail: image.url },
     openGraph: {
       title,
       description,
       siteName: site.name,
       url,
       images,
-      ...(section === 'blog' && item
-        ? { type: 'article' as const, authors: [origin], tags: topics, publishedTime: item.date }
+      ...(page.section === 'blog' && page.item
+        ? { type: 'article' as const, authors: [origin] }
         : { type: 'website' as const })
     },
     twitter: { card: 'summary_large_image', title, description, images }

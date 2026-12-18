@@ -1,3 +1,4 @@
+import { pagePath } from '../shared/page-head.ts';
 import { discovery } from '../shared/discovery.ts';
 import type { RequestHandler } from 'express';
 import {
@@ -32,6 +33,14 @@ export const publishedPortfolio: RequestHandler = async (req, res) => {
       site[view] = entry ? [entry] : [];
       if (entry && items.length > 1)
         site[view].push({ ...items[(index + 1) % items.length], content: '' });
+    }
+  }
+  // Send only the requested public page's timestamp, never the stored map.
+  if (view === 'home' || view === 'blog' || view === 'projects') {
+    const entry = view !== 'home' && typeof slug === 'string' ? site[view][0]?.slug : undefined;
+    if (!slug || entry) {
+      const stamp = modified?.[pagePath(view, entry)];
+      if (stamp) res.set('X-Page-Modified', stamp);
     }
   }
   res.json(site);

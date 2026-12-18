@@ -44,3 +44,27 @@ test('only published changes advance modification dates', () => {
   assert.equal(next[path], dates[path]);
   assert.equal(publicDates(published, draft, next, now)['/blog/new'], undefined);
 });
+
+test('archive copy changes with its featured work, and no longer mentions removed entries', () => {
+  for (const section of ['blog', 'projects']) {
+    const first = { title: 'A new public title' };
+    const current = pageHead(initial, section, undefined, first);
+    assert.ok(current.description.includes(first.title));
+    assert.ok(!pageHead(initial, section).description.includes(first.title));
+    assert.ok(current.title.includes(initial.name));
+  }
+});
+
+test('public author changes update all attributed pages, but contact edits only update home', () => {
+  const now = new Date('2026-03-01T10:00:00Z');
+  const author = { ...initial, bio: 'A new biography.' };
+  const dates = publicDates(initial, author, {}, now);
+  assert.equal(dates['/projects/' + initial.projects[0].slug], now.toISOString());
+  assert.equal(dates['/blog/' + initial.blog[0].slug], now.toISOString());
+  const contact = { ...author, contact: 'Find my work' };
+  const later = new Date('2026-04-01T10:00:00Z');
+  assert.deepEqual(publicDates(author, contact, dates, later), {
+    ...dates,
+    '/': later.toISOString()
+  });
+});

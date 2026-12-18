@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { publicPage } from '../../../server/src/shared/public-page';
 import { notFound } from 'next/navigation';
 import { fetchResponse } from '@/lib/http';
 import { apiOrigin } from '@/lib/api-origin';
@@ -10,7 +11,10 @@ import { isScheduled, type Section } from './entries';
 export const offline: Portfolio = { ...initial, github: '', linkedin: '', blog: [], projects: [] };
 /** Deduplicate metadata and page reads within a request without retaining stale pages. */
 export const getSite = cache(
-  async (view: Section | 'home' | 'all' = 'home', slug?: string): Promise<Portfolio> => {
+  async (
+    view: Section | 'home' | 'all' = 'home',
+    slug?: string
+  ): Promise<Portfolio & { pageModified?: string }> => {
     try {
       const query =
         view === 'all' ? '' : '?' + new URLSearchParams({ view, ...(slug && { slug }) });
@@ -28,6 +32,7 @@ export const getSite = cache(
         const site = portfolioSchema.parse(await res.json());
         return {
           ...site,
+          pageModified: res.headers.get('X-Page-Modified') ?? undefined,
           blog: site.blog.filter((i) => i.published && !isScheduled(i)),
           projects: site.projects.filter((i) => i.published && !isScheduled(i))
         };
@@ -40,17 +45,12 @@ export const getSite = cache(
   }
 );
 
-// An outage must not turn a real URL into a permanent 404 or an empty sitemap.
-export async function getPublishedSite(section?: Section, slug?: string) {
-  const site = await getSite(section ?? 'all', slug);
-  if (site === offline) throw Error('Published portfolio temporarily unavailable');
-  return site;
-}
-
-// Page rendering and metadata must agree on which published URLs exist.
-export async function resolvePage(section?: Section, slug?: string) {
-  const site = await getSite(section ?? 'home', slug);
-  const item = section && site[section].find((entry) => entry.slug === slug);
-  if (site !== offline && slug && !item && !site.maintenance) notFound();
-  return { site, item };
-}
+// Share one validated snapshot between server HTML, metadata and structured data.
+export const resolvePage = cache(async (section?: Section, slug?: string) => {
+  const view = section ?? 'home';
+  const site = await getSite(view, slug);
+  if (site === offline) return null;
+  const page = publicPage(site, view, slug, site.pageModified);
+  if (page.kind === 'missing') notFound();
+  return page;
+});

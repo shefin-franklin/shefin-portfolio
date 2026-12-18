@@ -1,15 +1,7 @@
 import { discoveryResponse, xml } from '@/features/portfolio/discovery';
-import { pagePreviews } from '@/features/portfolio/previews';
+import { imagePath } from '@/features/portfolio/previews';
 
 export const dynamic = 'force-dynamic';
-
-/** Match each canonical URL with the image used in its social preview. */
-function imagePath(path: string) {
-  if (path === '/') return pagePreviews.home.wide;
-  if (path === '/blog') return pagePreviews.blog.wide;
-  if (path === '/projects') return pagePreviews.projects.wide;
-  return '/share' + path;
-}
 
 /** Omit unknown modification times instead of dating every page on each crawl. */
 export function GET() {
@@ -21,7 +13,7 @@ export function GET() {
           '<url><loc>' + xml(origin + path) + '</loc>',
           modified ? '<lastmod>' + modified + '</lastmod>' : '',
           '<image:image><image:loc>' +
-            xml(origin + imagePath(path)) +
+            xml(origin + imagePath(path, modified)) +
             '</image:loc></image:image></url>'
         ].join('')
       ),

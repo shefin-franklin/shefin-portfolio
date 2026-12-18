@@ -242,6 +242,16 @@ test('scoped updates and scheduled wakeups', async (t) => {
       index.pages.filter((page) => page.modified).map((page) => page.path),
       ['/', '/blog', '/blog/' + post.slug]
     );
+    const stamp = index.pages.find((page) => page.path === '/blog/' + post.slug).modified;
+    assert.ok(stamp);
+    assert.equal(detail.page.modified, stamp);
+    assert.equal(list.page.modified, index.pages.find((page) => page.path === '/blog').modified);
+    assert.equal(home.page.modified, index.pages.find((page) => page.path === '/').modified);
+    const head = await fetch(
+      'http://127.0.0.1:' + server.address().port + '/api/portfolio?view=blog&slug=' + post.slug
+    );
+    assert.equal(head.headers.get('X-Page-Modified'), stamp);
+    await head.text();
     const paused = await request('admin/portfolio/maintenance', 'PATCH', {
       maintenance: true,
       revision: saved.revision
