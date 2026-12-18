@@ -4,7 +4,7 @@ import { fetchResponse } from '@/lib/http';
 import { apiOrigin } from '@/lib/api-origin';
 import { initial } from '../../../server/src/portfolio-defaults';
 import { portfolioSchema, type Portfolio } from '../../../server/src/portfolio-schema';
-import type { Section } from './entries';
+import { isScheduled, type Section } from './entries';
 
 // This sentinel tells live updates to retry a full read, even at revision zero.
 export const offline: Portfolio = { ...initial, github: '', linkedin: '', blog: [], projects: [] };
@@ -28,8 +28,8 @@ export const getSite = cache(
         const site = portfolioSchema.parse(await res.json());
         return {
           ...site,
-          blog: site.blog.filter((i) => i.published),
-          projects: site.projects.filter((i) => i.published)
+          blog: site.blog.filter((i) => i.published && !isScheduled(i)),
+          projects: site.projects.filter((i) => i.published && !isScheduled(i))
         };
       }
     } catch {

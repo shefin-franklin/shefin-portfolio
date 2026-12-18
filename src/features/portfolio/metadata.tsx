@@ -44,7 +44,13 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
     title: { absolute: title },
     description,
     authors: [{ name: site.name, url: origin }],
-    alternates: { canonical: url, types: { 'application/rss+xml': origin + '/feed.xml' } },
+    alternates: {
+      canonical: url,
+      types: {
+        'application/rss+xml': origin + '/feed.xml',
+        ...(!section && { 'text/plain': origin + '/llms.txt' })
+      }
+    },
     robots: {
       index: true,
       follow: true,

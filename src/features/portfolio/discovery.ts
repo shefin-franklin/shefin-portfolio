@@ -5,6 +5,13 @@ import { fetchResponse } from '@/lib/http';
 import { apiOrigin } from '@/lib/api-origin';
 import { siteOrigin } from '@/app/site-origin';
 
+const summary = z.object({
+  title: z.string(),
+  summary: z.string(),
+  date: z.iso.date().optional(),
+  topics: z.array(z.string()).optional()
+});
+
 const indexSchema = z.object({
   name: z.string().min(1),
   pages: z
@@ -15,15 +22,15 @@ const indexSchema = z.object({
       })
     )
     .min(3),
-  posts: z.array(
-    z.object({
-      path: z.string().regex(/^\/blog\/[a-z0-9-]+$/),
-      title: z.string(),
-      summary: z.string(),
-      date: z.iso.date().optional()
-    })
-  )
+  posts: z.array(summary.extend({ path: z.string().regex(/^\/blog\/[a-z0-9-]+$/) })),
+  // Older compact indexes only supplied the author's name, paths and RSS summaries.
+  profile: z.object({ bio: z.string(), college: z.string(), degree: z.string() }).optional(),
+  projects: z
+    .array(summary.extend({ path: z.string().regex(/^\/projects\/[a-z0-9-]+$/) }))
+    .optional()
 });
+
+export type DiscoveryIndex = z.infer<typeof indexSchema>;
 
 /** During a rolling upgrade older APIs return the full public portfolio for unknown views. */
 async function readIndex() {
@@ -54,8 +61,8 @@ export function xml(text: string) {
 
 /** A transient outage must never replace a crawler's last good index with an empty one. */
 export async function discoveryResponse(
-  type: string,
-  render: (origin: string, index: z.infer<typeof indexSchema>) => string
+  type: 'application/xml' | 'application/rss+xml' | 'text/plain',
+  render: (origin: string, index: DiscoveryIndex) => string
 ) {
   const [origin, index] = await Promise.all([siteOrigin(), readIndex().catch(() => null)]);
   const headers = { 'Cache-Control': 'no-store' };
@@ -64,7 +71,8 @@ export async function discoveryResponse(
       status: 503,
       headers: { ...headers, 'Retry-After': '60' }
     });
-  return new Response('<?xml version="1.0" encoding="UTF-8"?>\n' + render(origin, index), {
+  const prefix = type === 'text/plain' ? '' : '<?xml version="1.0" encoding="UTF-8"?>\n';
+  return new Response(prefix + render(origin, index), {
     headers: { ...headers, 'Content-Type': type + '; charset=utf-8' }
   });
 }

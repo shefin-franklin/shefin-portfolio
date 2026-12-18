@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "concurrently -k \"node --env-file-if-exists=.env.local server/src/index.ts --local\" \"next dev\"",
     "api": "node --env-file-if-exists=.env.local server/src/index.ts --local",
+    "test:discovery": "node --test tests/discovery.test.mjs",
     "test:http": "node --test tests/http.test.mjs",
     "test:api": "npm --prefix server test",
     "build": "next build",

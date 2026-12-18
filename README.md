@@ -59,6 +59,7 @@ npm run typecheck
 npm run lint:strict
 npm run test:api
 npm run test:http
+npm run test:discovery
 npm run build
 ```
 
@@ -275,6 +276,7 @@ Open [Google Search Console](https://search.google.com/search-console/welcome) a
 | [Homepage](https://www.shefin.dev/) | Loads without signing in and displays the correct name, bio and published work |
 | [robots.txt](https://www.shefin.dev/robots.txt) | Allows public pages and lists the sitemap on the primary domain |
 | [sitemap.xml](https://www.shefin.dev/sitemap.xml) | Lists canonical URLs for the homepage, blog, projects and published entries, each with its preview image |
+| [llms.txt](https://www.shefin.dev/llms.txt) | Provides a Markdown guide to the public profile, projects and blog posts for AI readers |
 | [feed.xml](https://www.shefin.dev/feed.xml) | Returns an RSS feed of published blog posts in the order set by the editor |
 
 1. In Search Console, open **Sitemaps**. For the Domain property, paste `https://www.shefin.dev/sitemap.xml`. Click **Submit** and check for **Success**.
@@ -284,7 +286,9 @@ Open [Google Search Console](https://search.google.com/search-console/welcome) a
 
 The sitemap includes `lastmod` only when the server has recorded a public change for that URL. Existing pages without a known modification time omit the field until a relevant edit. Draft edits and toggling maintenance leave these dates unchanged. The optional date in the editor is the publication date and appears in the feed when supplied.
 
-Both XML routes read a compact public index from `/api/portfolio?view=discovery`. During maintenance or an API outage they return HTTP 503 with a retry interval. Deploy the Express API and Next.js frontend together. The frontend can read the previous public portfolio format during a rolling deployment.
+The homepage links to `/llms.txt` as a plain-text alternative. It uses the current public biography, education, titles, summaries, dates and tags. Each entry links to its canonical HTML page. Those pages share the same author and work identifiers in JSON-LD. This helps readers trace a summary back to its source. AI services decide which pages they crawl or cite.
+
+The sitemap, RSS feed and `/llms.txt` read a compact public index from `/api/portfolio?view=discovery`. During maintenance or an API outage they return HTTP 503 with a retry interval. Deploy the Express API and Next.js frontend together. The frontend can read the previous public portfolio format during a rolling deployment. With an older compact index, the guide links to the project archive until the API supplies individual project summaries.
 
 ### 4. Help readers find the right page
 

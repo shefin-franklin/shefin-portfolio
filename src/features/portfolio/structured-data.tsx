@@ -1,6 +1,6 @@
 import { labels, pageHead } from '../../../server/src/shared/page-head';
 import { previewSchema } from './previews';
-import { entryTopics } from './entries';
+import { entryTopics, type Entry, type Section, type Summary } from './entries';
 import type { VisiblePage } from '../../../server/src/shared/public-page';
 
 /** Use the same canonical author and website identifiers on every public URL. */
@@ -37,14 +37,39 @@ function graphFor(page: VisiblePage, origin: string) {
     inLanguage: 'en',
     isPartOf: website
   };
+  // Use one identity for each work wherever it appears, including featured cards.
+  function describeWork(section: Section, entry: Summary | Entry) {
+    const topics = 'topics' in entry ? entry.topics : entryTopics(entry);
+    const base = origin + '/' + section;
+    const url = base + '/' + entry.slug;
+    return {
+      '@type': section === 'blog' ? 'BlogPosting' : 'CreativeWork',
+      '@id': url + '#work',
+      url,
+      name: entry.title,
+      headline: entry.title,
+      description: entry.summary,
+      author,
+      inLanguage: 'en',
+      datePublished: entry.date,
+      keywords: topics.length ? topics : undefined,
+      mainEntityOfPage: { '@id': url + '#page' },
+      isPartOf: { '@id': base + '#page' }
+    };
+  }
   if (page.kind === 'home') {
+    const featured = [
+      ...page.projects.map((entry) => describeWork('projects', entry)),
+      ...page.blog.map((entry) => describeWork('blog', entry))
+    ];
     graph.push({
       '@type': 'ProfilePage',
       '@id': home + '#page',
       ...common,
       url: home,
       ...previewSchema(origin),
-      mainEntity: author
+      mainEntity: author,
+      hasPart: featured.length ? featured : undefined
     });
     return graph;
   }
@@ -81,7 +106,8 @@ function graphFor(page: VisiblePage, origin: string) {
           '@type': 'ListItem',
           position: i + 1,
           url: base + '/' + entry.slug,
-          name: entry.title
+          name: entry.title,
+          item: describeWork(section, entry)
         }))
       }
     });
@@ -89,31 +115,23 @@ function graphFor(page: VisiblePage, origin: string) {
   }
 
   const { item } = page;
-  const work = { '@id': url + '#work' };
+  const work = describeWork(section, item);
   const image = {
     '@type': 'ImageObject',
     url: origin + '/share/' + section + '/' + item.slug,
     width: 1200,
     height: 630
   };
-  graph.push({ '@type': 'WebPage', ...webPage, primaryImageOfPage: image, mainEntity: work });
-  // Project URLs can point to a live website, documentation or a repository.
-  // Describe the work without claiming every link is a source-code repository.
+  // Project links can point to docs, a repository or a demo. Keep the local page canonical.
+  const links = [item.url, section === 'projects' && item.demo].filter(Boolean);
   graph.push({
-    '@type': section === 'blog' ? 'BlogPosting' : 'CreativeWork',
-    ...work,
-    name: item.title,
-    headline: item.title,
-    url,
-    mainEntityOfPage: { '@id': webPage['@id'] },
-    author,
-    description: item.summary,
-    keywords: entryTopics(item),
-    datePublished: item.date,
-    inLanguage: 'en',
-    image,
-    isPartOf: { '@id': base + '#page' }
+    '@type': 'WebPage',
+    ...webPage,
+    primaryImageOfPage: image,
+    mainEntity: { '@id': work['@id'] },
+    relatedLink: links.length ? links : undefined
   });
+  graph.push({ ...work, image });
   return graph;
 }
 
