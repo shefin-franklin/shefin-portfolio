@@ -6,7 +6,7 @@ Shefin Franklin’s personal site and publishing dashboard. Next.js renders the 
 | --- | --- | --- |
 | [![Portfolio homepage](public/portfolio-homepage.png)](https://www.shefin.dev/) | [![Blog listing](public/portfolio-blog.png)](https://www.shefin.dev/blog) | [![Project listing](public/portfolio-projects.png)](https://www.shefin.dev/projects) |
 
-[Quick start](#local-development) · [Publishing](#managing-the-portfolio) · [Roles](#roles-and-permissions) · [Site settings](#site-settings) · [Deployment](#deployment) · [Google Search](#get-the-site-into-google-search) · [Troubleshooting](#diagnosing-api-failures)
+[Quick start](#local-development) · [Publishing](#managing-the-portfolio) · [Live updates](#live-updates-and-maintenance) · [Roles](#roles-and-permissions) · [Site settings](#site-settings) · [Deployment](#deployment) · [Google Search](#get-the-site-into-google-search) · [Troubleshooting](#diagnosing-api-failures)
 
 ## Local development
 
@@ -164,7 +164,24 @@ The homepage requests up to three public entries per section. Listings request t
 
 The API sets a timer for the next publication or maintenance boundary on startup and after each portfolio commit. A five-second check covers missed deadlines and schedules written by other instances. Public reads also check the current time at maintenance and publication boundaries. Keep Express running for timely updates to open pages.
 
-Each visible portfolio tab holds a request to `/api/portfolio/updates` for up to 20 seconds. Allow these requests through the proxy without caching. A save wakes waiting requests immediately and the page reloads its published data. Unapproved changes stay private. Network latency and background tab suspension can delay rendering.
+#### How a save reaches an open page
+
+1. Next.js renders HTML, page metadata and structured data from the same request-scoped read. Visitors can read the page before JavaScript loads.
+2. After hydration, a visible tab opens one long poll such as `GET /api/portfolio/updates?since=42&view=blog`. Detail pages also include `slug`. The API registers the listener before checking the revision so a save during page load is picked up.
+3. After MongoDB accepts a write, Express filters out drafts and future entries. It builds each requested view once for the waiting tabs. Home and listing cards contain summaries, reading times and cover information. Only a detail view contains an article body. Maintenance and missing entries return a status and revision only.
+4. The response includes the page and its revision. React applies that data in place and subscribes again. Normal updates preserve the open contact form and list filters. Private editors request only a revision and use a separate authenticated read to reconcile changes.
+
+The 20-second timeout is an idle heartbeat. A save can complete the request immediately. Network distance, database writes, server cold starts and browser scheduling all affect how soon the change appears. The browser resumes from its last revision after a disconnect, so it can skip intermediate versions and show the latest state.
+
+#### Verify a deployment
+
+Deploy the API and frontend together. During a rolling deployment, update the API first. Older clients still receive revision-only responses. Keep the API near MongoDB, bypass CDN caching for `/api/*` and allow requests longer than 20 seconds through every proxy.
+
+Open a published entry and the dashboard side by side in visible windows. In the visitor window, filter the Network panel by `portfolio/updates`. Save an edit to the published entry. The pending request should return JSON containing `revision` and `page`, the displayed text should change, and the next request should use that revision. A pending request while idle is expected. To measure latency, time the save to the visible text change. The full duration of a long poll includes time spent waiting for a save.
+
+[Live API tests](server/live.test.mjs) cover private data isolation, reconnects, scheduled maintenance and the public response format. Run them with `npm run test:api` against local MongoDB.
+
+#### Dashboard and multi-instance updates
 
 Dashboard tabs use one authenticated request to `/api/admin/updates` for dashboard data. It returns opaque change tokens scoped to the signed-in account and selected application. The browser refreshes affected queries and open views, while the portfolio editor keeps its revision checks. Only the analytics view subscribes to visit updates. Health probes still run every 15 seconds.
 
@@ -309,7 +326,11 @@ If local development reports `Cannot find module './sitemap.ts'` after switching
 
 | Task | Files |
 | --- | --- |
-| Change public layouts or page composition | [`src/app/portfolio.tsx`](src/app/portfolio.tsx) and [`src/app/page.tsx`](src/app/page.tsx) |
+| Change server-rendered page composition | [`src/app/portfolio.tsx`](src/app/portfolio.tsx) and [`published-page.tsx`](src/features/portfolio/published-page.tsx) |
+| Edit the homepage, contact form, lists or articles | [`home.tsx`](src/features/portfolio/home.tsx), [`contact.tsx`](src/features/portfolio/contact.tsx), [`browser.tsx`](src/features/portfolio/browser.tsx) and [`detail.tsx`](src/features/portfolio/detail.tsx) |
+| Change public response fields and card summaries | [`server/src/shared/public-page.ts`](server/src/shared/public-page.ts) and [`entries.ts`](server/src/shared/entries.ts) |
+| Trace a public update from Express to React | [`public-portfolio.ts`](server/src/controllers/public-portfolio.ts) and [`live-portfolio.tsx`](src/features/portfolio/live-portfolio.tsx) |
+| Update live titles and JSON-LD | [`page-head.ts`](src/features/portfolio/page-head.ts) and [`structured-data.tsx`](src/features/portfolio/structured-data.tsx) |
 | Adjust published content loading and outage handling | [`src/features/portfolio/public-site.ts`](src/features/portfolio/public-site.ts) |
 | Update search and sharing previews | [`src/features/portfolio/metadata.tsx`](src/features/portfolio/metadata.tsx), [`previews.ts`](src/features/portfolio/previews.ts) and the wide and square screenshots in `public/portfolio-*.png` |
 | Change entry editing or cover selection | [`src/features/portfolio/admin/entry-editor.tsx`](src/features/portfolio/admin/entry-editor.tsx) and [`cover-picker.tsx`](src/features/portfolio/admin/cover-picker.tsx) |

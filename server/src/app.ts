@@ -3,7 +3,7 @@ import { audit } from './services/activity.ts';
 import { track, contact, readScreens } from './controllers/site-tools.ts';
 import { enterDemo } from './controllers/demo.ts';
 import { resolveApplication } from './controllers/applications.ts';
-import { publishedPortfolio, watchPortfolio } from './controllers/portfolio.ts';
+import { publishedPortfolio, watchPortfolio } from './controllers/public-portfolio.ts';
 import express from 'express';
 import { handleError, requestContext } from './middleware/errors.ts';
 import cookieParser from 'cookie-parser';

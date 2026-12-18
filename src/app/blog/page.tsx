@@ -1,6 +1,7 @@
 import { details } from '@/features/portfolio/metadata';
-import { Collection } from '../portfolio';
+import { PortfolioPage } from '../portfolio';
 export const generateMetadata = () => details('blog');
+/** Render the published blog listing and subscribe to that section only. */
 export default function Page() {
-  return <Collection section='blog' />;
+  return <PortfolioPage section='blog' />;
 }

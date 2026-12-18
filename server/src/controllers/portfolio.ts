@@ -4,77 +4,13 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { areas, mergeArea, type ReviewData } from '../workflow.ts';
 
-import {
-  load,
-  loadPublished,
-  commit,
-  subscribe,
-  latestRevision
-} from '../services/portfolio-store.ts';
+import { load, commit } from '../services/portfolio-store.ts';
 import { editorView, fitsPortfolio } from '../services/portfolio-workflow.ts';
 
+/** This controller handles private editing. Public reads live in public-portfolio.ts. */
 export const readPortfolio: RequestHandler = async (_req, res) => {
   res.json(editorView(await load()));
 };
-export const publishedPortfolio: RequestHandler = async (req, res) => {
-  const site = await loadPublished();
-  if (site.maintenance) {
-    res.set('Retry-After', '60');
-    return res.status(503).json({ maintenance: true, revision: site.revision });
-  }
-  // Scope responses only after removing drafts and future entries. Keep the
-  // full endpoint for sitemap generation and existing clients.
-  const { view, slug } = req.query;
-  if (view === 'home') {
-    site.blog = site.blog.slice(0, 3);
-    site.projects = site.projects.slice(0, 3);
-  } else if (view === 'blog' || view === 'projects') {
-    site[view === 'blog' ? 'projects' : 'blog'] = [];
-    if (typeof slug === 'string') {
-      const items = site[view];
-      const index = items.findIndex((item) => item.slug === slug);
-      const entry = items[index];
-      // Detail pages use only the title and slug of the following entry.
-      site[view] = entry ? [entry] : [];
-      if (entry && items.length > 1)
-        site[view].push({ ...items[(index + 1) % items.length], content: '' });
-    }
-  }
-  res.json(site);
-};
-
-export const watchPortfolio: RequestHandler = async (req, res) => {
-  const since =
-    typeof req.query.since === 'string' && /^\d+$/.test(req.query.since)
-      ? Number(req.query.since)
-      : NaN;
-  if (!Number.isSafeInteger(since) || since < 0)
-    return res.status(400).json({ error: 'Invalid revision.' });
-  // A timeout is a successful heartbeat. A failed read must trigger client backoff.
-  function release() {
-    if (finished) return false;
-    finished = true;
-    unsubscribe();
-    clearTimeout(timeout);
-    return true;
-  }
-  function finish(revision: number) {
-    if (release() && !res.destroyed) res.json({ revision });
-  }
-  function send(revision: number) {
-    if (revision !== since) finish(revision);
-  }
-  let finished = false;
-  const unsubscribe = subscribe(send);
-  const timeout = setTimeout(() => finish(since), 20000);
-  res.once('close', release);
-  try {
-    send(await latestRevision());
-  } catch (error) {
-    if (release()) throw error;
-  }
-};
-
 const stale = { error: 'This request has changed. Refresh before continuing.' };
 // A toggle cannot publish a draft, replace a review or save incomplete profile fields.
 export const setMaintenance: RequestHandler = async (req, res) => {
@@ -102,6 +38,7 @@ export const setMaintenance: RequestHandler = async (req, res) => {
   res.json(editorView(state));
 };
 
+/** Accept a single changed section against the revision the editor originally loaded. */
 export const savePortfolio: RequestHandler = async (req, res) => {
   const site = portfolioSchema.parse(req.body);
   const state = await load();
@@ -147,6 +84,7 @@ export const reviews: RequestHandler = async (_req, res) => {
   res.json({ approved, submissions, history } satisfies ReviewData);
 };
 
+/** Resolve a legacy submission without bypassing the portfolio revision check. */
 export const decide: RequestHandler = async (req, res) => {
   const { id, action, revision } = z
     .object({

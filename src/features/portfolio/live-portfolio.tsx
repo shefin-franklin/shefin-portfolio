@@ -1,21 +1,49 @@
 'use client';
 
 import { useEffect } from 'react';
+import type { PublicPage, PublicView } from '../../../server/src/shared/public-page';
 import { useRouter } from 'next/navigation';
 
-// The server holds each request until a commit. Reconnect immediately, using the
-// rendered revision so even a save between requests triggers a refresh.
+// Check the route before replacing visible content. During a rolling deployment
+// older APIs still return a bare revision, which falls back to a server refresh.
+function matchesPage(page: PublicPage, view: PublicView, slug?: string) {
+  switch (page.kind) {
+    case 'maintenance':
+      return true;
+    case 'missing':
+      return !!slug;
+    case 'home':
+      return view === 'home' && Array.isArray(page.blog) && Array.isArray(page.projects);
+    case 'list':
+      return page.section === view && !slug && Array.isArray(page.items);
+    case 'detail':
+      return page.section === view && !!slug && page.item?.slug === slug;
+    default:
+      return false;
+  }
+}
+
+/** Hold a single request until a commit, then reconnect from the rendered revision.
+ * Only public pages opt into snapshots. Editors still reconcile private server state.
+ */
 export function LivePortfolio({
   revision,
-  missing = false
+  missing = false,
+  view,
+  entry,
+  onPage
 }: {
   revision: number | null;
   missing?: boolean;
+  view?: PublicView;
+  entry?: string;
+  onPage?: (page: PublicPage) => void;
 }) {
   const router = useRouter();
   useEffect(() => {
     let active = true;
     let observed = revision;
+    const scope = view ? '&' + new URLSearchParams({ view, ...(entry && { slug: entry }) }) : '';
     const [, section, slug] = window.location.pathname.split('/');
     const probe =
       missing && (section === 'blog' || section === 'projects') && slug
@@ -24,6 +52,7 @@ export function LivePortfolio({
     let current: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
     let backoff = 500;
+    // A revision probe also closes gaps caused by background tabs or network loss.
     async function watch() {
       clearTimeout(timer);
       if (!active || document.hidden || !navigator.onLine) return;
@@ -32,7 +61,7 @@ export function LivePortfolio({
       current = request;
       try {
         const response = await fetch(
-          observed === null ? probe : '/api/portfolio/updates?since=' + observed,
+          observed === null ? probe : '/api/portfolio/updates?since=' + observed + scope,
           {
             cache: 'no-store',
             signal: AbortSignal.any([request.signal, AbortSignal.timeout(26000)])
@@ -60,8 +89,24 @@ export function LivePortfolio({
         )
           observed = update.revision;
         if (observed !== update.revision) {
+          if (
+            view &&
+            onPage &&
+            update.page?.revision === update.revision &&
+            matchesPage(update.page, view, entry)
+          ) {
+            // Updating React state starts the next request with the new revision.
+            onPage(update.page);
+            return;
+          }
           // Next retains a not-found boundary on a soft refresh of the same URL.
           if (missing) {
+            if (observed !== null) {
+              // An unrelated save must not reload an absent entry.
+              observed = null;
+              void watch();
+              return;
+            }
             window.location.reload();
             return;
           }
@@ -77,12 +122,14 @@ export function LivePortfolio({
         backoff = Math.min(backoff * 2, 10000);
       }
     }
+    // Cancel hidden-tab requests and catch up from the last displayed revision.
     function resume() {
       if (document.hidden || !navigator.onLine) {
         clearTimeout(timer);
         current?.abort();
       } else void watch();
     }
+    // Back/forward cache restores can happen without a fresh React mount.
     function restored(event: PageTransitionEvent) {
       if (event.persisted) resume();
     }
@@ -100,6 +147,6 @@ export function LivePortfolio({
       window.removeEventListener('offline', resume);
       window.removeEventListener('pageshow', restored);
     };
-  }, [revision, router, missing]);
+  }, [revision, router, missing, view, entry, onPage]);
   return null;
 }

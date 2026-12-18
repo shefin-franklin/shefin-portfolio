@@ -1,3 +1,4 @@
+import { publicPage, type PublicView, type PublicPage } from '../shared/public-page.ts';
 import { signal } from './live.ts';
 import { MongoServerError } from 'mongodb';
 import { db } from '../config/database.ts';
@@ -17,12 +18,14 @@ type Stored = Portfolio & {
 export const collection = db.collection<Stored>('portfolio');
 // Invalid persisted data is a server fault, never a visitor validation error.
 class StoredPortfolioError extends Error {}
+/** Validate stored documents and discard database-only fields before rendering. */
 function parseStored(value: unknown) {
   const result = portfolioSchema.safeParse(value);
   if (!result.success) throw new StoredPortfolioError('Invalid stored portfolio');
   return result.data;
 }
 
+/** Load editable content and a separate pre-edit copy for backups and conflict checks. */
 export async function load() {
   const doc = await collection.findOne({ _id: 'site' });
   const approved = parseStored(doc ?? initial);
@@ -48,16 +51,26 @@ export function maintenanceAt(manual: boolean, window?: Window, now = Date.now()
   return window ? Date.parse(window.start) <= now && now < Date.parse(window.end) : manual;
 }
 
-export async function loadPublished() {
+/** Read only the public document fields. All reads and notifications use the same visibility rules. */
+export async function loadPublished(section?: 'blog' | 'projects') {
+  // Exclude the opposite collection at the database boundary. With large posts
+  // this avoids transferring and validating an entire unused section per request.
+  const omit = section === 'blog' ? 'projects' : section === 'projects' ? 'blog' : undefined;
   const live = await collection.findOne(
     { _id: 'site' },
-    { projection: { submissions: 0, history: 0 } }
+    { projection: { submissions: 0, history: 0, ...(omit && { [omit]: 0 }) } }
   );
-  const site = parseStored(live ?? initial);
+  const data = live ?? initial;
+  const site = parseStored(omit ? { ...data, [omit]: [] } : data);
+  return publishedAt(site, live?.window);
+}
+
+/** Never expose scheduled entries early, including between a deadline and a scheduler tick. */
+function publishedAt(site: Portfolio, window?: Window) {
   const now = Date.now();
   return {
     ...site,
-    maintenance: maintenanceAt(site.maintenance, live?.window, now),
+    maintenance: maintenanceAt(site.maintenance, window, now),
     projects: site.projects.filter(
       (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= now)
     ),
@@ -67,13 +80,33 @@ export async function loadPublished() {
   };
 }
 
-// Long polling works through the frontend proxy without streaming support.
-// Notify local readers on commit and check for writes from other API instances.
-const waiting = new Set<(revision: number) => void>();
-let timer: ReturnType<typeof setInterval> | undefined;
-function notify(revision: number) {
-  for (const send of waiting) send(revision);
+// Generate a public view only when a listener needs it. Tabs on the same page
+// share the promise, including the database read for a cross-instance wakeup.
+export function publicViews(local?: Portfolio) {
+  let source: Promise<Portfolio> | undefined;
+  const pages = new Map<string, Promise<PublicPage>>();
+  return (view: PublicView, slug?: string) => {
+    const key = view + '/' + (slug ?? '');
+    const existing = pages.get(key);
+    if (existing) return existing;
+    source ??= local ? Promise.resolve(local) : loadPublished();
+    const result = source.then((site) => publicPage(site, view, slug));
+    pages.set(key, result);
+    return result;
+  };
 }
+type Listener = (revision: number, views?: ReturnType<typeof publicViews>) => void;
+const waiting = new Set<Listener>();
+let timer: ReturnType<typeof setInterval> | undefined;
+
+/** A successful local commit already has the approved document in memory. */
+function notify(revision: number, site?: Portfolio) {
+  if (!waiting.size) return;
+  const views = publicViews(site);
+  for (const send of waiting) send(revision, views);
+}
+
+/** An indexed revision probe avoids loading all article bodies on heartbeats. */
 export async function latestRevision() {
   const site = await collection.findOne({ _id: 'site' }, { projection: { revision: 1 } });
   return site?.revision ?? initial.revision;
@@ -81,6 +114,7 @@ export async function latestRevision() {
 
 export type State = Awaited<ReturnType<typeof load>>;
 let onCommit: ((state: State) => void) | undefined;
+/** The scheduler listens for local commits without keeping browser polling alive. */
 export function observeSchedule(listener: (state: State) => void) {
   onCommit = listener;
   return () => {
@@ -115,7 +149,7 @@ export async function commit(state: State) {
     );
     if (write.matchedCount || write.upsertedCount) {
       state.approved.revision = revision + 1;
-      notify(state.approved.revision);
+      if (waiting.size) notify(state.approved.revision, publishedAt(state.approved, state.window));
       onCommit?.(state);
       void signal('portfolio');
       return true;
@@ -137,7 +171,12 @@ export async function watchChanges() {
     streaming = true;
     for await (const change of stream) {
       if (change.operationType === 'invalidate') break;
-      if (waiting.size) notify(await latestRevision());
+      if (waiting.size) {
+        // Read the newest published document once, even if several writes
+        // arrived before MongoDB delivered this event.
+        const site = await loadPublished();
+        notify(site.revision, site);
+      }
     }
   } finally {
     streaming = false;
@@ -148,7 +187,7 @@ export async function watchChanges() {
 let checking = false;
 let lastCheck = 0;
 // One poller serves all open connections on this process.
-export function subscribe(send: (revision: number) => void) {
+export function subscribe(send: Listener) {
   waiting.add(send);
   timer ??= setInterval(() => {
     if (checking || (streaming && Date.now() - lastCheck < 5000)) return;

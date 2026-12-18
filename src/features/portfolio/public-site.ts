@@ -8,6 +8,7 @@ import type { Section } from './entries';
 
 // This sentinel tells live updates to retry a full read, even at revision zero.
 export const offline: Portfolio = { ...initial, github: '', linkedin: '', blog: [], projects: [] };
+/** Deduplicate metadata and page reads within a request without retaining stale pages. */
 export const getSite = cache(
   async (view: Section | 'home' | 'all' = 'home', slug?: string): Promise<Portfolio> => {
     try {
@@ -32,7 +33,7 @@ export const getSite = cache(
         };
       }
     } catch {
-      // The local starter can be previewed without running a database.
+      // Production renders a reconnecting state. Local development can use the sample site.
     }
     if (process.env.NODE_ENV === 'production' || process.env.API_ORIGIN) return offline;
     return initial;
@@ -48,12 +49,8 @@ export async function getPublishedSite(section?: Section, slug?: string) {
 
 // Page rendering and metadata must agree on which published URLs exist.
 export async function resolvePage(section?: Section, slug?: string) {
-  const site = slug
-    ? await getPublishedSite(section, slug)
-    : section
-      ? await getSite(section)
-      : await getSite();
+  const site = await getSite(section ?? 'home', slug);
   const item = section && site[section].find((entry) => entry.slug === slug);
-  if (slug && !item && !site.maintenance) notFound();
+  if (site !== offline && slug && !item && !site.maintenance) notFound();
   return { site, item };
 }

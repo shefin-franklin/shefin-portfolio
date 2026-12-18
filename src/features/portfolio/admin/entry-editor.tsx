@@ -397,7 +397,6 @@ export function EntryEditor({
                     <Detail
                       section={section}
                       author={author}
-                      items={[]}
                       preview
                       item={{
                         ...entry,

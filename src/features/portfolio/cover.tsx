@@ -91,13 +91,16 @@ function Envelope() {
 
 type CoverItem = Entry | Summary;
 
+/** JSON omits an undefined recommendation. The numeric seed always identifies
+ * a summary, even when its artwork falls back to a geometric pattern. */
 export function automaticCover(section: Section, item: CoverItem, seed: number) {
-  const theme = 'recommendation' in item ? item.recommendation : recommendCover(item);
+  const theme = 'seed' in item ? item.recommendation : recommendCover(item);
   return (
     theme ?? (['tiles', 'orbit', 'waves'] as const)[(seed + Number(section === 'projects')) % 3]
   );
 }
 
+/** Use identical artwork for a card, a full entry and the editor preview. */
 export function Cover({
   section,
   item,

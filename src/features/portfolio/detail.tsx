@@ -7,22 +7,24 @@ import { Cover } from './cover';
 import { summarize, postDate, type Entry, type Section } from './entries';
 import s from './collection.module.css';
 
+/** Render one entry and its optional successor without loading the rest of the collection. */
 export function Detail({
   section,
-  items,
+  next,
   item,
   author,
   preview = false
 }: {
   section: Section;
-  items: Entry[];
+  next?: Pick<Entry, 'slug' | 'title'>;
   item: Entry;
   author: string;
   preview?: boolean;
 }) {
   const blog = section === 'blog';
-  const { topics, date, minutes } = summarize(item);
-  const next = items.length > 1 ? items[(items.indexOf(item) + 1) % items.length] : null;
+  // Reading time and artwork share a single pass through the article.
+  const card = summarize(item);
+  const { topics, date, minutes } = card;
   const source = URL.canParse(item.url) && new URL(item.url).hostname === 'github.com';
   // Older saved samples contain escaped paragraph separators.
   const paragraphs = item.content.split(/(?:\r?\n){2,}|\\n\\n/).filter(Boolean);
@@ -61,7 +63,7 @@ export function Detail({
             )}
           </div>
         )}
-        <Cover item={item} section={section} />
+        <Cover item={card} section={section} />
         <div className={s.prose}>
           {paragraphs.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>

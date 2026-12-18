@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { siteOrigin } from '@/app/site-origin';
-import { profileLinks, type Portfolio } from '../../../server/src/portfolio-schema';
-import { summarize, type Section } from './entries';
+import { labels, pageHead } from './page-head';
+import { entryTopics, type Section } from './entries';
 import { offline, resolvePage } from './public-site';
-import { pagePreviews, previewSchema } from './previews';
+import { pagePreviews } from './previews';
 
-const labels = { projects: 'Projects', blog: 'Blog' };
+/** Generate canonical URLs and social previews from the same public data as the page. */
 export async function details(section?: Section, slug?: string): Promise<Metadata> {
   const { site, item } = await resolvePage(section, slug);
   if (site === offline)
@@ -15,17 +15,7 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
     };
   if (site.maintenance)
     return { title: 'Under maintenance', robots: { index: true, follow: true, nosnippet: true } };
-  const title = section
-    ? (item?.title ?? labels[section]) + ' | ' + site.name
-    : site.name + ' | Portfolio';
-  const description =
-    item?.summary ??
-    (section === 'blog'
-      ? 'Writing by ' + site.name + ' on interface design, publishing and building web apps.'
-      : section === 'projects'
-        ? 'Explore projects by ' + site.name + ' with implementation notes and source code.'
-        : site.bio);
-
+  const { title, description } = pageHead(site, section, item);
   const origin = await siteOrigin();
   const path = section ? '/' + section + (slug ? '/' + slug : '') : '/';
   const url = origin + path;
@@ -41,7 +31,7 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
           alt: site.name + ' ' + (section ? labels[section] : 'portfolio homepage')
         }
       ];
-  const topics = item ? summarize(item).topics : [];
+  const topics = item ? entryTopics(item) : [];
   return {
     title: { absolute: title },
     description,
@@ -66,95 +56,4 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
     },
     twitter: { card: 'summary_large_image', title, description, images }
   };
-}
-export async function StructuredData({
-  site,
-  section,
-  slug
-}: {
-  site: Portfolio;
-  section?: Section;
-  slug?: string;
-}) {
-  const origin = await siteOrigin();
-  const profiles = profileLinks(site);
-  const person = {
-    '@type': 'Person',
-    '@id': origin + '/#author',
-    name: site.name,
-    alternateName: site.name.split(' ')[0],
-    url: origin + '/',
-    sameAs: profiles.length ? profiles.map(({ url }) => url) : undefined,
-    description: site.bio,
-    affiliation: { '@type': 'CollegeOrUniversity', name: site.college }
-  };
-  const website = {
-    '@type': 'WebSite',
-    '@id': origin + '/#website',
-    name: site.name + ' Portfolio',
-    alternateName: site.name,
-    url: origin + '/',
-    author: { '@id': person['@id'] }
-  };
-  const graph: object[] = [person, website];
-  if (section) {
-    const base = origin + '/' + section;
-    const item = site[section].find((i) => i.slug === slug);
-    if (item) {
-      const url = base + '/' + slug;
-      graph.push({
-        '@type': section === 'blog' ? 'BlogPosting' : 'CreativeWork',
-        name: item.title,
-        headline: item.title,
-        url,
-        mainEntityOfPage: url,
-        author: { '@id': person['@id'] },
-        description: item.summary,
-        keywords: summarize(item).topics,
-        datePublished: item.date,
-        image: origin + '/share/' + section + '/' + slug,
-        isPartOf: { '@id': website['@id'] }
-      });
-      graph.push({
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          ['Home', origin + '/'],
-          [labels[section], base],
-          [item.title, url]
-        ].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item }))
-      });
-    } else
-      graph.push({
-        '@type': 'CollectionPage',
-        ...previewSchema(origin, section),
-        url: base,
-        name: labels[section] + ' | ' + site.name,
-        mainEntity: {
-          '@type': 'ItemList',
-          itemListElement: site[section].map((i, n) => ({
-            '@type': 'ListItem',
-            position: n + 1,
-            url: base + '/' + i.slug,
-            name: i.title
-          }))
-        }
-      });
-  } else
-    graph.push({
-      '@type': 'ProfilePage',
-      url: origin + '/',
-      ...previewSchema(origin),
-      mainEntity: { '@id': person['@id'] }
-    });
-  return (
-    <script
-      type='application/ld+json'
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
-          /</g,
-          '\\u003c'
-        )
-      }}
-    />
-  );
 }

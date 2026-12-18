@@ -12,14 +12,18 @@ import s from './collection.module.css';
 
 const filters = { q: parseAsString.withDefault(''), tag: parseAsString.withDefault('') };
 
+/** Keep search and filter choices in the URL as fresh cards arrive. */
 export function Browse({ section, items }: { section: Section; items: Summary[] }) {
   const [{ q, tag }, setFilters] = useQueryStates(filters);
   const blog = section === 'blog';
   const noun = blog ? 'post' : 'project';
   const topics = [...new Set(items.flatMap((item) => item.topics))];
   const words = q.toLowerCase().trim().split(/\s+/);
+  // If the last entry for a topic disappears, the old URL must not hide
+  // all remaining public entries behind a filter that is no longer selectable.
+  const activeTag = topics.includes(tag) ? tag : '';
   const results = items.filter((item) => {
-    if (tag && !item.topics.includes(tag)) return false;
+    if (activeTag && !item.topics.includes(activeTag)) return false;
     const text = [item.title, item.summary, ...item.topics].join(' ').toLowerCase();
     return words.every((word) => text.includes(word));
   });
@@ -62,7 +66,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
             {topics.length > 8 ? (
               <NativeSelect
                 aria-label={blog ? 'Filter by topic' : 'Filter by technology'}
-                value={tag}
+                value={activeTag}
                 onChange={(e) => void setFilters({ tag: e.target.value || null })}
                 className='max-w-full'
               >
@@ -81,8 +85,8 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
                 <Button
                   key={t}
                   size='sm'
-                  variant={t === tag ? 'default' : 'ghost'}
-                  aria-pressed={t === tag}
+                  variant={t === activeTag ? 'default' : 'ghost'}
+                  aria-pressed={t === activeTag}
                   className='max-w-full'
                   onClick={() => void setFilters({ tag: t || null })}
                 >

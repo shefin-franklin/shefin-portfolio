@@ -146,6 +146,62 @@ test('scoped updates and scheduled wakeups', async (t) => {
       await request(updates, 'GET', undefined, 401, other);
     }
   );
+  await t.test('public snapshots exclude hidden content and match the saved revision', async () => {
+    const site = await request('admin/portfolio');
+    const [post, second] = site.blog;
+    const address = 'portfolio/updates?since=' + site.revision + '&view=';
+    for (const invalid of ['admin', 'blog&slug=../admin', 'home&slug=test', 'blog&view=projects']) {
+      await request(address + invalid, 'GET', undefined, 400, '');
+    }
+    const watch = (view) => request(address + view, 'GET', undefined, 200, '');
+    const visible = { ...post, content: 'Only on the article page' };
+    const privateEntry = { ...post, slug: 'hidden', title: 'Secret draft', published: false };
+    const scheduled = {
+      ...post,
+      slug: 'future',
+      title: 'Secret schedule',
+      published: true,
+      publishAt: new Date(Date.now() + 600000).toISOString()
+    };
+    const [home, list, detail, missing, saved] = await Promise.all([
+      watch('home'),
+      watch('blog'),
+      watch('blog&slug=' + post.slug),
+      watch('blog&slug=hidden'),
+      request('admin/portfolio', 'PUT', {
+        ...site,
+        blog: [privateEntry, scheduled, visible, second]
+      })
+    ]);
+    for (const result of [home, list, detail, missing]) {
+      assert.equal(result.revision, saved.revision);
+      assert.equal(result.page.revision, result.revision);
+      assert.doesNotMatch(
+        JSON.stringify(result),
+        /Secret draft|Secret schedule|example.org|submissions|history/
+      );
+    }
+    assert.equal(home.page.kind, 'home');
+    assert.deepEqual(home.page.blog, list.page.items);
+    assert.equal(list.page.items.length, 2);
+    assert.equal(list.page.items[0].content, undefined);
+    assert.equal(detail.page.item.content, visible.content);
+    assert.deepEqual(detail.page.next, { slug: second.slug, title: second.title });
+    assert.deepEqual(missing.page, { kind: 'missing', revision: saved.revision });
+    // A save between connections must produce the same snapshot on reconnect.
+    assert.deepEqual(await watch('blog'), list);
+    const paused = await request('admin/portfolio/maintenance', 'PATCH', {
+      maintenance: true,
+      revision: saved.revision
+    });
+    const closed = await watch('blog&slug=' + post.slug);
+    assert.deepEqual(closed.page, { kind: 'maintenance', revision: paused.revision });
+    await request('admin/portfolio/maintenance', 'PATCH', {
+      maintenance: false,
+      revision: paused.revision
+    });
+    assert.equal((await watch('blog&slug=' + post.slug)).page.kind, 'detail');
+  });
   await t.test('maintenance starts and ends before the safety interval', async (t) => {
     const stop = startScheduler();
     t.after(stop);

@@ -95,7 +95,7 @@ export const track: RequestHandler = async (req, res) => {
   if (
     slug &&
     (section === 'blog' || section === 'projects') &&
-    !(await loadPublished())[section].some((v) => v.slug === slug)
+    !(await loadPublished(section))[section].some((v) => v.slug === slug)
   )
     return res.sendStatus(204);
   const day = new Date().toISOString().slice(0, 10);

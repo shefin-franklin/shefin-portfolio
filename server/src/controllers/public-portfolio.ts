@@ -1,0 +1,94 @@
+import type { RequestHandler } from 'express';
+import {
+  latestRevision,
+  loadPublished,
+  publicViews,
+  subscribe
+} from '../services/portfolio-store.ts';
+
+/** Serve public data for Next.js, crawlers and older API clients. */
+export const publishedPortfolio: RequestHandler = async (req, res) => {
+  const { view, slug } = req.query;
+  const site = await loadPublished(view === 'blog' || view === 'projects' ? view : undefined);
+  if (site.maintenance) {
+    res.set('Retry-After', '60');
+    return res.status(503).json({ maintenance: true, revision: site.revision });
+  }
+  // Scope responses only after removing drafts and future entries. Keep the
+  // full endpoint for sitemap generation and existing clients.
+  if (view === 'home') {
+    site.blog = site.blog.slice(0, 3);
+    site.projects = site.projects.slice(0, 3);
+  } else if (view === 'blog' || view === 'projects') {
+    if (typeof slug === 'string') {
+      const items = site[view];
+      const index = items.findIndex((item) => item.slug === slug);
+      const entry = items[index];
+      // Detail pages use only the title and slug of the following entry.
+      site[view] = entry ? [entry] : [];
+      if (entry && items.length > 1)
+        site[view].push({ ...items[(index + 1) % items.length], content: '' });
+    }
+  }
+  res.json(site);
+};
+
+/**
+ * Subscribe before checking MongoDB to close the gap between the initial render
+ * and connection. Unscoped requests retain the revision-only editor protocol.
+ * A timeout is a heartbeat, so idle pages never download duplicate content.
+ */
+export const watchPortfolio: RequestHandler = async (req, res, next) => {
+  const { view, slug } = req.query;
+  const since =
+    typeof req.query.since === 'string' && /^\d+$/.test(req.query.since)
+      ? Number(req.query.since)
+      : NaN;
+  if (!Number.isSafeInteger(since) || since < 0)
+    return res.status(400).json({ error: 'Invalid revision.' });
+  if (view !== undefined && view !== 'home' && view !== 'blog' && view !== 'projects')
+    return res.status(400).json({ error: 'Invalid portfolio view.' });
+  if (
+    slug !== undefined &&
+    (!view ||
+      view === 'home' ||
+      typeof slug !== 'string' ||
+      slug.length > 100 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+  )
+    return res.status(400).json({ error: 'Invalid entry address.' });
+
+  let finished = false;
+  // Commit, timeout, disconnect and the first read can race. Only one wins.
+  function release() {
+    if (finished) return false;
+    finished = true;
+    unsubscribe();
+    clearTimeout(timeout);
+    return true;
+  }
+  // Editor clients receive a number only. Their working copies may contain private drafts.
+  const send = (revision: number, views?: ReturnType<typeof publicViews>) => {
+    if (revision === since || !release() || res.destroyed) return;
+    if (!view) {
+      res.json({ revision });
+      return;
+    }
+    // A later write can overtake a remote probe. Always pair data with its own revision.
+    void (views ?? publicViews())(view, slug)
+      .then((page) => {
+        if (!res.destroyed) res.json({ revision: page.revision, page });
+      })
+      .catch(next);
+  };
+  const unsubscribe = subscribe(send);
+  const timeout = setTimeout(() => {
+    if (release() && !res.destroyed) res.json({ revision: since });
+  }, 20000);
+  res.once('close', release);
+  try {
+    send(await latestRevision());
+  } catch (error) {
+    if (release()) throw error;
+  }
+};
