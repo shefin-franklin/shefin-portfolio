@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { siteOrigin } from '@/app/site-origin';
-import type { Portfolio } from '../../../server/src/portfolio-schema';
+import { profileLinks, type Portfolio } from '../../../server/src/portfolio-schema';
 import { summarize, type Section } from './entries';
 import { resolvePage } from './public-site';
 import { pagePreviews, previewSchema } from './previews';
-
-export const linkedInUrl = 'https://www.linkedin.com/in/shefin-franklin/';
 
 const labels = { projects: 'Projects', blog: 'Blog' };
 export async function details(section?: Section, slug?: string): Promise<Metadata> {
@@ -74,13 +72,14 @@ export async function StructuredData({
   slug?: string;
 }) {
   const origin = await siteOrigin();
+  const profiles = profileLinks(site);
   const person = {
     '@type': 'Person',
     '@id': origin + '/#author',
     name: site.name,
     alternateName: site.name.split(' ')[0],
     url: origin + '/',
-    sameAs: [site.github, linkedInUrl],
+    sameAs: profiles.length ? profiles.map(({ url }) => url) : undefined,
     description: site.bio,
     affiliation: { '@type': 'CollegeOrUniversity', name: site.college }
   };

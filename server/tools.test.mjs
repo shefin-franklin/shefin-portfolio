@@ -309,6 +309,64 @@ test('site tools and access controls', async (t) => {
     assert.deepEqual(await tools('analytics'), [{ _id: '/', visitors: 1, views: 2 }]);
   });
 
+  await t.test(
+    'profile links persist through legacy writes, hiding and snapshot recovery',
+    async () => {
+      const address = 'admin/portfolio';
+      const initial = await request(address);
+      const canonical = 'https://www.linkedin.com/in/updated-name/';
+      const socialLinks = [{ label: 'Mastodon', url: 'https://example.net/@person' }];
+      const update = {
+        ...initial,
+        linkedin: 'https://in.linkedin.com/in/updated-name?trk=share#info',
+        socialLinks
+      };
+      for (const linkedin of [
+        'javascript:alert(1)',
+        'https://www.linkedin.com.example.net/in/name/',
+        'https://linkedin.com/login',
+        'https://linkedin.com/in/invalid slug',
+        'https://linkedin.com/in/' + 'a'.repeat(2020),
+        'https://user@linkedin.com/in/name/'
+      ])
+        await request(address, 'PUT', { ...initial, linkedin }, 400);
+      await request(
+        address,
+        'PUT',
+        { ...initial, socialLinks: [{ label: 'Test', url: 'javascript:alert(1)' }] },
+        400
+      );
+      await request(
+        address,
+        'PUT',
+        { ...initial, socialLinks: Array(7).fill(socialLinks[0]) },
+        400
+      );
+      await request(address, 'PUT', update, 403, editor);
+      const saved = await request(address, 'PUT', update);
+      assert.equal(saved.linkedin, canonical);
+      assert.deepEqual((await request('portfolio')).socialLinks, socialLinks);
+      const checks = (await tools('search')).checks;
+      assert.ok(checks.some((c) => c.link === canonical && c.canCheck));
+      assert.ok(checks.some((c) => c.link === socialLinks[0].url && !c.canCheck));
+      await tools('check', 'POST', { link: socialLinks[0].url }, 400);
+      await request(address, 'PUT', initial, 409);
+      const older = { ...saved, degree: 'Updated' };
+      delete older.linkedin;
+      delete older.socialLinks;
+      const newer = await request(address, 'PUT', older);
+      assert.equal(newer.linkedin, canonical);
+      assert.deepEqual(newer.socialLinks, socialLinks);
+      const hidden = await request(address, 'PUT', { ...newer, linkedin: '', socialLinks: [] });
+      assert.equal((await request('portfolio')).linkedin, '');
+      assert.ok(!(await tools('search')).checks.some((c) => c.link === canonical));
+      await tools('history/' + newer.revision, 'POST', { revision: hidden.revision });
+      assert.equal((await request('portfolio')).linkedin, canonical);
+      const current = await request(address);
+      await request(address, 'PUT', { ...initial, revision: current.revision });
+    }
+  );
+
   await t.test('search status and link checks without external traffic', async (context) => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     process.env.GOOGLE_PRIVATE_KEY = privateKey.export({ type: 'pkcs8', format: 'pem' });
@@ -328,12 +386,19 @@ test('site tools and access controls', async (t) => {
           inspectionResult: { indexStatusResult: { coverageState: 'Indexed' } }
         });
       }
+      if (new URL(url).hostname === 'www.linkedin.com') {
+        assert.equal(options.method, 'HEAD');
+        assert.equal(options.redirect, 'manual');
+        return new Response(null, { status: 200 });
+      }
       assert.equal(new URL(url).hostname, 'github.com');
       assert.equal(options.redirect, 'manual');
       return new Response(null, { status: 404 });
     });
     const report = await tools('search');
     assert.equal(report.configured, true);
+    const linkedin = (await request('portfolio')).linkedin;
+    assert.equal((await tools('check', 'POST', { link: linkedin })).result, 'Found');
     assert.equal((await tools('inspect', 'POST', { path: '/blog' })).result, 'Indexed');
     const link = report.checks.find(
       (item) => item.canCheck && item.link.startsWith('https://github.com/')

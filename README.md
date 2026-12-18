@@ -72,6 +72,12 @@ npm run build
 | `/admin/tools` | Open [Site settings](#site-settings) for the portfolio |
 | `/admin/notifications` | Read the same updates shown in the header bell |
 
+### Edit social links
+
+Open **Edit portfolio → Social links** as an owner or admin. Paste your public LinkedIn profile address (for example, `www.linkedin.com/in/your-name`) or update your GitHub URL. Use **Add profile link** for up to six other public profiles. Each needs a label and an HTTPS URL. Open the preview links to check them, then select **Save profile**.
+
+Clearing a GitHub or LinkedIn field hides that social link. The primary **Contact** link is independent. If it points to the same address, edit it separately. Saved links appear under **Get in touch**, in the public footer, in the SEO report and in the author’s structured data. LinkedIn controls when visitors need to sign in.
+
 ### Publish a post or project
 
 1. Select **Blog → Add post** or **Projects → Add project**. To update an existing entry, select its title or **Edit**.

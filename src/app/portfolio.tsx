@@ -8,8 +8,8 @@ import { Browse } from '@/features/portfolio/browser';
 import { Detail } from '@/features/portfolio/detail';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { postDate, summarize, type Section } from '@/features/portfolio/entries';
-import type { Portfolio } from '../../server/src/portfolio-schema';
-import { linkedInUrl, StructuredData } from '@/features/portfolio/metadata';
+import { profileLinks, type Portfolio } from '../../server/src/portfolio-schema';
+import { StructuredData } from '@/features/portfolio/metadata';
 import { offline, resolvePage } from '@/features/portfolio/public-site';
 import { Showcase, Brand } from './showcase';
 import styles from './showcase.module.css';
@@ -22,6 +22,7 @@ function Reconnecting() {
   );
 }
 export function Frame({ site, children }: { site: Portfolio; children: ReactNode }) {
+  const profiles = profileLinks(site);
   if (site.maintenance)
     return (
       <main className='flex min-h-dvh items-center justify-center p-6'>
@@ -36,14 +37,15 @@ export function Frame({ site, children }: { site: Portfolio; children: ReactNode
       <main>{children}</main>
       <footer className={styles.wrap}>
         <Brand name={site.name} />
-        <p>
-          <a href={site.github} rel='me'>
-            GitHub ↗
-          </a>
-          <a className='ml-4' href={linkedInUrl} rel='me'>
-            LinkedIn ↗
-          </a>
-        </p>
+        {profiles.length > 0 && (
+          <p className='flex flex-wrap gap-x-4 gap-y-2 sm:justify-end'>
+            {profiles.map(({ label, url }) => (
+              <a key={url} href={url} rel='me'>
+                {label} ↗
+              </a>
+            ))}
+          </p>
+        )}
         <nav>
           <Link href='/'>Home</Link>
           <Link href='/projects'>Projects</Link>

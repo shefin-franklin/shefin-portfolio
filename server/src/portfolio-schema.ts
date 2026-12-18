@@ -2,6 +2,70 @@ import { z } from 'zod';
 
 const line = z.string().trim().min(1).max(160);
 const link = z.url({ protocol: /^https?$/ }).max(2048);
+// Only missing fields on older portfolios get this URL. An empty value hides LinkedIn.
+export const defaultLinkedIn = 'https://www.linkedin.com/in/shefin-franklin/';
+export const maxSocialLinks = 6;
+
+function parseUrl(value: string) {
+  try {
+    return new URL(value);
+  } catch {
+    return undefined;
+  }
+}
+function linkedinProfile(value: string) {
+  // LinkedIn's public settings also display this address without the scheme.
+  const url = parseUrl(
+    /^(?:www\.|[a-z]{2}\.)?linkedin\.com\//i.test(value) ? 'https://' + value : value
+  );
+  if (
+    !url ||
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.port ||
+    !/^(?:www\.|[a-z]{2}\.)?linkedin\.com$/.test(url.hostname) ||
+    !/^\/in\/[^/]+\/?$/.test(url.pathname)
+  )
+    return;
+  // Keep shared profile links free of tracking and language parameters.
+  const profile = 'https://www.linkedin.com' + url.pathname.replace(/\/$/, '') + '/';
+  if (profile.length <= 2048 && !/%(?:20|2f|5c)/i.test(url.pathname)) return profile;
+}
+
+const linkedin = z
+  .string()
+  .trim()
+  .max(2048)
+  .transform((value, ctx) => {
+    if (!value) return '';
+    const profile = linkedinProfile(value);
+    if (profile) return profile;
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Use a public profile URL such as https://www.linkedin.com/in/your-name/.'
+    });
+    return z.NEVER;
+  });
+const socialLinks = z
+  .array(
+    z.object({
+      label: z.string().trim().min(1, 'Enter a profile name.').max(40),
+      url: z
+        .url({ protocol: /^https$/, error: 'Enter an HTTPS profile URL.' })
+        .max(2048)
+        .refine((value) => {
+          const url = parseUrl(value);
+          return url && !url.username && !url.password;
+        }, 'Use a public URL without credentials.')
+    })
+  )
+  .max(maxSocialLinks);
+
+function profileKey(url: string) {
+  return (linkedinProfile(url) ?? parseUrl(url)?.href ?? url).replace(/\/$/, '');
+}
+
 // Map retired artwork to built-in illustrations when reading older portfolios.
 const legacyCovers = {
   'print-studio': 'code',
@@ -81,7 +145,9 @@ export const portfolioSchema = z.object({
   revision: z.int().nonnegative(),
   name: line,
   bio: z.string().trim().min(1).max(1000),
-  github: link,
+  github: z.union([link, z.literal('')]),
+  linkedin: linkedin.default(defaultLinkedIn),
+  socialLinks: socialLinks.default([]),
   college: line,
   degree: line,
   contact: line,
@@ -96,3 +162,22 @@ export const portfolioSchema = z.object({
   blog: entries
 });
 export type Portfolio = z.infer<typeof portfolioSchema>;
+
+// Preserve the primary contact label when it points to one of the public profiles.
+export function profileLinks(
+  site: Pick<Portfolio, 'github' | 'linkedin' | 'socialLinks'>,
+  exclude?: string
+) {
+  const seen = new Set(exclude ? [profileKey(exclude)] : []);
+  return [
+    { label: 'GitHub', url: site.github },
+    { label: 'LinkedIn', url: site.linkedin },
+    ...site.socialLinks
+  ].filter(({ url }) => {
+    if (!url) return false;
+    const key = profileKey(url);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

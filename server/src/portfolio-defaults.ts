@@ -1,4 +1,4 @@
-import type { Portfolio } from './portfolio-schema.js';
+import { defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
 
 // Public content only. Used before the first save and when the API is offline.
 export const initial: Portfolio = {
@@ -7,6 +7,8 @@ export const initial: Portfolio = {
   name: 'Shefin Franklin',
   bio: 'I’m a first-year B.Tech student at the College of Engineering Trivandrum. I build web apps with TypeScript and write about the small decisions behind them, from a sign-in form to a publishing workflow.',
   github: 'https://github.com/shefin-franklin',
+  linkedin: defaultLinkedIn,
+  socialLinks: [],
   college: 'College of Engineering Trivandrum',
   degree: 'B.Tech · First year',
   contact: 'Visit my GitHub profile',

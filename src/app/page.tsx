@@ -10,7 +10,8 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import styles from './showcase.module.css';
 import { Art } from './showcase';
-import { linkedInUrl, StructuredData, details } from '@/features/portfolio/metadata';
+import { profileLinks } from '../../server/src/portfolio-schema';
+import { StructuredData, details } from '@/features/portfolio/metadata';
 import { getSite } from '@/features/portfolio/public-site';
 import { Frame, Entries } from './portfolio';
 export const generateMetadata = () => details();
@@ -55,11 +56,11 @@ export default async function Page() {
                 {site.contact}
                 <IconArrowUpRight size={16} />
               </a>
-              {site.contactUrl.replace(/\/$/, '') !== linkedInUrl.slice(0, -1) && (
-                <a href={linkedInUrl} rel='me'>
-                  LinkedIn <IconArrowUpRight size={16} />
+              {profileLinks(site, site.contactUrl).map(({ label, url }) => (
+                <a key={url} href={url} rel='me'>
+                  {label} <IconArrowUpRight size={16} />
                 </a>
-              )}
+              ))}
             </div>
             <Contact />
           </section>

@@ -679,6 +679,7 @@
   gap: 24px;
 }
 .showcase footer p a {
+  overflow-wrap: anywhere;
   text-decoration: underline;
 }
 @keyframes borderIn {
@@ -912,6 +913,8 @@
   line-height: 1.35;
 }
 .personal a {
+  overflow-wrap: anywhere;
+  max-width: 100%;
   display: inline-flex;
   width: fit-content;
   align-items: center;

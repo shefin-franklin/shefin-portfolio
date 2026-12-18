@@ -105,6 +105,9 @@ export const savePortfolio: RequestHandler = async (req, res) => {
   const state = await load();
   const current = isAdmin(role) ? state.approved : working(state, role);
   if (site.revision !== current.revision) return res.status(409).json(stale);
+  // Older dashboards omit these fields when saving another section.
+  if (req.body.linkedin === undefined) site.linkedin = current.linkedin;
+  if (req.body.socialLinks === undefined) site.socialLinks = current.socialLinks;
   const changed = areas.filter(
     (area) => !isDeepStrictEqual(mergeArea(current, site, area), current)
   );

@@ -93,13 +93,15 @@ export function Showcase({
           {!auth && (
             <div className={styles.links}>
               <ThemePicker {...theme} />
-              <a
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                href={github}
-                aria-label='GitHub'
-              >
-                <IconBrandGithub size={16} /> <span className={styles.githubLabel}>GitHub</span>
-              </a>
+              {github && (
+                <a
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  href={github}
+                  aria-label='GitHub'
+                >
+                  <IconBrandGithub size={16} /> <span className={styles.githubLabel}>GitHub</span>
+                </a>
+              )}
               <Link className={buttonVariants({ className: styles.solid })} href='/#contact'>
                 Get in touch <IconArrowRight size={17} />
               </Link>

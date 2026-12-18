@@ -36,6 +36,24 @@ test('job titles, unverified, suspended and application accounts do not grant te
   assert.deepEqual(visibleSite(initial, 'Blog editor').projects, []);
 });
 
+test('legacy profiles keep the old LinkedIn address and primary contact links appear once', async () => {
+  const { portfolioSchema, profileLinks } = await import('./dist/portfolio-schema.js');
+  const legacy = { ...initial };
+  delete legacy.linkedin;
+  delete legacy.socialLinks;
+  const parsed = portfolioSchema.parse(legacy);
+  assert.equal(parsed.linkedin, 'https://www.linkedin.com/in/shefin-franklin/');
+  assert.deepEqual(parsed.socialLinks, []);
+  assert.equal(
+    portfolioSchema.parse({ ...legacy, linkedin: 'www.linkedin.com/in/test-name' }).linkedin,
+    'https://www.linkedin.com/in/test-name/'
+  );
+  assert.deepEqual(profileLinks(parsed, 'https://linkedin.com/in/shefin-franklin?trk=share'), [
+    { label: 'GitHub', url: parsed.github }
+  ]);
+  assert.deepEqual(profileLinks({ ...parsed, github: '', linkedin: '' }), []);
+});
+
 test('review changes ignore shifted rows and include edits and relative reordering', () => {
   const [a, b] = initial.blog;
   const added = { ...a, slug: 'just-added' };

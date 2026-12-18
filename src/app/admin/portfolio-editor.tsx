@@ -6,27 +6,35 @@ import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import Link from 'next/link';
 import PageContainer from '@/components/layout/page-container';
 import { Icons } from '@/components/icons';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { Card, CardHeader, CardContent, CardTitle, CardFooter } from '@/components/ui/card';
 import { FieldGroup } from '@/components/ui/field';
 import { useAppForm } from '@/lib/form';
 import { cn } from '@/lib/utils';
 import { usePortfolio, useUnsavedChanges } from '@/features/portfolio/admin/use-portfolio';
-import { portfolioSchema, type Portfolio } from '../../../server/src/portfolio-schema';
+import {
+  maxSocialLinks,
+  portfolioSchema,
+  profileLinks,
+  type Portfolio
+} from '../../../server/src/portfolio-schema';
 
-const schema = portfolioSchema.omit({
-  maintenance: true,
-  revision: true,
-  projects: true,
-  blog: true
-});
+const schema = portfolioSchema
+  .omit({
+    maintenance: true,
+    revision: true,
+    projects: true,
+    blog: true
+  })
+  .required({ linkedin: true, socialLinks: true });
 export function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const { site, mutation, setSite } = usePortfolio(initial);
   const form = useAppForm({
     defaultValues: schema.parse(initial),
     validators: { onSubmit: schema },
     onSubmit: ({ value }) => {
+      if (mutation.isPending || conflict) return;
       const supersede = site.conflicts?.profile;
       if (
         supersede &&
@@ -59,7 +67,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
   return (
     <PageContainer
       pageTitle='Edit portfolio'
-      pageDescription='Manage your profile, education and contact details.'
+      pageDescription='Manage your profile, education, social links and contact details.'
       pageHeaderAction={
         <Link target='_blank' href='/' className={cn(buttonVariants({ variant: 'outline' }))}>
           View site <Icons.externalLink />
@@ -133,11 +141,22 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
           />
         </CardContent>
       </Card>
+      {site.linkedin === undefined && (
+        <p role='alert' className='mb-4 text-sm text-destructive'>
+          Update the portfolio API to enable saving social links.
+        </p>
+      )}
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          void form.handleSubmit();
+          if (site.linkedin === undefined) return;
+          void form.handleSubmit().then(() => {
+            requestAnimationFrame(() =>
+              document.querySelector<HTMLElement>('form [aria-invalid=true]')?.focus()
+            );
+          });
         }}
       >
         <Card>
@@ -162,6 +181,14 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                   <form.AppField name='degree'>
                     {(field) => <field.TextField required label='Degree and year' />}
                   </form.AppField>
+                </div>
+                <div className='space-y-1 border-t pt-5'>
+                  <h3 className='font-semibold'>Contact</h3>
+                  <p className='text-sm text-muted-foreground'>
+                    The first link under Get in touch. Use a website or a mailto address.
+                  </p>
+                </div>
+                <div className='grid gap-5 md:grid-cols-2'>
                   <form.AppField name='contact'>
                     {(field) => <field.TextField required label='Contact link text' />}
                   </form.AppField>
@@ -169,9 +196,120 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                     {(field) => <field.TextField required label='Contact URL or mailto address' />}
                   </form.AppField>
                 </div>
-                <form.AppField name='github'>
-                  {(field) => <field.TextField required label='GitHub URL' type='url' />}
-                </form.AppField>
+                <div className='space-y-1 border-t pt-5'>
+                  <h3 className='font-semibold'>Social links</h3>
+                  <p className='text-sm text-muted-foreground'>
+                    These profiles appear under Get in touch and in the footer. Clear a URL to hide
+                    it. The contact link above is separate.
+                  </p>
+                </div>
+                <div className='grid gap-5 md:grid-cols-2'>
+                  <form.AppField name='github'>
+                    {(field) => (
+                      <field.TextField
+                        label='GitHub URL'
+                        type='url'
+                        maxLength={2048}
+                        placeholder='https://github.com/username'
+                      />
+                    )}
+                  </form.AppField>
+                  <form.AppField name='linkedin'>
+                    {(field) => (
+                      <field.TextField
+                        label='LinkedIn URL'
+                        type='url'
+                        maxLength={2048}
+                        placeholder='https://www.linkedin.com/in/your-name/'
+                      />
+                    )}
+                  </form.AppField>
+                </div>
+                <form.Field name='socialLinks' mode='array'>
+                  {(links) => (
+                    <>
+                      {links.state.value.map((_, index) => (
+                        <div
+                          key={index}
+                          className='grid min-w-0 grid-cols-[1fr_auto] items-start gap-3 md:grid-cols-[1fr_2fr_auto]'
+                        >
+                          <form.AppField name={`socialLinks[${index}].label`}>
+                            {(field) => (
+                              <field.TextField
+                                required
+                                label='Profile label'
+                                maxLength={40}
+                                placeholder='e.g. Mastodon'
+                              />
+                            )}
+                          </form.AppField>
+                          <div className='col-span-2 min-w-0 md:col-span-1'>
+                            <form.AppField name={`socialLinks[${index}].url`}>
+                              {(field) => (
+                                <field.TextField
+                                  required
+                                  type='url'
+                                  label='Profile URL'
+                                  maxLength={2048}
+                                  placeholder='https://example.com/@username'
+                                />
+                              )}
+                            </form.AppField>
+                          </div>
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='icon'
+                            className='col-start-2 row-start-1 mt-6 md:col-start-3'
+                            aria-label={'Remove profile link ' + (index + 1)}
+                            onClick={() => links.removeValue(index)}
+                          >
+                            <Icons.trash />
+                          </Button>
+                        </div>
+                      ))}
+                      <div className='flex flex-wrap items-center gap-3'>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          disabled={links.state.value.length >= maxSocialLinks}
+                          onClick={() => links.pushValue({ label: '', url: '' })}
+                        >
+                          <Icons.add /> Add profile link
+                        </Button>
+                        <span className='text-xs text-muted-foreground'>
+                          {links.state.value.length} of {maxSocialLinks} additional profiles
+                        </span>
+                      </div>
+                    </>
+                  )}
+                </form.Field>
+                <form.Subscribe selector={(state) => state.values}>
+                  {(values) => {
+                    const result = schema.safeParse(values);
+                    if (!result.success) return null;
+                    const links = profileLinks(result.data);
+                    if (!links.length) return null;
+                    return (
+                      <div className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-muted/50 px-4 py-3 text-sm'>
+                        <span className='text-muted-foreground'>Preview links</span>
+                        {links.map(({ url, label }) => (
+                          <a
+                            className='inline-flex min-w-0 items-center gap-1 font-medium wrap-anywhere hover:underline'
+                            key={url}
+                            href={url}
+                            target='_blank'
+                            rel='noopener noreferrer'
+                          >
+                            {label}
+                            <Icons.externalLink className='size-3.5 shrink-0' />
+                          </a>
+                        ))}
+                      </div>
+                    );
+                  }}
+                </form.Subscribe>
               </FieldGroup>
             </fieldset>
           </CardContent>
@@ -184,9 +322,30 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
                     ? 'Profile saved.'
                     : '')}
             </span>
-            <LoadingButton type='submit' disabled={!dirty || conflict} loading={mutation.isPending}>
-              Save profile
-            </LoadingButton>
+            <div className='flex flex-wrap gap-2'>
+              {dirty && !conflict && (
+                <Button
+                  type='button'
+                  variant='outline'
+                  disabled={saving}
+                  onClick={() => {
+                    if (window.confirm('Discard unsaved profile changes?')) {
+                      form.reset(schema.parse(site));
+                      mutation.reset();
+                    }
+                  }}
+                >
+                  Discard changes
+                </Button>
+              )}
+              <LoadingButton
+                type='submit'
+                disabled={!dirty || conflict || site.linkedin === undefined}
+                loading={mutation.isPending}
+              >
+                Save profile
+              </LoadingButton>
+            </div>
           </CardFooter>
         </Card>
       </form>

@@ -6,7 +6,7 @@ import { portfolioSchema, type Portfolio } from '../../../server/src/portfolio-s
 import type { Section } from './entries';
 
 // This sentinel tells live updates to retry a full read, even at revision zero.
-export const offline: Portfolio = { ...initial, blog: [], projects: [] };
+export const offline: Portfolio = { ...initial, github: '', linkedin: '', blog: [], projects: [] };
 export const getSite = cache(async (): Promise<Portfolio> => {
   try {
     const res = await fetch(apiOrigin + '/api/portfolio', {

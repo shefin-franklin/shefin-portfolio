@@ -1,3 +1,4 @@
+import { repo } from '@/app/repository';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 
@@ -12,7 +13,7 @@ export default function CtaGithub() {
       render={
         <a
           aria-label='View on GitHub'
-          href='https://github.com/shefin-franklin/next-shadcn-dashboard-starter'
+          href={repo}
           rel='noopener noreferrer'
           target='_blank'
           className='text-muted-foreground hover:text-foreground transition-colors duration-300'

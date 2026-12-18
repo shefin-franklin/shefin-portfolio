@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import type { Portfolio } from '../portfolio-schema.ts';
 import { importPKCS8, SignJWT } from 'jose';
 import { z } from 'zod';
 import { origin } from '../config/env.ts';
@@ -6,6 +7,9 @@ import { loadPublished } from '../services/portfolio-store.ts';
 
 const base = origin || 'https://www.shefin.dev';
 const credentials = () => !!(process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY);
+function profileUrls(site: Portfolio) {
+  return [site.github, site.linkedin, site.contactUrl, ...site.socialLinks.map(({ url }) => url)];
+}
 // Only contact explicitly trusted HTTPS origins and never follow redirects.
 function checkable(url: URL) {
   return (
@@ -19,8 +23,7 @@ export const checkLink: RequestHandler = async (req, res) => {
   const url = new URL(link);
   const site = await loadPublished();
   const links = [
-    site.github,
-    site.contactUrl,
+    ...profileUrls(site),
     ...site.blog.flatMap((e) => [e.url, e.demo]),
     ...site.projects.flatMap((e) => [e.url, e.demo])
   ];
@@ -53,7 +56,7 @@ export const searchReport: RequestHandler = async (_req, res) => {
       path: '/',
       title: site.name + ' | Portfolio',
       description: site.bio,
-      links: [site.github, site.contactUrl]
+      links: profileUrls(site)
     },
     ...(['blog', 'projects'] as const).flatMap((section) => [
       {
