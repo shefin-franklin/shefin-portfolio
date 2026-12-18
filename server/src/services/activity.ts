@@ -62,7 +62,7 @@ export const audit: RequestHandler = (req, res, next) => {
       path === '/admin/tools/devices/:id' ? '' : String(req.params?.id ?? '').slice(0, 12);
     void record(
       actor ?? 'System',
-      req.method + ' ' + path + action + (res.locals.submitted ? ' · submitted' : ''),
+      req.method + ' ' + path + action,
       res.statusCode,
       res.locals.auditTarget ?? target,
       req.application?.id,

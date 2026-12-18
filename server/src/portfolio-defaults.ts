@@ -22,7 +22,7 @@ export const initial: Portfolio = {
       summary:
         'A home for my projects and writing, with a custom publishing tool built using Next.js, TypeScript and MongoDB.',
       content:
-        'This site has two audiences. Readers can browse short project notes and articles without an account. Editors have a private workspace for preparing drafts, choosing illustrations and reviewing changes.\n\nNext.js renders each public page from a published version stored through Express and MongoDB. A separate summary keeps long articles out of the search results until you open one.\n\nTry changing the palette, opening a project and following a topic back to the archive. The colour choice travels with you.\n\nThe most useful boundary in this project is the one between a draft and a public page. A search engine, a link preview and a person reading the blog all need the same answer about whether an article exists. Each of those views starts with the published collection.\n\nThere’s a small detail you can check without signing in. Pick a project from the home page, open its source link, then return to the full archive. The featured card, detail page and archive all describe one record. A change to that record only needs to be made once.',
+        'This site has two audiences. Readers can browse short project notes and articles without an account. Owners and admins have a private workspace for preparing drafts, choosing illustrations and reviewing changes.\n\nNext.js renders each public page from a published version stored through Express and MongoDB. A separate summary keeps long articles out of the search results until you open one.\n\nTry changing the palette, opening a project and following a topic back to the archive. The colour choice travels with you.\n\nThe most useful boundary in this project is the one between a draft and a public page. A search engine, a link preview and a person reading the blog all need the same answer about whether an article exists. Each of those views starts with the published collection.\n\nThere’s a small detail you can check without signing in. Pick a project from the home page, open its source link, then return to the full archive. The featured card, detail page and archive all describe one record. A change to that record only needs to be made once.',
       url: 'https://github.com/shefin-franklin/shefin-portfolio',
       published: true
     },
@@ -51,13 +51,14 @@ export const initial: Portfolio = {
       published: true
     },
     {
-      title: 'From draft to publication in two reviews',
+      title: 'Recovering unpublished portfolio changes',
       slug: 'editorial-review',
       cover: 'tiles',
       tags: 'Publishing, TypeScript, React',
-      summary: 'A review screen that separates proposed edits from the version visitors can read.',
+      summary:
+        'Compare earlier submissions with the live portfolio before deciding which edits to keep.',
       content:
-        'A typo fix and a complete rewrite both start with the same button. The person reviewing the change needs to know which one they’re looking at before it goes live.\n\nThe review queue gives proposed content its own place in the dashboard. An editor can submit a change while readers continue to see the published version. A reviewer can inspect the proposal and decide whether it’s ready.\n\nThe interesting case is a second edit to the same piece. Keeping the submission separate makes it possible to check what has changed since the proposal was written.\n\nFor an editor submission, a team lead handles the first review and a different manager handles the final decision. Returning the piece gives the writer a chance to revise it. Changing a submission restarts approval so the reviewers see the version that will actually go live.\n\nThe queue separates blog, project and profile changes. A reviewer can follow a post through both steps while an unrelated project description changes independently. The public blog should change only when its own submission is applied.',
+        'When the dashboard switched to direct publishing, some articles were still waiting for review. Publishing every pending change would have exposed unfinished drafts. Deleting the queue would have lost that work.\n\nThe dashboard keeps those submissions private. Owners and admins can compare an earlier submission with the current page, then apply it or discard it. A change to a blog post leaves the project list alone.\n\nFor example, adding a post at the top pushes every other post down one row. The comparison matches posts by slug and checks the order of the posts they have in common. That keeps the new post in focus.\n\nWhat if someone edits the page during that comparison? The API checks the saved revision before applying a submission. If the revision changed, the person making the decision can refresh and compare the latest version.',
       url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/app/admin/reviews/queue.tsx',
       published: true
     },

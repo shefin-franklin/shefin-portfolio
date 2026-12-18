@@ -31,7 +31,12 @@ export async function load() {
     approved,
     submissions: (doc?.submissions ?? []).map((submission) => ({
       ...submission,
-      proposed: parseStored(submission.proposed)
+      // Older proposals predate editable profile links. Preserve any omitted links.
+      proposed: parseStored({
+        ...submission.proposed,
+        linkedin: submission.proposed.linkedin ?? approved.linkedin,
+        socialLinks: submission.proposed.socialLinks ?? approved.socialLinks
+      })
     })),
     history: doc?.history ?? []
   };

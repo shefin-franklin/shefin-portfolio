@@ -23,7 +23,6 @@ type Props = {
   draftKey?: string;
   conflict?: boolean;
   keepDraft?: () => void;
-  direct?: boolean;
   demo?: boolean;
   author: string;
   section: Section;
@@ -58,7 +57,6 @@ export function EntryEditor({
   draftKey,
   conflict = false,
   keepDraft,
-  direct = false,
   demo = false,
   author,
   section,
@@ -99,10 +97,7 @@ export function EntryEditor({
         entry.published &&
         entry.publishAt &&
         !scheduled &&
-        !window.confirm(
-          'That publication time has passed. Clear the schedule and publish ' +
-            (direct ? 'now?' : 'after approval?')
-        )
+        !window.confirm('That publication time has passed. Clear the schedule and publish now?')
       )
         return;
       save({
@@ -347,15 +342,11 @@ export function EntryEditor({
                 <form.AppField name='published'>
                   {(field) => (
                     <field.SwitchField
-                      label={
-                        demo ? 'Published in demo' : direct ? 'Published' : 'Publish after approval'
-                      }
+                      label={demo ? 'Published in demo' : 'Published'}
                       description={
                         demo
                           ? 'Changes are local to this demo.'
-                          : direct
-                            ? 'Publish now or choose a later time. Turn off to keep this entry private.'
-                            : 'Submit for team review before changes go live.'
+                          : 'Publish now or choose a later time. Turn off to keep this entry private.'
                       }
                     />
                   )}
@@ -377,8 +368,7 @@ export function EntryEditor({
                           }}
                         />
                         <span className='text-muted-foreground'>
-                          Leave blank to publish {direct ? 'on save' : 'after approval'}. A future
-                          time hides this entry until then.
+                          Leave blank to publish on save. A future time hides this entry until then.
                         </span>
                       </label>
                     )}
@@ -397,11 +387,9 @@ export function EntryEditor({
                     {demo
                       ? 'Demo preview'
                       : published
-                        ? direct
-                          ? isScheduled(entry)
-                            ? 'Scheduled · ' + new Date(entry.publishAt).toLocaleString()
-                            : 'Public on save'
-                          : 'Proposed for publication'
+                        ? isScheduled(entry)
+                          ? 'Scheduled · ' + new Date(entry.publishAt).toLocaleString()
+                          : 'Public on save'
                         : 'Draft'}{' '}
                     · /{section}/{entry.slug}
                   </p>
@@ -452,13 +440,7 @@ export function EntryEditor({
               onClick={() => {
                 if (
                   window.confirm(
-                    (demo
-                      ? 'Delete from demo: “'
-                      : direct
-                        ? 'Delete immediately: “'
-                        : 'Request deletion of “') +
-                      original.title +
-                      '”?'
+                    (demo ? 'Delete from demo: “' : 'Delete immediately: “') + original.title + '”?'
                   )
                 )
                   remove();
@@ -481,17 +463,15 @@ export function EntryEditor({
           >
             {demo
               ? 'Save in demo'
-              : direct
-                ? published
-                  ? isScheduled(values)
-                    ? 'Schedule publication'
-                    : original?.published
-                      ? 'Save changes'
-                      : 'Publish now'
+              : published
+                ? isScheduled(values)
+                  ? 'Schedule publication'
                   : original?.published
-                    ? 'Move to drafts'
-                    : 'Save draft'
-                : 'Submit for review'}
+                    ? 'Save changes'
+                    : 'Publish now'
+                : original?.published
+                  ? 'Move to drafts'
+                  : 'Save draft'}
           </LoadingButton>
         </div>
       </form>

@@ -43,7 +43,13 @@ export default async function Authentication({
   return (
     <PageContainer
       pageTitle='Authentication'
-      pageDescription={'Manage sign-in access for ' + current.name}
+      pageDescription={
+        current.id !== 'portfolio'
+          ? 'Manage sign-in access for ' + current.name
+          : result.canAssignRoles
+            ? 'Manage users and admins. Only owners can assign admin access.'
+            : 'Manage users. Only owners can change roles or manage admin accounts.'
+      }
     >
       <AccountManager
         key={JSON.stringify([current.id, q, status])}

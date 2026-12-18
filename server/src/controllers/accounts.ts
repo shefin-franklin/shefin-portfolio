@@ -2,8 +2,14 @@ import type { RequestHandler, Request, Response } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { accounts, sessions, type Account } from '../config/database.ts';
-import { roles, managerCanAct } from '../workflow.ts';
-import { accountScope, reserved, teamRole, roleChange } from '../services/identity.ts';
+import { assignableRoles, canManageAccount } from '../workflow.ts';
+import {
+  accountScope,
+  reserved,
+  assignedRole,
+  teamRole,
+  roleChange
+} from '../services/identity.ts';
 import { email } from '../schemas/input.ts';
 import { token, digest } from '../utils/crypto.ts';
 import { mailtrapConfig, sendAccountMail } from '../services/mailtrap.ts';
@@ -21,9 +27,9 @@ const profile = z.object({
     .regex(/^[+()0-9 .-]{5,30}$/)
     .refine((value) => value.replace(/\D/g, '').length >= 5)
     .optional(),
-  role: z.enum(['Developer', 'Designer', 'Manager', 'QA', 'DevOps', 'Product Owner']).optional()
+  role: z.never().optional()
 });
-const access = z.enum(roles).optional();
+const access = z.enum(assignableRoles).optional();
 const creation = profile.extend({
   access,
   status: z.enum(['Active', 'Inactive']).default('Active')
@@ -46,15 +52,17 @@ function invitation(email: string) {
 }
 
 function grant(req: Request, access: Account['access']) {
-  return access && access !== 'Member' ? { access, grantedBy: req.account.email } : {};
+  return access === 'Admin' ? { access, grantedBy: req.account.email } : {};
 }
 export const createAccount: RequestHandler = async (req, res) => {
   const { status, access, ...input } = creation.parse(req.body);
   if (access && req.application)
-    return res.status(400).json({ error: 'Team roles are portfolio only.' });
+    return res.status(400).json({ error: 'Only portfolio accounts can be assigned a role.' });
+  if (!canManageAccount(teamRole(req.account), access ?? 'User'))
+    return res.status(403).json({ error: 'Only an owner can grant admin access.' });
   const suspended = status === 'Inactive';
   if (reserved(input.email, req.application?.id))
-    return res.status(403).json({ error: 'Administrator addresses are protected.' });
+    return res.status(403).json({ error: 'Owner addresses are protected.' });
   if (!mail) return unavailable(res);
   const { code, setup } = invitation(input.email);
   const owner = token();
@@ -137,8 +145,7 @@ async function sendSetup(
     ...accountScope(req),
     ...(target !== account.email
       ? {
-          $or: [{ access: { $exists: false } }, { access: 'Member' as const }],
-          accessRequest: { $exists: false }
+          access: { $ne: 'Admin' as const }
         }
       : {})
   };
@@ -168,24 +175,14 @@ export const manageAccount: RequestHandler = async (req, res) => {
   const account = await accounts.findOne(scopeFilter);
   if (!account) return res.status(404).json({ error: 'Account not found.' });
   if (res.locals) res.locals.auditTarget = account.email;
-  if (reserved(account.email, account.appId) || account.owner === req.account.owner)
-    return res.status(403).json({ error: 'Administrator accounts are protected.' });
-  if (
-    teamRole(req.account) === 'Manager' &&
-    (req.application ||
-      !managerCanAct(action, {
-        access: account.access,
-        requestedAccess: account.accessRequest?.access,
-        invited: account.invited,
-        pendingEmail: account.setup?.email,
-        email: account.email
-      }))
-  )
-    return res.status(403).json({ error: 'Outside manager permissions.' });
+  const currentRole = assignedRole(account);
+  const actor = teamRole(req.account);
+  // Protect invited and suspended admins as well as active ones.
+  if (account.owner === req.account.owner || !canManageAccount(actor, currentRole))
+    return res.status(403).json({ error: 'This account is protected.' });
   if (
     (req.body.expectedEmail !== undefined && req.body.expectedEmail !== account.email) ||
-    (req.body.expectedAccess !== undefined &&
-      req.body.expectedAccess !== (account.access ?? 'Member'))
+    (req.body.expectedAccess !== undefined && req.body.expectedAccess !== currentRole)
   )
     return stale(res);
   const filter = { ...scopeFilter, email: account.email, version: account.version };
@@ -215,17 +212,14 @@ export const manageAccount: RequestHandler = async (req, res) => {
   if (action === 'edit') {
     const { email: target, ...changes } = profile.parse(input);
     if (input.access && req.application)
-      return res.status(400).json({ error: 'Team roles are portfolio only.' });
-    if (
-      target !== account.email &&
-      ((account.access && account.access !== 'Member') ||
-        account.accessRequest ||
-        (input.access && input.access !== 'Member'))
-    )
+      return res.status(400).json({ error: 'Only portfolio accounts can be assigned a role.' });
+    if (input.access && input.access !== currentRole && actor !== 'Owner')
+      return res.status(403).json({ error: 'Only an owner can change account roles.' });
+    if (target !== account.email && (currentRole === 'Admin' || input.access === 'Admin'))
       return res
         .status(409)
-        .json({ error: 'Remove team access and pending requests before changing email.' });
-    if (input.access && (account.accessRequest || input.access !== (account.access ?? 'Member'))) {
+        .json({ error: 'Change the role to User before changing the email address.' });
+    if (input.access && input.access !== currentRole) {
       if (account.setup && account.setup.email !== account.email)
         return res.status(409).json({ error: 'Resolve the pending email change first.' });
       const rights = roleChange(input.access, req.account.email);
@@ -233,8 +227,7 @@ export const manageAccount: RequestHandler = async (req, res) => {
         {
           ...filter,
           email: account.email,
-          'setup.email': account.setup?.email ?? { $exists: false },
-          'accessRequest.id': account.accessRequest?.id ?? { $exists: false }
+          'setup.email': account.setup?.email ?? { $exists: false }
         },
         {
           ...rights,

@@ -39,13 +39,6 @@ export const navGroups: NavGroup[] = [
     label: 'Overview',
     items: [
       {
-        title: 'Reviews',
-        url: '/admin/reviews',
-        icon: 'checks',
-        isActive: false,
-        items: []
-      },
-      {
         title: 'Site settings',
         url: '/admin/tools',
         icon: 'settings',

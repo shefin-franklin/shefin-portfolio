@@ -254,57 +254,163 @@ test('accounts, private records, preferences and session revocation', async (t) 
   assert.deepEqual((await request('portfolio')).body.blog, []);
   assert.deepEqual((await request(edit, 'GET', undefined, alice.cookie)).body.blog, [post]);
   await request(edit, 'PUT', site, alice.cookie, 409);
-  async function reviewerLogin(access) {
-    const email = access.toLowerCase().replace(' ', '-') + '@example.org';
-    const password = randomUUID();
-    await existing.insertOne({
-      _id: randomUUID(),
-      owner: randomUUID(),
-      email,
-      name: access,
-      access,
-      emailVerifiedAt: new Date(),
-      ...(await credentials(password))
-    });
-    return (await request('auth/login', 'POST', { email, password })).cookie;
-  }
-  const leadCookie = await reviewerLogin('Team lead');
-  const managerCookie = await reviewerLogin('Manager');
-  const reviewPath = 'admin/reviews';
-  const queue = async () =>
-    (await request(reviewPath, 'GET', undefined, leadCookie)).body.submissions;
-  async function approve() {
-    const [{ id }] = await queue();
-    await request(reviewPath, 'POST', { id, action: 'approve' }, managerCookie, 403);
-    await request(reviewPath, 'POST', { id, action: 'approve' }, leadCookie);
-    const [secondStage] = await queue();
-    await request(reviewPath, 'POST', { id: secondStage.id, action: 'approve' }, managerCookie);
-  }
-  const adminCookie = await reviewerLogin('Admin');
-  const editorCookie = await reviewerLogin('Blog editor');
-  await request('admin/accounts', 'GET', undefined, adminCookie);
-  await request('admin/accounts', 'GET', undefined, editorCookie, 403);
-  await request(edit, 'PUT', { ...saved, projects: [] }, adminCookie);
-  assert.deepEqual((await request('portfolio')).body.projects, []);
-  const draft = (await request(edit, 'GET', undefined, editorCookie)).body;
-  await request(edit, 'PUT', { ...draft, blog: [{ ...post, published: true }] }, editorCookie);
-  assert.deepEqual((await request('portfolio')).body.blog, []);
   const mode = edit + '/maintenance';
+  const former = { name: 'Former manager', email: 'old@example.org', password: randomUUID() };
+  const formerId = randomUUID();
+  const requestId = randomUUID();
+  await existing.insertOne({
+    _id: randomUUID(),
+    owner: formerId,
+    email: former.email,
+    name: former.name,
+    emailVerifiedAt: new Date(),
+    access: 'Manager',
+    reset: 'old',
+    until: new Date(Date.now() + 60000),
+    accessRequest: { id: requestId, access: 'Admin' },
+    ...(await credentials(former.password))
+  });
+  const loginFormer = () => request('auth/login', 'POST', former);
+  const retired = await loginFormer();
+  assert.equal(retired.body.teamRole, 'User');
+  assert.equal(retired.body.admin, false);
+  assert.equal(alice.body.teamRole, 'Owner');
+  const rolePath = 'admin/accounts/' + formerId;
+  for (const path of [
+    'admin/session',
+    'admin/team',
+    'admin/applications',
+    'admin/accounts',
+    'admin/reviews',
+    'admin/tools/notices',
+    'admin/tools/health',
+    edit
+  ])
+    await request(path, 'GET', undefined, retired.cookie, 403);
+  await request('admin/demo', 'POST', {}, retired.cookie, 403);
+  await request(edit, 'PUT', saved, retired.cookie, 403);
+  await request(
+    mode,
+    'PATCH',
+    { maintenance: true, revision: saved.revision },
+    retired.cookie,
+    403
+  );
+  const directory = (await request('admin/accounts', 'GET', undefined, alice.cookie)).body.items;
+  const old = directory.find((r) => r.id === formerId);
+  assert.equal(old.access, 'User');
+  assert.equal(old.requestedAccess, undefined);
+  const protectedAccount = directory.find((r) => r.email === one.email);
+  assert.equal(protectedAccount.access, 'Owner');
+  assert.equal(protectedAccount.protected, true);
+  const roleEdit = (access, expectedAccess = 'User') => ({
+    action: 'edit',
+    email: former.email,
+    name: former.name,
+    access,
+    expectedAccess
+  });
+  await request(
+    'admin/reviews',
+    'POST',
+    { id: requestId, action: 'approve', revision: saved.revision },
+    other.cookie,
+    409
+  );
+  await request(rolePath, 'POST', roleEdit('Admin'), retired.cookie, 403);
+  for (const removed of [
+    'Member',
+    'Manager',
+    'Owner',
+    'Editor',
+    'Blog editor',
+    'Projects editor',
+    'Team lead'
+  ])
+    await request(rolePath, 'POST', roleEdit(removed), other.cookie, 400);
+  await request(rolePath, 'POST', roleEdit('Admin'), other.cookie);
+  await request('auth/me', 'GET', undefined, retired.cookie, 401);
+  const granted = await loginFormer();
+  assert.equal(granted.body.teamRole, 'Admin');
+  assert.equal(granted.body.admin, true);
+  const adminCookie = granted.cookie;
+  const promoted = await existing.findOne({ owner: formerId });
+  assert.equal(promoted.reset, undefined);
+  assert.equal(promoted.accessRequest, undefined);
+  const listFor = async (cookie) =>
+    (await request('admin/accounts', 'GET', undefined, cookie)).body;
+  assert.equal((await listFor(other.cookie)).canAssignRoles, true);
+  assert.equal((await listFor(adminCookie)).canAssignRoles, false);
+  const regular = { email: 'regular@example.org', name: 'Regular user' };
+  const regularId = randomUUID();
+  const regularPath = 'admin/accounts/' + regularId;
+  await request('admin/accounts', 'POST', { ...regular, access: 'Admin' }, adminCookie, 403);
+  await existing.insertOne({
+    _id: randomUUID(),
+    owner: regularId,
+    ...regular,
+    emailVerifiedAt: new Date(),
+    ...(await credentials(randomUUID()))
+  });
+  const promote = { ...roleEdit('Admin'), ...regular };
+  await request(regularPath, 'POST', promote, adminCookie, 403);
+  await request(
+    regularPath,
+    'POST',
+    { action: 'edit', ...regular, name: 'Edited name' },
+    adminCookie
+  );
+  assert.equal((await existing.findOne({ owner: regularId })).name, 'Edited name');
+  await request(regularPath, 'POST', promote, other.cookie);
+  assert.equal((await listFor(adminCookie)).items.find((r) => r.id === regularId).protected, true);
+  for (const action of ['suspend', 'reset', 'delete', 'revoke'])
+    await request(regularPath, 'POST', { action }, adminCookie, 403);
+  await request(regularPath, 'POST', { action: 'suspend' }, other.cookie);
+  await request(regularPath, 'POST', { action: 'restore' }, adminCookie, 403);
+  await request(regularPath, 'POST', { action: 'delete' }, other.cookie);
+
+  await request(rolePath, 'POST', roleEdit('User', 'Admin'), adminCookie, 403);
+  await request(
+    'admin/accounts/' + protectedAccount.id,
+    'POST',
+    { action: 'delete' },
+    adminCookie,
+    403
+  );
+  await request(rolePath, 'POST', roleEdit('User'), other.cookie, 409);
+  await request(
+    rolePath,
+    'POST',
+    { ...roleEdit('Admin', 'Admin'), email: 'different@example.org' },
+    other.cookie,
+    409
+  );
+  const updated = (await request(edit, 'PUT', { ...saved, projects: [] }, adminCookie)).body;
+  assert.deepEqual((await request('portfolio')).body.projects, []);
+  await request(edit, 'PUT', { ...updated, blog: [{ ...post, published: true }] }, adminCookie);
+  assert.equal((await request('portfolio')).body.blog[0].slug, 'first-post');
+  assert.deepEqual(
+    (await request('admin/reviews', 'GET', undefined, adminCookie)).body.submissions,
+    []
+  );
   const revision = (await request('portfolio')).body.revision;
   const pause = { maintenance: true, revision };
-  for (const cookie of [editorCookie, leadCookie, managerCookie])
-    await request(mode, 'PATCH', pause, cookie, 403);
   const waiting = request('portfolio/updates?since=' + revision);
   const paused = (await request(mode, 'PATCH', pause, adminCookie)).body;
   assert.equal(paused.maintenance, true);
   assert.equal((await waiting).body.revision, paused.revision);
-  await request(mode, 'PATCH', pause, alice.cookie, 409);
+  await request(mode, 'PATCH', pause, other.cookie, 409);
   assert.deepEqual((await request('portfolio', 'GET', undefined, '', 503)).body, {
     maintenance: true,
     revision: paused.revision
   });
-  // The pending submission survives the switch, and approval cannot reopen the site.
-  await approve();
+  // A role change invalidates existing sessions, including the dashboard cookie.
+  await request(rolePath, 'POST', roleEdit('User', 'Admin'), other.cookie);
+  await request('admin/session', 'GET', undefined, adminCookie, 401);
+  const demoted = await loginFormer();
+  assert.equal(demoted.body.teamRole, 'User');
+  await request('admin/portfolio', 'GET', undefined, demoted.cookie, 403);
+  await request('auth/me', 'GET', undefined, demoted.cookie);
   const hidden = (await request('portfolio', 'GET', undefined, '', 503)).body;
   await request(mode, 'PATCH', { maintenance: false, revision: hidden.revision }, alice.cookie);
   const published = (await request('portfolio')).body;
@@ -459,7 +565,6 @@ test('accounts, private records, preferences and session revocation', async (t) 
       firstName: 'Invited',
       lastName: 'member',
       phone: '+91 12345 67890',
-      role: 'Developer',
       status: 'Active',
       email: 'new@example.org'
     };
@@ -484,6 +589,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
       return (await event)[0].body;
     }
 
+    await request(list, 'POST', { ...invite, access: 'Admin' }, alice.cookie, 400, app.id);
     await request(list, 'POST', { ...invite, role: 'Admin' }, alice.cookie, 400, app.id);
     await request(list, 'POST', { ...invite, status: 'Inactive' }, alice.cookie, 201, app.id);
     const inactive = (
@@ -509,7 +615,8 @@ test('accounts, private records, preferences and session revocation', async (t) 
     assert.equal(pending.inviteOnly, true);
     assert.equal(pending.total, 1);
     assert.equal(pending.items[0].verified, false);
-    for (const key of ['phone', 'role', 'firstName', 'lastName'])
+    assert.equal(pending.items[0].access, 'User');
+    for (const key of ['phone', 'firstName', 'lastName'])
       assert.equal(pending.items[0][key], invite[key]);
     assert.ok(!JSON.stringify(pending).includes(setupCode(invitation)));
     const accountPath = list + '/' + pending.items[0].id;

@@ -41,17 +41,13 @@ export function EntryManager({
   useEffect(() => {
     if (!editing && !saving && initial.revision > site.revision) setSite(initial);
   }, [editing, saving, initial, site.revision, setSite]);
-  const direct = !!site.direct;
-  const supersede = direct ? site.conflicts?.[section] : undefined;
-  const locked = site.locked?.[section];
+  const supersede = site.conflicts?.[section];
   const items = site[section];
   // Rebase unrelated site updates without replacing the form's original entry reference.
   const latest = initial.revision > site.revision ? initial : site;
   const conflict =
     latest !== site &&
-    (latest.direct !== site.direct ||
-      latest.locked?.[section] !== locked ||
-      latest.conflicts?.[section] !== site.conflicts?.[section] ||
+    (latest.conflicts?.[section] !== site.conflicts?.[section] ||
       JSON.stringify(latest[section]) !== JSON.stringify(items));
   const blog = section === 'blog';
   const missing = samples[section]
@@ -83,14 +79,7 @@ export function EntryManager({
     );
     toast.promise(request, {
       loading: blog ? 'Saving posts…' : 'Saving projects…',
-      success: (result) => {
-        if (!direct && !result.pending?.[section])
-          return { message: 'Changes reverted. The review is closed.' };
-        return {
-          message: direct ? 'Changes saved' : 'Sent for review',
-          description: title ?? (direct ? undefined : 'Awaiting team lead and manager approval.')
-        };
-      },
+      success: { message: 'Changes saved', description: title },
       error: (error: Error) => error.message
     });
   }
@@ -105,7 +94,6 @@ export function EntryManager({
               ? () => open(null)
               : undefined
           }
-          direct={direct}
           author={site.name}
           section={section}
           original={editing === 'new' ? undefined : editing}
@@ -133,7 +121,7 @@ export function EntryManager({
         items.length +
         ' total · ' +
         items.filter((item) => item.published && !isScheduled(item)).length +
-        (direct ? ' published · ' : ' marked for publication · ') +
+        ' published · ' +
         items.filter(isScheduled).length +
         ' scheduled · ' +
         items.filter((item) => !item.published).length +
@@ -149,7 +137,7 @@ export function EntryManager({
           >
             View {section} <Icons.externalLink />
           </a>
-          {!locked && missing.length > 0 && (
+          {missing.length > 0 && (
             <Button
               variant='outline'
               disabled={mutation.isPending}
@@ -160,10 +148,7 @@ export function EntryManager({
               Add sample entries
             </Button>
           )}
-          <Button
-            disabled={!!locked || items.length >= 100 || mutation.isPending}
-            onClick={() => open('new')}
-          >
+          <Button disabled={items.length >= 100 || mutation.isPending} onClick={() => open('new')}>
             <Icons.add />
             {blog ? 'Add post' : 'Add project'}
           </Button>
@@ -171,18 +156,14 @@ export function EntryManager({
       }
     >
       <LivePortfolio revision={site.revision} />
-      <p className='mb-4 text-sm text-muted-foreground'>
-        {direct
-          ? supersede
-            ? 'A submission is pending in this section. Saving will replace it.'
-            : 'Admin changes take effect immediately.'
-          : locked
-            ? 'Read only · ' + locked + ' has a submission in this section.'
-            : 'Working copy · Submitting replaces the pending review for this section.'}{' '}
-        <Link className='underline' href='/admin/reviews'>
-          Reviews
-        </Link>
-      </p>
+      {supersede && (
+        <p className='mb-4 text-sm text-muted-foreground'>
+          Saving will replace an earlier submission.{' '}
+          <Link className='underline' href='/admin/reviews'>
+            Compare unpublished changes
+          </Link>
+        </p>
+      )}
       {mutation.error && (
         <p className='text-destructive mb-3 text-sm' role='alert'>
           {mutation.error.message}
@@ -195,9 +176,6 @@ export function EntryManager({
       )}
       <EntryTable
         key={site.revision}
-        direct={direct}
-        locked={!!locked}
-        pending={site.pending?.[section] ?? []}
         section={section}
         items={items}
         edit={open}

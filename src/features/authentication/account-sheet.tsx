@@ -1,5 +1,5 @@
 'use client';
-import { roles } from '../../../server/src/workflow';
+import { assignableRoles } from '../../../server/src/workflow';
 import { z } from 'zod';
 import { useAppForm } from '@/lib/form';
 import { Button } from '@/components/ui/button';
@@ -13,14 +13,13 @@ import {
   SheetHeader,
   SheetTitle
 } from '@/components/ui/sheet';
-import { ROLE_OPTIONS } from '@/features/users/components/users-table/options';
 import type { Member } from './actions';
 
 const statuses = ['Active', 'Inactive'].map((value) => ({ value, label: value }));
 
-const teamOptions = roles.map((value) => ({ value, label: value }));
+const teamOptions = assignableRoles.map((value) => ({ value, label: value }));
 type Props = {
-  portfolio: boolean;
+  canAssignRoles: boolean;
   member?: Member;
   open: boolean;
   afterClose: () => void;
@@ -32,7 +31,7 @@ type Props = {
 };
 
 export function AccountSheet({
-  portfolio,
+  canAssignRoles,
   open,
   afterClose,
   member,
@@ -48,8 +47,7 @@ export function AccountSheet({
       firstName: member?.firstName ?? first,
       lastName: member?.lastName ?? rest.join(' '),
       email: member?.email ?? '',
-      access: String(member?.access ?? 'Member'),
-      role: member?.role ?? '',
+      access: member?.access === 'Admin' ? 'Admin' : 'User',
       status: 'Active'
     },
     validators: {
@@ -61,8 +59,7 @@ export function AccountSheet({
             .trim()
             .min(member ? 0 : 1, 'Enter a last name.'),
           email: z.email('Enter a valid email.').max(254),
-          access: z.string(),
-          role: z.string().min(portfolio || (member && !member.role) ? 0 : 1, 'Select a role.'),
+          access: z.enum(assignableRoles),
           status: z.string()
         })
         .refine(
@@ -76,12 +73,23 @@ export function AccountSheet({
     onSubmit: ({ value }) => {
       const firstName = value.firstName.trim(),
         lastName = value.lastName.trim();
+      if (
+        canAssignRoles &&
+        value.access === 'Admin' &&
+        member?.access !== 'Admin' &&
+        !window.confirm(
+          'Grant admin access to ' +
+            value.email +
+            '? This includes publishing, site settings and managing other accounts.'
+        )
+      )
+        return;
       submit({
         name: (firstName + ' ' + lastName).trim(),
         firstName,
         lastName,
         email: value.email,
-        ...(portfolio ? { access: value.access } : value.role ? { role: value.role } : {}),
+        ...(canAssignRoles && { access: value.access }),
         ...(!member && { status: value.status })
       });
     }
@@ -148,35 +156,26 @@ export function AccountSheet({
                     type='email'
                     placeholder='john@example.com'
                     autoComplete='email'
-                    readOnly={emailDisabled}
+                    readOnly={emailDisabled || member?.access === 'Admin'}
                     description={
-                      member
-                        ? emailDisabled
-                          ? 'Restore access and configure email to change this address.'
-                          : 'Changing the email sends a verification link.'
-                        : undefined
+                      member?.access === 'Admin'
+                        ? 'Save as User before changing this email address.'
+                        : member
+                          ? emailDisabled
+                            ? 'Restore access and configure email to change this address.'
+                            : 'Changing the email sends a verification link.'
+                          : undefined
                     }
                   />
                 )}
               </form.AppField>
-              {portfolio ? (
+              {canAssignRoles && (
                 <form.AppField name='access'>
                   {(field) => (
                     <field.SelectField
                       label='Portfolio role'
                       options={teamOptions}
-                      description='Role changes take effect immediately and end existing sessions. Member removes dashboard access.'
-                    />
-                  )}
-                </form.AppField>
-              ) : (
-                <form.AppField name='role'>
-                  {(field) => (
-                    <field.SelectField
-                      label='Role'
-                      required={!member || !!member.role}
-                      options={ROLE_OPTIONS}
-                      placeholder='Select role'
+                      description='Admins manage content, site settings and users. Only owners can assign roles. Changing a role signs the account out.'
                     />
                   )}
                 </form.AppField>

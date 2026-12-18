@@ -15,8 +15,6 @@ import { mailtrapConfig, mailStatus, sendContactReply } from '../services/mailtr
 import { email } from '../schemas/input.ts';
 import { apps } from './applications.ts';
 import { ObjectId } from 'mongodb';
-import { teamRole } from '../services/identity.ts';
-import { isAdmin } from '../workflow.ts';
 
 const inbox = db.collection<{
   replies?: {
@@ -107,11 +105,11 @@ export const writeScreens: RequestHandler = async (req, res) => {
 function describe(event: string, status: number) {
   if (status >= 500) return 'Service failure · ' + status;
   if (status >= 400) return 'Update failed · ' + status;
-  if (event.endsWith('submitted')) return 'New submission for review';
+  if (event.endsWith('submitted')) return 'Earlier submission';
   if (event.includes('/admin/reviews')) {
-    if (event.endsWith('approve')) return 'Review approved';
+    if (event.endsWith('approve')) return 'Submission applied';
     if (event.endsWith('return')) return 'Changes requested';
-    if (event.endsWith('withdraw')) return 'Review withdrawn';
+    if (event.endsWith('withdraw')) return 'Submission discarded';
   }
   if (event.includes('/maintenance') || event.includes('/schedule'))
     return 'Maintenance settings updated';
@@ -150,7 +148,6 @@ export const readNotices: RequestHandler = async (req, res) => {
   res.json({ ok: true });
 };
 export const notices: RequestHandler = async (req, res) => {
-  const admin = isAdmin(teamRole(req.account));
   const [rows, letters, receipt] = await Promise.all([
     activity
       .find({
@@ -164,13 +161,11 @@ export const notices: RequestHandler = async (req, res) => {
       .sort({ at: -1 })
       .limit(50)
       .toArray(),
-    admin
-      ? inbox
-          .find({ ...retained(), status: { $ne: 'Archived' } }, { projection: { name: 1, at: 1 } })
-          .sort({ at: -1 })
-          .limit(50)
-          .toArray()
-      : [],
+    inbox
+      .find({ ...retained(), status: { $ne: 'Archived' } }, { projection: { name: 1, at: 1 } })
+      .sort({ at: -1 })
+      .limit(50)
+      .toArray(),
     receipts.findOne({ _id: req.account.owner })
   ]);
   const read = new Set(receipt?.ids);
@@ -179,17 +174,11 @@ export const notices: RequestHandler = async (req, res) => {
     at,
     status,
     event: describe(event, status),
-    actor: admin ? actor : undefined,
+    actor,
     destination:
-      status >= 400
-        ? admin
-          ? 'activity'
-          : undefined
-        : event.includes('/reviews') || event.endsWith('submitted')
-          ? 'reviews'
-          : admin
-            ? 'activity'
-            : undefined
+      status < 400 && (event.includes('/reviews') || event.endsWith('submitted'))
+        ? 'reviews'
+        : 'activity'
   }));
   const messages = letters.map(({ _id, name, at }) => ({
     id: _id.toHexString(),
@@ -472,7 +461,7 @@ export const snapshot: RequestHandler = async (req, res) => {
   )
     return res
       .status(409)
-      .json({ error: 'Refresh and resolve any open reviews before restoring.' });
+      .json({ error: 'Refresh and resolve any earlier submissions before restoring.' });
   if (section) {
     const entry = old[section].find((e) => e.slug === slug);
     if (!entry) return res.status(404).json({ error: 'Version not found.' });

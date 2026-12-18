@@ -38,7 +38,7 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
       const supersede = site.conflicts?.profile;
       if (
         supersede &&
-        !window.confirm('Replace the pending profile submission and save immediately?')
+        !window.confirm('Replace the earlier profile submission and save immediately?')
       )
         return;
       mutation.mutate(
@@ -84,6 +84,14 @@ export function PortfolioEditor({ initial }: { initial: Portfolio }) {
           Blog ({site.blog.length})
         </Link>
       </div>
+      {site.conflicts?.profile && (
+        <p className='mb-4 text-sm text-muted-foreground'>
+          Saving will replace an earlier profile submission.{' '}
+          <Link href='/admin/reviews' className='underline'>
+            Compare unpublished changes
+          </Link>
+        </p>
+      )}
       <LivePortfolio revision={Math.max(site.revision, initial.revision)} />
       {conflict && (
         <div role='alert' className='mb-4 rounded-lg border p-4 text-sm'>

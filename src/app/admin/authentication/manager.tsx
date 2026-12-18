@@ -37,7 +37,7 @@ type Props = AccountList & {
 };
 export function AccountManager({
   current,
-  limited,
+  canAssignRoles,
   items,
   page,
   pageSize,
@@ -114,16 +114,10 @@ export function AccountManager({
               </p>
             </div>
           </div>
-          {!limited && (
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => setIntent({ action: 'registration' })}
-            >
-              <Icons.settings />
-              Registration settings
-            </Button>
-          )}
+          <Button size='sm' variant='outline' onClick={() => setIntent({ action: 'registration' })}>
+            <Icons.settings />
+            Registration settings
+          </Button>
         </div>
         <div className='flex flex-wrap gap-x-5 gap-y-2 border-t px-4 py-2'>
           {(inviteOnly ? ['sign-in', 'forgot'] : ['sign-in', 'sign-up', 'forgot']).map((path) => {
@@ -194,12 +188,10 @@ export function AccountManager({
             )}
           </div>
         )}
-        {!limited && (
-          <Button disabled={disabled} onClick={() => setIntent({ action: 'create' })}>
-            <Icons.add />
-            Create account
-          </Button>
-        )}
+        <Button disabled={disabled} onClick={() => setIntent({ action: 'create' })}>
+          <Icons.add />
+          Create account
+        </Button>
       </div>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex flex-wrap gap-1'>
@@ -313,13 +305,8 @@ export function AccountManager({
             )}
             {items.map((member) => {
               const open = expanded === member.id;
-              const roleLabel = member.admin
-                ? 'Owner'
-                : current.id === 'portfolio'
-                  ? (member.access ?? 'Member') +
-                    (member.requestedAccess ? ' → ' + member.requestedAccess + ' (pending)' : '')
-                  : member.role || '—';
-              const actions = accountActions(member, limited);
+              const roleLabel = member.access;
+              const actions = accountActions(member);
               const badge = (
                 <Badge variant={member.suspended ? 'destructive' : 'secondary'}>
                   {member.suspended
@@ -393,7 +380,7 @@ export function AccountManager({
                           <dl className='flex flex-wrap gap-x-8 gap-y-3 text-xs'>
                             {[
                               ['Role', roleLabel],
-                              ...(member.grantedBy ? [['Approved by', member.grantedBy]] : []),
+                              ...(member.grantedBy ? [['Role assigned by', member.grantedBy]] : []),
                               ['Sessions', String(member.sessions)],
                               ['Created', displayDate(member.createdAt)],
                               ['Last sign-in', displayDate(member.lastLogin)],
@@ -423,7 +410,11 @@ export function AccountManager({
                           </dl>
                           {!actions.length ? (
                             <p className='text-muted-foreground'>
-                              No actions available for this account.
+                              {member.self
+                                ? 'Use your account settings to edit your own profile.'
+                                : member.access === 'Owner'
+                                  ? 'Owner accounts are protected.'
+                                  : 'Only an owner can manage an admin account.'}
                             </p>
                           ) : (
                             <div className='flex flex-wrap gap-2'>
@@ -470,6 +461,7 @@ export function AccountManager({
       />
       {intent && (
         <AccountDialog
+          canAssignRoles={canAssignRoles}
           intent={intent}
           current={current}
           inviteOnly={inviteOnly}

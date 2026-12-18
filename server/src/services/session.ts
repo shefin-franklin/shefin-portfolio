@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { Request, Response } from 'express';
 import { accounts, sessions, type Account } from '../config/database.ts';
 import { digest, token } from '../utils/crypto.ts';
+import { isAdmin } from '../workflow.ts';
 import { teamRole, address, sessionCookie } from './identity.ts';
 import { production } from '../config/env.ts';
 const secret = process.env.JWT_SECRET || (production ? '' : token());
@@ -55,7 +56,7 @@ export async function signIn(req: Request, res: Response, account: Account) {
   res.cookie(cookie, jwt, { ...options, maxAge }).json({
     name: account.name,
     email: address(account),
-    admin: ['Owner', 'Admin'].includes(teamRole(account)),
+    admin: isAdmin(teamRole(account)),
     teamRole: teamRole(account)
   });
 }

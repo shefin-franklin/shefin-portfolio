@@ -20,6 +20,7 @@ import { z } from 'zod';
 
 export function AccountDialog({
   current,
+  canAssignRoles,
   intent,
   close,
   done,
@@ -30,13 +31,13 @@ export function AccountDialog({
   intent: Intent;
   close: () => void;
   done: (message: string) => void;
-} & Pick<AccountList, 'delivery' | 'inviteOnly'>) {
+} & Pick<AccountList, 'delivery' | 'inviteOnly' | 'canAssignRoles'>) {
   const { member, action } = intent;
   const profile = action === 'create' || action === 'edit';
   const sending = action === 'message' || action === 'warning';
   const hints = {
     verify:
-      'Confirm that you verified this person independently. This signs them out. Invitations still require password setup and team access requires email confirmation.',
+      'Confirm that you verified this person independently. This signs them out. Invitations still require password setup and admin access requires email confirmation.',
     warning:
       'Describe what happened and what the recipient should do. Never ask for a password or access code.',
     message: 'Send a plain-text message to this account using the configured Mailtrap sender.',
@@ -51,7 +52,7 @@ export function AccountDialog({
       'This permanently removes the login and its sessions. Type the current email to confirm. The separate Users directory stays unchanged.',
     registration: inviteOnly
       ? 'Anyone with the sign-up link can register after email verification.'
-      : 'Only admins can create new logins. Existing members can still sign in and recover passwords.'
+      : 'Only owners and admins can create new logins. Existing users can still sign in and recover passwords.'
   };
   const [closing, setClosing] = useState<string>();
   const resultMessage = (emailed: boolean) =>
@@ -104,7 +105,7 @@ export function AccountDialog({
   if (profile)
     return (
       <AccountSheet
-        portfolio={current.id === 'portfolio'}
+        canAssignRoles={canAssignRoles}
         member={member}
         open={closing === undefined}
         close={() => setClosing('')}

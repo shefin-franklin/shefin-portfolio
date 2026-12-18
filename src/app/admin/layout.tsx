@@ -1,6 +1,3 @@
-import { NotificationCenter } from '@/features/notifications/components/notification-center';
-import Link from 'next/link';
-import { canEdit, type Role } from '../../../server/src/workflow';
 import { DashboardState } from '@/components/layout/dashboard-state';
 import { backend, getApplications } from '@/lib/backend';
 import KBar from '@/components/kbar';
@@ -24,26 +21,6 @@ export const metadata: Metadata = {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { apps, current } = await getApplications();
-  const { role } = await backend<{ role: Role }>('/admin/team');
-  if (role !== 'Owner' && role !== 'Admin')
-    return (
-      <div data-application-id='portfolio'>
-        <nav className='flex flex-wrap items-center gap-5 border-b p-4 text-sm font-medium'>
-          <strong>{role}</strong>
-          <NotificationCenter portfolio />
-          <Link href='/admin/reviews'>Reviews</Link>
-          {role === 'Manager' && <Link href='/admin/authentication'>Authentication</Link>}
-          {canEdit(role, 'blog') && <Link href='/admin/blog'>Blog</Link>}
-          {canEdit(role, 'projects') && <Link href='/admin/projects'>Projects</Link>}
-          <Link className='ml-auto' href='/auth/account'>
-            Account
-          </Link>
-        </nav>
-        <main data-slot='page-scroller' className='mx-auto max-w-7xl'>
-          {children}
-        </main>
-      </div>
-    );
   const {
     kanban: board,
     chat,

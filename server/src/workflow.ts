@@ -1,66 +1,41 @@
 import type { Portfolio } from './portfolio-schema.ts';
 
-export const roles = [
-  'Member',
-  'Blog editor',
-  'Projects editor',
-  'Editor',
-  'Team lead',
-  'Manager',
-  'Admin'
-] as const;
-export type Role = (typeof roles)[number] | 'Owner';
-export type Area = 'blog' | 'projects' | 'profile';
-export const areas: Area[] = ['blog', 'projects', 'profile'];
-export const isAdmin = (role: Role) => role === 'Owner' || role === 'Admin';
-export function canEdit(role: Role, area: Area) {
-  return (
-    isAdmin(role) ||
-    (area !== 'profile' &&
-      (role === 'Editor' || role === (area === 'blog' ? 'Blog editor' : 'Projects editor')))
-  );
+// Owner is configured on the server and cannot be assigned through account forms.
+export const assignableRoles = ['User', 'Admin'] as const;
+export type AssignableRole = (typeof assignableRoles)[number];
+export type Role = AssignableRole | 'Owner';
+export function isAdmin(role: string | null) {
+  return role === 'Admin' || role === 'Owner';
 }
-export const reviewer = (role: Role) => role === 'Team lead' || role === 'Manager';
-export type Signoff = {
+export function canManageAccount(actor: Role, target: Role) {
+  return target === 'User' ? isAdmin(actor) : actor === 'Owner' && target === 'Admin';
+}
+
+export const areas = ['blog', 'projects', 'profile'] as const;
+export type Area = (typeof areas)[number];
+export type WorkingCopy = Portfolio & { conflicts?: Partial<Record<Area, string>> };
+
+// Old proposals remain private until an admin explicitly applies or discards them.
+export type Submission = {
   id: string;
   author: string;
   submitted: string;
-  lead?: string;
   feedback?: string;
+  area: Area;
+  proposed: Portfolio;
 };
-export type AccessRequest = Signoff & { access: (typeof roles)[number] };
-export type WorkingCopy = Portfolio & {
-  direct?: boolean;
-  locked?: Partial<Record<'blog' | 'projects', string>>;
-  conflicts?: Partial<Record<Area, string>>;
-  pending?: Partial<Record<'blog' | 'projects', string[]>>;
-};
-export type Submission = Signoff & { area: Area; proposed: Portfolio };
 export type ReviewData = {
-  role: Role;
-  email: string;
   approved: Portfolio;
   submissions: Submission[];
-  access: (AccessRequest & { target: string })[];
   history: {
     area: Area;
     author: string;
-    lead?: string;
     by: string;
     at: string;
     decision: string;
   }[];
 };
-export function mayReview(role: Role, email: string, request: Signoff, target?: string) {
-  if (isAdmin(role)) return email !== target;
-  return (
-    !request.feedback &&
-    email !== request.author &&
-    email !== request.lead &&
-    email !== target &&
-    (request.lead ? role === 'Manager' : role === 'Team lead')
-  );
-}
+
 // Compare relative positions among retained entries. Inserting or deleting a row
 // shifts absolute indexes without changing the order of the other entries.
 export function changedEntries(before: Portfolio['blog'], after: Portfolio['blog']) {
@@ -93,32 +68,4 @@ export function mergeArea(live: Portfolio, proposal: Portfolio, area: Area): Por
       revision: live.revision
     };
   return { ...live, [area]: proposal[area] };
-}
-export function visibleSite(site: Portfolio, role: Role): Portfolio {
-  return {
-    ...site,
-    blog: role === 'Projects editor' ? [] : site.blog,
-    projects: role === 'Blog editor' ? [] : site.projects
-  };
-}
-
-// Shared with the account menu. The API checks application, owner and self
-// restrictions separately against the signed-in account and the stored record.
-export function managerCanAct(
-  action: string,
-  target: {
-    access?: string;
-    requestedAccess?: string;
-    email: string;
-    pendingEmail?: string;
-    invited?: boolean;
-  }
-) {
-  if (target.requestedAccess || target.access === 'Admin' || target.access === 'Manager')
-    return false;
-  if (action === 'resend') {
-    // A manager may resend an invitation, but cannot authorize a change of address.
-    return !!target.invited && (!target.pendingEmail || target.pendingEmail === target.email);
-  }
-  return ['verify', 'reset', 'warning'].includes(action);
 }

@@ -1,3 +1,4 @@
+import { isAdmin } from '../server/src/workflow';
 import { apiOrigin } from '@/lib/api-origin';
 import { NextResponse, type NextRequest } from 'next/server';
 export async function proxy(req: NextRequest) {
@@ -8,21 +9,7 @@ export async function proxy(req: NextRequest) {
       headers: { cookie: key + '=' + encodeURIComponent(session) },
       cache: 'no-store'
     });
-    if (res.ok) {
-      const role = res.headers.get('X-Portfolio-Role');
-      const path = req.nextUrl.pathname;
-      if (
-        role !== 'Owner' &&
-        role !== 'Admin' &&
-        path !== '/admin/reviews' &&
-        path !== '/admin/notifications' &&
-        !(role === 'Manager' && path === '/admin/authentication') &&
-        !(path === '/admin/blog' && (role === 'Editor' || role === 'Blog editor')) &&
-        !(path === '/admin/projects' && (role === 'Editor' || role === 'Projects editor'))
-      )
-        return NextResponse.redirect(new URL('/admin/reviews', req.url));
-      return NextResponse.next();
-    }
+    if (res.ok && isAdmin(res.headers.get('X-Portfolio-Role'))) return NextResponse.next();
     if (res.status === 403) return NextResponse.redirect(new URL('/access-denied', req.url));
   }
   return NextResponse.redirect(new URL('/auth/sign-in', req.url));

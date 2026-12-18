@@ -4,10 +4,9 @@ export interface Account {
   firstName?: string;
   lastName?: string;
   phone?: string;
-  role?: string;
-  access?: import('../workflow.ts').AccessRequest['access'];
+  // Older documents may still carry retired role strings. Only assignedRole interprets them.
+  access?: string;
   grantedBy?: string;
-  accessRequest?: import('../workflow.ts').AccessRequest;
 
   email: string;
   createdAt?: Date;

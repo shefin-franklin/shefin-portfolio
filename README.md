@@ -1,12 +1,12 @@
 # [Shefin Franklin’s portfolio](https://www.shefin.dev/)
 
-Shefin Franklin’s personal site and publishing dashboard. Next.js renders the portfolio, blog and project pages. An Express API stores content, reviews and accounts in MongoDB. Editors can preview their work, request approval and schedule publication without redeploying the site.
+Shefin Franklin’s personal site and publishing dashboard. Next.js renders the portfolio, blog and project pages. An Express API stores content and accounts in MongoDB. Owners and admins can preview, publish and schedule content without redeploying the site.
 
 | [Home](https://www.shefin.dev/) | [Blog](https://www.shefin.dev/blog) | [Projects](https://www.shefin.dev/projects) |
 | --- | --- | --- |
 | [![Portfolio homepage](public/portfolio-homepage.png)](https://www.shefin.dev/) | [![Blog listing](public/portfolio-blog.png)](https://www.shefin.dev/blog) | [![Project listing](public/portfolio-projects.png)](https://www.shefin.dev/projects) |
 
-[Quick start](#local-development) · [Publishing](#managing-the-portfolio) · [Roles](#team-access-and-reviews) · [Site settings](#site-settings) · [Deployment](#deployment) · [Google Search](#get-the-site-into-google-search) · [Troubleshooting](#diagnosing-api-failures)
+[Quick start](#local-development) · [Publishing](#managing-the-portfolio) · [Roles](#roles-and-permissions) · [Site settings](#site-settings) · [Deployment](#deployment) · [Google Search](#get-the-site-into-google-search) · [Troubleshooting](#diagnosing-api-failures)
 
 ## Local development
 
@@ -67,7 +67,6 @@ npm run build
 | --- | --- |
 | `/admin` | Edit the profile, education and contact links or toggle maintenance |
 | `/admin/blog` and `/admin/projects` | Search, filter, preview and edit entries or change publication status in bulk |
-| `/admin/reviews` | Compare changes, leave feedback or decide a submission |
 | `/admin/authentication` | Manage logins, invitations, team access and demo codes |
 | `/admin/tools` | Open [Site settings](#site-settings) for the portfolio |
 | `/admin/notifications` | Read the same updates shown in the header bell |
@@ -83,7 +82,7 @@ Clearing a GitHub or LinkedIn field hides that social link. The primary **Contac
 1. Select **Blog → Add post** or **Projects → Add project**. To update an existing entry, select its title or **Edit**.
 2. Enter a title, summary and unique slug within the section. Use lowercase letters, digits and single hyphens, such as `first-post`. The body supports plain text and line breaks. Keep published slugs stable to preserve links.
 3. Choose a [cover](#covers) and select **Preview**. Leave publishing off for a private draft. Enable it to publish immediately or choose a future **Publish at** time. The displayed post date has no effect on publication.
-4. Owners and admins save directly. Editors select **Submit for review**. Once approved, a future publication time hides the entry until that time, including an already public version. Late approvals publish immediately. Moving an entry to drafts or changing its status in bulk clears its schedule.
+4. Owners and admins save directly. A future publication time hides the entry until that time, including an already public version. Moving an entry to drafts or changing its status in bulk clears its schedule.
 
 The homepage shows the first three published entries in each section. New entries go first. Each section holds up to 100 entries. The combined portfolio must fit the API’s 1 MB request limit.
 
@@ -92,7 +91,7 @@ The homepage shows the first three published entries in each section. New entrie
 The editor saves unfinished changes in the current tab’s session storage. After reloading, reopen the same entry or choose **Add post** or **Add project**, then select **Recover draft**. Save to the server before closing the tab.
 
 - An unrelated change, such as a maintenance toggle, can arrive while you write. The editor keeps your text and uses the latest site revision on save.
-- If the same section or its review stage changes, the editor blocks saving and deletion. Choose **Keep draft and load latest list** when available. Reopen the entry, recover your draft and compare it with the latest version before saving.
+- If the same section or its earlier submission changes, the editor blocks saving and deletion. Choose **Keep draft and load latest list** when available. Reopen the entry, recover your draft and compare it with the latest version before saving.
 - If the entry was removed or browser storage is unavailable, copy your edits before leaving. **Cancel** discards the local draft after confirmation.
 
 ### Covers
@@ -101,27 +100,23 @@ The editor saves unfinished changes in the current tab’s session storage. Afte
 
 ### Publish starter content
 
-Use **Add sample entries** to add missing examples as drafts for review. To **publish** the missing samples directly, run `npm --prefix server run seed:portfolio`. Check the target database first. The seed script reads the shell environment and `server/.env`, while `npm run dev` reads the root `.env.local`.
+Use **Add sample entries** to add missing examples as drafts. To **publish** the missing samples directly, run `npm --prefix server run seed:portfolio`. Check the target database first. The seed script reads the shell environment and `server/.env`, while `npm run dev` reads the root `.env.local`.
 
-The script creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if an affected section has a pending review. Running it again leaves existing slugs untouched.
+The script creates a missing portfolio or appends missing slugs. It preserves existing entries, including drafts, and stops if an affected section has an earlier submission. Running it again leaves existing slugs untouched.
 
-## Team access and reviews
-
-Owners and admins assign Portfolio roles in **Authentication**. Team access requires a confirmed email address. Changing a role ends that account’s sessions and invalidates outstanding password reset links. Resolve pending email changes first. Choose **Member** to remove dashboard access.
+## Roles and permissions
 
 | Role | Permissions |
 | --- | --- |
-| Owner | A verified account listed in `ADMIN_EMAILS`. Has full access and is protected from dashboard role changes. |
-| Admin | Manages the site, team and accounts. Can publish directly and decide submissions. |
-| Manager | Gives final approval after a team lead’s review. Can return changes and perform limited account support. |
-| Team lead | Reviews submissions first and can approve or return them with feedback. |
-| Editor | Submits blog and project changes for review. |
-| Blog editor / Projects editor | Submits changes only in the assigned section. |
-| Member | Manages their own account without dashboard access. |
+| Owner | All Admin permissions, plus the ability to appoint, remove and manage Admins. Only verified Portfolio addresses in `ADMIN_EMAILS` can be Owners. The dashboard protects these accounts from changes by other accounts. |
+| Admin | Edit the portfolio, publish posts and projects, manage site settings, applications and User accounts. Admins cannot change roles or manage other Admins or Owners. |
+| User | Update their own profile and password and sign out. No dashboard access. |
 
-A submission locks its section for other editors. The author can withdraw it or revise it, which restarts approval. Reverting all changes to the approved version releases the lock. Reviews distinguish edits and reordering from rows that simply shifted after an insertion or deletion.
+To change a role, sign in as an Owner and select **Portfolio → Authentication → Manage → Edit details**. Choose **Admin** or **User** under **Portfolio role** and save. Resolve pending email changes first. A role change ends existing sessions and invalidates password reset links. Dashboard access requires a confirmed email and an active account. To change Owners, edit `ADMIN_EMAILS` on the API server and restart the API. Keep at least one verified Owner configured.
 
-A team lead and a separate manager complete the normal review. Neither can approve their own request. Owners and admins can apply or withdraw a submission directly. They edit the approved version and must confirm before replacing a pending submission in the same section. Other sections stay in review.
+Existing Owner and Admin access is preserved. All retired roles and unknown values are treated as User automatically, including on existing sessions. Old access requests have no effect. Job titles in the Users directory and logins in other applications never grant dashboard access.
+
+New edits save directly. Earlier submissions stay private until an Owner or Admin applies them. Use **Compare unpublished changes** in the affected section or open `/admin/reviews` to apply or discard them. Saving over an earlier submission requires confirmation.
 
 ## Site settings
 
@@ -142,7 +137,7 @@ Owners and admins can expand **Site settings** in the Portfolio sidebar. Bookmar
 
 ### Notifications and inbox replies
 
-The bell and **Notifications** share the latest 50 updates. Active tabs check every four seconds. Each team member has their own read status. Only owners and admins see enquiry alerts. An alert can open an older message beyond the latest 200 while it is retained. Opening the alert leaves the shared inbox status unchanged.
+The bell and **Notifications** share the latest 50 updates. Active tabs check every four seconds. Each dashboard account has their own read status. Only owners and admins see enquiry alerts. An alert can open an older message beyond the latest 200 while it is retained. Opening the alert leaves the shared inbox status unchanged.
 
 Choose **View → Reply by email** to reply to the original sender. A sandbox reply goes only to Mailtrap. Live acceptance marks a new enquiry as read. Check Mailtrap for final delivery before retrying an uncertain send. Archive messages to keep them until expiry. Deletion is permanent.
 
@@ -180,7 +175,7 @@ Portfolio retains the existing records and is the only workspace with the public
 
 Choose **Authentication** at `/admin/authentication` to copy the selected app’s registration and login links. These pages run on the portfolio domain. Additional apps use `/apps/<id>/sign-up`, `/apps/<id>/sign-in` and `/apps/<id>/account`. Portfolio keeps its existing `/auth` paths. Each app has separate verification codes, passwords, reset links and sessions. Configure Mailtrap and `APP_ORIGIN` on the API for email delivery.
 
-Members can update their name, change their password and sign out. Verified Portfolio accounts in `ADMIN_EMAILS` are protected owners. Owners and admins manage logins and portfolio roles under **Authentication**. A job title in the Users directory or a login in another application never grants team access.
+Users can update their name, change their password and sign out. See [Roles and permissions](#roles-and-permissions) for dashboard access.
 
 ### Account management
 
@@ -189,11 +184,11 @@ Members can update their name, change their password and sign out. Verified Port
 | Registration settings | Choose open sign-ups or invitation only. The API checks the setting both when requesting a code and when completing registration. |
 | Create account | Sends a single-use password setup link valid for 24 hours. The account stays pending until setup. Resending replaces the old link. |
 | Manage | View session counts, update a name, send a message or warning, or issue a 15-minute password reset link. |
-| Change email | Remove team access and pending role requests first. The old address works until the new recipient completes password setup, which ends existing sessions. |
+| Change email | An Owner must change an Admin to User first. The old address works until the new recipient completes password setup, which ends existing sessions. |
 | Suspend or sign out everywhere | Invalidates setup and reset links. Resend the invitation after restoring a pending account. |
 | Create demo code | Issues a single-use code valid for 15 minutes at `/auth/demo`. Demo edits affect sample data only and disappear on reload. |
 
-Owners and admins manage accounts. Managers can issue demo codes and assist eligible Portfolio accounts with verification, invitation resends, password resets and warnings. Staff verification requires independent identity checks. It permits account messages while mailbox ownership remains unconfirmed. Invitations still require password setup and team roles require confirmed email.
+Owners and admins can issue demo codes and assist eligible accounts with verification, invitation resends, password resets and warnings. Staff verification requires independent identity checks. It permits account messages while mailbox ownership remains unconfirmed. Invitations still require password setup and dashboard access requires confirmed email.
 
 Deleting a login leaves the Users directory unchanged. At startup the API fills missing email fields from existing account IDs and creates a unique index per application. Existing IDs stay unchanged. Older accounts may lack creation or login dates.
 
@@ -272,7 +267,7 @@ Open [Google Search Console](https://search.google.com/search-console/welcome) a
 | Sitemap returns 503 or the homepage says “Reconnecting” | Check the API’s `/health` endpoint, MongoDB connectivity and Vercel’s `API_ORIGIN`. The sitemap asks crawlers to retry after 60 seconds during an outage. |
 | Google sees 401 or 403 | Check production deployment protection and firewall settings with **Test live URL**. Keep authentication enabled on private routes. |
 | Google chose another canonical | Compare the canonical in the page source with the primary domain. Align `NEXT_PUBLIC_APP_URL`, redirects, shared links and sitemap URLs. |
-| A post is missing | Check the review queue, published status and scheduled time, then inspect the exact detail URL. Drafts, admin pages and demo accounts are intentionally excluded from the sitemap. |
+| A post is missing | Check the published status and scheduled time, then inspect the exact detail URL. Drafts, admin pages and demo accounts are intentionally excluded from the sitemap. |
 
 Google documentation — [Verify ownership](https://support.google.com/webmasters/answer/9008080) · [Submit a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Request a recrawl](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl)
 

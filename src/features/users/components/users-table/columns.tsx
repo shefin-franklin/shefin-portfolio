@@ -37,7 +37,7 @@ export const columns: ColumnDef<DataTableFeatures, User>[] = [
     id: 'role',
     accessorKey: 'role',
     enableSorting: false,
-    header: ({ column }) => <DataTableColumnHeader column={column} label='Role' />,
+    header: ({ column }) => <DataTableColumnHeader column={column} label='Job title' />,
     cell: ({ cell }) => {
       return (
         <Badge variant='outline' className='capitalize'>
@@ -47,7 +47,7 @@ export const columns: ColumnDef<DataTableFeatures, User>[] = [
     },
     enableColumnFilter: true,
     meta: {
-      label: 'roles',
+      label: 'Job titles',
       variant: 'multiSelect' as const,
       options: ROLE_OPTIONS
     }

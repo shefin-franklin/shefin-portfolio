@@ -1,4 +1,5 @@
 import { ListTable } from './list-table';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Report, Row, useChange } from './shared';
@@ -75,9 +76,13 @@ export function Versions() {
           <Row
             title={'Current version ' + revision}
             note={
-              open.length
-                ? 'Resolve open reviews before restoring affected sections.'
-                : 'Choose a backup to review entries or download a copy.'
+              open.length ? (
+                <Link href='/admin/reviews' className='underline'>
+                  Resolve earlier submissions before restoring affected sections.
+                </Link>
+              ) : (
+                'Choose a backup to review entries or download a copy.'
+              )
             }
           />
           {!snapshots.length && (
