@@ -59,6 +59,7 @@ npm run typecheck
 npm run lint:strict
 npm run test:api
 npm run test:http
+npm run test:discovery
 npm run build
 ```
 
@@ -130,7 +131,7 @@ Owners and admins can expand **Site settings** in the Portfolio sidebar. Bookmar
 | Inbox | `inbox` | Latest 200 enquiries from **Get in touch**. Enquiries and their last 20 replies expire after 180 days. |
 | Schedule | `schedule` | One maintenance window and upcoming approved publications, earliest first. Times display locally and are stored in UTC. |
 | Analytics | `analytics` | Page views over 30 days. First views per tab approximate visits. Daily counters expire after 90 days. |
-| SEO | `seo` | Metadata, link checks and optional [Google indexing reports](#search-monitoring). |
+| SEO | `seo` | Metadata, the AI guide, link checks and optional [Google indexing reports](#search-monitoring). |
 | Error pages | `screens` | Custom headings and messages for 404, 500 and maintenance pages. Blank fields use the defaults. |
 | Backups | `backups` | Previous portfolio revisions for 30 days. Compare entries, download JSON or restore a version. |
 | Recycle bin | `bin` | Removed and renamed URLs recoverable from retained snapshots. |
@@ -303,6 +304,17 @@ Both XML routes read a compact public index from `/api/portfolio?view=discovery`
 | A post is missing | Check the published status and scheduled time, then inspect the exact detail URL. Drafts, admin pages and demo accounts are intentionally excluded from the sitemap. |
 
 Google documentation — [Verify ownership](https://support.google.com/webmasters/answer/9008080) · [Submit a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [Request a recrawl](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl)
+
+### Generative engine optimization (GEO)
+
+The public HTML is the primary source for search and AI citations. Each post and project links to the author’s profile. The homepage, lists and detail pages use the same author and work identifiers in their structured data. Supply an accurate publication date when you know it. The API tracks page changes separately and omits unknown dates.
+
+- Open **Site settings → SEO → AI guide** or [llms.txt](https://www.shefin.dev/llms.txt) to check the current bio, profile links, topics and published summaries. This optional guide is generated on request. Support varies across AI services.
+- Append `/index.md` to a published post or project URL for a Markdown copy with the byline, summary, body and source links. Each copy points back to its HTML page through a canonical HTTP link. Share the HTML URL.
+- Drafts and scheduled entries stay out of the guide until publication. Their Markdown URLs return 404. During maintenance or an API outage, the guide and Markdown routes return 503 with a retry interval. Deploy the API and frontend together.
+- After deployment, test a few public URLs while signed out. If you use Cloudflare, review crawler and firewall events for blocked requests to those pages. Keep private routes protected. A crawlable page can still be omitted from search results and AI answers.
+
+For a new project, start the summary with what it does and who uses it. In the body, describe one design decision, how you tested it and what you observed. Where possible link to a working demo or repository so readers can check the result.
 
 ### Search monitoring
 

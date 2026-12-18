@@ -24,7 +24,7 @@ export async function PortfolioPage({ section, slug }: { section?: Section; slug
   return (
     <PublishedPage
       key={view + '/' + (slug ?? '') + '/' + site.revision}
-      initial={publicPage(site, view, slug)}
+      initial={publicPage(site, view, slug, site.pageModified)}
       view={view}
       slug={slug}
       origin={origin}

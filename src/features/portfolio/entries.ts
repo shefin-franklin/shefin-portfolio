@@ -1,6 +1,7 @@
 import type { Entry } from '../../../server/src/shared/entries';
 export {
   entryTopics,
+  entryParagraphs,
   coverSeed,
   recommendCover,
   summarize,

@@ -4,7 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CopyLink } from './copy-link';
 import { Cover } from './cover';
-import { summarize, postDate, type Entry, type Section } from './entries';
+import { entryParagraphs, summarize, postDate, type Entry, type Section } from './entries';
 import s from './collection.module.css';
 
 /** Render one entry and its optional successor without loading the rest of the collection. */
@@ -26,8 +26,7 @@ export function Detail({
   const card = summarize(item);
   const { topics, date, minutes } = card;
   const source = URL.canParse(item.url) && new URL(item.url).hostname === 'github.com';
-  // Older saved samples contain escaped paragraph separators.
-  const paragraphs = item.content.split(/(?:\r?\n){2,}|\\n\\n/).filter(Boolean);
+  const paragraphs = entryParagraphs(item.content);
   return (
     <div className={cn(s.page, s.detail)}>
       {!preview && (
@@ -38,13 +37,20 @@ export function Detail({
       )}
       <div role='article' aria-labelledby='entry-title'>
         <h1 id='entry-title'>{item.title}</h1>
-        {blog && (
-          <div className={s.meta}>
-            <span>By {author}</span>
-            {date && <time dateTime={date}>{postDate(date)}</time>}
-            <span>{minutes} min read</span>
-          </div>
-        )}
+        <div className={s.meta}>
+          <span>
+            By{' '}
+            {preview ? (
+              author
+            ) : (
+              <Link href='/' rel='author' className='hover:underline'>
+                {author}
+              </Link>
+            )}
+          </span>
+          {date && <time dateTime={date}>{postDate(date)}</time>}
+          {blog && <span>{minutes} min read</span>}
+        </div>
         <p className={s.lead}>{item.summary}</p>
         {topics.length > 0 && (
           <div className={s.tags}>

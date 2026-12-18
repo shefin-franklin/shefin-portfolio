@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { siteOrigin } from '@/app/site-origin';
-import { labels, pageHead } from '../../../server/src/shared/page-head';
+import { labels, pageHead, pagePath } from '../../../server/src/shared/page-head';
 import { entryTopics, type Section } from './entries';
 import { offline, resolvePage } from './public-site';
 import { pagePreviews } from './previews';
@@ -17,7 +17,7 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
     return { title: 'Under maintenance', robots: { index: true, follow: true, nosnippet: true } };
   const { title, description } = pageHead(site, section, item);
   const origin = await siteOrigin();
-  const path = section ? '/' + section + (slug ? '/' + slug : '') : '/';
+  const path = pagePath(section ?? 'home', slug);
   const url = origin + path;
   const preview = pagePreviews[section ?? 'home'];
   const images = item
@@ -44,7 +44,14 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
     title: { absolute: title },
     description,
     authors: [{ name: site.name, url: origin }],
-    alternates: { canonical: url, types: { 'application/rss+xml': origin + '/feed.xml' } },
+    alternates: {
+      canonical: url,
+      types: {
+        'application/rss+xml': origin + '/feed.xml',
+        ...(!section && { 'text/plain': origin + '/llms.txt' }),
+        ...(item && { 'text/markdown': url + '/index.md' })
+      }
+    },
     robots: {
       index: true,
       follow: true,
@@ -59,7 +66,13 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
       url,
       images,
       ...(section === 'blog' && item
-        ? { type: 'article' as const, authors: [origin], tags: topics, publishedTime: item.date }
+        ? {
+            type: 'article' as const,
+            authors: [origin],
+            tags: topics,
+            publishedTime: item.date,
+            modifiedTime: site.pageModified
+          }
         : { type: 'website' as const })
     },
     twitter: { card: 'summary_large_image', title, description, images }

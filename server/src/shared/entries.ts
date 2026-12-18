@@ -3,6 +3,11 @@ import type { Portfolio } from '../portfolio-schema.ts';
 export type Section = 'blog' | 'projects';
 export type Entry = Portfolio['blog'][number];
 
+// Older posts can contain literal backslash-n pairs instead of blank lines.
+export function entryParagraphs(content: string) {
+  return content.split(/(?:\r?\n){2,}|\\n\\n/).filter(Boolean);
+}
+
 // A portable seed keeps cards identical to the full page without shipping article text.
 export function coverSeed({
   title,

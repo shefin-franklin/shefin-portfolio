@@ -9,7 +9,7 @@ export type PublicPage = ReturnType<typeof publicPage>;
  * The input has already passed publication and scheduling checks. Never spread an
  * editable document into the response. In particular, a closed site sends no copy.
  */
-export function publicPage(site: Portfolio, view: PublicView, slug?: string) {
+export function publicPage(site: Portfolio, view: PublicView, slug?: string, modified?: string) {
   const { revision, name, github, bio, college, degree, contact, contactUrl } = site;
   if (site.maintenance) return { kind: 'maintenance' as const, revision };
   const profile = {
@@ -28,6 +28,7 @@ export function publicPage(site: Portfolio, view: PublicView, slug?: string) {
     return {
       kind: 'home' as const,
       revision,
+      modified,
       profile,
       blog: site.blog.slice(0, 3).map(summarize),
       projects: site.projects.slice(0, 3).map(summarize)
@@ -37,6 +38,7 @@ export function publicPage(site: Portfolio, view: PublicView, slug?: string) {
     return {
       kind: 'list' as const,
       revision,
+      modified,
       profile,
       section: view,
       items: entries.map(summarize)
@@ -47,6 +49,7 @@ export function publicPage(site: Portfolio, view: PublicView, slug?: string) {
   return {
     kind: 'detail' as const,
     revision,
+    modified,
     profile,
     section: view,
     item: entries[index],
