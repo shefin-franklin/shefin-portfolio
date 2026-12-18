@@ -101,9 +101,13 @@
     top: -10px;
     left: -6px;
   }
+  /* Frame the village with shorter strings on narrow screens. */
+  .overlay[data-home='true'] {
+    --stars-width: min(18vw, 6.75rem);
+    --stars-inset: 2.5vw;
+  }
   /* Keep one cluster opposite the title and back link on inner pages. */
-  .overlay::before,
-  .overlay[data-home='true']::after {
+  .overlay[data-home='false']::before {
     display: none;
   }
   .overlay[data-home='false'] {
