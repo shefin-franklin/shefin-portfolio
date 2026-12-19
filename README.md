@@ -64,6 +64,14 @@ npm run test:qr
 npm run build
 ```
 
+## Production request handling
+
+Concurrent public portfolio requests on the same API instance share one in-flight database read per section. Completed responses are never cached by this mechanism. Local writes and MongoDB change events immediately invalidate pending reads for subsequent visitors.
+
+Public content and revision probes have a five-second database budget. Concurrent health checks share a separate 2.5-second ping. Set the hosting health timeout above that budget. Allow at least 30 seconds for shutdown so existing 20-second live polls can finish before the API closes remaining connections at 25 seconds.
+
+The frontend blocks framing and disables camera, microphone and location permissions. Authentication pages suppress referrers. Preserve these response headers at your CDN.
+
 ## API protections and diagnostics
 
 Owners and admins can open **Site settings → System health** to see the last ten API failures, request IDs and rate-limit counts for the current server process. Planned maintenance is excluded. Restarting clears this snapshot. For longer investigations use the activity log and private server logs. Never include credentials or request bodies in diagnostics.

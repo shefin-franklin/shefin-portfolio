@@ -73,7 +73,7 @@ export async function loadPublication(section?: 'blog' | 'projects') {
   const omit = section === 'blog' ? 'projects' : section === 'projects' ? 'blog' : undefined;
   const live = await collection.findOne(
     { _id: 'site' },
-    { projection: { submissions: 0, history: 0, ...(omit && { [omit]: 0 }) } }
+    { timeoutMS: 5000, projection: { submissions: 0, history: 0, ...(omit && { [omit]: 0 }) } }
   );
   const data = live ?? initial;
   const site = parseStored(omit ? { ...data, [omit]: [] } : data);
@@ -98,6 +98,23 @@ function publishedAt(site: Portfolio, window?: Window) {
 // Generate a public view only when a listener needs it. Tabs on the same page
 // share the promise, including the database read for a cross-instance wakeup.
 type Publication = Awaited<ReturnType<typeof loadPublication>>;
+// Share only overlapping HTTP reads with the same database projection.
+// Never cache completed results or reuse a pending read after a known write.
+type Section = 'blog' | 'projects' | undefined;
+const pending = new Map<Section, Promise<Publication>>();
+export async function readPublicResponse(section?: Section) {
+  let read = pending.get(section);
+  if (!read) {
+    read = loadPublication(section).finally(() => {
+      if (pending.get(section) === read) pending.delete(section);
+    });
+    pending.set(section, read);
+  }
+  const { site, modified } = await read;
+  // Controllers replace arrays when selecting a detail page or home highlights.
+  return { site: { ...site }, modified };
+}
+
 export function publicViews(local?: Publication) {
   let source: Promise<Publication> | undefined;
   const pages = new Map<string, Promise<PublicPage>>();
@@ -126,7 +143,10 @@ function notify(revision: number, publication?: Publication) {
 
 /** An indexed revision probe avoids loading all article bodies on heartbeats. */
 export async function latestRevision() {
-  const site = await collection.findOne({ _id: 'site' }, { projection: { revision: 1 } });
+  const site = await collection.findOne(
+    { _id: 'site' },
+    { timeoutMS: 5000, projection: { revision: 1 } }
+  );
   return site?.revision ?? initial.revision;
 }
 
@@ -170,6 +190,7 @@ export async function commit(state: State) {
       { upsert: revision === 0 }
     );
     if (write.matchedCount || write.upsertedCount) {
+      pending.clear();
       state.approved.revision = revision + 1;
       state.modified = modified;
       if (waiting.size)
@@ -197,6 +218,7 @@ export async function watchChanges() {
   try {
     streaming = true;
     for await (const change of stream) {
+      pending.clear();
       if (change.operationType === 'invalidate') break;
       if (waiting.size) {
         // Read the newest published document once, even if several writes

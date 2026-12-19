@@ -5,7 +5,7 @@ import { discovery } from '../shared/discovery.ts';
 import type { RequestHandler } from 'express';
 import {
   latestRevision,
-  loadPublication,
+  readPublicResponse,
   publicViews,
   subscribe
 } from '../services/portfolio-store.ts';
@@ -13,7 +13,7 @@ import {
 /** Serve public data for Next.js, crawlers and older API clients. */
 export const publishedPortfolio: RequestHandler = async (req, res) => {
   const { view, slug } = req.query;
-  const { site, modified } = await loadPublication(
+  const { site, modified } = await readPublicResponse(
     view === 'qr' || view === 'shortener'
       ? 'projects'
       : view === 'blog' || view === 'projects'

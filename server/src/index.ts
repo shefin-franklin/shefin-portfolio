@@ -37,8 +37,19 @@ const port = Number((local ? process.env.API_PORT : process.env.PORT) || 4000);
 const server = app.listen(port, local ? '127.0.0.1' : '0.0.0.0', () =>
   process.stdout.write('Shefin API ready\n')
 );
-process.once('SIGTERM', () => {
+// Bound slow uploads without cutting off the 20-second live response polls.
+server.headersTimeout = 15000;
+server.requestTimeout = 30000;
+function drain() {
+  if (shutdown.signal.aborted) return;
   stopScheduler();
   shutdown.abort();
-  server.close(() => void client.close());
-});
+  const deadline = setTimeout(() => server.closeAllConnections(), 25000);
+  deadline.unref();
+  server.close(() => {
+    clearTimeout(deadline);
+    void client.close();
+  });
+}
+process.once('SIGTERM', drain);
+process.once('SIGINT', drain);

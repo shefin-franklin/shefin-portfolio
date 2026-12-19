@@ -139,3 +139,37 @@ test('recovery bursts return safe retry instructions without blocking login', as
   const { diagnostics } = await import('./dist/middleware/incidents.js');
   assert.ok(diagnostics().limited > 0);
 });
+
+test('simultaneous public reads share work by section and recover after failure', async (t) => {
+  const { collection, readPublicResponse } = await import('./dist/services/portfolio-store.js');
+  const find = t.mock.method(collection, 'findOne', async () => null);
+  const pages = await Promise.all(Array.from({ length: 20 }, () => readPublicResponse('blog')));
+  assert.equal(find.mock.calls.length, 1);
+  assert.ok(pages[1].site.blog.length);
+  pages[0].site.blog = [];
+  assert.ok(pages[1].site.blog.length);
+  await Promise.all([
+    readPublicResponse('blog'),
+    readPublicResponse('projects'),
+    readPublicResponse()
+  ]);
+  assert.equal(find.mock.calls.length, 4);
+  find.mock.mockImplementationOnce(async () => {
+    throw new MongoNetworkError('offline');
+  });
+  await assert.rejects(readPublicResponse(), MongoNetworkError);
+  assert.ok((await readPublicResponse()).site);
+});
+
+test('health probes share a bounded ping and retry after failure', async (t) => {
+  const { db, ping } = await import('./dist/config/database.js');
+  const check = t.mock.method(db, 'command', async () => ({ ok: 1 }));
+  check.mock.mockImplementationOnce(async () => {
+    throw new MongoNetworkError('offline');
+  });
+  const failed = await Promise.allSettled([ping(), ping()]);
+  assert.ok(failed.every((response) => response.status === 'rejected'));
+  assert.equal(check.mock.calls.length, 1);
+  assert.equal(check.mock.calls[0].arguments[1].timeoutMS, 2500);
+  assert.equal((await ping()).ok, 1);
+});

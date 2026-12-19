@@ -70,7 +70,14 @@ export const accessSettings = db.collection<{ _id: string; inviteOnly: boolean }
   'access_settings'
 );
 export const state = db.collection<{ _id: string; value: Document }>('state');
-export const ping = () => db.command({ ping: 1 });
+// Concurrent health probes share one bounded round trip. An outage must
+// never leave a rejected promise cached after the database recovers.
+let probe: Promise<Document> | undefined;
+export function ping() {
+  return (probe ??= db.command({ ping: 1 }, { timeoutMS: 2500 }).finally(() => {
+    probe = undefined;
+  }));
+}
 export async function connect() {
   await client.connect();
   // Preserve legacy document IDs and session joins when an email changes.
