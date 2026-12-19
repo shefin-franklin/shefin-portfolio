@@ -28,6 +28,19 @@ export default function PrivacyPolicy() {
         processes your email address and our response to deliver replies. We keep up to 20 replies
         with each enquiry until it expires or is deleted.
       </p>
+      <h2>QR codes</h2>
+      <p>
+        Direct codes contain the information you enter. Anyone who scans one can read it. For online
+        codes, your browser encrypts the content before sending it to our server. We store the
+        encrypted content, access settings, remaining scan count and verification hashes. We delete
+        the content on revocation or the last allowed open. Timed codes stop opening at expiry and
+        are deleted during database cleanup. Unlimited codes with no expiry stay until revoked.
+      </p>
+      <p>
+        Anyone with the scan link can open the code unless you set a password. Links may appear in
+        browser history or hosting logs. Share the password separately. The QR service does not keep
+        a list of people who opened a code.
+      </p>
       <h2>Accounts and email</h2>
       <p>
         Each application keeps its own accounts. The service stores your name, email address, a

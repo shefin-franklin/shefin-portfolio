@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  onlineContent,
+  readContent,
   payload,
   readLinks,
   readText,
@@ -8,6 +10,8 @@ import {
   unlockLinks,
   website
 } from '../src/features/qr/payload.ts';
+import { seal, unseal, splitToken, credentialsFor } from '../src/features/qr/secure.ts';
+import { excludeQrLinks } from '../src/lib/monitoring-privacy.ts';
 import sharp from 'sharp';
 import jsQR from 'jsqr';
 import { graphic, defaults, contrast, patterns, corners } from '../src/features/qr/graphics.ts';
@@ -29,12 +33,9 @@ test('links, profiles, maps and Unicode text preserve the intended destination',
     'https://www.google.com/maps/search/?api=1&query=A%20%26%20B'
   );
   const text = '  🌍 മലയാളം  \n<script>alert(0)</script>';
-  const viewer = new URL(payload('Text', { text }, [], origin));
-  assert.equal(viewer.pathname, '/qr/text');
-  assert.equal(viewer.search, '');
-  assert.equal(readText(viewer.hash), text);
+  assert.equal(payload('Text', { text }), text);
+  assert.equal(readText('#' + Buffer.from(text).toString('base64url')), text);
   assert.throws(() => readText('#invalid'));
-  assert.equal(payload('Text', { text, offline: 'true' }, [], origin), text);
   assert.throws(() => payload('Text', { text: ' ' }));
 });
 
@@ -87,22 +88,16 @@ test('multi-link paths preserve international labels and reject unsafe scanned l
     { label: '中文', url: origin + '/one' },
     { label: 'Portfolio', url: origin + '/two' }
   ];
-  const url = new URL(payload('Multi-link', {}, links, origin));
-  assert.match(url.pathname, /^\/qr\/links\/v1-[\w-]+$/);
-  assert.equal(url.hash, '');
-  assert.equal(url.search, '');
-  const token = url.pathname.split('/').at(-1);
+  const token = payload('Multi-link', {}, links);
   assert.deepEqual(readLinks(token), links);
   assert.deepEqual(readLinks('#' + token.slice(3)), links);
   assert.throws(() => readLinks('v1-' + 'a'.repeat(5000)));
   assert.throws(() =>
-    payload('Multi-link', {}, [links[0], { label: '', url: 'http://example.org' }], origin)
+    payload('Multi-link', {}, [links[0], { label: '', url: 'http://example.org' }])
   );
-  assert.throws(() =>
-    payload('Multi-link', {}, [links[0], { label: 'fake\u202E', url: origin }], origin)
-  );
+  assert.throws(() => payload('Multi-link', {}, [links[0], { label: 'fake\u202E', url: origin }]));
   assert.throws(() => readLinks('#bad-data'));
-  assert.throws(() => payload('Multi-link', {}, [links[0]], origin));
+  assert.throws(() => payload('Multi-link', {}, [links[0]]));
   for (const url of [
     'javascript:alert(1)',
     'data:text/html,evil',
@@ -123,7 +118,7 @@ test('protected lists require the password, reject edits and never fall back to 
     { label: 'Docs', url: origin + '/help' }
   ];
   const password = 'test-only-password';
-  assert.throws(() => payload('Multi-link', { protect: 'true' }, links, origin));
+  assert.throws(() => payload('Multi-link', { protect: 'true' }, links));
   await assert.rejects(protectLinks(links, 'short', origin));
   const url = new URL(await protectLinks(links, password, origin));
   assert.equal(url.hash, '');
@@ -165,4 +160,71 @@ test('all pattern and finder combinations can be decoded with a centre logo', as
       assert.equal(result?.data, value, pattern + ' ' + corner);
     }
   }
+});
+
+test('online codes rebuild only the selected action from validated fields', () => {
+  const destinations = [
+    { label: 'One', url: origin + '/one' },
+    { label: 'Two', url: origin + '/two' }
+  ];
+  for (const [kind, fields] of Object.entries({
+    Text: { text: 'Hi 🌍 #1' },
+    Link: { url: origin },
+    'Multi-link': {},
+    Phone: { phone: '+15550101111' },
+    Contact: { first: 'Sam', url: origin },
+    SMS: { phone: '+15550101111', body: 'Hi' },
+    Email: { email: 'hello@example.org' },
+    'Wi-Fi': { ssid: 'Guest', security: 'nopass' },
+    Social: { network: 'GitHub', handle: 'hello' },
+    Location: { place: 'Kerala' }
+  })) {
+    const content = onlineContent(kind, { ...fields, password: 'stale password' }, destinations);
+    assert.deepEqual(content.fields, fields);
+    assert.deepEqual(content.links, kind === 'Multi-link' ? destinations : []);
+    assert.deepEqual(
+      readContent(JSON.stringify({ ...content, value: 'javascript:alert(1)' })),
+      content
+    );
+  }
+  for (const url of [
+    'http://example.org',
+    'javascript:alert(1)',
+    'https://example.org@attacker.test'
+  ]) {
+    assert.throws(() => readContent(JSON.stringify({ kind: 'Link', fields: { url } })));
+    assert.throws(() => onlineContent('Contact', { first: 'Sam', url }, []));
+  }
+  assert.throws(() => readContent('{"kind":"constructor","fields":{}}'));
+  assert.throws(() => onlineContent('Social', { network: 'constructor', handle: 'test' }, []));
+});
+
+test('online scan tokens are fragment-free and protect messages against tampering', async () => {
+  const id = 'a'.repeat(32);
+  const message = 'Hello 🌍 #1';
+  assert.equal(splitToken(id + '-short'), null);
+  await assert.rejects(seal(message, 'short'));
+  for (const password of ['', 'sample-test-password']) {
+    const { secret, proof, ciphertext } = await seal(message, password);
+    const token = id + '-' + secret;
+    assert.match(token, /^[a-zA-Z0-9_-]+$/);
+    assert.deepEqual(splitToken(token), { id, secret });
+    assert.equal(splitToken(token + '#extra'), null);
+    const credentials = await credentialsFor(secret, password);
+    assert.equal(credentials.proof, proof);
+    assert.equal(await unseal(ciphertext, credentials.key), message);
+    const edited = (ciphertext.startsWith('A') ? 'B' : 'A') + ciphertext.slice(1);
+    await assert.rejects(unseal(edited, credentials.key));
+    const wrong = await credentialsFor(secret, 'incorrect-password');
+    assert.notEqual(wrong.proof, proof);
+    await assert.rejects(unseal(ciphertext, wrong.key));
+  }
+});
+
+test('monitoring omits QR credentials in requests and breadcrumbs', () => {
+  const event = { request: { url: origin + '/qr' } };
+  assert.equal(excludeQrLinks(event), event);
+  assert.equal(excludeQrLinks({ request: { url: origin + '/qr/open/token' } }), null);
+  assert.equal(excludeQrLinks({ breadcrumbs: [{ data: { from: '/qr/links/token' } }] }), null);
+  assert.equal(excludeQrLinks({ extra: encodeURIComponent('/qr/open/token') }), null);
 });

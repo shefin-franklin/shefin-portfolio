@@ -66,7 +66,7 @@ function cardText(value: string) {
 }
 
 // Validate during creation and again on scan. Anyone can construct a viewer URL.
-function validateLinks(input: unknown, legacy = false): Destination[] {
+export function validateLinks(input: unknown, legacy = false): Destination[] {
   if (!Array.isArray(input) || input.length < 2 || input.length > 10)
     throw Error('Add between 2 and 10 links.');
   return input.map((item) => {
@@ -158,7 +158,7 @@ export async function unlockLinks(token: string, password: string) {
 }
 
 /** Encode only the selected form. Other tabs can retain drafts without leaking fields. */
-export function payload(kind: Kind, fields: Fields, links: Destination[], origin: string) {
+export function payload(kind: Kind, fields: Fields, links: Destination[] = []) {
   const get = (key: string) => fields[key]?.trim() || '';
   const query = (...keys: string[]) =>
     keys
@@ -170,11 +170,7 @@ export function payload(kind: Kind, fields: Fields, links: Destination[], origin
       return website(get('url'));
     case 'Text':
       if (!get('text')) throw Error('Enter some text to generate a code.');
-      // A scanner decides how to handle arbitrary offline text. The viewer opens
-      // a plain text page and keeps the message out of HTTP requests.
-      return fields.offline
-        ? fields.text
-        : origin + '/qr/text#' + encodeBytes(utf8.encode(fields.text));
+      return fields.text;
     case 'Phone':
       return 'tel:' + telephone(get('phone'));
     case 'SMS':
@@ -230,10 +226,55 @@ export function payload(kind: Kind, fields: Fields, links: Destination[], origin
     case 'Multi-link': {
       if (fields.protect) throw Error('Password protection required.');
       const bytes = utf8.encode(JSON.stringify(validateLinks(links)));
-      return origin + '/qr/links/v1-' + encodeBytes(bytes);
+      return 'v1-' + encodeBytes(bytes);
     }
     case 'Location':
       if (!get('place')) throw Error('Enter a place or address.');
       return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(get('place'));
   }
+}
+
+// Rebuild actions from a known set of fields on both sides of an online code.
+// Never use a decrypted string directly as a URL, HTML, or contact file.
+const keys: Record<Kind, string[]> = {
+  Link: ['url'],
+  Text: ['text'],
+  Phone: ['phone'],
+  SMS: ['phone', 'body'],
+  Email: ['email', 'subject', 'body'],
+  Contact: ['first', 'last', 'company', 'phone', 'email', 'url'],
+  'Wi-Fi': ['ssid', 'security', 'password', 'hidden'],
+  Social: ['network', 'handle'],
+  Location: ['place'],
+  'Multi-link': []
+};
+
+export function onlineContent(kind: Kind, input: Fields, destinations: Destination[]) {
+  if (!Object.hasOwn(keys, kind) || !input || typeof input !== 'object')
+    throw Error('Invalid QR code.');
+  const fields: Fields = {};
+  for (const key of keys[kind]) {
+    if (kind === 'Wi-Fi' && input.security === 'nopass' && key === 'password') continue;
+    if (Object.hasOwn(input, key)) {
+      if (typeof input[key] !== 'string') throw Error('Invalid QR data.');
+      fields[key] = input[key];
+    }
+  }
+  if (kind === 'Social' && fields.network && !Object.hasOwn(networks, fields.network))
+    throw Error('Invalid network.');
+  if (kind === 'Wi-Fi' && fields.security && !['WPA', 'WEP', 'nopass'].includes(fields.security))
+    throw Error('Invalid network.');
+  const links = kind === 'Multi-link' ? validateLinks(destinations) : [];
+  const value = kind === 'Multi-link' ? '' : payload(kind, fields);
+  if (['Link', 'Location', 'Social'].includes(kind) && !website(value).startsWith('https://'))
+    throw Error('Secure codes require an HTTPS destination.');
+  if (kind === 'Contact' && fields.url && !website(fields.url).startsWith('https://'))
+    throw Error('Use an HTTPS contact website.');
+  return { kind, fields, links, value };
+}
+
+export function readContent(message: string) {
+  const { kind, fields, links } = JSON.parse(message);
+  if (typeof kind !== 'string' || !Object.hasOwn(keys, kind)) throw Error('Invalid QR type.');
+  return onlineContent(kind as Kind, fields, links);
 }

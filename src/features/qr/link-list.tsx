@@ -67,7 +67,7 @@ function LockedList({ token }: { token: string }) {
 }
 
 // Show the actual destination before navigation, even when the label looks like a URL.
-function Destinations({ links }: { links: Destination[] }) {
+export function Destinations({ links }: { links: Destination[] }) {
   return (
     <main className='mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6'>
       <h1 className='text-3xl font-medium tracking-tight'>Choose a link</h1>

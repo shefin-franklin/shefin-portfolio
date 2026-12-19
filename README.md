@@ -71,17 +71,21 @@ Open the [project details](https://www.shefin.dev/projects/tools/qr-code-generat
 - Choose a website, text, contact card, phone call, email, SMS, Wi-Fi network, social profile, multi-link list or map location.
 - Customise colours, patterns, corners, quiet zone and error correction. Adding a centre logo enables high error correction. PNG, JPEG and WebP logos up to 5 MB are processed locally.
 - Check the live preview, copy a PNG, or download a PNG or SVG. The browser tries to read the rendered artwork with jsQR. Test the final size on a phone before printing.
-- QR contents and logo files stay in browser memory while editing. Anyone with the finished code can read its contents, including Wi-Fi credentials.
+- Direct codes embed the content, including any Wi-Fi credentials. Anyone with the image can read it. They work without this site and cannot be revoked.
 
-**Text** opens a simple copyable message at `/qr/text`. The message travels in the fragment and stays out of the HTTP request. Choose **Plain text · offline** to embed the exact text without a web page. Some phone cameras offer a search for raw text.
+### Security and limits
 
-**Multi-link** opens `/qr/links/<token>` on the configured site origin. The public format encodes 2–10 HTTPS destinations with optional labels in the URL path. Anyone who sees that URL, including in a server log, can read the list. The viewer shows the host and full URL before the visitor follows a link. Existing `/qr/links#…` codes still open.
+**Text** opens a copyable message. Choose **Plain text · offline** to embed raw text, which some cameras offer to search for. **Multi-link** shows 2–10 HTTPS destinations with their addresses. Both viewers use a clean `/qr/open/<token>` link by default.
 
-Enable **Password protect this list** to encrypt the links in the browser with AES-256-GCM and a key derived from a unique passphrase using PBKDF2-SHA-256. Share the password separately. A forgotten password cannot be recovered. Use HTTPS in production for Web Crypto. Neither viewer appears in the sitemap, and both request no indexing, caching or referrer sharing.
+1. Open **Security & limits** for any QR type. Choose a scan limit of 1–1,000,000, a duration or a local expiry date and time, and optionally a password of at least 12 characters. For revocation alone, use an online link without limits.
+2. Select **Create secure QR code**. For limited codes, the visitor taps **Open QR code**. The server counts each authorized release of content, including repeat opens. Camera previews, page loads and incorrect passwords use no scans. Once either limit is reached, subsequent attempts show **QR code expired**. No limit can erase copies already saved.
+3. Use **Refresh status** or **Revoke** in the editor. Management keys live only in this page’s memory and disappear on reset, reload or exit. Editing content or access settings requires a new code. Restyling keeps the same URL and limits.
 
-Keep the site origin and viewer routes available after deployment. Changing the list or its password creates a new QR code. Existing printed codes cannot be revoked.
+The browser encrypts content with AES-256-GCM using a random secret and, if supplied, a password processed with PBKDF2-SHA-256. Treat the whole URL as sensitive. It can appear in browser history or hosting logs. Share passwords separately. They cannot be recovered. MongoDB stores ciphertext, verification hashes and access settings. Expired records are cleared by a TTL index. Without expiry or a scan cap, content remains until revoked.
 
-The editor, payload rules and artwork renderer live in [src/features/qr](src/features/qr). Run `npm run test:qr` to verify payloads, unsafe link handling and artwork decoding.
+Deploy the API and MongoDB indexes before the frontend. Use HTTPS and keep the configured site origin and viewer routes available. The older `/qr/text` and `/qr/links` formats remain readable. To add limits to old or offline codes, generate and distribute a new image.
+
+The editor and artwork renderer live in [src/features/qr](src/features/qr). Run `npm run test:qr` for payloads, encryption and artwork decoding. Run `npm run test:api` with local MongoDB for access checks and concurrent opens.
 
 ## Managing the portfolio
 

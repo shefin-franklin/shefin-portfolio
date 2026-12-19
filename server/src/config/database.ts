@@ -73,8 +73,8 @@ export async function connect() {
     { $set: { email: { $arrayElemAt: [{ $split: ['$_id', ':'] }, -1] } } }
   ]);
   await Promise.all([
-    ...['portfolio_backups', 'activity', 'visits', 'inbox', 'live_versions'].map((name) =>
-      db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
+    ...['portfolio_backups', 'activity', 'visits', 'inbox', 'live_versions', 'qr_codes'].map(
+      (name) => db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
     ),
     db.collection('activity').createIndex({ at: -1 }),
 

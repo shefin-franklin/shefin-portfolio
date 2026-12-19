@@ -1,9 +1,17 @@
+import { excludeQrLinks } from './monitoring-privacy';
+
 // Do not include the browser SDK in the initial bundle for unconfigured sites.
 const monitoring =
   !process.env.NEXT_PUBLIC_SENTRY_DISABLED && process.env.NEXT_PUBLIC_SENTRY_DSN
     ? import('@sentry/nextjs')
         .then((sdk) => {
-          sdk.init({ dsn: process.env.NEXT_PUBLIC_SENTRY_DSN, tracesSampleRate: 1, debug: false });
+          sdk.init({
+            beforeSend: excludeQrLinks,
+            beforeSendTransaction: excludeQrLinks,
+            dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+            tracesSampleRate: 1,
+            debug: false
+          });
           return sdk;
         })
         .catch(() => null)

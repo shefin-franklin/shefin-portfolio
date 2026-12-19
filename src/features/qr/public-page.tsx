@@ -106,7 +106,9 @@ export async function QrPage({
           'Custom QR codes with logos',
           'PNG and SVG downloads',
           'Live scan checks',
-          'Password-protected multi-link codes'
+          'Password protection for all QR types',
+          'Multi-link lists with HTTPS destinations',
+          'Scan limits, expiration dates and revocation'
         ]
       },
       {

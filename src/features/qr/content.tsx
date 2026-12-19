@@ -89,27 +89,7 @@ export function Content({
       case 'Link':
         return url;
       case 'Text':
-        return (
-          <>
-            {area('text', 'Text', 'Type or paste your text')}
-            <label htmlFor='text-mode'>
-              When scanned
-              <NativeSelect
-                id='text-mode'
-                value={fields.offline || ''}
-                onChange={(e) => change('offline', e.target.value)}
-              >
-                <NativeSelectOption value=''>Open text viewer</NativeSelectOption>
-                <NativeSelectOption value='true'>Plain text · offline</NativeSelectOption>
-              </NativeSelect>
-            </label>
-            <p>
-              {fields.offline
-                ? 'Some camera apps offer a web search for plain text.'
-                : 'Opens your message on a page with a copy button. Requires internet access.'}
-            </p>
-          </>
-        );
+        return <>{area('text', 'Text', 'Type or paste your text')}</>;
       case 'Phone':
         return phone;
       case 'Email':
@@ -251,38 +231,7 @@ export function Content({
               <IconPlus />
               Add link
             </Button>
-            <label className={s.check}>
-              <input
-                type='checkbox'
-                checked={!!fields.protect}
-                onChange={(e) => change('protect', e.target.checked ? 'true' : '')}
-              />
-              Password protect this list
-            </label>
-            {fields.protect ? (
-              <>
-                <label htmlFor='new-list-password'>
-                  List password
-                  <Input
-                    id='new-list-password'
-                    type='password'
-                    autoComplete='new-password'
-                    placeholder='At least 12 characters'
-                    maxLength={256}
-                    value={fields.password ?? ''}
-                    onChange={(e) => change('password', e.target.value)}
-                  />
-                </label>
-                <p>
-                  Use a unique passphrase and share it separately. Encrypted lists cannot be
-                  recovered without it.
-                </p>
-              </>
-            ) : (
-              <p>
-                Anyone with the code or URL can read these links. Use public HTTPS addresses only.
-              </p>
-            )}
+            <p>Use HTTPS addresses. Scanning opens a list of destinations to choose from.</p>
           </>
         );
     }

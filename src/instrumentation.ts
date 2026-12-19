@@ -1,7 +1,9 @@
+import { excludeQrLinks } from './lib/monitoring-privacy';
 import * as Sentry from '@sentry/nextjs';
 
 const sentryOptions: Sentry.NodeOptions | Sentry.EdgeOptions = {
-  // Sentry DSN
+  beforeSend: excludeQrLinks,
+  beforeSendTransaction: excludeQrLinks,
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
   // Enable Spotlight in development

@@ -8,6 +8,7 @@ import express from 'express';
 import { handleError, requestContext } from './middleware/errors.ts';
 import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
+import { qrRoutes } from './routes/qr.ts';
 import { authRoutes } from './routes/auth.ts';
 import { dashboard } from './routes/dashboard.ts';
 import { origin } from './config/env.ts';
@@ -62,6 +63,7 @@ app.post(
   }),
   enterDemo
 );
+app.use('/api/qr', qrRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/apps/:appId/auth', resolveApplication, authRoutes);
 app.get('/api/apps/:appId', resolveApplication, (req, res) => res.json(req.application));
