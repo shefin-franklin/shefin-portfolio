@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { qrProject } from './project';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Locked, LockedAccess, signInUrl } from './locked';
 import { IconLock, IconRotateClockwise2, IconArrowUp } from '@tabler/icons-react';
 import { CodeLibrary, useQrMember } from './member';
 import { RequestError } from '@/lib/http';
@@ -16,7 +16,7 @@ import { onlineContent, payload, type Kind, type Fields } from './payload';
 import { Preview, type Result } from './preview';
 import s from './studio.module.css';
 
-export function Studio({ origin }: { origin: string }) {
+export function Studio({ origin, projectHref }: { origin: string; projectHref?: string }) {
   const [session, restart] = useState(0);
   const identity = useQrMember();
   // Never carry private drafts, links or custom artwork across account changes.
@@ -24,6 +24,7 @@ export function Studio({ origin }: { origin: string }) {
     <Editor
       key={(identity.member?.id ?? 'guest') + session}
       {...identity}
+      projectHref={projectHref}
       origin={origin}
       reset={() => restart(session + 1)}
     />
@@ -32,11 +33,12 @@ export function Studio({ origin }: { origin: string }) {
 
 function Editor({
   origin,
+  projectHref,
   reset,
   member,
   refresh,
   failed
-}: { origin: string; reset: () => void } & ReturnType<typeof useQrMember>) {
+}: { origin: string; projectHref?: string; reset: () => void } & ReturnType<typeof useQrMember>) {
   const [showCodes, setShowCodes] = useState(false);
   const [kind, choose] = useState<Kind>('Link');
   const [drafts, setDrafts] = useState<Partial<Record<Kind, Fields>>>({
@@ -172,6 +174,26 @@ function Editor({
         </div>
       )}
       <div hidden={!!member && failed}>
+        {!member && (
+          <div className={s.account}>
+            <Locked
+              feature='My codes'
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              description='See your online codes, check opens and remaining scans, and pause, resume or revoke access.'
+            />
+            {failed ? (
+              <Button size='sm' variant='outline' onClick={() => void refresh()}>
+                Retry account check
+              </Button>
+            ) : member === undefined ? (
+              <span role='status'>Checking account…</span>
+            ) : (
+              <Link href={signInUrl} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                Sign in
+              </Link>
+            )}
+          </div>
+        )}
         {member && (
           <div className={s.account}>
             <Link href='/auth/account' className='min-w-0 truncate underline underline-offset-4'>
@@ -233,28 +255,7 @@ function Editor({
                     }}
                   />
                 ) : (
-                  <div className={s.signIn}>
-                    <IconLock size={18} />
-                    <div className='flex-1'>
-                      {failed
-                        ? 'Account check unavailable. Basic codes still work.'
-                        : member === undefined
-                          ? 'Checking account…'
-                          : 'Sign in for secure links, scan limits, expiry, logos, patterns and SVG exports.'}
-                    </div>
-                    {failed ? (
-                      <Button size='sm' variant='outline' onClick={() => void refresh()}>
-                        Retry
-                      </Button>
-                    ) : (
-                      <Link
-                        href='/auth/sign-in?next=/qr'
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                      >
-                        Sign in
-                      </Link>
-                    )}
-                  </div>
+                  <LockedAccess text={kind === 'Text'} />
                 )}
               </fieldset>
               {active && <IssuedCode key={active.id} code={active} update={update} />}
@@ -314,7 +315,7 @@ function Editor({
           and export SVG or high-resolution PNG files when signed in. Basic PNG codes are free to
           create without an account.
         </p>
-        <Link href={qrProject.href}>About this project</Link>
+        {projectHref && <Link href={projectHref}>About this project</Link>}
       </div>
     </main>
   );

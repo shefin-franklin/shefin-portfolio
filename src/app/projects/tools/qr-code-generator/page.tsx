@@ -1,31 +1,10 @@
-import { Detail } from '@/features/portfolio/detail';
-import { qrGuide, qrProject } from '@/features/qr/project';
-import { QrPage, qrMetadata } from '@/features/qr/public-page';
+import { redirect } from 'next/navigation';
+import { getSite } from '@/features/portfolio/public-site';
+import { isQrProject } from '@/features/qr/project';
 
-export const generateMetadata = () => qrMetadata('project');
-
-export default function GeneratorProject() {
-  return (
-    <QrPage
-      view='project'
-      render={(_, author) => (
-        <main>
-          <Detail
-            section='projects'
-            author={author}
-            generator={qrProject.app}
-            item={{
-              slug: 'qr-code-generator',
-              title: qrProject.title,
-              summary: qrProject.summary,
-              tags: qrProject.topics.join(', '),
-              published: true,
-              url: '',
-              content: qrGuide.join('\n\n')
-            }}
-          />
-        </main>
-      )}
-    />
-  );
+// Old bookmarks follow the published project, even after a slug edit.
+export default async function LegacyProject() {
+  const site = await getSite('qr');
+  const project = site.projects.find(isQrProject);
+  redirect(project ? '/projects/' + project.slug : '/projects');
 }

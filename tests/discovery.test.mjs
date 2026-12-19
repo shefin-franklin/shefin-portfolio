@@ -33,7 +33,7 @@ test('the reader guide follows published custom slugs and the same order as the 
   const guide = renderLlms(origin, index);
   assert.ok(guide.startsWith('# Example Author\n\n> ' + site.bio));
   assert.ok(guide.includes(site.college) && guide.includes(site.degree));
-  assert.ok(guide.includes('](' + origin + '/projects/tools/qr-code-generator)'));
+  assert.doesNotMatch(guide, /\/projects\/tools\/qr-code-generator/);
   assert.ok(guide.includes('](' + origin + '/qr)'));
   assert.doesNotMatch(guide, /\/qr\/(links|text)/);
   assert.match(guide, /TypeScript, CSS\)/);
@@ -128,4 +128,20 @@ test('Markdown preserves paragraph boundaries and exposes only the requested wor
   assert.ok(text.includes('Intro\n\n\\## Extra'));
   assert.ok(text.includes('[Live demo](https://example.org/demo%281%29)'));
   assert.doesNotMatch(text, /Other work|password|<script>|!\[img\]|\nPublished |\nPage updated /);
+});
+
+test('the QR project follows normal publishing, discovery and removal rules', () => {
+  const path = '/projects/qr-code-generator';
+  const site = structuredClone(initial);
+  const index = discovery(site);
+  assert.equal(index.pages.filter((item) => item.path === path).length, 1);
+  const guide = renderLlms(origin, index);
+  assert.equal(guide.split('](' + origin + path + ')').length, 2);
+  const project = site.projects.find((entry) => entry.slug === 'qr-code-generator');
+  assert.equal(project.demo, 'https://www.shefin.dev/qr');
+  assert.equal(project.cover, 'qr');
+  project.published = false;
+  const hidden = renderLlms(origin, discovery(site));
+  assert.ok(!hidden.includes(path));
+  assert.ok(hidden.includes('](' + origin + '/qr)'));
 });

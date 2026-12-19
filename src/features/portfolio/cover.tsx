@@ -116,6 +116,7 @@ export function Cover({
   const filter = variant ? 'hue-rotate(' + ((variant * 137) % 360) + 'deg)' : undefined;
   const kind = item.cover ?? automaticCover(section, item, baseSeed);
   const className = thumbnail ? styles.coverThumb : styles.cover;
+  if (kind === 'qr') return <QrCover className={className} filter={filter} />;
   if (kind === 'default')
     return (
       <div className={className} aria-hidden style={{ filter, backgroundColor: '#eae5d6' }}>
@@ -185,9 +186,9 @@ export function Cover({
   );
 }
 
-export function QrCover() {
+function QrCover({ className, filter }: { className: string; filter?: string }) {
   return (
-    <div className={styles.cover} style={{ backgroundColor: '#a1cebf' }} aria-hidden>
+    <div className={className} style={{ filter, backgroundColor: '#a1cebf' }} aria-hidden>
       <svg
         viewBox='0 0 320 190'
         fill='none'

@@ -1,8 +1,12 @@
+import { seedQrProject } from './services/seed-qr.ts';
 import { app } from './app.ts';
 import { connect, client } from './config/database.ts';
 import { watchChanges } from './services/portfolio-store.ts';
 import { startScheduler } from './services/schedule.ts';
 await connect();
+await seedQrProject().catch(() =>
+  console.warn('QR project seed deferred. Check stored portfolio data.')
+);
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
 async function monitor() {

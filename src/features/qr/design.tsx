@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { corners, patterns, type Design } from './graphics';
+import { Locked } from './locked';
 import { readLogo } from './images';
 import s from './studio.module.css';
 
@@ -276,8 +277,32 @@ export function DesignControls({
   return (
     <div className={s.sections}>
       {(Object.keys(sections) as Group[]).map((group) => {
-        if (!advanced && group !== 'Colours') return null;
         const Icon = sections[group];
+        if (!advanced && group !== 'Colours') {
+          const info = {
+            'Pattern & corners': [
+              'Shapes',
+              'Change the dots and corner markers, then check that the design still scans.'
+            ],
+            'Centre logo': [
+              'Upload',
+              'Add a PNG, JPEG or WebP and set its size. The image stays on this device.'
+            ],
+            Advanced: [
+              'Correction & margin',
+              'Choose the error correction level and the quiet zone around the code.'
+            ]
+          }[group];
+          return (
+            <div key={group}>
+              <Locked className={s.row} feature={group} description={info[1]}>
+                <Icon size={20} stroke={1.65} aria-hidden />
+                {group}
+                <span>{info[0]}</span>
+              </Locked>
+            </div>
+          );
+        }
         return (
           <div key={group}>
             <button

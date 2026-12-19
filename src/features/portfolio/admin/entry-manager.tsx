@@ -9,6 +9,7 @@ import PageContainer from '@/components/layout/page-container';
 import { cn } from '@/lib/utils';
 import { isScheduled, type Entry, type Section } from '../entries';
 import type { WorkingCopy } from '../../../../server/src/workflow';
+import { isQrProject, qrProject } from '../../qr/project';
 import { initial as samples } from '../../../../server/src/portfolio-defaults';
 import { usePortfolio } from './use-portfolio';
 import { EntryTable } from './entry-table';
@@ -51,7 +52,14 @@ export function EntryManager({
       JSON.stringify(latest[section]) !== JSON.stringify(items));
   const blog = section === 'blog';
   const missing = samples[section]
-    .filter((sample) => !items.some((item) => item.slug === sample.slug))
+    .filter(
+      (sample) =>
+        !items.some(
+          (item) =>
+            item.slug === sample.slug ||
+            (section === 'projects' && sample.slug === qrProject.slug && isQrProject(item))
+        )
+    )
     .slice(0, 100 - items.length);
   function open(item: Entry | 'new' | null) {
     mutation.reset();

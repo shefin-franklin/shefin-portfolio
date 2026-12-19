@@ -27,7 +27,7 @@ Open [localhost:3000](http://localhost:3000). The dev command starts Next.js on 
 | Local check | Expected result |
 | --- | --- |
 | [API health](http://127.0.0.1:4000/health) | HTTP 200 with `{"status":"ok"}` when MongoDB responds |
-| [Published portfolio](http://localhost:3000/api/portfolio) | A new database shows ten sample posts and ten projects |
+| [Published portfolio](http://localhost:3000/api/portfolio) | A new database shows ten sample posts and eleven projects |
 | [Sitemap](http://localhost:3000/sitemap.xml) | The homepage, both listings and each public entry |
 
 Local development can show sample content while Express is offline. Check API health before testing sign-in or saving changes. Stop the dev command with Ctrl+C and use `docker compose stop` to keep the database volume.
@@ -66,7 +66,7 @@ npm run build
 
 ## QR code generator
 
-Open the [project details](https://www.shefin.dev/projects/tools/qr-code-generator) and choose **Open generator**, or go directly to [the editor](https://www.shefin.dev/qr). This project ships with the site.
+Open the [project details](https://www.shefin.dev/projects/qr-code-generator) and choose **Open generator**, or go directly to [the editor](https://www.shefin.dev/qr). The QR generator is an editable portfolio project. An API upgrade adds it once to existing portfolios, preserving matching entries and drafts. If the project list is full, a review is pending or the document is too large, the API defers the addition until a later restart. The admin sample picker also includes the QR project. Keep the live demo URL set to `https://www.shefin.dev/qr` to show **Open generator** on its detail page.
 
 | Access | Available features |
 |---|---|
@@ -74,7 +74,7 @@ Open the [project details](https://www.shefin.dev/projects/tools/qr-code-generat
 | Signed-in portfolio user | All guest features plus secure online codes, the text viewer, multi-link lists, passwords, expiry, scan limits, My codes, patterns, corner styles, logos, error correction, quiet zone, SVG and PNG up to 4096 px. |
 | Recipient | Open a shared code without a portfolio account. Protected codes also require the creator’s password. |
 
-Select **Sign in** on the generator to return there after authentication. Users, admins and owners have the same QR tools. Application-specific and demo sessions do not grant access. The API checks the portfolio session for creation and management and limits each library to its creator.
+Guests can select a locked feature, including **Multi-link**, to see what it does. **Keep editing** closes the prompt without changing the draft. Select **Sign in** on the generator to return there after authentication. Users, admins and owners have the same QR tools. Application-specific and demo sessions do not grant access. The API checks the portfolio session for creation and management and limits each library to its creator.
 
 - Customise colours, patterns, corners, quiet zone and error correction. Adding a centre logo enables high error correction. PNG, JPEG and WebP logos up to 5 MB are processed locally.
 - Check the live preview, copy a PNG, or download a PNG or SVG. The browser tries to read the rendered artwork with jsQR. Test the final size on a phone before printing.

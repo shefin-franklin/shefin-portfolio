@@ -14,8 +14,37 @@ Object.assign(process.env, {
 const { app } = await import('./dist/app.js');
 const { db, connect, client } = await import('./dist/config/database.js');
 
-test('QR access checks and atomic scan limits', async (t) => {
+test('QR projects, access checks and atomic scan limits', async (t) => {
   await connect();
+  await t.test(
+    'QR project migration preserves admin changes and does not re-add deletions',
+    async () => {
+      const { initial } = await import('./dist/portfolio-defaults.js');
+      const { seedQrProject } = await import('./dist/services/seed-qr.js');
+      const { load, commit, collection, backups } =
+        await import('./dist/services/portfolio-store.js');
+      const { qrEntry } = await import('./dist/shared/qr-project.js');
+      const other = { ...initial.projects[1], title: 'Editor changes' };
+      await collection.insertOne({ _id: 'site', ...initial, projects: [other], revision: 12 });
+      await seedQrProject();
+      await seedQrProject();
+      const state = await load();
+      assert.deepEqual(state.approved.projects, [qrEntry, other]);
+      assert.equal(state.approved.revision, 13);
+      assert.deepEqual((await backups.findOne({ _id: 12 })).site.projects, [other]);
+      state.approved.projects.shift();
+      assert.ok(await commit(state));
+      await seedQrProject();
+      assert.deepEqual((await load()).approved.projects, [other]);
+      const draft = { ...qrEntry, published: false, title: 'Private draft', slug: 'custom-qr' };
+      await collection.updateOne(
+        { _id: 'site' },
+        { $unset: { qrSeeded: 1 }, $set: { projects: [draft] } }
+      );
+      await seedQrProject();
+      assert.deepEqual((await load()).approved.projects, [draft]);
+    }
+  );
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => {
@@ -24,6 +53,15 @@ test('QR access checks and atomic scan limits', async (t) => {
     await client.close();
   });
   const api = 'http://127.0.0.1:' + server.address().port + '/api/';
+  const publicQr = async () => (await fetch(api + 'portfolio?view=qr')).json();
+  assert.deepEqual((await publicQr()).projects, []);
+  await db
+    .collection('portfolio')
+    .updateOne({ _id: 'site' }, { $set: { 'projects.0.published': true } });
+  const visible = await publicQr();
+  assert.equal(visible.projects[0].slug, 'custom-qr');
+  assert.equal(visible.projects[0].content, '');
+  assert.deepEqual(visible.blog, []);
   const post = (path, data, cookie = '') =>
     fetch(api + 'qr/' + path, {
       method: 'POST',

@@ -194,8 +194,8 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await request(edit, 'PUT', {}, '', 401);
   const site = (await request(edit, 'GET', undefined, alice.cookie)).body;
   for (const entries of [site.projects, site.blog]) {
-    assert.equal(entries.length, 10);
-    assert.equal(new Set(entries.map((entry) => entry.slug)).size, 10);
+    assert.equal(entries.length, entries === site.projects ? 11 : 10);
+    assert.equal(new Set(entries.map((entry) => entry.slug)).size, entries.length);
     assert.ok(
       entries.every(
         (entry) =>

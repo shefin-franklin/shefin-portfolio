@@ -5,6 +5,7 @@ import { summarize, type Entry, type Section } from '../entries';
 const illustrations: { label: string; value: Entry['cover'] }[] = [
   { label: 'Automatic', value: undefined },
   { label: 'Default', value: 'default' },
+  { label: 'QR code', value: 'qr' },
   { label: 'Cloud', value: 'cloud' },
   { label: 'Database', value: 'database' },
   { label: 'Neural network', value: 'network' },

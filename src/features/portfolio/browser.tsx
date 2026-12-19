@@ -6,18 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import { qrProject } from '../qr/project';
-import { Cover, QrCover } from './cover';
+import { Cover } from './cover';
 import { postDate, type Summary, type Section } from './entries';
 import s from './collection.module.css';
 
 const filters = { q: parseAsString.withDefault(''), tag: parseAsString.withDefault('') };
 
 /** Keep search and filter choices in the URL as fresh cards arrive. */
-export function Browse({ section, items: published }: { section: Section; items: Summary[] }) {
+export function Browse({ section, items }: { section: Section; items: Summary[] }) {
   const [{ q, tag }, setFilters] = useQueryStates(filters);
   const blog = section === 'blog';
-  const items = blog ? published : [qrProject, ...published];
   const noun = blog ? 'post' : 'project';
   const topics = [...new Set(items.flatMap((item) => item.topics))];
   const words = q.toLowerCase().trim().split(/\s+/);
@@ -116,15 +114,9 @@ export function Browse({ section, items: published }: { section: Section; items:
       ) : (
         <ul className={blog ? s.posts : s.grid}>
           {results.map((item) => (
-            <li key={'href' in item ? item.href : item.slug}>
-              <Link
-                prefetch={false}
-                className={s.entry}
-                href={'href' in item ? item.href : '/' + section + '/' + item.slug}
-              >
-                {'href' in item ? (
-                  <QrCover />
-                ) : blog ? (
+            <li key={item.slug}>
+              <Link prefetch={false} className={s.entry} href={'/' + section + '/' + item.slug}>
+                {blog ? (
                   <div className={s.postCover}>
                     <Cover item={item} section={section} thumbnail />
                   </div>
@@ -132,7 +124,7 @@ export function Browse({ section, items: published }: { section: Section; items:
                   <Cover item={item} section={section} />
                 )}
                 <div className={s.body}>
-                  {blog && !('href' in item) && (
+                  {blog && (
                     <div className={s.meta}>
                       {item.date && <time dateTime={item.date}>{postDate(item.date)}</time>}
                       <span className='inline-flex items-center gap-1.5'>

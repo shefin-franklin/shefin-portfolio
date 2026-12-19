@@ -1,3 +1,4 @@
+import { Locked } from './locked';
 import { RequestError } from '@/lib/http';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -87,7 +88,7 @@ export function Preview({
 }) {
   const [format, setFormat] = useState('PNG');
   const [size, setSize] = useState(1024);
-  const sizes = advanced ? [512, 1024, 2048, 4096] : [512, 1024];
+  const sizes = [512, 1024, 2048, 4096];
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
@@ -108,6 +109,7 @@ export function Preview({
       !code ||
       blocked ||
       !sizes.includes(size) ||
+      (!advanced && size > 1024) ||
       (format !== 'PNG' && !(advanced && format === 'SVG'))
     )
       return;
@@ -188,11 +190,13 @@ export function Preview({
             value={format}
             onChange={(e) => {
               setNotice('');
-              setFormat(e.target.value);
+              if (advanced || e.target.value === 'PNG') setFormat(e.target.value);
             }}
           >
             <NativeSelectOption>PNG</NativeSelectOption>
-            {advanced && <NativeSelectOption>SVG</NativeSelectOption>}
+            <NativeSelectOption value='SVG' disabled={!advanced}>
+              {advanced ? 'SVG' : 'SVG 🔒'}
+            </NativeSelectOption>
           </NativeSelect>
         </label>
         <label htmlFor='qr-size'>
@@ -201,14 +205,18 @@ export function Preview({
             id='qr-size'
             disabled={format === 'SVG'}
             value={format === 'SVG' ? 'auto' : size}
-            onChange={(e) => setSize(Number(e.target.value))}
+            onChange={(e) => {
+              const px = Number(e.target.value);
+              if (sizes.includes(px) && (advanced || px <= 1024)) setSize(px);
+            }}
           >
             {format === 'SVG' ? (
               <NativeSelectOption value='auto'>Scalable</NativeSelectOption>
             ) : (
               sizes.map((px) => (
-                <NativeSelectOption value={px} key={px}>
+                <NativeSelectOption value={px} key={px} disabled={!advanced && px > 1024}>
                   {px} × {px}
+                  {!advanced && px > 1024 ? ' 🔒' : ''}
                 </NativeSelectOption>
               ))
             )}
@@ -231,6 +239,15 @@ export function Preview({
           <IconCopy />
         </Button>
       </div>
+      {!advanced && (
+        <Locked
+          className={s.lockedExport}
+          feature='SVG and high-resolution PNG'
+          description='Export a scalable SVG or a PNG at 2048 or 4096 pixels. Standard PNGs are available without signing in.'
+        >
+          SVG · 2048 px · 4096 px
+        </Locked>
+      )}
       {notice && (
         <div className={s.notice} role='status'>
           {notice}

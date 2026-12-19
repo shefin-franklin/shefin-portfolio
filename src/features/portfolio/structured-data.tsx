@@ -1,5 +1,4 @@
 import { labels, pageHead } from '../../../server/src/shared/page-head';
-import { qrProject } from '../qr/project';
 import { previewSchema } from './previews';
 import { entryTopics, type Entry, type Section, type Summary } from './entries';
 import type { VisiblePage } from '../../../server/src/shared/public-page';
@@ -100,18 +99,6 @@ function graphFor(page: VisiblePage, origin: string) {
     const works: { url: string; name: string }[] = page.items.map((entry) =>
       describeWork(section, entry)
     );
-    if (section === 'projects') {
-      const generator = {
-        '@type': 'WebPage',
-        '@id': origin + qrProject.href + '#page',
-        mainEntity: { '@id': origin + qrProject.app + '#app' },
-        name: qrProject.title,
-        url: origin + qrProject.href,
-        description: qrProject.summary,
-        author
-      };
-      works.unshift(generator);
-    }
     graph.push({
       '@type': 'CollectionPage',
       ...webPage,

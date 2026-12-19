@@ -92,6 +92,7 @@ const legacyCovers = {
 } as const;
 export const illustrationSchema = z.enum([
   'default',
+  'qr',
   'code',
   'workspace',
   'mail',

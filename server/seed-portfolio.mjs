@@ -1,3 +1,4 @@
+import { isQrProject, qrProject } from './dist/shared/qr-project.js';
 import { fitsPortfolio } from './dist/services/portfolio-workflow.js';
 import { client, db } from './dist/config/database.js';
 import { initial } from './dist/portfolio-defaults.js';
@@ -9,15 +10,23 @@ async function seed() {
   const saved = await collection.findOne({ _id: 'site' });
   const samples = portfolioSchema.parse(initial);
   if (!saved) {
-    await collection.insertOne({ _id: 'site', ...samples, revision: 1 });
-    return 'Created the portfolio with 10 posts and 10 projects.';
+    await collection.insertOne({ _id: 'site', ...samples, qrSeeded: true, revision: 1 });
+    return `Created the portfolio with ${samples.blog.length} posts and ${samples.projects.length} projects.`;
   }
 
   const site = portfolioSchema.parse(saved);
   const additions = {};
   for (const section of ['blog', 'projects']) {
     const slugs = new Set(site[section].map((entry) => entry.slug));
-    const missing = samples[section].filter((entry) => !slugs.has(entry.slug));
+    const missing = samples[section].filter(
+      (entry) =>
+        !slugs.has(entry.slug) &&
+        !(
+          section === 'projects' &&
+          entry.slug === qrProject.slug &&
+          site.projects.some(isQrProject)
+        )
+    );
     if (!missing.length) continue;
     if (saved.submissions?.some((request) => request.area === section))
       throw Error('Resolve the earlier submission for ' + section + ' before seeding.');

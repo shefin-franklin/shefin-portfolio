@@ -21,6 +21,7 @@ export function coverSeed({
   return hash >>> 0;
 }
 const themes: [NonNullable<Entry['cover']>, RegExp][] = [
+  ['qr', /\bqr(?:\s*codes?)?\b/i],
   ['palette', /\b(palettes?|colou?rs?|themes?|typography|figma|design)\b/i],
   ['mail', /\b(e?mail|passwords?|verification|authentication|inbox|login|oauth|sign.in)\b/i],
   ['links', /\b(urls?|links?|slugs?|routing|redirects?|navigation|seo)\b/i],

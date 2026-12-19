@@ -1,3 +1,4 @@
+import { isQrProject } from '../shared/qr-project.ts';
 import { pagePath } from '../shared/page-head.ts';
 import { discovery } from '../shared/discovery.ts';
 import type { RequestHandler } from 'express';
@@ -12,7 +13,7 @@ import {
 export const publishedPortfolio: RequestHandler = async (req, res) => {
   const { view, slug } = req.query;
   const { site, modified } = await loadPublication(
-    view === 'blog' || view === 'projects' ? view : undefined
+    view === 'qr' ? 'projects' : view === 'blog' || view === 'projects' ? view : undefined
   );
   if (site.maintenance) {
     res.set('Retry-After', '60');
@@ -21,6 +22,11 @@ export const publishedPortfolio: RequestHandler = async (req, res) => {
   // Scope responses only after removing drafts and future entries. Keep the
   // full endpoint for existing clients.
   if (view === 'discovery') return res.json(discovery(site, modified));
+  // The generator needs the published project link, never the article bodies.
+  if (view === 'qr') {
+    const project = site.projects.find(isQrProject);
+    return res.json({ ...site, projects: project ? [{ ...project, content: '' }] : [] });
+  }
   if (view === 'home') {
     site.blog = site.blog.slice(0, 3);
     site.projects = site.projects.slice(0, 3);

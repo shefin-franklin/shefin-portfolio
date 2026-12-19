@@ -1,3 +1,4 @@
+import { qrEntry } from './shared/qr-project.ts';
 import { defaultChristmas, defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
 
 // Public content only. Used before the first save and when the API is offline.
@@ -15,6 +16,7 @@ export const initial: Portfolio = {
   contact: 'Visit my GitHub profile',
   contactUrl: 'https://github.com/shefin-franklin',
   projects: [
+    { ...qrEntry },
     {
       title: 'My portfolio and publishing dashboard',
       slug: 'personal-portfolio',

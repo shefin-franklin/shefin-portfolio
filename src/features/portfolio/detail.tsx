@@ -3,7 +3,8 @@ import { Icons } from '@/components/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CopyLink } from './copy-link';
-import { Cover, QrCover } from './cover';
+import { qrProject } from '../qr/project';
+import { Cover } from './cover';
 import { entryParagraphs, summarize, postDate, type Entry, type Section } from './entries';
 import s from './collection.module.css';
 
@@ -13,17 +14,16 @@ export function Detail({
   next,
   item,
   author,
-  generator,
   preview = false
 }: {
   section: Section;
   next?: Pick<Entry, 'slug' | 'title'>;
   item: Entry;
   author: string;
-  generator?: string;
   preview?: boolean;
 }) {
   const blog = section === 'blog';
+  const generator = !blog && item.demo?.replace(/\/$/, '') === qrProject.demo;
   // Reading time and artwork share a single pass through the article.
   const card = summarize(item);
   const { topics, date, minutes } = card;
@@ -71,27 +71,29 @@ export function Detail({
             )}
           </div>
         )}
-        {generator ? (
-          <>
-            <div className='mt-6 flex flex-wrap items-center gap-3'>
-              <Link className={buttonVariants()} href={generator}>
+        {generator && (
+          <div className='mt-6 flex flex-wrap items-center gap-3'>
+            {preview ? (
+              <span className={buttonVariants()}>
+                Open generator <Icons.arrowRight />
+              </span>
+            ) : (
+              <Link className={buttonVariants()} href={qrProject.app}>
                 Open generator <Icons.arrowRight />
               </Link>
-              <CopyLink />
-            </div>
-            <QrCover />
-          </>
-        ) : (
-          <Cover item={card} section={section} />
+            )}
+            {!preview && <CopyLink />}
+          </div>
         )}
+        <Cover item={card} section={section} />
         <div className={s.prose}>
           {paragraphs.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}
         </div>
-        {!generator && (
+        {(!generator || item.url) && (
           <div className='flex flex-wrap items-center gap-3'>
-            {!blog && item.demo && (
+            {!blog && !generator && item.demo && (
               <a className={cn(buttonVariants())} href={preview ? undefined : item.demo}>
                 Live demo <Icons.externalLink />
               </a>
@@ -105,7 +107,7 @@ export function Detail({
                 {source ? <Icons.github /> : <Icons.externalLink />}
               </a>
             )}
-            {!preview && <CopyLink />}
+            {!preview && !generator && <CopyLink />}
           </div>
         )}
       </div>

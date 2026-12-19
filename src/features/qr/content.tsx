@@ -14,6 +14,7 @@ import {
   IconEye,
   IconEyeOff
 } from '@tabler/icons-react';
+import { Locked } from './locked';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -258,6 +259,18 @@ export function Content({
       <div className={s.kinds} role='group' aria-label='QR content type'>
         {(Object.keys(icons) as Kind[]).map((key) => {
           const Icon = icons[key];
+          if (key === 'Multi-link' && !advanced)
+            return (
+              <Locked
+                key={key}
+                className={s.lockedKind}
+                feature={key}
+                description='Share two to ten HTTPS destinations in one code. Visitors choose which link to open.'
+              >
+                <Icon size={22} stroke={1.65} aria-hidden />
+                {key}
+              </Locked>
+            );
           return (
             <button
               type='button'
