@@ -52,7 +52,10 @@ export function PublishedPage({ initial, view, slug, origin }: Props) {
       <Visit enabled={page.kind !== 'maintenance' && page.kind !== 'missing'} />
       <LivePortfolio revision={page.revision} view={view} entry={slug} onPage={setLive} />
       {page.kind === 'maintenance' || page.kind === 'missing' ? (
-        <main className='flex min-h-dvh items-center justify-center p-6'>
+        <main
+          data-portfolio-state={page.kind}
+          className='flex min-h-dvh items-center justify-center p-6'
+        >
           {page.kind === 'maintenance' ? <MaintenanceState /> : <NotFoundState />}
         </main>
       ) : (
@@ -75,7 +78,7 @@ function Content({ page, origin }: { page: VisiblePage; origin: string }) {
       {site.christmas?.enabled && (
         <ChristmasOverlay snow={site.christmas.snow} home={page.kind === 'home'} />
       )}
-      <main>
+      <main data-portfolio-state={page.kind}>
         <StructuredData page={page} origin={origin} />
         {page.kind === 'home' ? (
           <Home page={page} />

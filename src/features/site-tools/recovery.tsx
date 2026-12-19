@@ -19,6 +19,7 @@ function Restore({
   slug?: string;
 }) {
   const change = useChange();
+  if (id === revision) return section ? null : <span>Current version</span>;
   return (
     <Button
       variant='outline'
@@ -142,7 +143,7 @@ export function Versions() {
                   time='Saved'
                   items={snapshots.map((s) => ({
                     id: String(s.id),
-                    title: 'Version ' + s.id,
+                    title: 'Version ' + s.id + (s.id === revision ? ' · Current' : ''),
                     at: s.at,
                     action: (
                       <Button size='sm' variant='outline' onClick={() => setSelected(s.id)}>

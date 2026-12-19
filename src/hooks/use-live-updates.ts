@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useEffectEvent } from 'react';
-import { fetchResponse, readJson } from '@/lib/http';
+import { fetchResponse, readJson, retryDeadline } from '@/lib/http';
 
 type Snapshot = { cursor: string; tokens: Record<string, string>; recent?: string[] };
 
@@ -30,12 +30,18 @@ export function useLiveUpdates(
         pending.clear();
       }, 40);
     }
+    let retryAt = 0;
     let delay = 500;
     let stopped = false;
     const watch = async () => {
       clearTimeout(timer);
       current?.abort();
       if (stopped || document.hidden || !navigator.onLine) return;
+      const remaining = retryAt - Date.now();
+      if (remaining > 0) {
+        timer = setTimeout(watch, remaining);
+        return;
+      }
       const request = new AbortController();
       current = request;
       try {
@@ -56,6 +62,7 @@ export function useLiveUpdates(
           denied();
           return;
         }
+        retryAt = retryDeadline(response);
         if (!response.ok) throw Error();
         const result = await readJson<Snapshot | { heartbeat: true }>(response);
         if (request.signal.aborted) return;
@@ -73,7 +80,7 @@ export function useLiveUpdates(
         timer = setTimeout(watch, 0);
       } catch {
         if (request.signal.aborted || stopped) return;
-        timer = setTimeout(watch, delay);
+        timer = setTimeout(watch, Math.max(delay, retryAt - Date.now()));
         delay = Math.min(delay * 2, 10000);
       }
     };

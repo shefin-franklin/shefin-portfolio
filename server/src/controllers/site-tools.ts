@@ -457,7 +457,9 @@ export const snapshot: RequestHandler = async (req, res) => {
   const id = z.coerce.number().int().nonnegative().parse(req.params.id);
   const saved = await backups.findOne({ _id: id, ...retained() });
   if (!saved) return res.status(404).json({ error: 'Snapshot expired.' });
-  const old = portfolioSchema.parse(saved.site);
+  const parsed = portfolioSchema.safeParse(saved.site);
+  if (!parsed.success || parsed.data.revision !== id) throw new Error('Invalid stored snapshot');
+  const old = parsed.data;
   const state = await load();
   if (req.method !== 'POST') {
     const deleted = sections.flatMap((section) =>
@@ -483,6 +485,8 @@ export const snapshot: RequestHandler = async (req, res) => {
     return res
       .status(409)
       .json({ error: 'Refresh and resolve any earlier submissions before restoring.' });
+  if (id === revision)
+    return res.status(409).json({ error: 'This backup is already the current version.' });
   if (section) {
     const entry = old[section].find((e) => e.slug === slug);
     if (!entry) return res.status(404).json({ error: 'Version not found.' });

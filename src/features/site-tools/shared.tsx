@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { RequestError } from '@/lib/http';
 import { apiClient } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import type { ReactNode } from 'react';
@@ -31,7 +32,12 @@ export function Report<T>({
   showEmpty?: boolean;
 }) {
   const query = useReport<T>(path, interval);
-  if (query.error && query.data === undefined)
+  // Hide cached reports after authorization ends or a retained item expires.
+  if (
+    query.error &&
+    (query.data === undefined ||
+      (query.error instanceof RequestError && [401, 403, 404, 410].includes(query.error.status)))
+  )
     return (
       <div role='alert'>
         {query.error.message}{' '}

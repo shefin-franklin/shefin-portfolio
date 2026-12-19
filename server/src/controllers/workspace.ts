@@ -18,7 +18,7 @@ async function summary(creator: string, qr: boolean) {
           $project: {
             _id: 0,
             label: qr ? { $ifNull: ['$label', 'QR code'] } : '$_id',
-
+            expires: 1,
             count: { $ifNull: [qr ? '$opens' : '$clicks', 0] },
             state: {
               $cond: [
@@ -37,12 +37,23 @@ async function summary(creator: string, qr: boolean) {
         ...(qr ? [{ $match: { state: { $ne: 'Expired' } } }] : []),
         {
           $facet: {
-            recent: [{ $limit: 3 }],
+            recent: [{ $limit: 3 }, { $unset: 'expires' }],
             totals: [
               {
                 $group: {
                   _id: null,
                   count: { $sum: '$count' },
+                  // Expiry doesn't produce a live event. Include older items outside
+                  // the three visible rows and use database time to avoid clock skew.
+                  refreshAfterMs: {
+                    $min: {
+                      $cond: [
+                        { $eq: ['$state', 'Expired'] },
+                        null,
+                        { $subtract: ['$expires', '$$NOW'] }
+                      ]
+                    }
+                  },
                   active: { $sum: { $cond: [{ $eq: ['$state', 'Active'] }, 1, 0] } }
                 }
               },
@@ -54,7 +65,7 @@ async function summary(creator: string, qr: boolean) {
       { timeoutMS: 3500 }
     )
     .toArray();
-  return { active: 0, count: 0, ...result.totals[0], recent: result.recent };
+  return { active: 0, count: 0, refreshAfterMs: null, ...result.totals[0], recent: result.recent };
 }
 
 export const workspace: RequestHandler = async (req, res) => {

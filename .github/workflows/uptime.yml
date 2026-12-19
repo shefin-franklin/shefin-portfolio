@@ -15,12 +15,14 @@ jobs:
           set -eu
           site=https://www.shefin.dev
           for attempt in 1 2 3; do
-            if curl -fsS --max-time 15 "$site/api/health" | jq -e '.status == "ok"' >/dev/null &&
-               curl -fsS --max-time 15 "$site/" -o homepage &&
-               grep -qi '<html' homepage; then
+            # A gateway, auth wall or reconnect screen can also return HTML with HTTP 200.
+            if api=$(curl -fsS --max-time 15 -w '%{http_code}' "$site/api/health" -o health.json) &&
+               [[ "$api" == 200 ]] && jq -e '.status == "ok"' health.json >/dev/null &&
+               page=$(curl -fsS --max-time 15 -w '%{http_code}' "$site/" -o homepage) &&
+               [[ "$page" == 200 ]] && grep -Eq '<main data-portfolio-state="(home|maintenance)"' homepage; then
               exit 0
             fi
-            sleep 10
+            if [[ "$attempt" != 3 ]]; then sleep 10; fi
           done
           echo "::error::Portfolio or API health check failed three times"
           exit 1

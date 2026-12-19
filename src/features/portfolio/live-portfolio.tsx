@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import type { PublicPage, PublicView } from '../../../server/src/shared/public-page';
+import { retryDeadline } from '@/lib/http';
 import { useRouter } from 'next/navigation';
 
 // Check the route before replacing visible content. During a rolling deployment
@@ -51,12 +52,18 @@ export function LivePortfolio({
         : '/api/portfolio?view=home';
     let current: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
+    let retryAt = 0;
     let backoff = 500;
     // A revision probe also closes gaps caused by background tabs or network loss.
     async function watch() {
       clearTimeout(timer);
       if (!active || document.hidden || !navigator.onLine) return;
       current?.abort();
+      const remaining = retryAt - Date.now();
+      if (remaining > 0) {
+        timer = setTimeout(watch, remaining);
+        return;
+      }
       const request = new AbortController();
       current = request;
       try {
@@ -67,6 +74,8 @@ export function LivePortfolio({
             signal: AbortSignal.any([request.signal, AbortSignal.timeout(26000)])
           }
         );
+        if (request.signal.aborted) return;
+        retryAt = retryDeadline(response);
         if (!response.ok && !(observed === null && response.status === 503)) throw Error();
         const update = await response.json();
         if (
@@ -78,6 +87,7 @@ export function LivePortfolio({
         )
           throw Error();
         if (request.signal.aborted) return;
+        retryAt = 0;
         backoff = 500;
         // A missing route may be restored between server rendering and hydration.
         // Begin long polling only once we've checked the slug is still absent.
@@ -118,7 +128,7 @@ export function LivePortfolio({
         }
       } catch {
         if (!active || request.signal.aborted) return;
-        timer = setTimeout(watch, backoff);
+        timer = setTimeout(watch, Math.max(backoff, retryAt - Date.now()));
         backoff = Math.min(backoff * 2, 10000);
       }
     }

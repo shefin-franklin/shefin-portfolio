@@ -162,15 +162,20 @@ export function observeSchedule(listener: (state: State) => void) {
 }
 // The current revision may stay unchanged for months. Renew its retention
 // without duplicating large documents or overwriting the original content.
-async function saveSnapshot(site: Portfolio, at: Date) {
-  await backups.updateOne(
+async function saveSnapshot(site: Portfolio, at: Date, beforeEdit = false) {
+  // A checkpoint can already exist when a revision is edited. Check its
+  // content before allowing a write to replace the only remaining good copy.
+  const saved = await backups.findOneAndUpdate(
     { _id: site.revision },
     {
-      $setOnInsert: { site, at },
-      $max: { expires: new Date(at.getTime() + 30 * 86400000) }
+      $setOnInsert: { site, ...(!beforeEdit && { at }) },
+      // The recycle bin uses this timestamp as the removal date.
+      $max: { expires: new Date(at.getTime() + 30 * 86400000), ...(beforeEdit && { at }) }
     },
-    { upsert: true }
+    { upsert: true, returnDocument: 'after', timeoutMS: 10000 }
   );
+  if (!saved || !isDeepStrictEqual(parseStored(saved.site), site))
+    throw new StoredPortfolioError('Invalid snapshot');
 }
 
 export async function checkpoint() {
@@ -181,9 +186,6 @@ export async function checkpoint() {
   if (!doc) return;
   const site = parseStored(doc);
   await saveSnapshot(site, new Date());
-  const stored = await backups.findOne({ _id: site.revision }, { timeoutMS: 10000 });
-  if (!stored || !isDeepStrictEqual(parseStored(stored.site), site))
-    throw new StoredPortfolioError('Invalid snapshot');
 }
 
 // Only the writer that still owns this revision may publish and wake readers.
@@ -194,7 +196,7 @@ export async function commit(state: State) {
     // Write the previous approved version before replacing it. Concurrent
     // writers share the same immutable snapshot for the same revision.
     const at = new Date();
-    await saveSnapshot(state.original, at);
+    await saveSnapshot(state.original, at, true);
     const modified = publicDates(state.original, state.approved, state.modified, at);
     const write = await collection.replaceOne(
       { _id: 'site', revision },

@@ -39,7 +39,7 @@ export function Security({
     retry: false,
     enabled: !busy
   });
-  const data = devices.data;
+  const data = devices.isError ? undefined : devices.data;
   async function revoke(id: string) {
     if (!window.confirm(id === 'others' ? 'Sign out all other devices?' : 'Sign out this device?'))
       return;

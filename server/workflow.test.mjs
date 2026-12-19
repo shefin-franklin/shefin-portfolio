@@ -205,3 +205,23 @@ test('earlier submissions cannot rely on a pending deletion to stay below 1 MB',
   assert.equal(fitsPortfolio(site, [addition, deletion]), false);
   assert.equal(fitsPortfolio(site, [deletion, addition]), false);
 });
+
+test('failed session replacement preserves the old session and cleans up unissued tokens', async (t) => {
+  const { signIn } = await import('./dist/services/session.js');
+  const req = { cookies: { dashboard: 'existing' }, get: () => undefined };
+  const res = { locals: {}, cookie: assert.fail };
+  t.mock.method(accounts, 'updateOne', async () => ({ matchedCount: 1 }));
+  const insert = t.mock.method(sessions, 'insertOne', async () => {
+    throw Error('insert failed');
+  });
+  const retire = t.mock.method(sessions, 'findOneAndDelete', async () => {
+    throw Error('retire failed');
+  });
+  const cleanup = t.mock.method(sessions, 'deleteOne', async () => ({ deletedCount: 1 }));
+  await assert.rejects(signIn(req, res, writer), /insert failed/);
+  assert.equal(retire.mock.callCount(), 0);
+  insert.mock.mockImplementation(async () => ({}));
+  await assert.rejects(signIn(req, res, writer), /retire failed/);
+  const { _id } = insert.mock.calls[1].arguments[0];
+  assert.deepEqual(cleanup.mock.calls[0].arguments[0], { _id });
+});

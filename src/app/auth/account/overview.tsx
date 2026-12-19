@@ -8,6 +8,7 @@ import s from './account.module.css';
 type Summary = {
   active: number;
   count: number;
+  refreshAfterMs: number | null;
   recent: { label: string; count: number; state: string }[];
 };
 const tools = [
@@ -39,7 +40,19 @@ export function Overview({
       ),
     gcTime: 0,
     retry: false,
-    refetchInterval: 60000
+    refetchInterval: ({ state }) => {
+      // Keep the periodic fallback, but refresh at the next expiry even when
+      // the expiring item is outside the three most recent results.
+      if (state.error) return 60000;
+      return Math.max(
+        1000,
+        Math.min(
+          60000,
+          state.data?.links.refreshAfterMs ?? 60000,
+          state.data?.qr.refreshAfterMs ?? 60000
+        )
+      );
+    }
   });
   if (report.isError)
     return (

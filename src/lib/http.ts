@@ -71,3 +71,13 @@ export async function responseError(res: Response, fallback?: string) {
   const id = res.status >= 500 && res.headers.get('X-Request-Id');
   return new RequestError(id ? message + ' Reference ' + id : message, res.status);
 }
+
+// Only background reads are retried. Keep the absolute deadline across tab
+// visibility changes so refocusing never skips a server-requested cooldown.
+export function retryDeadline(response: Response, now = Date.now()) {
+  if (response.status !== 429 && response.status !== 503) return 0;
+  const value = response.headers.get('Retry-After')?.trim();
+  if (!value) return 0;
+  const until = /^\d+$/.test(value) ? now + Number(value) * 1000 : Date.parse(value);
+  return Number.isFinite(until) && until > now ? Math.min(until, now + 2147483647) : 0;
+}

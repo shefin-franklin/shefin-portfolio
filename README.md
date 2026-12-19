@@ -82,7 +82,7 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 
 ## Monitoring and recovery
 
-- **Portfolio uptime** in GitHub Actions checks the homepage and `/api/health` every 15 minutes with three attempts. Enable Actions and failed workflow notifications in GitHub. Scheduled runs can be delayed. After deploying the API and frontend, run the workflow manually to confirm connectivity. The existing direct API `/health` probe still works.
+- **Portfolio uptime** in GitHub Actions checks the homepage and `/api/health` every 15 minutes with three attempts. The homepage must return the rendered portfolio or planned maintenance screen. Generic HTML and the reconnect screen fail the check. Enable Actions and failed workflow notifications in GitHub. Scheduled runs can be delayed. After deploying the API and frontend, run the workflow manually to confirm connectivity. The existing direct API `/health` probe still works.
 - Each API startup and the first hourly check after midnight UTC save and verify the current stored portfolio revision. Unchanged revisions renew their 30-day retention. Failed checks retry hourly. Pre-edit backups continue independently. Restore through **Site settings → Backups**.
 - **Portfolio recovery drill** runs every Monday in a disposable MongoDB service using test data. It checks snapshot reads, expiration, stale writes and restoration. It never accesses production. These snapshots share the portfolio database and cover approved portfolio content only. Enable separate database-provider backups for full disaster recovery, including accounts and tool data.
 - The API creates indexes at startup for inbox ordering, activity by application and date, visit day ranges and quota expiration. The workspace reuses creator and creation-time indexes for both tools.
@@ -91,7 +91,7 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 
 Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.
 
-- **Overview** combines your latest three short links and QR codes with active counts, clicks and scans. Open a library to manage individual items. Totals cover retained links and unexpired managed codes. Static codes generated locally are private to the browser. Tool changes refresh the overview through the existing account update connection.
+- **Overview** combines your latest three short links and QR codes with active counts, clicks and scans. Open a library to manage individual items. Totals cover retained links and unexpired managed codes. Static codes generated locally are private to the browser. Tool changes refresh the overview through the existing account update connection. The overview also refreshes at the next expiry, including items outside the three most recent rows.
 - **Profile** lets you update your name, add a private bio and website, and upload or remove a photo. Use a JPEG, PNG or WebP file up to 2 MB. The browser resizes it before upload. A conflicting edit in another tab prompts you to reload the latest details. Email and role are read-only here.
 - **Security** lets you change your password and set up an authenticator. Save the six recovery codes privately before signing back in. Each code works once. Keep the server’s `JWT_SECRET` stable so existing authenticator keys remain usable.
 - **Devices** shows sign-in and expiry times. Revoke one session or sign out all other devices. Use **Sign out** for this browser.
@@ -244,7 +244,7 @@ Choose **View → Reply by email** to reply to the original sender. A sandbox re
 
 ### Backups and recovery
 
-Before committing a portfolio revision, the API snapshots the previous approved content. **Restore as draft** replaces the entry at that slug and clears its publication time. **Restore entire version** immediately replaces the profile, blog and projects while preserving current maintenance settings. Resolve open reviews in the affected sections first.
+Before committing a portfolio revision, the API saves the previous approved content and checks the stored copy against it. A mismatch stops the edit. You can inspect and download the current checkpoint. Only older versions can be restored. **Restore as draft** replaces the entry at that slug and clears its publication time. **Restore entire version** immediately replaces the profile, blog and projects while preserving current maintenance settings. Resolve open reviews in the affected sections first.
 
 Snapshots share the application database. Keep independent MongoDB backups for disaster recovery, including accounts, settings and inbox data.
 

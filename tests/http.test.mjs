@@ -61,3 +61,15 @@ test('a session service outage returns a temporary private response', async () =
   assert.match(response.headers.get('cache-control'), /no-store/);
   assert.match(await response.text(), /Try again/);
 });
+
+test('live read retries respect rate limits and maintenance without delaying successful reads', async () => {
+  const { retryDeadline } = await import('../src/lib/http.ts');
+  const now = Date.parse('2026-01-01T00:00:00Z');
+  const deadline = (status, value) =>
+    retryDeadline(new Response(null, { status, headers: { 'Retry-After': value } }), now);
+  assert.equal(deadline(429, '37'), now + 37000);
+  assert.equal(deadline(503, new Date(now + 30000).toUTCString()), now + 30000);
+  assert.equal(deadline(429, 'no deadline'), 0);
+  assert.equal(deadline(503, new Date(now - 10000).toUTCString()), 0);
+  assert.equal(deadline(200, '60'), 0);
+});

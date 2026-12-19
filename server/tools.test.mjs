@@ -65,6 +65,19 @@ test('site tools and access controls', async (t) => {
     request('auth/login', 'POST', { email, password, factor }, status, '');
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
   await tools('health', 'GET', undefined, 403, editor);
+  await t.test('recovery quotas are independent across application accounts', async () => {
+    const id = randomUUID();
+    await db
+      .collection('applications')
+      .insertOne({ _id: id, name: 'Quota test', key: 'quota-test', owner: randomUUID() });
+    // Invalid input exercises the limiter without invoking a mail provider.
+    const invalid = { email: 'invalid-address' };
+    const attempt = (path, status) => request(path + '/forgot', 'POST', invalid, status, '');
+    for (let i = 0; i < 5; i++) await attempt('auth', 400);
+    await attempt('auth', 429);
+    await attempt('apps/' + id + '/auth', 400);
+    await db.collection('applications').deleteOne({ _id: id });
+  });
   await t.test(
     'workspace respects account scope and excludes secrets and exhausted codes',
     async () => {
@@ -89,6 +102,26 @@ test('site tools and access controls', async (t) => {
       assert.equal(data.links.count, 1);
       assert.equal(data.qr.count, 2);
       assert.doesNotMatch(JSON.stringify(data), /secret|Used|two/);
+      assert.equal(data.links.refreshAfterMs, null);
+      assert.equal(data.qr.refreshAfterMs, null);
+      const older = { ...base, created: new Date(0), expires: new Date(Date.now() + 30000) };
+      await links.insertMany([
+        { ...older, _id: 'older', limit: null, clicks: 1 },
+        { ...base, _id: 'third', limit: null, clicks: 0 },
+        { ...base, _id: 'paused', paused: true, limit: null, clicks: 0 },
+        { ...base, _id: 'old', limit: null, clicks: 0, expires: new Date(0) }
+      ]);
+      await codes.insertOne({ ...older, label: 'Temporary', paused: true, remaining: 1, opens: 1 });
+      const update = await overview(member, 200);
+      assert.equal(update.links.active, 3);
+      assert.equal(update.qr.active, 1);
+      assert.equal(update.links.recent.length, 3);
+      assert.ok(
+        update.links.recent.every((item) => item.label !== 'older' && !('expires' in item))
+      );
+      for (const summary of [update.links, update.qr]) {
+        assert.ok(summary.refreshAfterMs > 0 && summary.refreshAfterMs <= 30000);
+      }
       await codes.deleteMany({});
       await links.deleteMany({});
     }
@@ -505,6 +538,26 @@ test('site tools and access controls', async (t) => {
     const saved = await tools('history/' + current.revision);
     assert.equal(saved.site.revision, current.revision);
     assert.equal(saved.site.name, current.name);
+    const revision = current.revision;
+    await tools('history/' + revision, 'POST', { revision }, 409);
+    await tools(
+      'history/' + revision,
+      'POST',
+      { revision, section: 'blog', slug: current.blog[0].slug },
+      409
+    );
+    assert.equal((await request('admin/portfolio')).revision, revision);
+    // A superficially valid but mismatched checkpoint must block replacement.
+    const { backups, commit, load } = await import('./dist/services/portfolio-store.js');
+    const state = await load();
+    await backups.updateOne({ _id: revision }, { $set: { 'site.name': 'Unrelated content' } });
+    try {
+      state.approved.name = 'Replacement';
+      await assert.rejects(commit(state), /Invalid snapshot/);
+      assert.equal((await request('admin/portfolio')).name, current.name);
+    } finally {
+      await backups.updateOne({ _id: revision }, { $set: { 'site.name': current.name } });
+    }
   });
   await t.test(
     'expired backups cannot be viewed or restored while awaiting TTL removal',

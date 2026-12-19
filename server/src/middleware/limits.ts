@@ -21,7 +21,14 @@ function emailLimit(scope: string, limit: number) {
       const key =
         req.account?.owner || (req.route.path === '/reset' ? req.body?.code : req.body?.email);
       // Body validation runs after rate limiting. Never coerce an arbitrary JSON object.
-      return digest(typeof key === 'string' ? key.trim().toLowerCase() : '');
+      // A user can have separate accounts with the same email in several apps.
+      // Keep the coarse IP limit shared and scope account attempts to the app.
+      return digest(
+        JSON.stringify([
+          req.application?.id ?? 'portfolio',
+          typeof key === 'string' ? key.trim().toLowerCase() : ''
+        ])
+      );
     },
     message: { error: 'Too many attempts. Try again in 15 minutes.' }
   });

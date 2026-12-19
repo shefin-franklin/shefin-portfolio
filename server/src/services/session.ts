@@ -59,10 +59,10 @@ export async function signIn(req: Request, res: Response, account: Account, redi
     res.status(401).json({ error: 'Account changed. Please sign in again.' });
     return;
   }
-  const previous = await endSession(req);
-  if (previous && previous.owner !== account.owner) res.locals.previousOwner = previous.owner;
+  // A failed insertion must not sign the browser out of its previous account.
+  const sessionId = digest(jwt);
   await sessions.insertOne({
-    _id: digest(jwt),
+    _id: sessionId,
     owner: account.owner,
     started: new Date(),
     deviceLabel: deviceLabel(req.get('user-agent')),
@@ -71,6 +71,16 @@ export async function signIn(req: Request, res: Response, account: Account, redi
     version: account.version,
     expires: new Date(Date.now() + maxAge)
   });
+  try {
+    const previous = await endSession(req);
+    if (previous && previous.owner !== account.owner) res.locals.previousOwner = previous.owner;
+  } catch (error) {
+    // The browser never received this session. Remove it from the devices list.
+    await sessions
+      .deleteOne({ _id: sessionId })
+      .catch(() => console.error('Unissued session cleanup failed'));
+    throw error;
+  }
   res.locals.auditActor = account.email;
   res.locals.changedOwner = account.owner;
   res.cookie(cookie, jwt, { ...options, maxAge });
