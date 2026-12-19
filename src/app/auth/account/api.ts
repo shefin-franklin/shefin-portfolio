@@ -2,6 +2,8 @@ import { fetchResponse, readJson, responseError } from '@/lib/http';
 
 export type Profile = {
   member: string;
+  providers?: string[];
+  socialOnly?: boolean;
   revision: string;
   name: string;
   email: string;

@@ -1,11 +1,12 @@
 // The same cream paper, ink outlines and accent colours as the project covers.
 const ink = '#22232c';
 const paper = '#fff7e4';
-export function LinkArt() {
+export function LinkArt({ width }: { width?: number } = {}) {
   return (
     <svg
       viewBox='0 0 360 180'
-      width='100%'
+      width={width ?? '100%'}
+      height={width ? width / 2 : undefined}
       aria-hidden='true'
       fill='none'
       stroke={ink}

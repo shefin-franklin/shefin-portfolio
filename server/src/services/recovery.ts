@@ -60,7 +60,15 @@ export async function resetPassword(input: { code: string; password: string }, a
       },
       {
         $set: { ...change, emailVerifiedAt: now, ...(target && { email: target }) },
-        $unset: { approval: 1, setup: 1, invited: 1, reset: 1, until: 1 }
+        $unset: {
+          approval: 1,
+          setup: 1,
+          invited: 1,
+          reset: 1,
+          until: 1,
+          socialOnly: 1,
+          ...(target && target !== account.email && { providers: 1 })
+        }
       }
     );
     return result.matchedCount ? { email: target ?? account.email, owner: account.owner } : false;

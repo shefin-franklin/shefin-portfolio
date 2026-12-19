@@ -45,6 +45,8 @@ export const me: RequestHandler = (req, res) => {
     email: address(a),
     admin: isAdmin(teamRole(a)),
     teamRole: teamRole(a),
+    providers: Object.keys(a.providers ?? {}),
+    socialOnly: !!a.socialOnly,
     verified: !!a.emailVerifiedAt,
     createdAt: a.createdAt,
     revision: revision(a),

@@ -55,7 +55,18 @@ export default function PrivacyPolicy() {
         browser history or hosting logs. Share the password separately. The QR service does not keep
         a list of people who opened a code.
       </p>
+      <p>
+        When you choose WhatsApp, we pass the shared link to WhatsApp. Messaging services may cache
+        previews, including the short link and the destination hostname, after you change or remove
+        a link.
+      </p>
       <h2>Accounts and email</h2>
+      <p>
+        If you choose Google or GitHub, we request your provider ID, name and verified email address
+        to sign you in. We store the linked ID with your account and discard provider access tokens
+        after checking your identity. Temporary sign-in cookies and challenges expire after five
+        minutes. You can disconnect a provider under Security after setting a password.
+      </p>
       <p>
         Each application keeps its own accounts. Optional profile photos, bios and websites stay in
         the account where you save them. Your browser resizes your photo before uploading it. You

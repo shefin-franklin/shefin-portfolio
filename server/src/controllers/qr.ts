@@ -1,6 +1,7 @@
 import { member } from '../services/tool-session.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
+import { signal, countChanged } from '../services/live.ts';
 import { db } from '../config/database.ts';
 import { digest, token } from '../utils/crypto.ts';
 
@@ -64,6 +65,7 @@ export const createCode: RequestHandler = async (req, res) => {
     remaining: input.limit,
     expires
   });
+  void signal('qr', req.account.owner);
   res.status(201).json({ id });
 };
 
@@ -106,7 +108,7 @@ export const openCode: RequestHandler = async (req, res) => {
         }
       }
     ],
-    { returnDocument: 'before', projection: { ciphertext: 1, expires: 1 } }
+    { returnDocument: 'before', projection: { ciphertext: 1, expires: 1, creator: 1 } }
   );
   if (!code) {
     const current = await codes.findOne(
@@ -119,6 +121,7 @@ export const openCode: RequestHandler = async (req, res) => {
       return res.status(403).json({ error: 'Invalid QR link. Check the original code.' });
     return res.status(403).json({ error: 'Incorrect password. Please try again.' });
   }
+  countChanged('qr', code.creator);
   res.json({ ciphertext: code.ciphertext, expires: code.expires });
 };
 
@@ -162,6 +165,7 @@ export const pauseCode: RequestHandler = async (req, res) => {
     { $set: { paused } }
   );
   if (!result.matchedCount) return res.status(404).json({ error: 'Code unavailable.' });
+  void signal('qr', req.account.owner);
   res.status(204).end();
 };
 
@@ -174,5 +178,6 @@ export const revokeCode: RequestHandler = async (req, res) => {
     : { creator: req.account.owner };
   const result = await codes.deleteOne({ _id: id, ...scope });
   if (!result.deletedCount) return res.status(404).json({ error: 'Code unavailable.' });
+  void signal('qr', req.account.owner);
   res.status(204).end();
 };

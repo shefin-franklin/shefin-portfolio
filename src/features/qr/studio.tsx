@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useExpiry } from '../tools/use-expiry';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Locked, LockedAccess, signInUrl } from './locked';
@@ -20,7 +21,7 @@ import s from './studio.module.css';
 
 export function Studio({ origin, projectHref }: { origin: string; projectHref?: string }) {
   const [session, restart] = useState(0);
-  const identity = useToolMember();
+  const identity = useToolMember('qr');
   // Never carry private drafts, links or custom artwork across account changes.
   return (
     <Editor
@@ -38,6 +39,7 @@ function Editor({
   projectHref,
   reset,
   member,
+  revision,
   refresh,
   failed
 }: { origin: string; projectHref?: string; reset: () => void } & ReturnType<typeof useToolMember>) {
@@ -80,20 +82,15 @@ function Editor({
       ),
     []
   );
-  useEffect(() => {
-    if (!codes.some((code) => code.expires && code.remaining !== 0)) return;
-    const timer = setInterval(() => {
-      const now = Date.now();
-      const elapsed = (code: Issued) =>
-        code.remaining !== 0 && !!code.expires && Date.parse(code.expires) <= now;
-      setCodes((list) =>
-        list.some(elapsed)
-          ? list.map((code) => (elapsed(code) ? { ...code, remaining: 0 } : code))
-          : list
-      );
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [codes]);
+  useExpiry(codes, (now) => {
+    setCodes((list) =>
+      list.map((code) =>
+        code.remaining !== 0 && code.expires && Date.parse(code.expires) <= now
+          ? { ...code, remaining: 0 }
+          : code
+      )
+    );
+  });
   // Recheck the current code when returning from a test scan, without claiming an open.
   useEffect(() => {
     if (!active || active.remaining === 0) return;
@@ -112,13 +109,14 @@ function Editor({
       }
     };
     window.addEventListener('focus', check);
-    const timer = setInterval(check, 30000);
+    if (revision) void check();
+    const timer = setInterval(check, 90000);
     return () => {
       disposed = true;
       window.removeEventListener('focus', check);
       clearInterval(timer);
     };
-  }, [active, update]);
+  }, [active, update, revision]);
   const prepared = useMemo(() => {
     if (kind === 'Multi-link' && !online) return { error: 'Sign in to create a multi-link code.' };
     try {

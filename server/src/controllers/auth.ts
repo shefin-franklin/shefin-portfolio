@@ -1,3 +1,4 @@
+import { enabledProviders } from '../services/providers.ts';
 import { checkFactor } from '../services/security.ts';
 import { requestReset, resetPassword } from '../services/recovery.ts';
 import type { RequestHandler } from 'express';
@@ -147,5 +148,5 @@ export const registrationOpen: RequestHandler = async (req, res, next) => {
 };
 export const registration: RequestHandler = async (req, res) => {
   const settings = await accessSettings.findOne({ _id: req.application?.id ?? 'portfolio' });
-  res.json({ inviteOnly: !!settings?.inviteOnly });
+  res.json({ inviteOnly: !!settings?.inviteOnly, providers: enabledProviders() });
 };

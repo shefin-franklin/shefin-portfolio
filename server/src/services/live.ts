@@ -26,13 +26,46 @@ type Topic =
   | 'devices'
   | 'receipts'
   | 'appActivity'
+  | 'links'
+  | 'qr'
   | 'identity';
 type Subscription = Partial<Record<Topic, string>>;
 type Snapshot = Map<string, Pick<Version, 'at' | 'version'>>;
-const waiting = new Set<{ keys: string[]; check: (snapshot: Snapshot) => void }>();
+type Listener = { keys: string[]; check: (snapshot: Snapshot) => void };
+const waiting = new Set<Listener>();
+const queued = new Set<Listener>();
 let timer: ReturnType<typeof setInterval> | undefined;
 let checking = false;
-let rerun = false;
+let streaming = false;
+let lastSweep = 0;
+
+// Atlas and replica sets wake the other API instances on writes. Only the
+// key crosses this boundary. The reader still loads its own scoped snapshot.
+export async function watchVersions() {
+  const topology = await db.command({ hello: 1 });
+  if (!topology.setName && topology.msg !== 'isdbgrid') return;
+  const stream = versions.watch();
+  try {
+    streaming = true;
+    for await (const change of stream) {
+      if (change.operationType === 'invalidate') break;
+      if ('documentKey' in change && change.documentKey) {
+        const { _id: key } = change.documentKey;
+        if (typeof key === 'string') wake(key);
+      }
+    }
+  } finally {
+    streaming = false;
+    await stream.close();
+  }
+}
+
+function wake(id?: string) {
+  for (const listener of waiting) {
+    if (!id || listener.keys.includes(id)) queued.add(listener);
+  }
+  if (queued.size) void poll();
+}
 
 export async function signal(topic: Topic, scope = 'portfolio') {
   try {
@@ -48,7 +81,7 @@ export async function signal(topic: Topic, scope = 'portfolio') {
       },
       { upsert: true }
     );
-    if ([...waiting].some((listener) => listener.keys.includes(id))) void poll();
+    wake(id);
   } catch {
     // A notification failure must never turn a committed write into a failed save.
     console.error('Live update unavailable');
@@ -58,12 +91,10 @@ export async function signal(topic: Topic, scope = 'portfolio') {
 // Coalesce concurrent connects and writes. The same bounded query also picks up
 // writes on other API instances and recovers after a missed notification.
 async function poll() {
-  if (checking) {
-    rerun = true;
-    return;
-  }
+  if (checking) return;
   checking = true;
-  const pending = [...waiting];
+  const pending = [...queued];
+  queued.clear();
   try {
     const keys = [...new Set(pending.flatMap((listener) => listener.keys))];
     if (!keys.length) return;
@@ -74,10 +105,7 @@ async function poll() {
     // Keep the last cursor. The shared timer and the client heartbeat both retry.
   } finally {
     checking = false;
-    if (rerun) {
-      rerun = false;
-      void poll();
-    }
+    if (queued.size) void poll();
   }
 }
 
@@ -110,6 +138,7 @@ function watch(scope: (req: Request) => Subscription): RequestHandler {
     function release() {
       clearTimeout(timeout);
       waiting.delete(listener);
+      queued.delete(listener);
       if (!waiting.size) {
         clearInterval(timer);
         timer = undefined;
@@ -123,7 +152,12 @@ function watch(scope: (req: Request) => Subscription): RequestHandler {
     const timeout = setTimeout(() => finish({ heartbeat: true }), 20000);
     res.once('close', release);
     waiting.add(listener);
-    timer ??= setInterval(() => void poll(), 1000);
+    queued.add(listener);
+    timer ??= setInterval(() => {
+      if (streaming && Date.now() - lastSweep < 5000) return;
+      lastSweep = Date.now();
+      wake();
+    }, 1000);
     void poll();
   };
 }
@@ -151,16 +185,54 @@ export const watchScreens = watch(() => ({ screens: 'portfolio' }));
 export const watchRegistration = watch((req) => ({
   registration: req.application?.id ?? 'portfolio'
 }));
-export const watchIdentity = watch((req) => ({ identity: req.account.owner }));
+// Reuse the identity connection and subscribe only to the open tool. The
+// authenticated portfolio account determines scope, never a supplied owner ID.
+export const watchIdentity = watch((req) => {
+  const scope: Subscription = { identity: req.account.owner };
+  const tool = req.query.tool;
+  if (!req.application && (tool === 'links' || tool === 'qr')) scope[tool] = req.account.owner;
+  return scope;
+});
+
+// Deliver the first scan immediately, then merge bursts so a popular link
+// cannot make the owner's library refetch on every request.
+const counters = new Map<string, boolean>();
+export function countChanged(topic: 'qr' | 'links', creator?: string) {
+  if (!creator) return;
+  const key = topic + ':' + creator;
+  if (counters.has(key)) {
+    counters.set(key, true);
+    return;
+  }
+  function emit() {
+    counters.set(key, false);
+    void signal(topic, creator);
+    setTimeout(() => {
+      if (counters.get(key)) emit();
+      else counters.delete(key);
+    }, 2000).unref();
+  }
+  emit();
+}
 
 // Route templates come from Express. Scope identifiers always come from the
 // resolved account/application, never a subscription selected by the browser.
 export const announceChanges: RequestHandler = (req, res, next) => {
-  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  if (
+    !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    !req.path.startsWith('/api/auth/oauth/')
+  )
+    return next();
   res.once('finish', () => {
-    if (res.statusCode >= 300) return;
+    if (res.statusCode >= 300 && !(res.statusCode === 303 && res.locals.auditActor)) return;
     if (req.route?.path === '/logout' && !res.locals.endedSession) return;
     const app = req.application?.id ?? 'portfolio';
+    // A login in a different tab can replace another account's session.
+    // Wake both scopes so previous devices and private libraries recheck it.
+    if (res.locals.previousOwner) {
+      void signal('identity', res.locals.previousOwner);
+      if (!req.application) void signal('devices', res.locals.previousOwner);
+    }
     switch (req.route?.path) {
       case '/api/contact':
       case '/admin/tools/inbox':
@@ -199,6 +271,9 @@ export const announceChanges: RequestHandler = (req, res, next) => {
       case '/admin/accounts':
       case '/admin/accounts/:id':
       case '/signup':
+      case '/oauth/:provider/callback':
+      case '/oauth/finish':
+      case '/oauth/disconnect':
       case '/login':
       case '/logout':
       case '/reset':

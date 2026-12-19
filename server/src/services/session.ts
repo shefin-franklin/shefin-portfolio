@@ -22,7 +22,7 @@ export async function endSession(req: Request) {
     { projection: { owner: 1 } }
   );
 }
-export async function signIn(req: Request, res: Response, account: Account) {
+export async function signIn(req: Request, res: Response, account: Account, redirect?: string) {
   const cookie = sessionCookie(account.appId);
   const maxAge = 7 * 86400000;
   const jwt = await new SignJWT()
@@ -42,10 +42,20 @@ export async function signIn(req: Request, res: Response, account: Account) {
     { $set: { lastLogin: new Date() } }
   );
   if (!login.matchedCount) {
+    if (redirect) {
+      res.redirect(
+        303,
+        account.appId
+          ? '/apps/' + account.appId + '/sign-in?social=expired'
+          : '/auth/sign-in?social=expired'
+      );
+      return;
+    }
     res.status(401).json({ error: 'Account changed. Please sign in again.' });
     return;
   }
-  await endSession(req);
+  const previous = await endSession(req);
+  if (previous && previous.owner !== account.owner) res.locals.previousOwner = previous.owner;
   await sessions.insertOne({
     _id: digest(jwt),
     owner: account.owner,
@@ -58,7 +68,13 @@ export async function signIn(req: Request, res: Response, account: Account) {
   });
   res.locals.auditActor = account.email;
   res.locals.changedOwner = account.owner;
-  res.cookie(cookie, jwt, { ...options, maxAge }).json({
+  res.cookie(cookie, jwt, { ...options, maxAge });
+  if (redirect) {
+    res.redirect(303, redirect);
+    return;
+  }
+  res.json({
+    ...(res.locals.nextPage && { next: res.locals.nextPage }),
     name: account.name,
     email: address(account),
     admin: isAdmin(teamRole(account)),

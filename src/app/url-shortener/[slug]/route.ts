@@ -1,3 +1,4 @@
+import { card, previewAgent, previewHtml } from '@/features/shortener/share';
 import { siteOrigin } from '@/app/site-origin';
 import { resolveShortLink } from '@/features/shortener/resolve';
 import { shortPath, shortSlug } from '../../../../server/src/shared/short-links';
@@ -12,6 +13,18 @@ async function redirectLink(request: Request, { params }: Context) {
     'Referrer-Policy': 'no-referrer',
     'X-Robots-Tag': 'noindex, nofollow, noarchive'
   });
+  headers.set('Vary', 'User-Agent');
+  if (previewAgent(request.headers.get('user-agent') ?? '')) {
+    // Chat previews must never follow or consume a limited redirect.
+    const info = await resolveShortLink(slug, origin, false);
+    if (!info.url || !info.version)
+      return new Response(null, { status: info.status >= 500 ? 503 : 404, headers });
+    headers.set('Content-Type', 'text/html; charset=utf-8');
+    return new Response(
+      request.method === 'HEAD' ? null : previewHtml(card(origin, slug, info.url, info.version)),
+      { headers }
+    );
+  }
   const prefetch =
     request.headers.has('next-router-prefetch') ||
     /prefetch/i.test(request.headers.get('sec-purpose') || request.headers.get('purpose') || '');

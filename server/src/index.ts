@@ -2,6 +2,7 @@ import { clearGuestLinks } from './controllers/short-links.ts';
 import { seedQrProject, seedShortener } from './services/seed-projects.ts';
 import { app } from './app.ts';
 import { connect, client } from './config/database.ts';
+import { watchVersions } from './services/live.ts';
 import { watchChanges } from './services/portfolio-store.ts';
 import { startScheduler } from './services/schedule.ts';
 await connect();
@@ -17,10 +18,10 @@ cleanup();
 setInterval(cleanup, 3600000).unref();
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
-async function monitor() {
+async function monitor(watch: () => Promise<void>) {
   while (!shutdown.signal.aborted) {
     try {
-      await watchChanges();
+      await watch();
       return;
     } catch {
       if (shutdown.signal.aborted) return;
@@ -29,7 +30,8 @@ async function monitor() {
     }
   }
 }
-void monitor();
+void monitor(watchChanges);
+void monitor(watchVersions);
 const local = process.argv.includes('--local');
 const port = Number((local ? process.env.API_PORT : process.env.PORT) || 4000);
 const server = app.listen(port, local ? '127.0.0.1' : '0.0.0.0', () =>

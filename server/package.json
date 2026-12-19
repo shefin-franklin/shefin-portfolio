@@ -5,7 +5,7 @@
   "scripts": {
     "seed:portfolio": "npm run compile && node --env-file-if-exists=.env seed-portfolio.mjs",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "test": "npm run compile && node --test api.test.mjs workflow.test.mjs errors.test.mjs tools.test.mjs live.test.mjs seo.test.mjs qr.test.mjs short-links.test.mjs",
+    "test": "npm run compile && node --test api.test.mjs workflow.test.mjs errors.test.mjs tools.test.mjs live.test.mjs seo.test.mjs qr.test.mjs short-links.test.mjs oauth.test.mjs",
     "build": "npm ci --include=dev && npm run compile",
     "compile": "tsc"
   },

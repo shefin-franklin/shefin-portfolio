@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useReducer } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { fetchResponse, readJson, responseError } from '@/lib/http';
 export type Member = { id: string; name: string };
@@ -15,7 +15,9 @@ export async function session(signal?: AbortSignal) {
 
 // Keep credentials in the existing HTTP-only cookie. Recheck on session events,
 // on returning to a tab and before exporting advanced artwork.
-export function useToolMember() {
+export function useToolMember(tool: 'links' | 'qr') {
+  const client = useQueryClient();
+  const [revision, changed] = useReducer((value) => value + 1, 0);
   const {
     data: member,
     isError: failed,
@@ -33,7 +35,20 @@ export function useToolMember() {
     const result = await refetch({ cancelRefetch: false });
     return result.isSuccess ? result.data : null;
   };
-  useLiveUpdates(member ? '/api/auth/me/updates' : null, refresh, undefined, refresh);
+  useLiveUpdates(
+    member ? '/api/auth/me/updates?tool=' + tool : null,
+    (topics) => {
+      if (topics.has('identity')) void refresh();
+      if (member && topics.has(tool)) {
+        if (tool === 'qr') changed();
+        void client.invalidateQueries({
+          queryKey: [tool === 'links' ? 'short-links' : 'qr-library', member.id]
+        });
+      }
+    },
+    undefined,
+    refresh
+  );
   useEffect(() => {
     const check = () => {
       void refetch({ cancelRefetch: false });
@@ -45,5 +60,5 @@ export function useToolMember() {
       window.removeEventListener('pageshow', check);
     };
   }, [refetch]);
-  return { member, failed, refresh };
+  return { member, failed, refresh, revision };
 }

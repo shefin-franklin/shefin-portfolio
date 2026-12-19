@@ -1,4 +1,5 @@
 'use client';
+import { useExpiry } from '../tools/use-expiry';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,7 +29,7 @@ import s from './shortener.module.css';
 const login = '/auth/sign-in?next=' + shortPath;
 
 export function Shortener({ origin, projectHref }: { origin: string; projectHref?: string }) {
-  const { member, failed, refresh } = useToolMember();
+  const { member, failed, refresh } = useToolMember('links');
   return (
     <main className={s.page}>
       <div className={s.heading}>
@@ -99,11 +100,7 @@ function Editor({
     const timer = setTimeout(() => check(slug), 400);
     return () => clearTimeout(timer);
   }, [slug]);
-  useEffect(() => {
-    if (!created) return;
-    const timer = setInterval(() => tick(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [created]);
+  useExpiry(created?.link.expires, tick);
   const available = useQuery({
     queryKey: ['slug', member, checked],
     queryFn: ({ signal }) =>
@@ -197,7 +194,7 @@ function Editor({
     enabled: !!member && !!created,
     gcTime: 0,
     staleTime: 0,
-    refetchInterval: 30000,
+    refetchInterval: 90000,
     retry: false
   });
   const receipt = current.data ?? created?.link;

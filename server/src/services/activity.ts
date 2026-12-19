@@ -58,10 +58,11 @@ const verbs = new Set([
 ]);
 export const audit: RequestHandler = (req, res, next) => {
   res.once('finish', () => {
-    if (req.method === 'GET' && res.statusCode < 500) return;
+    if (req.method === 'GET' && !res.locals.auditActor && res.statusCode < 500) return;
     // The private library uses POST so account identifiers and search terms
     // stay out of URLs. Its periodic refreshes are reads, not admin actions.
-    if (req.path === '/api/short-links/mine' && res.statusCode < 400) return;
+    if (['/api/short-links/mine', '/api/qr/mine'].includes(req.path) && res.statusCode < 400)
+      return;
     // Only authenticated identities or an address proven by a successful login/reset.
     const actor = req.account?.email ?? res.locals.auditActor;
     if (!actor && res.statusCode < 500) return;
@@ -79,7 +80,9 @@ export const audit: RequestHandler = (req, res, next) => {
     const target = path.endsWith('/devices/:id') ? '' : String(req.params?.id ?? '').slice(0, 12);
     void record(
       actor ?? 'System',
-      req.method + ' ' + path + action,
+      path === '/oauth/:provider/callback' && res.locals.auditActor
+        ? 'Signed in via ' + req.params.provider
+        : req.method + ' ' + path + action,
       res.statusCode,
       res.locals.auditTarget ?? target,
       req.application?.id,

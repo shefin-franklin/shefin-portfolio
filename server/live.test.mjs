@@ -62,14 +62,64 @@ test('scoped updates and scheduled wakeups', async (t) => {
   const current = (session, headers) => request(updates, 'GET', undefined, 200, session, headers);
 
   // Independent writes (like the audit record) can arrive in either order.
-  async function changed(before, topic, path = updates) {
+  async function changed(before, topic, path = updates, session = cookie) {
     let next = before;
     for (let attempt = 0; attempt < 12; attempt++) {
-      next = await request(path + (path.includes('?') ? '&' : '?') + 'since=' + next.cursor);
+      next = await request(
+        path + (path.includes('?') ? '&' : '?') + 'since=' + next.cursor,
+        'GET',
+        undefined,
+        200,
+        session
+      );
       if (next.tokens[topic] !== before.tokens[topic]) return next;
     }
     assert.fail('Missing update for ' + topic);
   }
+  await t.test('tool updates are scoped by creator and include anonymous opens', async () => {
+    const { id: member } = await request('auth/tool-session');
+    const links = 'auth/me/updates?tool=links';
+    const qr = 'auth/me/updates?tool=qr';
+    const other = await request(links, 'GET', undefined, 200, admin);
+    const initial = await request(links);
+    const before = await request(qr);
+    assert.equal(initial.tokens.qr, undefined);
+    const created = await request(
+      'short-links/create',
+      'POST',
+      { member, destination: 'https://example.net/page', expires: null, limit: 2 },
+      201
+    );
+    const after = await changed(initial, 'links', links);
+    await request('short-links/go/' + created.link.slug, 'GET', undefined, 200, '');
+    await changed(after, 'links', links);
+    assert.equal(
+      (await request(links, 'GET', undefined, 200, admin)).tokens.links,
+      other.tokens.links
+    );
+    assert.equal((await request(qr)).tokens.qr, before.tokens.qr);
+    const proof = 'a'.repeat(64);
+    const { id } = await request(
+      'qr/create',
+      'POST',
+      { member, proof, ciphertext: 'b'.repeat(50), locked: false, expires: null, limit: 2 },
+      201
+    );
+    const issued = await changed(before, 'qr', qr);
+    await request('qr/open', 'POST', { id, proof }, 200, '');
+    await changed(issued, 'qr', qr);
+  });
+  await t.test('switching accounts wakes the previous private view', async () => {
+    const first = await login('editor@example.org');
+    const path = 'auth/me/updates?tool=qr';
+    const initial = await request(path, 'GET', undefined, 200, first);
+    const another = await login('editor@example.org');
+    const baseline = await changed(initial, 'identity', path, first);
+    await request('auth/login', 'POST', { email, password }, 200, another);
+    const result = await changed(baseline, 'identity', path, first);
+    assert.equal(result.tokens.qr, baseline.tokens.qr);
+    await request('auth/me', 'GET', undefined, 401, another);
+  });
   await t.test('contact wakes the inbox without exposing message contents', async () => {
     const initial = await current();
     const [event] = await Promise.all([

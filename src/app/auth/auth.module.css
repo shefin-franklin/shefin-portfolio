@@ -164,3 +164,29 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.social {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+.social a {
+  min-height: 2.65rem;
+}
+.form .social a:hover {
+  text-decoration: none;
+}
+.social > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.45rem;
+  color: var(--sub);
+  font-size: 0.81rem;
+}
+.social > div::before,
+.social > div::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

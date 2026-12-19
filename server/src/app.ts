@@ -10,7 +10,7 @@ import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
 import { shortLinks } from './routes/short-links.ts';
 import { qrRoutes } from './routes/qr.ts';
-import { authRoutes } from './routes/auth.ts';
+import { authRoutes, callbacks } from './routes/auth.ts';
 import { dashboard } from './routes/dashboard.ts';
 import { origin } from './config/env.ts';
 import { ping } from './config/database.ts';
@@ -66,7 +66,7 @@ app.post(
 );
 app.use('/api/short-links', shortLinks);
 app.use('/api/qr', qrRoutes);
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', callbacks, authRoutes);
 app.use('/api/apps/:appId/auth', resolveApplication, authRoutes);
 app.get('/api/apps/:appId', resolveApplication, (req, res) => res.json(req.application));
 app.get('/api/portfolio/updates', watchPortfolio);

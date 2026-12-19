@@ -1,4 +1,5 @@
 'use client';
+import { useExpiry } from '../tools/use-expiry';
 import { useEffect, useState } from 'react';
 import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -71,18 +72,7 @@ export function ScanPage({ token }: { token: string }) {
       : screen.stage === 'open'
         ? screen.expires
         : null;
-  useEffect(() => {
-    if (!expires) return;
-    const check = () => {
-      if (Date.now() >= Date.parse(expires)) setScreen({ stage: 'expired' });
-    };
-    const timer = setInterval(check, 1000);
-    document.addEventListener('visibilitychange', check);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', check);
-    };
-  }, [expires]);
+  useExpiry(expires, () => setScreen({ stage: 'expired' }));
 
   async function open(password: string) {
     if (!ref || busy || screen.stage !== 'confirm') return;

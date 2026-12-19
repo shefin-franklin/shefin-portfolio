@@ -73,6 +73,21 @@ Open [My account](https://www.shefin.dev/auth/account) from the header or select
 - **Devices** shows sign-in and expiry times. Revoke one session or sign out all other devices. Use **Sign out** for this browser.
 - Portfolio accounts have shortcuts to **My links** and **My QR codes**. Accounts for other applications stay within their application.
 
+### Google and GitHub sign-in
+
+Set `APP_ORIGIN=https://www.shefin.dev` on the Express API. Register a **Web application** in [Google Auth Platform](https://console.cloud.google.com/auth/clients) and an **OAuth App** in [GitHub developer settings](https://github.com/settings/developers). Use the exact public frontend callbacks below. The frontend proxies them to Express.
+
+| Provider | Callback URL | Express environment variables |
+| --- | --- | --- |
+| Google | `https://www.shefin.dev/api/auth/oauth/google/callback` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| GitHub | `https://www.shefin.dev/api/auth/oauth/github/callback` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+
+- Store the credentials as API secrets. Never use `NEXT_PUBLIC_` for them. Deploy the API first, then the frontend. Each sign-in button appears when its own credential pair and origin are configured. Email sign-in remains available. If Google is in testing, add test users or publish the consent app before opening access.
+- For development use separate clients, replacing the origin with `http://localhost:3000` in both callbacks and `APP_ORIGIN`. Always begin and finish sign-in on the same host so the browser can return the temporary cookie.
+- Google must confirm the email address and GitHub must provide a verified primary address. Sign-in uses single-use state, PKCE and a five-minute window. Provider tokens are discarded after identity verification. A new account is created only when registration is open and the address is unreserved. Create the first owner through email verification.
+- To connect an existing verified account, sign in with a provider using the same email, then confirm the existing password and any second factor. Future provider logins still require the second factor. **My account → Security** lists connected providers. For provider-only accounts, use the password reset link there to set a password before disconnecting a provider, adding another one or enabling two-factor authentication. This requires working Mailtrap delivery. Disconnecting ends other sessions.
+- Separate applications use the same registered callbacks. Each sign-in is bound to the application where it started. Provider identities, roles and sessions remain scoped to that application.
+
 ## URL shortener
 
 Open [the shortener](https://www.shefin.dev/url-shortener) or choose **Open shortener** on its [project page](https://www.shefin.dev/projects/url-shortener). Every address follows `https://www.shefin.dev/url-shortener/<slug>`. Use public HTTPS destinations only. Anyone with a link can read its target, including query parameters and fragments.
@@ -82,6 +97,8 @@ Open [the shortener](https://www.shefin.dev/url-shortener) or choose **Open shor
 - **Redirect immediately** is the default for new and existing links. Signed-in creators can instead choose **Redirect after 5 seconds** or **Wait for confirmation**. The countdown pauses when the tab is hidden. Recipients can pause it, resume it or continue manually. The explicit `/preview` address always waits for confirmation.
 - **My links** lets you search by slug, view counts, edit a destination or redirect setting, pause, resume or permanently delete your links. Edits keep the original address, QR code and counters. Deleted names remain reserved.
 - **Recipients** can append `/preview` to review the address before opening it. If the owner edits the link before they continue, the updated destination appears for review. A regular redirect counts once, including repeat visits and bots that follow links. Preview pages, HEAD requests and detected prefetches use no clicks.
+
+**WhatsApp previews** are available for short links, posts and projects. The share button opens WhatsApp with the URL and lets you choose the recipient. Recognized WhatsApp and social preview requests receive Open Graph metadata and a 1200 × 630 PNG for active short links without spending a click. The card shows the destination hostname and short name. It omits the destination path, query and fragment. The server never downloads the destination. Chat services can cache old previews or disable them entirely. Test changes with a fresh link on a public HTTPS deployment.
 
 Deploy the Express API first. Keep `APP_ORIGIN` and the frontend’s public origin aligned. The API creates the MongoDB indexes and adds the editable project once on startup. It preserves existing entries, drafts and later deletions. If a project review is pending or the portfolio is full, resolve that first and restart the API. The administrator can also use **Add sample entries**. Keep the demo URL set to `https://www.shefin.dev/url-shortener` for the project’s launch button.
 
@@ -210,6 +227,8 @@ Keep `JWT_SECRET` stable across restarts and replicas. The API derives a key fro
 
 ### Live updates and maintenance
 
+**My links** and **My codes** subscribe to changes for the signed-in creator. A save, pause, removal, click or scan refreshes the relevant open library and current result. The first count change signals immediately. Further changes in a burst are grouped over two seconds. A 90-second fallback and tab focus checks cover missed updates. Counts and expiry limits are enforced on the server even when a browser is offline. Test with two windows signed in to the same account and a third window signed out for opening links.
+
 Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin`. The overlay starts off. It adds hanging paper stars and a Santa hat on the logo across the homepage, blog and projects. A snowy village sits below the homepage buttons on larger screens. On phones, two clusters of stars frame the village above the introduction. Blog and project pages keep one cluster on the right. The layout, colours and fonts stay the same. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
 
 Both switches save immediately and update open public pages without saving other profile edits. Switching decorations off removes the overlay and remembers the snowfall preference. Restoring a content backup leaves these settings unchanged.
@@ -243,7 +262,7 @@ Open a published entry and the dashboard side by side in visible windows. In the
 
 Dashboard tabs use one authenticated request to `/api/admin/updates` for dashboard data. It returns opaque change tokens scoped to the signed-in account and selected application. The browser refreshes affected queries and open views, while the portfolio editor keeps its revision checks. Only the analytics view subscribes to visit updates. Health probes still run every 15 seconds.
 
-Sign-in and registration, account details and custom error screens have separate, scoped update endpoints. Live requests pause offline and in hidden tabs, then reconnect with the last cursor. Allow uncached long polling for at least 20 seconds on all `/updates` routes. A shared MongoDB check picks up token changes from other API instances about once a second while clients are connected. Tokens expire after 30 days. No message bodies, credentials or draft text are stored with them.
+Sign-in and registration, account details and custom error screens have separate, scoped update endpoints. Live requests pause offline and in hidden tabs, then reconnect with the last cursor. Allow uncached long polling for at least 20 seconds on all `/updates` routes. On Atlas or a replica set, a change stream wakes the affected subscriptions across API instances. A shared check runs every five seconds as a backup, or once a second on standalone MongoDB and during outages. Tokens expire after 30 days. No message bodies, credentials or draft text are stored with them.
 
 MongoDB replica sets and Atlas propagate portfolio changes between API instances via change streams. A shared revision check runs while browsers are connected, every second on standalone MongoDB or during stream outages and every five seconds as a backup on a healthy stream. No extra service is required.
 

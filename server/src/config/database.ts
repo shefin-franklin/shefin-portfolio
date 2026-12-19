@@ -1,5 +1,7 @@
 import { MongoClient, type Document } from 'mongodb';
 export interface Account {
+  providers?: Partial<Record<'google' | 'github', string>>;
+  socialOnly?: boolean;
   personal?: { bio: string; website: string; photo: string };
   profileVersion?: number;
   factor?: { secret: string; last: number; recovery: string[] };
@@ -86,6 +88,14 @@ export async function connect() {
     db.collection('activity').createIndex({ at: -1 }),
 
     db.collection('applications').createIndex({ owner: 1, key: 1 }, { unique: true }),
+    db.collection('oauth_flows').createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
+    ...['google', 'github'].map((provider) => {
+      const key = 'providers.' + provider;
+      return accounts.createIndex(
+        { appId: 1, [key]: 1 },
+        { unique: true, partialFilterExpression: { [key]: { $type: 'string' } } }
+      );
+    }),
     accounts.createIndex({ appId: 1, owner: 1 }),
     accounts.createIndex({ appId: 1, email: 1 }, { unique: true }),
     accounts.createIndex({ 'setup.hash': 1 }, { sparse: true }),

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useExpiry } from '../tools/use-expiry';
 import { useQuery } from '@tanstack/react-query';
 import { requestMessage } from '@/lib/http';
 import { Button } from '@/components/ui/button';
@@ -26,8 +27,11 @@ export function CodeLibrary({
     queryFn: () => library(member, page),
     staleTime: 0,
     gcTime: 0,
-    refetchInterval: 30000,
+    refetchInterval: 90000,
     retry: false
+  });
+  useExpiry(data?.items, () => {
+    void refetch();
   });
   const reload = () => {
     setError('');

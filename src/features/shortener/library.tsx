@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useExpiry } from '../tools/use-expiry';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { WhatsApp } from '@/components/whatsapp';
 import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,6 +60,7 @@ export function Actions({ url, disabled }: { url: string; disabled: boolean }) {
       >
         Preview
       </a>
+      {!disabled && <WhatsApp url={url} />}
       {share && (
         <Button
           size='sm'
@@ -257,9 +260,11 @@ export function Library({
     queryFn: ({ signal }) => loadLinks(member, page, search, false, signal),
     gcTime: 0,
     staleTime: 0,
-    refetchInterval: 30000,
+    refetchInterval: 90000,
     retry: false
   });
+  const [, refreshTime] = useState(0);
+  useExpiry(list.data?.items, refreshTime);
   const refresh = () => void client.invalidateQueries({ queryKey: ['short-links', member] });
   return (
     <div id='my-links' className={s.library}>

@@ -9,13 +9,14 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import styles from './auth.module.css';
 import { useEffect, useId, useState, type ComponentProps, type SubmitEvent } from 'react';
 import Link from 'next/link';
+import { SocialButtons } from './social-buttons';
 import { IconCommand, IconEye, IconEyeOff } from '@tabler/icons-react';
 import { Showcase } from '../showcase';
 const copy = {
   login: ['Welcome back', 'Sign in to your portfolio workspace.', 'Sign in'],
   signup: [
     'Create your account',
-    'We’ll email you a six-digit verification code.',
+    'Email registration requires a six-digit verification code.',
     'Send verification code'
   ],
   forgot: ['Forgot your password?', 'Enter your email to request a reset link.', 'Send reset link'],
@@ -82,16 +83,17 @@ export function AuthForm({
   const register = mode === 'signup',
     login = mode === 'login',
     change = mode === 'password';
-  const { data: inviteOnly, refetch: refreshRegistration } = useQuery({
+  const { data: registration, refetch: refreshRegistration } = useQuery({
     queryKey: ['registration', api],
     enabled: login || register,
     retry: false,
     queryFn: async () => {
       const response = await fetchResponse(api + '/registration', { cache: 'no-store' });
       if (!response.ok) throw Error('Registration settings unavailable');
-      return Boolean((await response.json()).inviteOnly);
+      return (await response.json()) as { inviteOnly: boolean; providers?: string[] };
     }
   });
+  const inviteOnly = registration?.inviteOnly;
   useLiveUpdates(login || register ? api + '/registration/updates' : null, () => {
     void refreshRegistration();
   });
@@ -305,9 +307,12 @@ export function AuthForm({
               ? 'Sign in to continue to the ' +
                 (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
               : application && login
-                ? 'Enter your email and password to continue.'
+                ? 'Sign in to continue.'
                 : description}
         </p>
+      )}
+      {(login || register) && !verifying && !factor && (
+        <SocialButtons api={api} suffix={suffix} providers={registration?.providers ?? []} />
       )}
       <fieldset hidden={verifying} disabled={busy} className='min-w-0'>
         {register && (

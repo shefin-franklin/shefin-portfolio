@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { requestMessage } from '@/lib/http';
 import { authPaths, type Application } from '@/lib/applications';
+import { Connections } from './connections';
 import { AuthForm } from '../auth-form';
 import { accountRequest, type DeviceList, type Profile } from './api';
 import s from './account.module.css';
@@ -146,6 +147,7 @@ export function Security({
             <p>Authenticator setup is unavailable. Contact the site owner.</p>
           )}
           {data?.configured &&
+            !profile.socialOnly &&
             (editing ? (
               <form
                 className={s.form}
@@ -222,7 +224,15 @@ export function Security({
         </>
       )}
       {error && <p role='alert'>{error}</p>}
-      {panel === 'Security' && !editing && (
+      {panel === 'Security' && !editing && !!profile.providers?.length && (
+        <Connections
+          profile={profile}
+          application={application}
+          refresh={refresh}
+          factor={!!data?.enabled}
+        />
+      )}
+      {panel === 'Security' && !editing && !profile.socialOnly && (
         <div className={s.password}>
           <AuthForm mode='password' application={application} onPasswordChanged={refresh} />
         </div>

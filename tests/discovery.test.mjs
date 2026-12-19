@@ -5,6 +5,24 @@ import { discovery } from '../server/src/shared/discovery.ts';
 import { publicPage } from '../server/src/shared/public-page.ts';
 import { renderEntry, renderLlms } from '../src/features/portfolio/llms.ts';
 
+import { previewAgent, card, previewHtml } from '../src/features/shortener/share.ts';
+
+test('chat previews show only the hostname and point to versioned first-party artwork', () => {
+  for (const agent of [
+    'WhatsApp/2.24 Android',
+    'facebookexternalhit/1.1',
+    'meta-externalagent/1.1'
+  ])
+    assert.ok(previewAgent(agent));
+  assert.equal(previewAgent('Mozilla/5.0 Mobile Safari/537.36'), false);
+  const html = previewHtml(
+    card(origin, 'sample', 'https://example.net/private?key=secret#fragment', 3)
+  );
+  assert.ok(html.includes('Open example.net'));
+  assert.ok(html.includes(origin + '/share/link/sample?v=3'));
+  assert.doesNotMatch(html, /private|secret|fragment/);
+});
+
 const origin = 'https://example.org';
 
 test('the reader guide follows published custom slugs and the same order as the sitemap', () => {

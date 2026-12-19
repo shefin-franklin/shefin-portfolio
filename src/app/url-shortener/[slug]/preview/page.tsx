@@ -1,3 +1,4 @@
+import { card } from '@/features/shortener/share';
 import { siteOrigin } from '@/app/site-origin';
 import { resolveShortLink } from '@/features/shortener/resolve';
 import { ContinueLink } from '@/features/shortener/continue';
@@ -6,7 +7,25 @@ import { Icons } from '@/components/icons';
 import { shortPath } from '../../../../../server/src/shared/short-links';
 import Link from 'next/link';
 
-export const metadata = { title: 'Link preview', robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const origin = await siteOrigin();
+  const slug = (await params).slug.toLowerCase();
+  const { url, version } = await resolveShortLink(slug, origin, false);
+  const robots = { index: false, follow: false };
+  if (!url || !version) return { title: 'Link preview', robots };
+  const info = card(origin, slug, url, version);
+  return {
+    title: info.title,
+    description: info.description,
+    robots,
+    openGraph: {
+      title: info.title,
+      description: info.description,
+      url: info.url + '/preview',
+      images: [{ url: info.image, width: 1200, height: 630 }]
+    }
+  };
+}
 export const dynamic = 'force-dynamic';
 export default async function Preview({
   params,

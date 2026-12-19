@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { WhatsApp } from '@/components/whatsapp';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 
@@ -19,6 +20,7 @@ export function CopyLink() {
         <Icons.share aria-hidden />
         Copy link
       </Button>
+      <WhatsApp />
       <span role='status' className='text-muted-foreground text-sm'>
         {message}
       </span>

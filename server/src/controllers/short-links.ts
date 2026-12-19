@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
+import { signal, countChanged } from '../services/live.ts';
 import { db } from '../config/database.ts';
 import { origin } from '../config/env.ts';
 import { member as currentMember } from '../services/tool-session.ts';
@@ -104,6 +105,7 @@ export const createLink: RequestHandler = async (req, res) => {
     };
     try {
       await links.insertOne(row);
+      if (row.creator) void signal('links', row.creator);
       return res.status(201).json({ link: summary(row), ...(key && { key }) });
     } catch (error) {
       if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
@@ -137,6 +139,7 @@ export const updateLink: RequestHandler = async (req, res) => {
   const stale = { error: 'Link changed or unavailable. Refresh your library.' };
   if (action.action === 'delete') {
     const result = await links.updateOne(filter, tombstone);
+    if (result.matchedCount) void signal('links', req.account.owner);
     return result.matchedCount ? res.status(204).end() : res.status(409).json(stale);
   }
   const url = action.action === 'edit' ? normalizeDestination(action.destination, origin) : null;
@@ -153,6 +156,7 @@ export const updateLink: RequestHandler = async (req, res) => {
     { returnDocument: 'after' }
   );
   if (!row) return res.status(409).json(stale);
+  void signal('links', req.account.owner);
   res.json(summary(row));
 };
 export const removeGuest: RequestHandler = async (req, res) => {
@@ -179,7 +183,7 @@ export function resolveLink(count: boolean): RequestHandler {
     // Include its revision in the atomic claim so an edit cannot swap the target.
     const version = z.coerce.number().int().positive().optional().parse(req.query.version);
     const filter = { _id: name.data, paused: false, ...withinLimits, ...(version && { version }) };
-    const projection = { destination: 1, version: 1, redirect: 1 };
+    const projection = { destination: 1, version: 1, redirect: 1, creator: 1 };
     const claim = count && req.method !== 'HEAD';
     // An unreviewed countdown or confirmation only displays the destination.
     // The versioned follow-up performs the single counted redirect.
@@ -191,6 +195,7 @@ export function resolveLink(count: boolean): RequestHandler {
           { returnDocument: 'after', projection }
         )
       : await links.findOne(filter, { projection });
+    if (row && claim) countChanged('links', row.creator);
     if (row)
       return res.json({
         destination: row.destination,

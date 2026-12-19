@@ -1,4 +1,6 @@
 import { watchRegistration, watchIdentity } from '../services/live.ts';
+import { rateLimit } from 'express-rate-limit';
+import * as oauth from '../controllers/oauth.ts';
 import { Router } from 'express';
 import { me, profile } from '../controllers/profile.ts';
 import { devices, configureFactor } from '../services/security.ts';
@@ -8,6 +10,21 @@ import { sessionCookie } from '../services/identity.ts';
 import { toolSession } from '../services/tool-session.ts';
 import { requireAccount } from '../middleware/auth.ts';
 export const authRoutes = Router();
+// Rate-limit each stage separately so that completing a sign-in does not
+// spend the same quota again for the callback and factor prompt.
+const oauthLimit = () =>
+  rateLimit({
+    windowMs: 60000,
+    limit: 20,
+    legacyHeaders: false,
+    standardHeaders: true,
+    message: { error: 'Try again in a minute.' }
+  });
+authRoutes.get('/oauth/:provider/start', oauthLimit(), oauth.start);
+export const callbacks = Router();
+callbacks.get('/oauth/:provider/callback', oauthLimit(), oauth.callback);
+callbacks.get('/oauth/pending', oauthLimit(), oauth.pending);
+callbacks.post('/oauth/finish', oauthLimit(), oauth.finish);
 authRoutes.get(
   '/tool-session',
   (req, res, next) => {
@@ -30,4 +47,5 @@ authRoutes.post('/password', requireAccount, throttle, auth.changePassword);
 authRoutes.patch('/me', requireAccount, profile);
 authRoutes.get('/devices', requireAccount, devices);
 authRoutes.delete('/devices/:id', requireAccount, devices);
+authRoutes.post('/oauth/disconnect', requireAccount, throttle, oauth.disconnect);
 authRoutes.post('/factor', requireAccount, throttle, configureFactor);
