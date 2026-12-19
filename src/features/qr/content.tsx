@@ -36,6 +36,7 @@ const icons = {
 } satisfies Record<Kind, typeof IconLink>;
 
 export function Content({
+  advanced,
   kind,
   choose,
   fields,
@@ -43,6 +44,7 @@ export function Content({
   links,
   setLinks
 }: {
+  advanced: boolean;
   kind: Kind;
   choose: (kind: Kind) => void;
   fields: Fields;
@@ -89,7 +91,17 @@ export function Content({
       case 'Link':
         return url;
       case 'Text':
-        return <>{area('text', 'Text', 'Type or paste your text')}</>;
+        return (
+          <>
+            {area('text', 'Text', 'Type or paste your text')}
+            {!advanced && (
+              <p>
+                Plain text is stored in the image. Some cameras offer a web search. Sign in for a
+                copyable message page.
+              </p>
+            )}
+          </>
+        );
       case 'Phone':
         return phone;
       case 'Email':
@@ -162,7 +174,11 @@ export function Content({
               <NativeSelect
                 id='qr-security'
                 value={fields.security || 'WPA'}
-                onChange={(e) => change('security', e.target.value)}
+                onChange={(e) => {
+                  change('security', e.target.value);
+                  if (e.target.value === 'nopass') change('password', '');
+                  setReveal(false);
+                }}
               >
                 <NativeSelectOption value='WPA'>WPA / WPA2</NativeSelectOption>
                 <NativeSelectOption value='WEP'>WEP</NativeSelectOption>
@@ -194,6 +210,7 @@ export function Content({
           </>
         );
       case 'Multi-link':
+        if (!advanced) return <p>Sign in to share up to ten HTTPS links in a single code.</p>;
         return (
           <>
             {links.map((link, i) => (

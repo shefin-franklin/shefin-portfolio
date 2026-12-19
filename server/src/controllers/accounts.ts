@@ -1,7 +1,7 @@
 import type { RequestHandler, Request, Response } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
-import { accounts, sessions, type Account } from '../config/database.ts';
+import { accounts, db, sessions, type Account } from '../config/database.ts';
 import { assignableRoles, canManageAccount } from '../workflow.ts';
 import {
   accountScope,
@@ -276,6 +276,7 @@ export const manageAccount: RequestHandler = async (req, res) => {
     if (!(await accounts.deleteOne(filter)).deletedCount) return stale(res);
     const { _id } = account;
     await sessions.deleteMany({ email: _id });
+    if (!account.appId) await db.collection('qr_codes').deleteMany({ creator: account.owner });
   } else {
     const result = await accounts.updateOne(filter, {
       $set: { version: token(), ...(action !== 'revoke' && { suspended: action === 'suspend' }) },

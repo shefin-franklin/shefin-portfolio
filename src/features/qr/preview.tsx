@@ -1,3 +1,4 @@
+import { RequestError } from '@/lib/http';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import {
@@ -21,7 +22,7 @@ export type Result =
   | { error: string };
 
 // Decode the rendered image, including the logo. Ignore stale results while typing.
-function Scan({ result, size }: { result: Result; size: number }) {
+function useScanCheck(result: Result, size: number) {
   const [check, setCheck] = useState<{ result: Result; size: number; message: string }>();
   useEffect(() => {
     if ('error' in result || result.warning) return;
@@ -54,9 +55,12 @@ function Scan({ result, size }: { result: Result; size: number }) {
     };
   }, [result, size]);
   if ('error' in result) return null;
-  const status =
+  return (
     result.warning ||
-    (check?.result === result && check.size === size ? check.message : 'Checking scan…');
+    (check?.result === result && check.size === size ? check.message : 'Checking scan…')
+  );
+}
+function Scan({ status }: { status: string }) {
   const passed = status === 'Scan verified';
   return (
     <div role='status' className={s.status} data-pass={passed}>
@@ -70,9 +74,20 @@ function Scan({ result, size }: { result: Result; size: number }) {
   );
 }
 
-export function Preview({ result, viewer }: { result: Result; viewer?: string }) {
+export function Preview({
+  result,
+  viewer,
+  advanced,
+  verify
+}: {
+  result: Result;
+  viewer?: string;
+  advanced: boolean;
+  verify: () => Promise<boolean>;
+}) {
   const [format, setFormat] = useState('PNG');
   const [size, setSize] = useState(1024);
+  const sizes = advanced ? [512, 1024, 2048, 4096] : [512, 1024];
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
@@ -81,22 +96,41 @@ export function Preview({ result, viewer }: { result: Result; viewer?: string })
     return () => clearTimeout(timer);
   }, [notice]);
   const code = 'code' in result ? result.code : null;
+  // Bound the scan cost for high-resolution exports. Never export a result
+  // that has failed validation or has a visibly unreadable palette.
+  const scan = useScanCheck(result, format === 'PNG' ? Math.min(size, 1024) : 1024);
+  const blocked =
+    !code ||
+    busy ||
+    (scan !== 'Scan verified' && scan !== 'Scan check unavailable. Test with a phone.');
   async function exportImage(copy: boolean) {
-    if (!code || busy) return;
+    if (
+      !code ||
+      blocked ||
+      !sizes.includes(size) ||
+      (format !== 'PNG' && !(advanced && format === 'SVG'))
+    )
+      return;
     setBusy(true);
     setNotice('');
     try {
+      if (advanced && !(await verify())) {
+        setNotice('Session changed. Please sign in again.');
+        return;
+      }
       if (copy) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(code.src, size) })]);
         setNotice('PNG copied to clipboard.');
       } else if (format === 'SVG')
         save(new Blob([code.svg], { type: 'image/svg+xml' }), 'qr-code.svg');
       else save(await png(code.src, size), 'qr-code.png');
-    } catch {
+    } catch (error) {
       setNotice(
-        copy
-          ? 'Copy unavailable. Download the image instead.'
-          : 'Could not export. Try a smaller size.'
+        error instanceof RequestError
+          ? error.message
+          : copy
+            ? 'Copy unavailable. Download the image instead.'
+            : 'Could not export. Try a smaller size.'
       );
     } finally {
       setBusy(false);
@@ -139,8 +173,7 @@ export function Preview({ result, viewer }: { result: Result; viewer?: string })
         )}
       </div>
       <div className={s.info}>
-        {/* Bound the scan cost for high-resolution exports. */}
-        <Scan result={result} size={format === 'PNG' ? Math.min(size, 1024) : 1024} />
+        {scan && <Scan status={scan} />}
         {viewer && 'value' in result && (
           <a href={result.value} target='_blank' rel='noopener noreferrer'>
             {viewer} <IconExternalLink size={14} />
@@ -159,7 +192,7 @@ export function Preview({ result, viewer }: { result: Result; viewer?: string })
             }}
           >
             <NativeSelectOption>PNG</NativeSelectOption>
-            <NativeSelectOption>SVG</NativeSelectOption>
+            {advanced && <NativeSelectOption>SVG</NativeSelectOption>}
           </NativeSelect>
         </label>
         <label htmlFor='qr-size'>
@@ -173,7 +206,7 @@ export function Preview({ result, viewer }: { result: Result; viewer?: string })
             {format === 'SVG' ? (
               <NativeSelectOption value='auto'>Scalable</NativeSelectOption>
             ) : (
-              [512, 1024, 2048, 4096].map((px) => (
+              sizes.map((px) => (
                 <NativeSelectOption value={px} key={px}>
                   {px} × {px}
                 </NativeSelectOption>
@@ -183,7 +216,7 @@ export function Preview({ result, viewer }: { result: Result; viewer?: string })
         </label>
       </div>
       <div className={s.buttons}>
-        <Button size='lg' disabled={!code || busy} onClick={() => void exportImage(false)}>
+        <Button size='lg' disabled={blocked} onClick={() => void exportImage(false)}>
           <IconDownload />
           Download {format}
         </Button>
@@ -192,7 +225,7 @@ export function Preview({ result, viewer }: { result: Result; viewer?: string })
           size='icon-lg'
           title='Copy PNG'
           aria-label='Copy PNG'
-          disabled={!code || busy}
+          disabled={blocked}
           onClick={() => void exportImage(true)}
         >
           <IconCopy />

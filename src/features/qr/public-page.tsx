@@ -16,7 +16,7 @@ function describe(view: View, origin: string, name: string) {
       ? 'Free QR Code Generator with Logo | ' + name
       : 'QR Code Generator Project | ' + name,
     description: app
-      ? 'Make custom QR codes for websites, text, contacts, Wi-Fi and multiple links. Add a logo, verify the scan and download PNG or SVG files free in your browser.'
+      ? 'Create free QR codes for links, text, contacts and Wi-Fi. Check scans and download a PNG. Sign in for logos, SVG, private links and scan limits.'
       : 'Explore how ' +
         name +
         ' built a browser-based QR code generator with logo support, password-protected links and live scan checks.',
@@ -108,7 +108,8 @@ export async function QrPage({
           'Live scan checks',
           'Password protection for all QR types',
           'Multi-link lists with HTTPS destinations',
-          'Scan limits, expiration dates and revocation'
+          'Scan limits, expiration dates and revocation',
+          'Personal QR library with pause, resume and open counts'
         ]
       },
       {

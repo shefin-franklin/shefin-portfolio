@@ -66,22 +66,30 @@ npm run build
 
 ## QR code generator
 
-Open the [project details](https://www.shefin.dev/projects/tools/qr-code-generator) and choose **Open generator**, or go directly to [the editor](https://www.shefin.dev/qr). This built-in project ships with the site. It works without an account and has no database entry to publish.
+Open the [project details](https://www.shefin.dev/projects/tools/qr-code-generator) and choose **Open generator**, or go directly to [the editor](https://www.shefin.dev/qr). This project ships with the site.
 
-- Choose a website, text, contact card, phone call, email, SMS, Wi-Fi network, social profile, multi-link list or map location.
+| Access | Available features |
+|---|---|
+| Guest | Direct codes for a website, plain text, contact, phone, email, SMS, Wi-Fi, social profile or location. Colours, live scan checks, copy and 512 or 1024 px PNG downloads. |
+| Signed-in portfolio user | All guest features plus secure online codes, the text viewer, multi-link lists, passwords, expiry, scan limits, My codes, patterns, corner styles, logos, error correction, quiet zone, SVG and PNG up to 4096 px. |
+| Recipient | Open a shared code without a portfolio account. Protected codes also require the creator’s password. |
+
+Select **Sign in** on the generator to return there after authentication. Users, admins and owners have the same QR tools. Application-specific and demo sessions do not grant access. The API checks the portfolio session for creation and management and limits each library to its creator.
+
 - Customise colours, patterns, corners, quiet zone and error correction. Adding a centre logo enables high error correction. PNG, JPEG and WebP logos up to 5 MB are processed locally.
 - Check the live preview, copy a PNG, or download a PNG or SVG. The browser tries to read the rendered artwork with jsQR. Test the final size on a phone before printing.
 - Direct codes embed the content, including any Wi-Fi credentials. Anyone with the image can read it. They work without this site and cannot be revoked.
 
 ### Security and limits
 
-**Text** opens a copyable message. Choose **Plain text · offline** to embed raw text, which some cameras offer to search for. **Multi-link** shows 2–10 HTTPS destinations with their addresses. Both viewers use a clean `/qr/open/<token>` link by default.
+After sign-in, **Text** opens a copyable message. Choose **Plain text · offline** to embed raw text, which some cameras offer to search for. **Multi-link** shows 2–10 HTTPS destinations with their addresses. Both viewers use a clean `/qr/open/<token>` link by default.
 
 1. Open **Security & limits** for any QR type. Choose a scan limit of 1–1,000,000, a duration or a local expiry date and time, and optionally a password of at least 12 characters. For revocation alone, use an online link without limits.
 2. Select **Create secure QR code**. For limited codes, the visitor taps **Open QR code**. The server counts each authorized release of content, including repeat opens. Camera previews, page loads and incorrect passwords use no scans. Once either limit is reached, subsequent attempts show **QR code expired**. No limit can erase copies already saved.
-3. Use **Refresh status** or **Revoke** in the editor. Management keys live only in this page’s memory and disappear on reset, reload or exit. Editing content or access settings requires a new code. Restyling keeps the same URL and limits.
+3. Save the image or copy the URL before resetting or leaving the editor. The server cannot recover the scan secret. Editing content or access settings requires a new code. Restyling and switching tabs keep the same URL and limits.
+4. Open **My codes** to view active and paused codes on any device signed into the same account. Use a non-sensitive name to identify each code. The library shows creation time, successful opens, remaining scans, password status and expiry. Pausing blocks new opens while the expiry clock continues. Resume to allow access again, or revoke permanently. Old anonymous codes remain readable without appearing in the library.
 
-The browser encrypts content with AES-256-GCM using a random secret and, if supplied, a password processed with PBKDF2-SHA-256. Treat the whole URL as sensitive. It can appear in browser history or hosting logs. Share passwords separately. They cannot be recovered. MongoDB stores ciphertext, verification hashes and access settings. Expired records are cleared by a TTL index. Without expiry or a scan cap, content remains until revoked.
+The browser encrypts content with AES-256-GCM using a random secret and, if supplied, a password processed with PBKDF2-SHA-256. Treat the whole URL as sensitive. It can appear in browser history or hosting logs. Share passwords separately. They cannot be recovered. MongoDB stores ciphertext, verification hashes, the creating account ID, the unencrypted label, access settings and aggregate opens. Expired records are cleared by a TTL index. Without expiry or a scan cap, content remains until revocation or deletion of the creating account.
 
 Deploy the API and MongoDB indexes before the frontend. Use HTTPS and keep the configured site origin and viewer routes available. The older `/qr/text` and `/qr/links` formats remain readable. To add limits to old or offline codes, generate and distribute a new image.
 

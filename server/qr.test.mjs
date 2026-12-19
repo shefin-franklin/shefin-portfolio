@@ -23,17 +23,52 @@ test('QR access checks and atomic scan limits', async (t) => {
     await db.dropDatabase();
     await client.close();
   });
-  const post = (path, data) =>
-    fetch('http://127.0.0.1:' + server.address().port + '/api/qr/' + path, {
+  const api = 'http://127.0.0.1:' + server.address().port + '/api/';
+  const post = (path, data, cookie = '') =>
+    fetch(api + 'qr/' + path, {
       method: 'POST',
-      headers: { origin, 'content-type': 'application/json' },
+      headers: { origin, 'content-type': 'application/json', cookie },
       body: JSON.stringify(data)
     });
+  const { credentials, digest } = await import('./dist/utils/crypto.js');
+  const password = randomUUID();
+  const hash = await credentials(password);
+  const login = async (email) => {
+    const owner = randomUUID();
+    await db
+      .collection('accounts')
+      .insertOne({ _id: randomUUID(), owner, email, name: 'Member', ...hash });
+    const response = await fetch(api + 'auth/login', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    assert.equal(response.status, 200);
+    const cookie = response.headers.get('set-cookie').split(';')[0];
+    const session = await fetch(api + 'qr/session', { headers: { cookie } });
+    assert.deepEqual(await session.json(), { name: 'Member', id: digest('qr:' + owner) });
+    return { cookie, member: digest('qr:' + owner) };
+  };
+  assert.equal(await (await fetch(api + 'qr/session')).json(), null);
+  const { cookie, member } = await login('artist@example.org');
+  const other = await login('second@example.org');
   const proof = randomBytes(32).toString('hex');
   const ciphertext = randomBytes(90).toString('base64url');
-  const initial = { proof, ciphertext, limit: 3, locked: true, expires: null };
+  const initial = {
+    member,
+    label: 'Conference',
+    proof,
+    ciphertext,
+    limit: 3,
+    locked: true,
+    expires: null
+  };
+  for (const action of ['mine', 'create', 'pause', 'revoke']) {
+    assert.equal((await post(action, initial)).status, 401);
+  }
+  assert.equal((await post('create', initial, other.cookie)).status, 409);
   const create = async (changes) => {
-    const res = await post('create', { ...initial, ...changes });
+    const res = await post('create', { ...initial, ...changes }, cookie);
     assert.equal(res.status, 201);
     return res.json();
   };
@@ -45,10 +80,35 @@ test('QR access checks and atomic scan limits', async (t) => {
     { expires: new Date(1).toISOString() },
     { id: 'chosen' }
   ]) {
-    assert.equal((await post('create', { ...initial, ...changes })).status, 400);
+    assert.equal((await post('create', { ...initial, ...changes }, cookie)).status, 400);
   }
-  const { id, owner } = await create({});
-  assert.equal((await post('revoke', { id, owner: proof })).status, 404);
+  const { id } = await create({});
+  const mine = (user = cookie, key = member) =>
+    post('mine', { member: key, page: 0 }, user).then((r) => r.json());
+  assert.deepEqual(await mine(other.cookie, other.member), { items: [], more: false });
+  assert.equal((await post('mine', { member, page: 0 }, other.cookie)).status, 409);
+  assert.equal((await post('pause', { id, paused: true }, other.cookie)).status, 404);
+  assert.equal((await post('revoke', { id }, other.cookie)).status, 404);
+  assert.equal((await post('pause', { id, paused: true }, cookie)).status, 204);
+  assert.equal((await post('status', { id })).status, 423);
+  assert.equal((await post('open', { id, proof })).status, 423);
+  const [row] = (await mine()).items;
+  assert.deepEqual(Object.keys(row).toSorted(), [
+    'created',
+    'expires',
+    'id',
+    'label',
+    'locked',
+    'opens',
+    'paused',
+    'remaining'
+  ]);
+  assert.equal(row.label, 'Conference');
+  assert.equal(row.paused, true);
+  assert.equal(row.opens, 0);
+  assert.equal((await post('pause', { id, paused: false }, cookie)).status, 204);
+  const owner = randomBytes(32).toString('hex');
+  assert.equal((await post('revoke', { id, owner: proof }, cookie)).status, 404);
   assert.equal((await post('open', { id, proof: owner })).status, 403);
   for (let i = 0; i < 3; i++) {
     const res = await post('status', { id });
@@ -71,7 +131,9 @@ test('QR access checks and atomic scan limits', async (t) => {
   const free = await create({ limit: null, locked: false });
   for (let i = 0; i < 3; i++)
     assert.equal((await post('open', { id: free.id, proof })).status, 200);
-  assert.equal((await post('revoke', free)).status, 204);
+  assert.equal((await mine()).items[0].opens, 3);
+  assert.equal((await post('revoke', free, cookie)).status, 204);
+  assert.deepEqual((await mine()).items, []);
   assert.equal((await post('open', { id: free.id, proof })).status, 410);
   const timed = await create({ expires: new Date(Date.now() + 60000).toISOString() });
   assert.equal((await post('open', { id: timed.id, proof })).status, 200);
@@ -80,4 +142,23 @@ test('QR access checks and atomic scan limits', async (t) => {
     .updateOne({ _id: timed.id }, { $set: { expires: new Date(Date.now() - 1000) } });
   assert.equal((await post('open', { id: timed.id, proof })).status, 410);
   assert.equal((await post('status', { id: timed.id })).status, 410);
+  assert.equal((await post('pause', { id: timed.id, paused: false }, cookie)).status, 404);
+  assert.deepEqual((await mine()).items, []);
+  // Codes printed before the account requirement still work for recipients.
+  const legacy = randomBytes(16).toString('hex');
+  await db.collection('qr_codes').insertOne({
+    _id: legacy,
+    proofHash: digest(proof),
+    ciphertext,
+    ownerHash: digest(owner),
+    remaining: null,
+    expires: null,
+    locked: false
+  });
+  assert.equal((await post('open', { id: legacy, proof })).status, 200);
+  assert.equal((await post('revoke', { id: legacy }, cookie)).status, 404);
+  assert.equal((await post('revoke', { id: legacy, owner }, cookie)).status, 204);
+  await db.collection('sessions').deleteMany({});
+  assert.equal((await post('create', initial, cookie)).status, 401);
+  assert.equal((await post('mine', { member, page: 0 }, cookie)).status, 401);
 });

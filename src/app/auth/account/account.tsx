@@ -6,6 +6,7 @@ import { authPaths, type Application } from '@/lib/applications';
 import { Showcase } from '@/app/showcase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import Link from 'next/link';
 import { AuthForm } from '../auth-form';
 
 export function Account({ application }: { application?: Application }) {
@@ -80,6 +81,11 @@ export function Account({ application }: { application?: Application }) {
             Sign out
           </Button>
         </div>
+        {!application && (
+          <Link href='/qr' className='inline-block underline underline-offset-4'>
+            QR code generator
+          </Link>
+        )}
         {profile && (
           <form
             className='space-y-4 border-y py-6'

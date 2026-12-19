@@ -1,6 +1,16 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { createCode, statusCode, openCode, revokeCode } from '../controllers/qr.ts';
+import { requireAccount } from '../middleware/auth.ts';
+import { sessionCookie } from '../services/identity.ts';
+import {
+  qrSession,
+  pauseCode,
+  listCodes,
+  createCode,
+  statusCode,
+  openCode,
+  revokeCode
+} from '../controllers/qr.ts';
 const throttle = (limit: number) =>
   rateLimit({
     windowMs: 60000,
@@ -16,7 +26,18 @@ qrRoutes.use((_req, res, next) => {
   next();
 });
 
-qrRoutes.post('/create', throttle(20), createCode);
+// Guests can read shared codes and generate static images locally.
+qrRoutes.get(
+  '/session',
+  (req, res, next) => {
+    if (!req.cookies[sessionCookie()]) return res.json(null);
+    return requireAccount(req, res, next);
+  },
+  qrSession
+);
+qrRoutes.post('/create', throttle(20), requireAccount, createCode);
+qrRoutes.post('/mine', throttle(90), requireAccount, listCodes);
+qrRoutes.post('/pause', throttle(40), requireAccount, pauseCode);
 qrRoutes.post('/status', throttle(180), statusCode);
 qrRoutes.post('/open', throttle(90), openCode);
-qrRoutes.post('/revoke', throttle(20), revokeCode);
+qrRoutes.post('/revoke', throttle(20), requireAccount, revokeCode);

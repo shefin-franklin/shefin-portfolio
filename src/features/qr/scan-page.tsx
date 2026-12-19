@@ -14,12 +14,14 @@ import { save } from './images';
 type Content = ReturnType<typeof readContent>;
 type Screen =
   | { stage: 'loading' }
+  | { stage: 'paused' }
   | { stage: 'expired' }
   | { stage: 'error'; error: string }
   | { stage: 'confirm'; info: Status; error?: string }
   | { stage: 'open'; content: Content; expires: string | null };
 
 function failure(e: unknown): Screen {
+  if (e instanceof RequestError && e.status === 423) return { stage: 'paused' };
   if (e instanceof RequestError && e.status === 410) return { stage: 'expired' };
   return {
     stage: 'error',
@@ -109,9 +111,17 @@ export function ScanPage({ token }: { token: string }) {
           </p>
         </>
       )}
-      {screen.stage === 'error' && (
+      {(screen.stage === 'error' || screen.stage === 'paused') && (
         <>
-          <p role='alert'>{screen.error}</p>
+          {screen.stage === 'paused' ? (
+            <>
+              <Icons.clock size={32} />
+              <h1 className='text-3xl font-medium tracking-tight'>QR code paused</h1>
+              <p>The creator has temporarily paused this code.</p>
+            </>
+          ) : (
+            <p role='alert'>{screen.error}</p>
+          )}
           <Button
             onClick={() => {
               setScreen({ stage: 'loading' });

@@ -32,9 +32,11 @@ export default function PrivacyPolicy() {
       <p>
         Direct codes contain the information you enter. Anyone who scans one can read it. For online
         codes, your browser encrypts the content before sending it to our server. We store the
-        encrypted content, access settings, remaining scan count and verification hashes. We delete
-        the content on revocation or the last allowed open. Timed codes stop opening at expiry and
-        are deleted during database cleanup. Unlimited codes with no expiry stay until revoked.
+        encrypted content, verification hashes, account identifier, creation date, access settings
+        and aggregate open counts. Your code name is stored in plain text. Choose a name without
+        personal details. We remove content on revocation, account deletion or the last allowed
+        open. Timed codes stop opening at expiry and are deleted during database cleanup. Pausing a
+        code keeps the data and its original expiry.
       </p>
       <p>
         Anyone with the scan link can open the code unless you set a password. Links may appear in

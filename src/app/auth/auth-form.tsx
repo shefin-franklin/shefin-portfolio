@@ -57,12 +57,17 @@ function Field({ label, recovery, type = 'text', ...props }: FieldProps) {
 
 export function AuthForm({
   mode,
+  returnToQr = false,
   application
 }: {
   mode: keyof typeof copy;
+  returnToQr?: boolean;
   application?: Application;
 }) {
   const { api, base } = authPaths(application);
+  // Only the fixed QR route can override the usual account landing page.
+  const qr = !application && returnToQr;
+  const suffix = qr ? '?next=/qr' : '';
   const [factor, showFactor] = useState(false);
   const [busy, pending] = useState(false);
   const [error, fail] = useState('');
@@ -191,7 +196,13 @@ export function AuthForm({
         inform('Password updated. Other sessions have ended.');
       } else
         window.location.replace(
-          mode === 'reset' ? base + '/sign-in' : result.admin ? '/admin' : base + '/account'
+          mode === 'reset'
+            ? base + '/sign-in'
+            : qr
+              ? '/qr'
+              : result.admin
+                ? '/admin'
+                : base + '/account'
         );
     } catch (error) {
       fail(requestMessage(error, 'Unable to connect. Please try again.'));
@@ -210,7 +221,7 @@ export function AuthForm({
               then open the password setup link in your email.
             </p>
             <p className={styles.switch}>
-              <Link href={base + '/sign-in'}>Sign in</Link>
+              <Link href={base + '/sign-in' + suffix}>Sign in</Link>
             </p>
           </div>
         </main>
@@ -280,7 +291,13 @@ export function AuthForm({
           </div>
         </>
       ) : (
-        <p>{application && login ? 'Enter your email and password to continue.' : description}</p>
+        <p>
+          {qr && login
+            ? 'Sign in to continue to the QR code generator.'
+            : application && login
+              ? 'Enter your email and password to continue.'
+              : description}
+        </p>
       )}
       <fieldset hidden={verifying} disabled={busy} className='min-w-0'>
         {register && (
@@ -316,7 +333,7 @@ export function AuthForm({
             label={login || register ? 'Password' : 'New password'}
             name='password'
             type='password'
-            recovery={login ? base + '/forgot' : undefined}
+            recovery={login ? base + '/forgot' + suffix : undefined}
             autoComplete={login ? 'current-password' : 'new-password'}
             minLength={12}
             maxLength={128}
@@ -366,7 +383,7 @@ export function AuthForm({
       {!change && !(login && inviteOnly) && (
         <p className={styles.switch}>
           {login ? 'Don’t have an account? ' : register ? 'Already have an account? ' : ''}
-          <Link href={base + (login ? '/sign-up' : '/sign-in')}>
+          <Link href={base + (login ? '/sign-up' : '/sign-in') + suffix}>
             {login ? 'Sign up' : 'Sign in'}
           </Link>
         </p>

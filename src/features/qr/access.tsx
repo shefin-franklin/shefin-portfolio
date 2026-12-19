@@ -9,6 +9,7 @@ import type { Kind } from './payload';
 import s from './studio.module.css';
 
 export const defaults = {
+  label: '',
   online: false,
   limit: '',
   duration: '',
@@ -30,6 +31,7 @@ export function requiresLink(kind: Kind, options: Settings, offline: boolean) {
 }
 
 export function Access({
+  member,
   busy,
   setBusy,
   settings,
@@ -44,6 +46,7 @@ export function Access({
   created,
   onCreate
 }: {
+  member: string;
   busy: boolean;
   setBusy: (value: boolean) => void;
   settings: Settings;
@@ -90,6 +93,8 @@ export function Access({
             : null;
       if (end !== null && end <= Date.now()) return setError('Choose a future expiry time.');
       const code = await issue(
+        member,
+        settings.label.trim() || kind,
         origin,
         message,
         protect ? password : '',
@@ -220,7 +225,20 @@ export function Access({
               ? 'Only people with the link and password can open it.'
               : 'Anyone with the link can open it.'}
           </p>
-          <p>Revoke is available until you reset, reload or leave this page.</p>
+          <label htmlFor='qr-name'>
+            Code name (optional)
+            <Input
+              id='qr-name'
+              value={settings.label}
+              maxLength={60}
+              placeholder={kind}
+              onChange={(e) => change({ label: e.target.value })}
+            />
+          </label>
+          <p>
+            Use a non-sensitive name for My codes. Save the image or URL before leaving. Only the
+            name and usage details appear in your library.
+          </p>
           {invalid && <p role='status'>{invalid}</p>}
           {error && <p role='alert'>{error}</p>}
           <Button disabled={busy || !!invalid || !message} onClick={generate}>
@@ -252,7 +270,7 @@ export function IssuedCode({ code, update }: { code: Issued; update: (code: Issu
         setNotice('Link copied.');
       }
       if (type === 'status') {
-        update({ ...code, ...(await status(code.id)) });
+        update({ ...code, ...(await status(code.id)), paused: false });
         setNotice('Status updated.');
       }
       if (type === 'revoke') {
@@ -261,6 +279,7 @@ export function IssuedCode({ code, update }: { code: Issued; update: (code: Issu
       }
     } catch (e) {
       if (e instanceof RequestError && e.status === 410) update({ ...code, remaining: 0 });
+      else if (e instanceof RequestError && e.status === 423) update({ ...code, paused: true });
       else
         setNotice(e instanceof RequestError ? e.message : 'Action unavailable. Please try again.');
     } finally {
@@ -272,11 +291,13 @@ export function IssuedCode({ code, update }: { code: Issued; update: (code: Issu
       <strong>
         {expired
           ? 'QR code expired'
-          : code.remaining === null
-            ? 'Unlimited scans'
-            : code.remaining === 1
-              ? '1 scan remaining'
-              : code.remaining + ' scans remaining'}
+          : code.paused
+            ? 'QR code paused · Resume in My codes'
+            : code.remaining === null
+              ? 'Unlimited scans'
+              : code.remaining === 1
+                ? '1 scan remaining'
+                : code.remaining + ' scans remaining'}
       </strong>
       {!expired && (
         <>

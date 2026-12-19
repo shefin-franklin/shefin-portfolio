@@ -228,3 +228,23 @@ test('monitoring omits QR credentials in requests and breadcrumbs', () => {
   assert.equal(excludeQrLinks({ breadcrumbs: [{ data: { from: '/qr/links/token' } }] }), null);
   assert.equal(excludeQrLinks({ extra: encodeURIComponent('/qr/open/token') }), null);
 });
+
+test('direct actions reject ambiguous recipients and malformed network details', () => {
+  for (const email of [
+    'sam@example.org,other@example.org',
+    'sam%0a@example.org',
+    'sam@example.org;other'
+  ]) {
+    assert.throws(() => payload('Email', { email }));
+  }
+  assert.throws(() =>
+    payload('Email', { email: 'a@example.org', subject: 'Hi\nCc: another@example.org' })
+  );
+  assert.throws(() => payload('Social', { network: 'GitHub', handle: '..' }));
+  assert.throws(() => payload('Social', { network: 'missing', handle: 'hello' }));
+  assert.throws(() => payload('Wi-Fi', { security: 'custom', ssid: 'guest', password: 'pw' }));
+  assert.equal(
+    payload('Wi-Fi', { ssid: 'guest', security: 'nopass', hidden: 'false' }),
+    'WIFI:T:nopass;S:guest;;'
+  );
+});

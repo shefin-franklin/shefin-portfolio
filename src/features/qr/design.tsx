@@ -96,9 +96,11 @@ function Sample({ shape, eye = false }: { shape: string; eye?: boolean }) {
 }
 
 export function DesignControls({
+  advanced,
   design,
   update
 }: {
+  advanced: boolean;
   design: Design;
   update: (patch: Partial<Design>) => void;
 }) {
@@ -274,6 +276,7 @@ export function DesignControls({
   return (
     <div className={s.sections}>
       {(Object.keys(sections) as Group[]).map((group) => {
+        if (!advanced && group !== 'Colours') return null;
         const Icon = sections[group];
         return (
           <div key={group}>

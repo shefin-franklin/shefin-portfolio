@@ -51,7 +51,11 @@ function telephone(input: string) {
 }
 
 function email(input: string) {
-  if (!/^[^\s@?#&]+@[^\s@?#&]+\.[^\s@?#&]+$/.test(input))
+  // A mailto target must contain one address and no encoded header delimiters.
+  if (
+    !/^[^\s@?#&%,;:<>]+@[^\s@?#&%,;:<>]+\.[^\s@?#&%,;:<>]+$/.test(input) ||
+    /[\p{Cc}\p{Bidi_Control}]/u.test(input)
+  )
     throw Error('Enter a valid email address.');
   return input;
 }
@@ -176,6 +180,7 @@ export function payload(kind: Kind, fields: Fields, links: Destination[] = []) {
     case 'SMS':
       return 'sms:' + telephone(get('phone')) + (get('body') ? '?' + query('body') : '');
     case 'Email': {
+      if (/[\r\n]/.test(fields.subject || '')) throw Error('Use a single line for the subject.');
       const params = query('subject', 'body');
       return 'mailto:' + email(get('email')) + (params ? '?' + params : '');
     }
@@ -201,6 +206,7 @@ export function payload(kind: Kind, fields: Fields, links: Destination[] = []) {
     }
     case 'Wi-Fi': {
       const security = get('security') || 'WPA';
+      if (!['WPA', 'WEP', 'nopass'].includes(security)) throw Error('Invalid network security.');
       if (!fields.ssid) throw Error('Enter the network name.');
       if (security !== 'nopass' && !fields.password) throw Error('Enter the Wi-Fi password.');
       return (
@@ -210,13 +216,15 @@ export function payload(kind: Kind, fields: Fields, links: Destination[] = []) {
         escapeWifi(fields.ssid) +
         ';' +
         (security === 'nopass' ? '' : 'P:' + escapeWifi(fields.password) + ';') +
-        (get('hidden') ? 'H:true;' : '') +
+        (get('hidden') === 'true' ? 'H:true;' : '') +
         ';'
       );
     }
     case 'Social': {
       const network = (get('network') || 'Instagram') as keyof typeof networks;
+      if (!Object.hasOwn(networks, network)) throw Error('Choose a social network.');
       const handle = get('handle');
+      if (/^@?\.{1,2}$/.test(handle)) throw Error('Enter a username.');
       if (/^https?:\/\//i.test(handle)) return website(handle);
       if (network === 'WhatsApp') return networks.WhatsApp + telephone(handle).replace(/^\+/, '');
       if (!/^@?[\p{L}\p{N}._-]+$/u.test(handle))
@@ -254,16 +262,12 @@ export function onlineContent(kind: Kind, input: Fields, destinations: Destinati
     throw Error('Invalid QR code.');
   const fields: Fields = {};
   for (const key of keys[kind]) {
-    if (kind === 'Wi-Fi' && input.security === 'nopass' && key === 'password') continue;
+    if (kind === 'Wi-Fi' && fields.security?.trim() === 'nopass' && key === 'password') continue;
     if (Object.hasOwn(input, key)) {
       if (typeof input[key] !== 'string') throw Error('Invalid QR data.');
       fields[key] = input[key];
     }
   }
-  if (kind === 'Social' && fields.network && !Object.hasOwn(networks, fields.network))
-    throw Error('Invalid network.');
-  if (kind === 'Wi-Fi' && fields.security && !['WPA', 'WEP', 'nopass'].includes(fields.security))
-    throw Error('Invalid network.');
   const links = kind === 'Multi-link' ? validateLinks(destinations) : [];
   const value = kind === 'Multi-link' ? '' : payload(kind, fields);
   if (['Link', 'Location', 'Social'].includes(kind) && !website(value).startsWith('https://'))
