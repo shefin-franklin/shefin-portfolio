@@ -6,6 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Report, Row, date, useChange } from './shared';
 type HealthData = {
+  diagnostics?: {
+    failures: number;
+    limited: number;
+    recent: { at: string; requestId: string; route: string; code: string; status: number }[];
+  };
   uptime: number;
   ms: number;
   database: boolean;
@@ -40,6 +45,28 @@ export function Health() {
               </Badge>
             )}
           </Row>
+          {h.diagnostics && (
+            <>
+              <Row title='API incidents' note='Since this server started · Latest 10 failures'>
+                <Badge variant='outline'>{h.diagnostics.failures} failures</Badge>
+                <Badge variant='outline'>{h.diagnostics.limited} rate limited</Badge>
+              </Row>
+              {h.diagnostics.recent.map((item) => (
+                <Row
+                  key={item.requestId}
+                  title={<span className='wrap-anywhere'>{item.route}</span>}
+                  note={
+                    <span className='wrap-anywhere'>
+                      {date(item.at)} · Request {item.requestId}
+                    </span>
+                  }
+                >
+                  <Badge variant='destructive'>{item.status}</Badge>
+                  <code className='text-xs wrap-anywhere'>{item.code}</code>
+                </Row>
+              ))}
+            </>
+          )}
         </>
       )}
     </Report>

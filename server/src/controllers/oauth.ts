@@ -45,7 +45,10 @@ const expired = { error: 'This sign-in has expired. Start again.' };
 
 export const start: RequestHandler = async (req, res) => {
   const config = configuration(req.params.provider);
-  if (!config) return res.status(404).json({ error: 'This provider is not configured.' });
+  if (!config)
+    return res
+      .status(404)
+      .json({ error: 'This sign-in option is unavailable. Try another method.' });
   const next =
     !req.application &&
     typeof req.query.next === 'string' &&

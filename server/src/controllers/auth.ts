@@ -21,14 +21,18 @@ else if (mail.sandbox)
   console.warn('Mailtrap sandbox enabled. Remove MAILTRAP_INBOX_ID for live delivery.');
 export const requestCode: RequestHandler = async (req, res) => {
   const id = email.parse(req.body?.email);
-  if (!mail)
+  if (!mail) {
+    res.locals.incidentCode = 'MAIL_UNCONFIGURED';
     return res
       .status(503)
-      .json({ error: 'Email verification is not configured. Contact your administrator.' });
+      .json({ error: 'Email verification is temporarily unavailable. Please try again later.' });
+  }
   // Only disclose duplicate accounts after the caller proves email ownership.
   const status = await issueCode(mail, id, req.application);
-  if (status === 'failed')
+  if (status === 'failed') {
+    res.locals.incidentCode = 'MAIL_DELIVERY_FAILED';
     return res.status(503).json({ error: 'Could not send your code. Please try again.' });
+  }
   if (status === 'cooldown')
     return res.status(429).json({
       sandbox: mail.sandbox,
@@ -92,10 +96,12 @@ export const login: RequestHandler = async (req, res) => {
 };
 export const forgot: RequestHandler = async (req, res) => {
   const id = email.parse(req.body?.email);
-  if (!mail)
+  if (!mail) {
+    res.locals.incidentCode = 'MAIL_UNCONFIGURED';
     return res
       .status(503)
-      .json({ error: 'Email recovery is not configured. Contact your administrator.' });
+      .json({ error: 'Email recovery is temporarily unavailable. Please try again later.' });
+  }
   await requestReset(mail, id, req.application);
   res.json({ ok: true });
 };

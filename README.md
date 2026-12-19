@@ -64,6 +64,14 @@ npm run test:qr
 npm run build
 ```
 
+## API protections and diagnostics
+
+Owners and admins can open **Site settings → System health** to see the last ten API failures, request IDs and rate-limit counts for the current server process. Planned maintenance is excluded. Restarting clears this snapshot. For longer investigations use the activity log and private server logs. Never include credentials or request bodies in diagnostics.
+
+The API limits each source IP to 900 requests per minute before body parsing. Smaller independent limits cover sign-in, email, recovery, QR and short-link actions. Respect the `Retry-After` header on HTTP 429. Clients should send uncompressed JSON up to 1 MB. Keep health probes on `/health`.
+
+Limits are per process. Check how your hosting proxy forwards client addresses. If several visitors share one proxy address, they can share a quota. Apply additional per-client limits at Cloudflare for multi-instance deployments and restrict direct origin access. Only trust verified proxy hops.
+
 ## My account
 
 Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.
@@ -420,7 +428,7 @@ Express sets `X-Request-Id` on each response. For unexpected server errors, matc
 - **400, 413 or 415** indicate invalid input, a JSON body over 1 MB or an unsupported request format.
 - **403** on a write can indicate that the browser address differs from `APP_ORIGIN`. Check the protocol, hostname, port and account permissions.
 - **409** means the write conflicted with current data. For a post or project, [recover the draft](#recover-a-draft-or-resolve-a-conflict) before retrying.
-- **503** with `DATABASE_UNAVAILABLE` means a temporary storage failure. Check `/health` and respect `Retry-After`. Confirm whether a write succeeded before submitting again. Maintenance responses instead include `maintenance: true` and a revision number.
+- **503** with `SERVICE_UNAVAILABLE` indicates a temporary service failure. Admins can check System health for `DATABASE_UNAVAILABLE`. Check `/health` and respect `Retry-After`. Confirm whether a write succeeded before submitting again. Maintenance responses instead include `maintenance: true` and a revision number.
 
 If local development reports `Cannot find module './sitemap.ts'` after switching revisions, stop the dev server, move the generated `.next/dev` directory aside and restart `npm run dev`. Check [the sitemap](http://localhost:3000/sitemap.xml) again. The current handler is [src/app/sitemap.xml/route.ts](src/app/sitemap.xml/route.ts).
 

@@ -65,7 +65,12 @@ test('unavailable storage and invalid stored content are server errors, includin
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('Retry-After'), '5');
     const problem = await res.json();
-    assert.equal(problem.code, 'DATABASE_UNAVAILABLE');
+    assert.equal(problem.code, 'SERVICE_UNAVAILABLE');
+    const { diagnostics } = await import('./dist/middleware/incidents.js');
+    const incident = diagnostics().recent[0];
+    assert.equal(incident.code, 'DATABASE_UNAVAILABLE');
+    assert.equal(incident.requestId, problem.requestId);
+    assert.doesNotMatch(JSON.stringify(incident), /private|since=/);
     assert.equal(problem.requestId, res.headers.get('X-Request-Id'));
     assert.ok(logs.some((line) => line.includes(problem.requestId)));
     assert.doesNotMatch(JSON.stringify(problem), /private/);
@@ -114,4 +119,23 @@ test('admin reset distinguishes failed delivery from a failed database write', a
     throw new MongoNetworkError('unavailable');
   });
   await assert.rejects(manageAccount(req, res), MongoNetworkError);
+});
+
+test('recovery bursts return safe retry instructions without blocking login', async (t) => {
+  const base = await listen(t);
+  const send = (route) =>
+    fetch(base + '/api/auth/' + route, {
+      method: 'POST',
+      headers: { origin: process.env.APP_ORIGIN, 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'invalid' })
+    });
+  for (let i = 0; i < 5; i++) assert.equal((await send('forgot')).status, 400);
+  const blocked = await send('forgot');
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+  assert.equal(blocked.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(blocked.headers.get('x-frame-options'), 'DENY');
+  assert.equal((await send('login')).status, 400);
+  const { diagnostics } = await import('./dist/middleware/incidents.js');
+  assert.ok(diagnostics().limited > 0);
 });

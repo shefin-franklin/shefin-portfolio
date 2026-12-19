@@ -9,6 +9,12 @@ import {
 import { z } from 'zod';
 
 export const requestContext: RequestHandler = (_req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    'Referrer-Policy': 'no-referrer'
+  });
   res.set('X-Request-Id', randomUUID());
   res.set('Cache-Control', 'private, no-store');
   next();
@@ -54,12 +60,17 @@ function classify(err: unknown) {
   return failure(500, 'INTERNAL_ERROR', 'The server could not complete your request.');
 }
 
-export const handleError: ErrorRequestHandler = (err: unknown, req, res, next) => {
-  if (res.headersSent) return next(err);
+export const handleError: ErrorRequestHandler = (err: unknown, req, res, _next) => {
+  if (res.headersSent) {
+    // A streaming response cannot be replaced with an error document.
+    res.destroy();
+    return;
+  }
   if (res.destroyed) return;
   const { status, code, error } = classify(err);
   const requestId = res.get('X-Request-Id');
   if (status >= 500) {
+    res.locals.incidentCode = code;
     // Never log raw URLs, cookies, database messages, input values or provider payloads.
     console.error(
       JSON.stringify({
@@ -73,5 +84,7 @@ export const handleError: ErrorRequestHandler = (err: unknown, req, res, next) =
     );
   }
   if (status === 503) res.set('Retry-After', '5');
-  res.status(status).json({ error, code, requestId });
+  res
+    .status(status)
+    .json({ error, code: status === 503 ? 'SERVICE_UNAVAILABLE' : code, requestId });
 };

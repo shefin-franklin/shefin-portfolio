@@ -21,6 +21,7 @@ export const publishedPortfolio: RequestHandler = async (req, res) => {
         : undefined
   );
   if (site.maintenance) {
+    res.locals.maintenance = true;
     res.set('Retry-After', '60');
     return res.status(503).json({ maintenance: true, revision: site.revision });
   }

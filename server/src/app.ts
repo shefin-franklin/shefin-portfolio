@@ -14,10 +14,16 @@ import { authRoutes, callbacks } from './routes/auth.ts';
 import { dashboard } from './routes/dashboard.ts';
 import { origin } from './config/env.ts';
 import { ping } from './config/database.ts';
+import { observeFailures } from './middleware/incidents.ts';
+import { trafficLimit } from './middleware/limits.ts';
 export const app = express();
 app.disable('x-powered-by');
 if (process.env.RENDER === 'true') app.set('trust proxy', 1);
-app.use(requestContext, audit, announceChanges);
+app.use(requestContext, observeFailures);
+// Reject bursts before parsing bodies or resolving sessions. Keep deployment
+// probes independent of API traffic and allow extra room for shared proxies.
+app.use('/api', trafficLimit(900));
+app.use(audit, announceChanges);
 app.get('/health', async (_req, res) => {
   try {
     await ping();
@@ -37,13 +43,12 @@ app.use(
         .json({ error: 'Send the request as application/json.', code: 'UNSUPPORTED_MEDIA_TYPE' });
     if (origin && req.get('origin') !== origin)
       return res.status(403).json({
-        error:
-          'This site address is not authorized. Open the main site or ask the administrator to check APP_ORIGIN.'
+        error: 'Please open the main site and try again.'
       });
     next();
   },
   cookieParser(),
-  express.json({ limit: '1mb' })
+  express.json({ limit: '1mb', inflate: false })
 );
 
 app.use(
@@ -82,7 +87,7 @@ app.post(
   }),
   contact
 );
-app.post('/api/visit', rateLimit({ windowMs: 60000, limit: 90 }), track);
+app.post('/api/visit', trafficLimit(90), track);
 app.use('/api', dashboard);
 app.use((_req, res) => res.status(404).json({ error: 'Endpoint not found.', code: 'NOT_FOUND' }));
 app.use(handleError);

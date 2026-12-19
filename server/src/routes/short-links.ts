@@ -28,5 +28,5 @@ shortLinks.post('/create', requireAccount, throttle(30), createLink);
 shortLinks.get('/available', requireAccount, throttle(90), available);
 shortLinks.post('/mine', requireAccount, throttle(90), listLinks);
 shortLinks.post('/update', requireAccount, throttle(60), updateLink);
-shortLinks.get('/preview/:slug', resolveLink(false));
-shortLinks.get('/go/:slug', resolveLink(true));
+shortLinks.get('/preview/:slug', throttle(180), resolveLink(false));
+shortLinks.get('/go/:slug', throttle(180), resolveLink(true));

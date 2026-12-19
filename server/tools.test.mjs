@@ -55,6 +55,7 @@ test('site tools and access controls', async (t) => {
   const login = (factor, status = 200) =>
     request('auth/login', 'POST', { email, password, factor }, status, '');
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
+  await tools('health', 'GET', undefined, 403, editor);
   await t.test('user profile edits are private, validated and conflict-safe', async () => {
     const account = (session) => request('auth/me', 'GET', undefined, 200, session);
     const current = await account(editor);
@@ -172,7 +173,9 @@ test('site tools and access controls', async (t) => {
   assert.equal(devices.sessions.length, 2);
   await tools('devices/' + devices.sessions.find((s) => !s.current).id, 'DELETE');
   await tools('devices', 'GET', undefined, 401, other);
-  assert.equal((await tools('health')).database, true);
+  const health = await tools('health');
+  assert.equal(health.database, true);
+  assert.ok(Array.isArray(health.diagnostics.recent));
 
   await t.test('sessions cannot be reused while an invitation is pending', async () => {
     const account = { email: 'editor@example.org' };

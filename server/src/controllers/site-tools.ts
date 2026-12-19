@@ -1,3 +1,4 @@
+import { diagnostics } from '../middleware/incidents.ts';
 import { signal } from '../services/live.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
@@ -270,6 +271,7 @@ export const report: RequestHandler = async (req, res) => {
     );
     const config = mailtrapConfig(process.env);
     return res.json({
+      diagnostics: diagnostics(),
       uptime: Math.floor(process.uptime()),
       database: ok,
       ms: Date.now() - start,

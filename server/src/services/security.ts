@@ -59,8 +59,10 @@ export async function checkFactor(account: Account, code: string) {
 }
 
 export const configureFactor: RequestHandler = async (req, res) => {
-  if (!key)
-    return res.status(503).json({ error: 'Configure a stable JWT_SECRET before enrollment.' });
+  if (!key) {
+    res.locals.incidentCode = 'FACTOR_KEY_UNAVAILABLE';
+    return res.status(503).json({ error: 'Authenticator settings are temporarily unavailable.' });
+  }
   const { action, password, code, challenge } = z
     .object({
       action: z.enum(['start', 'enable', 'disable']),

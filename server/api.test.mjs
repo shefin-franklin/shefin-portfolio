@@ -112,7 +112,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
     body: JSON.stringify({ email: one.email })
   });
   assert.equal(blocked.status, 403);
-  assert.match((await blocked.json()).error, /APP_ORIGIN/);
+  assert.doesNotMatch((await blocked.json()).error, /APP_ORIGIN/);
   await request('products', 'GET', undefined, '', 401);
   await request('auth/signup', 'POST', { ...one, password: 'short' }, '', 400);
   async function issue(email, base = 'auth') {
