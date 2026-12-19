@@ -5,8 +5,7 @@ import { z } from 'zod';
 import { timingSafeEqual } from 'node:crypto';
 import { accounts, accessSettings } from '../config/database.ts';
 import { mailtrapConfig } from '../services/mailtrap.ts';
-import { isAdmin } from '../workflow.ts';
-import { accountKey, address, sessionCookie, teamRole } from '../services/identity.ts';
+import { accountKey, sessionCookie } from '../services/identity.ts';
 import { signIn, options, endSession } from '../services/session.ts';
 import { unauthorized } from '../middleware/auth.ts';
 import { credentials, derive, token } from '../utils/crypto.ts';
@@ -122,18 +121,13 @@ export const logout: RequestHandler = async (req, res) => {
   }
   res.clearCookie(cookie, options).json({ ok: true });
 };
-export const me: RequestHandler = (req, res) =>
-  res.json({
-    name: req.account.name,
-    email: address(req.account),
-    admin: isAdmin(teamRole(req.account)),
-    teamRole: teamRole(req.account)
-  });
 export const changePassword: RequestHandler = async (req, res) => {
   const input = z.object({ current: password, password }).parse(req.body),
     a = req.account;
   if (!timingSafeEqual(await derive(input.current, a.salt), Buffer.from(a.hash, 'hex')))
     return res.status(400).json({ error: 'Current password is incorrect.' });
+  if (input.current === input.password)
+    return res.status(400).json({ error: 'Choose a different password.' });
   const change = await credentials(input.password);
   const { _id } = a;
   const result = await accounts.updateOne(
@@ -143,18 +137,6 @@ export const changePassword: RequestHandler = async (req, res) => {
   if (!result.matchedCount) return unauthorized(res);
   await signIn(req, res, { ...a, ...change });
 };
-export const profile: RequestHandler = async (req, res) => {
-  const name = z.string().trim().min(2).max(50).parse(req.body?.name);
-  const { _id } = req.account;
-  const result = await accounts.updateOne(
-    { _id, version: req.account.version },
-    { $set: { name }, $unset: { firstName: 1, lastName: 1 } }
-  );
-  if (!result.matchedCount) return unauthorized(res);
-  res.locals.changedOwner = req.account.owner;
-  res.json({ name });
-};
-
 export const registrationOpen: RequestHandler = async (req, res, next) => {
   const settings = await accessSettings.findOne({ _id: req.application?.id ?? 'portfolio' });
   if (settings?.inviteOnly)

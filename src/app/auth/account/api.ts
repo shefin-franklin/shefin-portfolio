@@ -1,0 +1,38 @@
+import { fetchResponse, readJson, responseError } from '@/lib/http';
+
+export type Profile = {
+  member: string;
+  revision: string;
+  name: string;
+  email: string;
+  verified: boolean;
+  createdAt?: string;
+  teamRole: string;
+  admin: boolean;
+  photo: string;
+  bio: string;
+  website: string;
+};
+export type DeviceList = {
+  enabled: boolean;
+  configured: boolean;
+  sessions: { id: string; device?: string; current: boolean; started?: string; expires: string }[];
+};
+export async function accountRequest<T>(
+  url: string,
+  method = 'GET',
+  body?: object,
+  signal?: AbortSignal
+) {
+  const response = await fetchResponse(url, {
+    cache: 'no-store',
+    signal,
+    method,
+    ...(method !== 'GET' && {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {})
+    })
+  });
+  if (!response.ok) throw await responseError(response);
+  return readJson<T>(response);
+}

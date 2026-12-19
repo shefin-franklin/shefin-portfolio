@@ -1,5 +1,7 @@
 import { MongoClient, type Document } from 'mongodb';
 export interface Account {
+  personal?: { bio: string; website: string; photo: string };
+  profileVersion?: number;
   factor?: { secret: string; last: number; recovery: string[] };
   firstName?: string;
   lastName?: string;

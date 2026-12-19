@@ -57,7 +57,9 @@ export default function PrivacyPolicy() {
       </p>
       <h2>Accounts and email</h2>
       <p>
-        Each application keeps its own accounts. The service stores your name, email address, a
+        Each application keeps its own accounts. Optional profile photos, bios and websites stay in
+        the account where you save them. Your browser resizes your photo before uploading it. You
+        can remove these details in My account. The service stores your name, email address, a
         salted password hash, verification status, role and session information. Authorised staff
         can manage access and send account messages. Mailtrap processes the recipient address and
         message to deliver invitations, codes and other account emails. We store the browser

@@ -113,11 +113,19 @@ export const configureFactor: RequestHandler = async (req, res) => {
   res.json({ recovery });
 };
 export const devices: RequestHandler = async (req, res) => {
-  const current = digest(req.cookies[sessionCookie()]);
+  res.set('Cache-Control', 'private, no-store');
+  const current = digest(req.cookies[sessionCookie(req.application?.id)]);
   const { _id } = req.account;
   const filter = { email: _id, version: req.account.version, expires: { $gt: new Date() } };
   if (req.method === 'DELETE') {
-    const id = z.string().length(64).parse(req.params.id);
+    if (req.params.id === 'others') {
+      await sessions.deleteMany({ ...filter, _id: { $ne: current } });
+      return res.json({ ok: true });
+    }
+    const id = z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .parse(req.params.id);
     if (id === current) return res.status(400).json({ error: 'Use Sign out for this session.' });
     await sessions.deleteOne({ ...filter, _id: id });
     return res.json({ ok: true });

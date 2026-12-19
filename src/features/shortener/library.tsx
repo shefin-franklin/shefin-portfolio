@@ -10,6 +10,8 @@ import {
   type ShortLink
 } from '../../../server/src/shared/short-links';
 import { loadLinks, request } from './api';
+import { RedirectSelect, redirectLabels } from './redirect-select';
+import type { RedirectMode } from '../../../server/src/shared/short-links';
 import { DownloadCode } from './result-code';
 import s from './shortener.module.css';
 
@@ -38,13 +40,23 @@ export function Actions({ url, disabled }: { url: string; disabled: boolean }) {
         <Icons.copy />
         {message === 'Copied' ? 'Copied' : 'Copy link'}
       </Button>
+      {!disabled && (
+        <a
+          href={url}
+          target='_blank'
+          rel='noopener noreferrer'
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          Open link <Icons.externalLink />
+        </a>
+      )}
       <a
         href={url + '/preview'}
         target='_blank'
         rel='noopener noreferrer'
         className={buttonVariants({ variant: 'outline', size: 'sm' })}
       >
-        Preview <Icons.externalLink />
+        Preview
       </a>
       {share && (
         <Button
@@ -81,7 +93,7 @@ function Item({
   onChange: Change;
   refresh: () => void;
 }) {
-  const [draft, setDraft] = useState<{ version: number; value: string }>();
+  const [draft, setDraft] = useState<{ version: number; value: string; redirect: RedirectMode }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const state = linkState(link);
@@ -100,7 +112,7 @@ function Item({
       // Save against the version we began editing, even after a background refresh.
       const data =
         action === 'edit'
-          ? { destination: draft?.value, version: draft?.version }
+          ? { destination: draft?.value, redirect: draft?.redirect, version: draft?.version }
           : action === 'pause'
             ? { paused: !link.paused }
             : {};
@@ -125,7 +137,7 @@ function Item({
         <strong>{url}</strong>
         <p dir='ltr'>{link.destination}</p>
         <p>
-          {state} · {link.clicks}
+          {state} · {redirectLabels[link.redirect ?? 'instant']} · {link.clicks}
           {link.limit ? ' / ' + link.limit : ''}{' '}
           {(link.limit ?? link.clicks) === 1 ? 'click' : 'clicks'} ·{' '}
           {link.expires ? 'Expires ' + new Date(link.expires).toLocaleString() : 'No expiry'}
@@ -141,7 +153,11 @@ function Item({
               size='sm'
               disabled={busy || !!draft}
               onClick={() => {
-                setDraft({ value: link.destination, version: link.version });
+                setDraft({
+                  value: link.destination,
+                  redirect: link.redirect ?? 'instant',
+                  version: link.version
+                });
                 setError('');
               }}
             >
@@ -187,6 +203,11 @@ function Item({
             inputMode='url'
             value={draft.value}
             onChange={(e) => setDraft({ ...draft, value: e.target.value })}
+          />
+          <RedirectSelect
+            value={draft.redirect}
+            onChange={(redirect) => setDraft({ ...draft, redirect })}
+            compact
           />
           <Button
             size='sm'

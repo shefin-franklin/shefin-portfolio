@@ -173,6 +173,8 @@ export const announceChanges: RequestHandler = (req, res, next) => {
       case '/admin/tools/screens':
         void signal('screens');
         break;
+      case '/devices/:id':
+      case '/factor':
       case '/admin/tools/factor':
       case '/admin/tools/devices/:id':
         void signal('devices', req.account.owner);

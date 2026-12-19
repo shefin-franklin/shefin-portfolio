@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Locked, LockedAccess, signInUrl } from './locked';
 import { IconLock, IconRotateClockwise2, IconArrowUp } from '@tabler/icons-react';
 import { useToolMember } from '../tools/member';
+import { useSearchParams } from 'next/navigation';
 import { CodeLibrary } from './member';
 import { RequestError } from '@/lib/http';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -40,7 +41,8 @@ function Editor({
   refresh,
   failed
 }: { origin: string; projectHref?: string; reset: () => void } & ReturnType<typeof useToolMember>) {
-  const [showCodes, setShowCodes] = useState(false);
+  const params = useSearchParams();
+  const [showCodes, setShowCodes] = useState(params.get('library') === '1');
   const [kind, choose] = useState<Kind>('Link');
   const [drafts, setDrafts] = useState<Partial<Record<Kind, Fields>>>({
     Link: { url: 'https://www.shefin.dev' }

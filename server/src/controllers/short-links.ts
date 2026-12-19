@@ -5,7 +5,12 @@ import { db } from '../config/database.ts';
 import { origin } from '../config/env.ts';
 import { member as currentMember } from '../services/tool-session.ts';
 import { digest, token } from '../utils/crypto.ts';
-import { normalizeDestination, shortSlug, type ShortLink } from '../shared/short-links.ts';
+import {
+  redirectModes,
+  normalizeDestination,
+  shortSlug,
+  type ShortLink
+} from '../shared/short-links.ts';
 
 type RecordData = Omit<ShortLink, 'slug' | 'created' | 'expires'> & {
   _id: string;
@@ -20,7 +25,9 @@ const slug = z.string().trim().toLowerCase().regex(shortSlug);
 const destination = z.string().trim().min(1).max(4096);
 const member = z.string().regex(/^[a-f0-9]{64}$/);
 const guest = z.strictObject({ destination });
+const redirect = z.enum(redirectModes).optional();
 const custom = guest.extend({
+  redirect,
   member,
   slug: slug.optional(),
   expires: z.iso.datetime().nullable(),
@@ -38,7 +45,7 @@ const listing = z.strictObject({
 });
 const identity = z.strictObject({ slug, version: z.number().int().min(1) });
 const change = z.discriminatedUnion('action', [
-  identity.extend({ action: z.literal('edit'), destination }),
+  identity.extend({ action: z.literal('edit'), destination, redirect }),
   identity.extend({ action: z.literal('pause'), paused: z.boolean() }),
   identity.extend({ action: z.literal('delete') })
 ]);
@@ -48,6 +55,7 @@ const changed = { error: 'Account changed. Reload the page.' };
 function summary(row: RecordData): ShortLink {
   return {
     slug: row['_id'],
+    redirect: row.redirect ?? 'instant',
     destination: row.destination,
     created: row.created.toISOString(),
     expires: row.expires?.toISOString() ?? null,
@@ -85,6 +93,7 @@ export const createLink: RequestHandler = async (req, res) => {
     const row: RecordData = {
       _id: options?.slug ?? token().slice(0, 12),
       destination: url,
+      redirect: options?.redirect ?? 'instant',
       created,
       expires,
       clicks: 0,
@@ -135,7 +144,10 @@ export const updateLink: RequestHandler = async (req, res) => {
   const row = await links.findOneAndUpdate(
     { ...filter, ...withinLimits },
     {
-      $set: action.action === 'pause' ? { paused: action.paused } : { destination: url! },
+      $set:
+        action.action === 'pause'
+          ? { paused: action.paused }
+          : { destination: url!, ...(action.redirect && { redirect: action.redirect }) },
       $inc: { version: 1 }
     },
     { returnDocument: 'after' }
@@ -167,15 +179,33 @@ export function resolveLink(count: boolean): RequestHandler {
     // Include its revision in the atomic claim so an edit cannot swap the target.
     const version = z.coerce.number().int().positive().optional().parse(req.query.version);
     const filter = { _id: name.data, paused: false, ...withinLimits, ...(version && { version }) };
-    const row =
-      count && req.method !== 'HEAD'
-        ? await links.findOneAndUpdate(
-            filter,
-            { $inc: { clicks: 1 } },
-            { returnDocument: 'after', projection: { destination: 1, version: 1 } }
-          )
-        : await links.findOne(filter, { projection: { destination: 1, version: 1 } });
-    if (row) return res.json({ destination: row.destination, version: row.version });
+    const projection = { destination: 1, version: 1, redirect: 1 };
+    const claim = count && req.method !== 'HEAD';
+    // An unreviewed countdown or confirmation only displays the destination.
+    // The versioned follow-up performs the single counted redirect.
+    const gated = { redirect: { $in: ['countdown', 'confirm'] as const } };
+    const row = claim
+      ? await links.findOneAndUpdate(
+          version ? filter : { ...filter, $nor: [gated] },
+          { $inc: { clicks: 1 } },
+          { returnDocument: 'after', projection }
+        )
+      : await links.findOne(filter, { projection });
+    if (row)
+      return res.json({
+        destination: row.destination,
+        version: row.version,
+        ...(!claim && row.redirect && row.redirect !== 'instant' && { redirect: row.redirect })
+      });
+    if (claim && !version) {
+      const pending = await links.findOne({ ...filter, ...gated }, { projection });
+      if (pending)
+        return res.json({
+          destination: pending.destination,
+          version: pending.version,
+          redirect: pending.redirect
+        });
+    }
     const entry = await links.findOne(
       { _id: name.data },
       { projection: { paused: 1, version: 1 } }

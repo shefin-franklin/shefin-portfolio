@@ -1,0 +1,267 @@
+.page {
+  width: min(64rem, 100% - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 3.4vw, 3rem) 0 5rem;
+  overflow-wrap: anywhere;
+}
+.heading,
+.row,
+.device,
+.tabs,
+.tools a,
+.form label span {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.heading,
+.form label span {
+  justify-content: space-between;
+}
+.heading {
+  margin-bottom: 1.8rem;
+}
+.page .heading h1,
+.page .recovery h1 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.page .layout h2 {
+  font-size: 1.26rem;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.page p,
+.meta,
+.device span,
+.form small {
+  color: var(--sub);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  font-weight: 400;
+}
+.page h2 + p,
+.row + p {
+  margin-top: 0.32rem;
+}
+.layout,
+.sidebar,
+.profile,
+.names,
+.form,
+.form label,
+.recovery {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.35rem;
+}
+.layout {
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.05fr);
+  align-items: start;
+}
+.panel,
+.identity,
+.tools,
+.recovery {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius)*1.6);
+  min-width: 0;
+}
+.identity {
+  text-align: center;
+  padding: 0 1rem 1.4rem;
+  overflow: hidden;
+}
+.banner {
+  overflow: hidden;
+  position: relative;
+  margin: 0 -1rem;
+  height: 6rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15%;
+  color: var(--primary-foreground);
+  background:
+    radial-gradient(
+        color-mix(in srgb, var(--primary-foreground) 19%, transparent) 1px,
+        transparent 1px
+      )
+      0 0/6px 6px,
+    var(--primary);
+}
+.banner:after,
+.banner:before {
+  content: '';
+  position: absolute;
+  inset: auto 40% -3rem -8%;
+  height: 7rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  transform: rotate(14deg);
+  opacity: 0.24;
+}
+.banner:after {
+  inset: auto -8% -3rem 40%;
+  transform: rotate(-14deg);
+}
+.identity .avatar {
+  width: 5.4rem;
+  height: 5.4rem;
+  border: 5px solid var(--panel);
+  margin: -2.8rem auto 0.65rem;
+  font-size: 1.55rem;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+}
+.meta {
+  margin-top: 0.85rem;
+}
+.tools {
+  padding: 1.15rem 1.3rem 0.8rem;
+}
+.page .layout .tools h2 {
+  font-size: 1rem;
+  margin-bottom: 0.6rem;
+}
+.tools a {
+  font-size: 0.94rem;
+  padding: 0.72rem 0;
+  border-top: 1px solid var(--line);
+}
+.tools svg {
+  width: 18px;
+  color: var(--sub);
+}
+.tools a svg:last-child {
+  margin-left: auto;
+}
+.tools a:hover svg {
+  color: var(--ink);
+}
+.panel {
+  padding: clamp(1rem, 2.4vw, 1.85rem);
+}
+.tabs {
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid var(--line);
+  gap: 0.45rem;
+}
+.profile {
+  padding-top: 1.4rem;
+}
+.row,
+.device {
+  flex-wrap: wrap;
+}
+.names {
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.form label {
+  font-size: 0.92rem;
+  font-weight: 500;
+  gap: 0.42rem;
+}
+.form input,
+.form textarea {
+  min-height: 2.6rem;
+  font-weight: 400;
+}
+.form textarea {
+  min-height: 6.2rem;
+  resize: vertical;
+}
+.form input[readonly] {
+  color: var(--sub);
+}
+.form small {
+  font-size: 0.8rem;
+}
+.page [role='alert'] {
+  color: var(--ink);
+  margin-top: 0.5rem;
+}
+.device,
+.password {
+  border-top: 1px solid var(--line);
+  padding-top: 1.2rem;
+}
+.device > div {
+  flex: 1 1 12rem;
+}
+.device > span {
+  color: var(--ink);
+}
+.password form {
+  max-width: none;
+}
+.recovery {
+  max-width: 29rem;
+  margin: auto;
+  padding: 1.75rem;
+}
+.recovery pre,
+.form code {
+  padding: 1rem;
+  background: var(--bg);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+@media (max-width: 850px) {
+  .names {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs button {
+    padding: 0 0.45rem;
+  }
+}
+@media (max-width: 730px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .sidebar {
+    display: contents;
+  }
+  .identity {
+    padding-bottom: 1rem;
+  }
+  .banner {
+    height: 4.4rem;
+  }
+  .tools {
+    grid-row: 3;
+  }
+  .heading {
+    margin-bottom: 1rem;
+  }
+  .tabs {
+    justify-content: space-between;
+    gap: 0.25rem;
+  }
+  .tabs button {
+    flex: 1;
+  }
+  .form input,
+  .form textarea {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 410px) {
+  .tabs button svg {
+    display: none;
+  }
+  .tabs button {
+    font-size: 0.81rem;
+    padding: 0 0.25rem;
+  }
+  .row {
+    gap: 0.4rem;
+  }
+}

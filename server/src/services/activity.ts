@@ -71,13 +71,12 @@ export const audit: RequestHandler = (req, res, next) => {
     if (typeof path !== 'string' || path === '/admin/tools/notices' || path.endsWith('/updates'))
       return;
     const action =
-      ['/admin/reviews', '/admin/accounts/:id', '/admin/tools/factor'].includes(path) &&
+      ['/admin/reviews', '/admin/accounts/:id', '/admin/tools/factor', '/factor'].includes(path) &&
       verbs.has(req.body?.action)
         ? ' · ' + req.body.action
         : '';
     // Keep content, messages, credentials, codes and session tokens out of the log.
-    const target =
-      path === '/admin/tools/devices/:id' ? '' : String(req.params?.id ?? '').slice(0, 12);
+    const target = path.endsWith('/devices/:id') ? '' : String(req.params?.id ?? '').slice(0, 12);
     void record(
       actor ?? 'System',
       req.method + ' ' + path + action,

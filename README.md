@@ -64,13 +64,23 @@ npm run test:qr
 npm run build
 ```
 
+## My account
+
+Open [My account](https://www.shefin.dev/auth/account) from the header or select your name in either tool. Signed-out visitors return to the account page after signing in. Each registered application keeps its accounts and sessions separate.
+
+- **Profile** lets you update your name, add a private bio and website, and upload or remove a photo. Use a JPEG, PNG or WebP file up to 2 MB. The browser resizes it before upload. A conflicting edit in another tab prompts you to reload the latest details. Email and role are read-only here.
+- **Security** lets you change your password and set up an authenticator. Save the six recovery codes privately before signing back in. Each code works once. Keep the server’s `JWT_SECRET` stable so existing authenticator keys remain usable.
+- **Devices** shows sign-in and expiry times. Revoke one session or sign out all other devices. Use **Sign out** for this browser.
+- Portfolio accounts have shortcuts to **My links** and **My QR codes**. Accounts for other applications stay within their application.
+
 ## URL shortener
 
 Open [the shortener](https://www.shefin.dev/url-shortener) or choose **Open shortener** on its [project page](https://www.shefin.dev/projects/url-shortener). Every address follows `https://www.shefin.dev/url-shortener/<slug>`. Use public HTTPS destinations only. Anyone with a link can read its target, including query parameters and fragments.
 
 - **Guests** get random names that expire in seven days. Copy the link, download a QR code or remove the link before leaving the result screen.
 - **Signed-in users** can choose a unique name of 3–48 letters, digits and single hyphens between words. Names are lowercased. Leave the field empty to use a random name. Set a local expiry date, a duration or a limit of 1–1,000,000 clicks. By default an account link has no expiry or click limit.
-- **My links** lets you search by slug, view counts, edit a destination, pause, resume or permanently delete your links. Edits keep the original address, QR code and counters. Deleted names remain reserved.
+- **Redirect immediately** is the default for new and existing links. Signed-in creators can instead choose **Redirect after 5 seconds** or **Wait for confirmation**. The countdown pauses when the tab is hidden. Recipients can pause it, resume it or continue manually. The explicit `/preview` address always waits for confirmation.
+- **My links** lets you search by slug, view counts, edit a destination or redirect setting, pause, resume or permanently delete your links. Edits keep the original address, QR code and counters. Deleted names remain reserved.
 - **Recipients** can append `/preview` to review the address before opening it. If the owner edits the link before they continue, the updated destination appears for review. A regular redirect counts once, including repeat visits and bots that follow links. Preview pages, HEAD requests and detected prefetches use no clicks.
 
 Deploy the Express API first. Keep `APP_ORIGIN` and the frontend’s public origin aligned. The API creates the MongoDB indexes and adds the editable project once on startup. It preserves existing entries, drafts and later deletions. If a project review is pending or the portfolio is full, resolve that first and restart the API. The administrator can also use **Add sample entries**. Keep the demo URL set to `https://www.shefin.dev/url-shortener` for the project’s launch button.
@@ -155,7 +165,7 @@ The script creates a missing portfolio or appends missing slugs. It preserves ex
 | --- | --- |
 | Owner | All Admin permissions, plus the ability to appoint, remove and manage Admins. Only verified Portfolio addresses in `ADMIN_EMAILS` can be Owners. The dashboard protects these accounts from changes by other accounts. |
 | Admin | Edit the portfolio, publish posts and projects, manage site settings, applications and User accounts. Admins cannot change roles or manage other Admins or Owners. |
-| User | Update their own profile and password and sign out. No dashboard access. |
+| User | Manage their profile, password, authenticator, devices and personal tool libraries. No dashboard access. |
 
 To change a role, sign in as an Owner and select **Portfolio → Authentication → Manage → Edit details**. Choose **Admin** or **User** under **Portfolio role** and save. Resolve pending email changes first. A role change ends existing sessions and invalidates password reset links. Dashboard access requires a confirmed email and an active account. To change Owners, edit `ADMIN_EMAILS` on the API server and restart the API. Keep at least one verified Owner configured.
 

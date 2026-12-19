@@ -101,6 +101,17 @@ export function Showcase({
           {!auth && (
             <div className={styles.links}>
               <ThemePicker {...theme} />
+              {section !== 'qr' && section !== 'url-shortener' && (
+                <Link
+                  href='/auth/account'
+                  prefetch={false}
+                  title='My account'
+                  aria-label='My account'
+                  className={buttonVariants({ variant: 'outline', size: 'icon' })}
+                >
+                  <IconUserCircle size={18} />
+                </Link>
+              )}
               {github && (
                 <a
                   className={buttonVariants({ variant: 'outline', size: 'sm' })}

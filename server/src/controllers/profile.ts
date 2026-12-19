@@ -1,0 +1,93 @@
+import type { RequestHandler } from 'express';
+import { z } from 'zod';
+import { accounts, type Account } from '../config/database.ts';
+import { address, teamRole } from '../services/identity.ts';
+import { member } from '../services/tool-session.ts';
+import { isAdmin } from '../workflow.ts';
+import { digest } from '../utils/crypto.ts';
+import { normalizeDestination } from '../shared/short-links.ts';
+
+const name = z
+  .string()
+  .trim()
+  .min(2)
+  .max(50)
+  .regex(/^[^\p{Cc}\p{Bidi_Control}]+$/u);
+const details = z.strictObject({
+  name,
+  revision: z.string().length(64),
+  bio: z
+    .string()
+    .trim()
+    .max(160)
+    .regex(/^[^\p{Bidi_Control}]*$/u),
+  website: z
+    .string()
+    .trim()
+    .max(512)
+    .refine((value) => !value || !!normalizeDestination(value)),
+  photo: z
+    .string()
+    .max(100000)
+    .regex(/^(?:data:image\/(?:webp;base64,UklGR|png;base64,iVBORw0KGgo)[a-zA-Z0-9+/]+=*)?$/)
+});
+// Keep older name-only clients working. Never accept email, role or verification
+// flags from a profile form. Those belong to the account administration flow.
+const patch = z.union([details, z.strictObject({ name })]);
+function revision(account: Account) {
+  return digest(JSON.stringify([account.owner, account.name, account.profileVersion]));
+}
+export const me: RequestHandler = (req, res) => {
+  const a = req.account;
+  res.set('Cache-Control', 'private, no-store').json({
+    member: member(req),
+    name: a.name,
+    email: address(a),
+    admin: isAdmin(teamRole(a)),
+    teamRole: teamRole(a),
+    verified: !!a.emailVerifiedAt,
+    createdAt: a.createdAt,
+    revision: revision(a),
+    bio: a.personal?.bio ?? '',
+    website: a.personal?.website ?? '',
+    photo: a.personal?.photo ?? ''
+  });
+};
+export const profile: RequestHandler = async (req, res) => {
+  const data = patch.parse(req.body);
+  const account = req.account;
+  const { _id } = account;
+  const stale = () =>
+    res
+      .status(409)
+      .json({ error: 'Your profile changed. Reload the latest details before saving.' });
+  if ('revision' in data && data.revision !== revision(account)) return stale();
+  const changes =
+    'revision' in data
+      ? {
+          personal: {
+            bio: data.bio,
+            website: normalizeDestination(data.website) ?? '',
+            photo: data.photo
+          }
+        }
+      : {};
+  // A separate revision lets profile edits update other tabs without revoking sessions.
+  const updated = await accounts.findOneAndUpdate(
+    {
+      _id,
+      version: account.version,
+      name: account.name,
+      profileVersion: account.profileVersion ?? { $exists: false }
+    },
+    {
+      $set: { name: data.name, ...changes },
+      $inc: { profileVersion: 1 },
+      $unset: { firstName: 1, lastName: 1 }
+    },
+    { returnDocument: 'after' }
+  );
+  if (!updated) return stale();
+  res.locals.changedOwner = updated.owner;
+  res.json({ name: updated.name, revision: revision(updated) });
+};

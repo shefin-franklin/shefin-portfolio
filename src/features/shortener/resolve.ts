@@ -24,9 +24,14 @@ export async function resolveShortLink(
       7000
     );
     if (!res.ok) return { status: res.status };
-    const { destination, version } = await readJson<{ destination: string; version: number }>(res);
+    const { destination, version, redirect } = await readJson<{
+      destination: string;
+      version: number;
+      redirect?: 'countdown' | 'confirm';
+    }>(res);
     const url = normalizeDestination(destination, origin);
-    if (url && Number.isSafeInteger(version) && version > 0) return { status: 200, url, version };
+    if (url && Number.isSafeInteger(version) && version > 0)
+      return { status: 200, url, version, redirect };
   } catch {
     // Never replay a failed claim. The server may have counted it already.
   }

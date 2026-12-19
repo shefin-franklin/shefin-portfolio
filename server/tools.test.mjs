@@ -55,6 +55,66 @@ test('site tools and access controls', async (t) => {
   const login = (factor, status = 200) =>
     request('auth/login', 'POST', { email, password, factor }, status, '');
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
+  await t.test('user profile edits are private, validated and conflict-safe', async () => {
+    const account = (session) => request('auth/me', 'GET', undefined, 200, session);
+    const current = await account(editor);
+    const patch = {
+      revision: current.revision,
+      name: 'Updated member',
+      bio: 'Example bio',
+      website: 'example.org',
+      photo: ''
+    };
+    for (const invalid of [
+      { admin: true },
+      { email: 'owner@example.org' },
+      { website: 'javascript:alert(1)' },
+      { photo: 'https://example.org/a.png' },
+      { bio: 'x'.repeat(161) }
+    ]) {
+      await request('auth/me', 'PATCH', { ...patch, ...invalid }, 400, editor);
+    }
+    await request('auth/me', 'PATCH', patch, 200, editor);
+    await request('auth/me', 'PATCH', patch, 409, editor);
+    const saved = await account(editor);
+    assert.equal(saved.bio, patch.bio);
+    assert.equal(saved.website, 'https://example.org/');
+    assert.equal(saved.admin, false);
+    assert.equal(saved.verified, true);
+    assert.notEqual(saved.revision, current.revision);
+    await request('auth/me', 'PATCH', { name: 'Tester' }, 200, editor);
+    assert.equal((await account(editor)).bio, patch.bio);
+    await request('auth/password', 'POST', { password, current: password }, 400, editor);
+  });
+  await t.test('user session revocation is scoped and preserves this browser', async () => {
+    const access = () =>
+      request('auth/login', 'POST', { email: 'editor@example.org', password }, 200, '');
+    const another = await access();
+    const separate = await request(
+      'auth/login',
+      'POST',
+      { email: 'admin@example.org', password },
+      200,
+      ''
+    );
+    const list = async (session) =>
+      (await request('auth/devices', 'GET', undefined, 200, session)).sessions;
+    const rows = await list(editor);
+    assert.equal(rows.length, 2);
+    const current = rows.find((d) => d.current);
+    await request('auth/devices/' + current.id, 'DELETE', {}, 400, editor);
+    await request('auth/devices/' + (await list(separate))[0].id, 'DELETE', {}, 200, editor);
+    await request('auth/devices/' + rows.find((d) => !d.current).id, 'DELETE', {}, 200, editor);
+    await request('auth/me', 'GET', undefined, 401, another);
+    const third = await access();
+    await request('auth/devices/others', 'DELETE', {}, 200, editor);
+    assert.equal((await list(editor)).length, 1);
+    await request('auth/me', 'GET', undefined, 401, third);
+    await request('auth/me', 'GET', undefined, 200, separate);
+    await request('auth/devices', 'GET', undefined, 401, '');
+    const setup = await request('auth/factor', 'POST', { action: 'start', password }, 200, editor);
+    assert.ok(setup.secret && setup.challenge);
+  });
   await tools('history', 'GET', undefined, 403, editor);
   await tools('notices', 'GET', undefined, 403, editor);
   cookie = await login();

@@ -36,7 +36,10 @@ export function normalizeDestination(input: string, origin?: string) {
     return null;
   }
 }
+export const redirectModes = ['instant', 'countdown', 'confirm'] as const;
+export type RedirectMode = (typeof redirectModes)[number];
 export type ShortLink = {
+  redirect?: RedirectMode;
   slug: string;
   destination: string;
   created: string;

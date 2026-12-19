@@ -1186,6 +1186,23 @@
   }
 }
 
+@media (max-width: 400px) {
+  .showcase header .wrap {
+    gap: 6px;
+  }
+  .showcase header nav {
+    gap: 10px;
+    font-size: 0.8rem;
+  }
+  .showcase header .links {
+    gap: 5px;
+  }
+  .showcase header .links a[aria-label='GitHub'] {
+    padding: 0;
+    width: 32px;
+    height: 32px;
+  }
+}
 .showcase header nav [aria-current] {
   color: var(--ink);
   text-decoration: underline;

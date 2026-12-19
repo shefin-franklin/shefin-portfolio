@@ -17,6 +17,9 @@ import {
   linkState
 } from '../../../server/src/shared/short-links';
 import { request, loadLinks, type Created } from './api';
+import { RedirectSelect, redirectLabels } from './redirect-select';
+import { useSearchParams } from 'next/navigation';
+import type { RedirectMode } from '../../../server/src/shared/short-links';
 import { LinkArt } from './art';
 import { ResultCode } from './result-code';
 import { Actions, Library } from './library';
@@ -81,13 +84,15 @@ function Editor({
   const client = useQueryClient();
   const [destination, setDestination] = useState('');
   const [slug, setSlug] = useState('');
+  const [redirect, setRedirect] = useState<RedirectMode>('instant');
   const [duration, setDuration] = useState('');
   const [until, setUntil] = useState('');
   const [limit, setLimit] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState<Created>();
-  const [showLibrary, setShowLibrary] = useState(false);
+  const params = useSearchParams();
+  const [showLibrary, setShowLibrary] = useState(params.get('library') === '1');
   const [now, tick] = useState(() => Date.now());
   const [checked, check] = useState('');
   useEffect(() => {
@@ -140,6 +145,7 @@ function Editor({
     setLimit('');
     setUntil('');
     setDuration('');
+    setRedirect('instant');
     setCreated(undefined);
     setError('');
   }
@@ -163,6 +169,7 @@ function Editor({
           ? {
               destination: url,
               member,
+              redirect,
               slug: slug || undefined,
               expires: end ? new Date(end).toISOString() : null,
               limit: limit ? Number(limit) : null
@@ -345,6 +352,7 @@ function Editor({
                     </>
                   )}
                 </div>
+                {member && <RedirectSelect value={redirect} onChange={setRedirect} />}
                 {invalidLimit && <p role='alert'>Enter a whole number between 1 and 1,000,000.</p>}
                 {duration === 'custom' && (
                   <label htmlFor='expiry'>
@@ -395,6 +403,7 @@ function Editor({
                     </>
                   )}
                 </p>
+                <p>{redirectLabels[receipt.redirect ?? 'instant']}</p>
                 {current.isError && (
                   <p role='alert'>
                     Couldn’t refresh link status.{' '}

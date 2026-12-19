@@ -58,16 +58,21 @@ function Field({ label, recovery, type = 'text', ...props }: FieldProps) {
 export function AuthForm({
   mode,
   returnTo,
-  application
+  application,
+  onPasswordChanged
 }: {
   mode: keyof typeof copy;
   returnTo?: string;
   application?: Application;
+  onPasswordChanged?: () => void;
 }) {
   const { api, base } = authPaths(application);
   // Never accept an arbitrary redirect from the query string.
   const tool =
-    !application && (returnTo === '/qr' || returnTo === '/url-shortener') ? returnTo : '';
+    !application &&
+    (returnTo === '/auth/account' || returnTo === '/qr' || returnTo === '/url-shortener')
+      ? returnTo
+      : '';
   const suffix = tool ? '?next=' + tool : '';
   const [factor, showFactor] = useState(false);
   const [busy, pending] = useState(false);
@@ -194,6 +199,7 @@ export function AuthForm({
         inform('If an account exists, a reset link will arrive shortly. Check your inbox.');
       else if (change) {
         form.reset();
+        onPasswordChanged?.();
         inform('Password updated. Other sessions have ended.');
       } else
         window.location.replace(
@@ -240,7 +246,7 @@ export function AuthForm({
           {application.name}
         </div>
       )}
-      <h1>{verifying ? 'Verify your email' : title}</h1>
+      {change ? <h2>{title}</h2> : <h1>{verifying ? 'Verify your email' : title}</h1>}
       {verifying ? (
         <>
           <p className='wrap-anywhere'>
@@ -293,12 +299,14 @@ export function AuthForm({
         </>
       ) : (
         <p>
-          {tool && login
-            ? 'Sign in to continue to the ' +
-              (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
-            : application && login
-              ? 'Enter your email and password to continue.'
-              : description}
+          {tool === '/auth/account' && login
+            ? 'Sign in to manage your profile and devices.'
+            : tool && login
+              ? 'Sign in to continue to the ' +
+                (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
+              : application && login
+                ? 'Enter your email and password to continue.'
+                : description}
         </p>
       )}
       <fieldset hidden={verifying} disabled={busy} className='min-w-0'>

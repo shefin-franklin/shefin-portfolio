@@ -16,14 +16,12 @@ async function redirectLink(request: Request, { params }: Context) {
     request.headers.has('next-router-prefetch') ||
     /prefetch/i.test(request.headers.get('sec-purpose') || request.headers.get('purpose') || '');
   if (prefetch) return new Response(null, { status: 204, headers });
-  const result = await resolveShortLink(
-    slug,
-    origin,
-    request.method === 'GET',
-    new URL(request.url).searchParams.get('reviewed')
-  );
+  const reviewed = new URL(request.url).searchParams.get('reviewed');
+  const result = await resolveShortLink(slug, origin, request.method === 'GET', reviewed);
   if (result.url) {
-    headers.set('Location', result.url);
+    const gate = origin + shortPath + '/' + slug + '/preview';
+    const next = result.redirect === 'countdown' ? gate + '?start=' + result.version : gate;
+    headers.set('Location', !reviewed && result.redirect ? next : result.url);
     return new Response(null, { status: 302, headers });
   }
   if (request.method === 'HEAD' || !shortSlug.test(slug) || result.status >= 500)

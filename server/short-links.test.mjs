@@ -90,6 +90,38 @@ test('URL shortener', async (t) => {
   const get = (path, method = 'GET') => fetch(api + 'short-links/' + path, { method });
   const create = { member, destination, slug: 'docs-guide', expires: null, limit: 2 };
   const links = db.collection('short_links');
+  await t.test('redirect modes only spend a click on the final versioned redirect', async () => {
+    const slug = 'review-first';
+    const config = { ...create, slug, redirect: 'countdown', limit: 1 };
+    assert.equal((await post('guest', { destination, redirect: 'confirm' })).status, 400);
+    assert.equal((await post('create', { ...config, redirect: 'unexpected' }, cookie)).status, 400);
+    assert.equal((await post('create', config, cookie)).status, 201);
+    const open = () => get('go/' + slug);
+    for (const path of ['go/', 'preview/']) {
+      assert.deepEqual(await (await get(path + slug)).json(), {
+        destination,
+        version: 1,
+        redirect: 'countdown'
+      });
+    }
+    const change = await post(
+      'update',
+      { slug, action: 'edit', version: 1, redirect: 'confirm', destination },
+      cookie
+    );
+    assert.equal((await change.json()).clicks, 0);
+    assert.equal((await get('go/' + slug + '?version=1')).status, 409);
+    assert.equal((await (await open()).json()).redirect, 'confirm');
+    assert.deepEqual(await (await get('go/' + slug + '?version=2')).json(), {
+      destination,
+      version: 2
+    });
+    assert.equal((await open()).status, 410);
+    const old = await post('create', { ...create, slug: 'before-migration' }, cookie);
+    assert.equal(old.status, 201);
+    await links.updateOne({ _id: 'before-migration' }, { $unset: { redirect: 1 } });
+    assert.deepEqual(await (await get('go/before-migration')).json(), { destination, version: 1 });
+  });
   await t.test('only public HTTPS destinations, no credentials or recursive links', async () => {
     const { normalizeDestination } = await import('./dist/shared/short-links.js');
     for (const invalid of [
