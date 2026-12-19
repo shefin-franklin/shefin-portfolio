@@ -1,0 +1,27 @@
+name: Portfolio recovery drill
+on:
+  schedule:
+    - cron: '31 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --include=dev
+        working-directory: server
+      - run: npm run compile && node --test tools.test.mjs
+        working-directory: server
