@@ -148,6 +148,7 @@
   padding: clamp(1rem, 2.4vw, 1.85rem);
 }
 .tabs {
+  flex-wrap: wrap;
   padding-bottom: 1.2rem;
   border-bottom: 1px solid var(--line);
   gap: 0.45rem;
@@ -293,4 +294,30 @@
 .connection strong {
   font-size: 0.95rem;
   font-weight: 500;
+}
+.overview > div {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.5rem 0;
+}
+.overview > div + div {
+  border-top: 1px solid var(--line);
+}
+.overview li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0;
+}
+.overview small {
+  color: var(--sub);
+}
+
+@media (max-width: 540px) {
+  .tabs:has(button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }

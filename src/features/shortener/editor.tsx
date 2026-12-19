@@ -22,7 +22,8 @@ import { RedirectSelect, redirectLabels } from './redirect-select';
 import { useSearchParams } from 'next/navigation';
 import type { RedirectMode } from '../../../server/src/shared/short-links';
 import { LinkArt } from './art';
-import { ResultCode } from './result-code';
+import dynamic from 'next/dynamic';
+const ResultCode = dynamic(() => import('./result-code').then((m) => m.ResultCode));
 import { Actions, Library } from './library';
 import s from './shortener.module.css';
 

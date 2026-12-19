@@ -15,11 +15,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { thumbnail } from '@/lib/thumbnail';
 import { normalizeDestination } from '../../../../server/src/shared/short-links';
 import { accountRequest, type Profile } from './api';
-import { Security } from './security';
+import dynamic from 'next/dynamic';
+import { Overview } from './overview';
+const Security = dynamic(() => import('./security').then((m) => m.Security));
 import s from './account.module.css';
 
-const panels = ['Profile', 'Security', 'Devices'] as const;
-const symbols = [Icons.user, Icons.lock, Icons.laptop];
+const panels = ['Overview', 'Profile', 'Security', 'Devices'] as const;
+const symbols = [Icons.dashboard, Icons.user, Icons.lock, Icons.laptop];
 
 export function Account({ application }: { application?: Application }) {
   const { api, base } = authPaths(application);
@@ -40,7 +42,15 @@ export function Account({ application }: { application?: Application }) {
   const signIn = () => window.location.replace(login);
   // Activating an authenticator invalidates even this session. Keep the one-time
   // recovery codes in this view until the user has had a chance to save them.
-  useLiveUpdates(suspended || !me.data ? null : api + '/me/updates', refresh, undefined, refresh);
+  useLiveUpdates(
+    suspended || !me.data ? null : api + '/me/updates' + (application ? '' : '?tool=overview'),
+    (topics) => {
+      if (topics.has('identity')) refresh();
+      else void client.invalidateQueries({ queryKey: ['account', api, 'overview'] });
+    },
+    undefined,
+    refresh
+  );
   useEffect(() => {
     if (!suspended && me.error instanceof RequestError && [401, 403].includes(me.error.status))
       window.location.replace(login);
@@ -102,7 +112,7 @@ function Workspace({
   changing: boolean;
 }) {
   const { api, base } = authPaths(application);
-  const [panel, setPanel] = useState<(typeof panels)[number]>('Profile');
+  const [panel, setPanel] = useState<(typeof panels)[number]>(application ? 'Profile' : 'Overview');
   const [draft, setDraft] = useState<Profile>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -251,7 +261,7 @@ function Workspace({
               {profile.admin && (
                 <Link onClick={leave} href='/admin'>
                   <Icons.dashboard />
-                  Dashboard
+                  Admin dashboard
                   <Icons.arrowRight />
                 </Link>
               )}
@@ -261,6 +271,7 @@ function Workspace({
         <div className={s.panel}>
           <div className={s.tabs} role='group' aria-label='Account settings'>
             {panels.map((name, i) => {
+              if (application && name === 'Overview') return null;
               const Icon = symbols[i];
               return (
                 <button
@@ -280,7 +291,9 @@ function Workspace({
               );
             })}
           </div>
-          {panel === 'Profile' ? (
+          {panel === 'Overview' ? (
+            <Overview member={profile.member} leave={leave} />
+          ) : panel === 'Profile' ? (
             <form
               className={s.profile}
               onSubmit={(event) => {

@@ -1,4 +1,11 @@
-import { load, commit, collection, observeSchedule, type State } from './portfolio-store.ts';
+import {
+  checkpoint,
+  load,
+  commit,
+  collection,
+  observeSchedule,
+  type State
+} from './portfolio-store.ts';
 import { record } from './activity.ts';
 
 export function due(now = new Date()) {
@@ -81,11 +88,29 @@ export function startScheduler() {
   }
   const unsubscribe = observeSchedule(arm);
   refresh();
+  // Retry a failed check the next hour. Idempotent across server replicas.
+  let nextBackup = 0;
+  let backingUp = false;
+  async function backup() {
+    if (backingUp || Date.now() < nextBackup) return;
+    backingUp = true;
+    try {
+      await checkpoint();
+      nextBackup = new Date().setUTCHours(24, 0, 0, 0);
+    } catch {
+      console.error('Portfolio backup verification failed');
+    } finally {
+      backingUp = false;
+    }
+  }
+  void backup();
+  const daily = setInterval(backup, 3600000).unref();
   const fallback = setInterval(advanceNow, 5000).unref();
   return () => {
     stopped = true;
     unsubscribe();
     clearTimeout(timer);
+    clearInterval(daily);
     clearInterval(fallback);
   };
 }

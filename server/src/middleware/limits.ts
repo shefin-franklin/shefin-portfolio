@@ -1,3 +1,4 @@
+import { sharedLimit } from '../middleware/shared-limit.ts';
 import { rateLimit } from 'express-rate-limit';
 import { digest } from '../utils/crypto.ts';
 export function trafficLimit(limit: number) {
@@ -11,8 +12,9 @@ export function trafficLimit(limit: number) {
 }
 
 // Limit expensive password operations separately from session reads.
-function emailLimit(limit: number) {
+function emailLimit(scope: string, limit: number) {
   return rateLimit({
+    ...sharedLimit(scope),
     windowMs: 15 * 60000,
     limit,
     keyGenerator: (req) => {
@@ -24,14 +26,15 @@ function emailLimit(limit: number) {
     message: { error: 'Too many attempts. Try again in 15 minutes.' }
   });
 }
-export const throttle = emailLimit(12);
+export const throttle = emailLimit('throttle', 12);
 // Recovery requests must not exhaust the password sign-in quota.
-export const recoveryLimit = emailLimit(5);
-export const resetLimit = emailLimit(10);
-export const sendLimit = emailLimit(6);
-export const signupLimit = emailLimit(12);
+export const recoveryLimit = emailLimit('recoveryLimit', 5);
+export const resetLimit = emailLimit('resetLimit', 10);
+export const sendLimit = emailLimit('sendLimit', 6);
+export const signupLimit = emailLimit('signupLimit', 12);
 
 export const adminLimit = rateLimit({
+  ...sharedLimit('admin'),
   windowMs: 60000,
   limit: 30,
   keyGenerator: (req) => req.account.owner,

@@ -14,7 +14,8 @@ import {
 import { loadLinks, request } from './api';
 import { RedirectSelect, redirectLabels } from './redirect-select';
 import type { RedirectMode } from '../../../server/src/shared/short-links';
-import { DownloadCode } from './result-code';
+import dynamic from 'next/dynamic';
+const DownloadCode = dynamic(() => import('./result-code').then((m) => m.DownloadCode));
 import s from './shortener.module.css';
 
 export function Actions({ url, disabled }: { url: string; disabled: boolean }) {

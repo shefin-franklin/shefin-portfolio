@@ -61,7 +61,10 @@ export const audit: RequestHandler = (req, res, next) => {
     if (req.method === 'GET' && !res.locals.auditActor && res.statusCode < 500) return;
     // The private library uses POST so account identifiers and search terms
     // stay out of URLs. Its periodic refreshes are reads, not admin actions.
-    if (['/api/short-links/mine', '/api/qr/mine'].includes(req.path) && res.statusCode < 400)
+    if (
+      ['/api/auth/overview', '/api/short-links/mine', '/api/qr/mine'].includes(req.path) &&
+      res.statusCode < 400
+    )
       return;
     // Only authenticated identities or an address proven by a successful login/reset.
     const actor = req.account?.email ?? res.locals.auditActor;

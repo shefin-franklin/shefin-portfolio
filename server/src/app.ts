@@ -1,3 +1,4 @@
+import { sharedLimit } from './middleware/shared-limit.ts';
 import { announceChanges, watchScreens } from './services/live.ts';
 import { audit } from './services/activity.ts';
 import { track, contact, readScreens } from './controllers/site-tools.ts';
@@ -24,7 +25,7 @@ app.use(requestContext, observeFailures);
 // probes independent of API traffic and allow extra room for shared proxies.
 app.use('/api', trafficLimit(900));
 app.use(audit, announceChanges);
-app.get('/health', async (_req, res) => {
+app.get(['/health', '/api/health'], async (_req, res) => {
   try {
     await ping();
     res.json({ status: 'ok' });
@@ -65,6 +66,7 @@ app.post(
   rateLimit({
     message: { error: 'Too many requests. Please try again later.' },
     windowMs: 900000,
+    ...sharedLimit('demo'),
     limit: 12
   }),
   enterDemo
@@ -82,6 +84,7 @@ app.post(
   '/api/contact',
   rateLimit({
     windowMs: 900000,
+    ...sharedLimit('contact'),
     limit: 5,
     message: { error: 'Please wait before sending another enquiry.' }
   }),

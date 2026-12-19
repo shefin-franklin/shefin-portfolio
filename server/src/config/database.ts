@@ -94,6 +94,10 @@ export async function connect() {
       .createIndex({ expires: 1 }, { partialFilterExpression: { guestHash: { $exists: true } } }),
     db.collection('qr_codes').createIndex({ creator: 1, created: -1, _id: -1 }),
     db.collection('activity').createIndex({ at: -1 }),
+    db.collection('activity').createIndex({ app: 1, at: -1 }),
+    db.collection('inbox').createIndex({ at: -1, _id: -1 }),
+    db.collection('visits').createIndex({ day: 1 }),
+    db.collection('rate_limits').createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
 
     db.collection('applications').createIndex({ owner: 1, key: 1 }, { unique: true }),
     db.collection('oauth_flows').createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),

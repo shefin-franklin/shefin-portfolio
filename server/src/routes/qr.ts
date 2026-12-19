@@ -1,3 +1,4 @@
+import { sharedLimit } from '../middleware/shared-limit.ts';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { requireAccount } from '../middleware/auth.ts';
@@ -11,8 +12,9 @@ import {
   openCode,
   revokeCode
 } from '../controllers/qr.ts';
-const throttle = (limit: number) =>
+const throttle = (limit: number, scope?: string) =>
   rateLimit({
+    ...(scope && sharedLimit(scope)),
     windowMs: 60000,
     limit,
     standardHeaders: true,
@@ -35,9 +37,9 @@ qrRoutes.get(
   },
   toolSession
 );
-qrRoutes.post('/create', throttle(20), requireAccount, createCode);
+qrRoutes.post('/create', throttle(20, 'qr-create'), requireAccount, createCode);
 qrRoutes.post('/mine', throttle(90), requireAccount, listCodes);
-qrRoutes.post('/pause', throttle(40), requireAccount, pauseCode);
+qrRoutes.post('/pause', throttle(40, 'qr-pause'), requireAccount, pauseCode);
 qrRoutes.post('/status', throttle(180), statusCode);
 qrRoutes.post('/open', throttle(90), openCode);
-qrRoutes.post('/revoke', throttle(20), requireAccount, revokeCode);
+qrRoutes.post('/revoke', throttle(20, 'qr-revoke'), requireAccount, revokeCode);

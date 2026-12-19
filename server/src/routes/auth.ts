@@ -1,3 +1,5 @@
+import { workspace } from '../controllers/workspace.ts';
+import { sharedLimit } from '../middleware/shared-limit.ts';
 import { watchRegistration, watchIdentity } from '../services/live.ts';
 import { rateLimit } from 'express-rate-limit';
 import * as oauth from '../controllers/oauth.ts';
@@ -19,19 +21,20 @@ import { requireAccount } from '../middleware/auth.ts';
 export const authRoutes = Router();
 // Rate-limit each stage separately so that completing a sign-in does not
 // spend the same quota again for the callback and factor prompt.
-const oauthLimit = () =>
+const oauthLimit = (scope: string) =>
   rateLimit({
     windowMs: 60000,
+    ...sharedLimit(scope),
     limit: 20,
     legacyHeaders: false,
     standardHeaders: true,
     message: { error: 'Try again in a minute.' }
   });
-authRoutes.get('/oauth/:provider/start', oauthLimit(), oauth.start);
+authRoutes.get('/oauth/:provider/start', oauthLimit('oauth-start'), oauth.start);
 export const callbacks = Router();
-callbacks.get('/oauth/:provider/callback', oauthLimit(), oauth.callback);
-callbacks.get('/oauth/pending', oauthLimit(), oauth.pending);
-callbacks.post('/oauth/finish', oauthLimit(), oauth.finish);
+callbacks.get('/oauth/:provider/callback', oauthLimit('oauth-callback'), oauth.callback);
+callbacks.get('/oauth/pending', oauthLimit('oauth-pending'), oauth.pending);
+callbacks.post('/oauth/finish', oauthLimit('oauth-finish'), oauth.finish);
 authRoutes.get(
   '/tool-session',
   (req, res, next) => {
@@ -55,6 +58,7 @@ authRoutes.post('/login', trafficLimit(40), throttle, auth.login);
 authRoutes.post('/forgot', trafficLimit(15), recoveryLimit, auth.forgot);
 authRoutes.post('/reset', trafficLimit(20), resetLimit, auth.reset);
 authRoutes.post('/logout', auth.logout);
+authRoutes.post('/overview', trafficLimit(60), requireAccount, workspace);
 authRoutes.get('/me', requireAccount, me);
 authRoutes.post('/password', requireAccount, throttle, auth.changePassword);
 authRoutes.patch('/me', requireAccount, profile);

@@ -78,12 +78,20 @@ Owners and admins can open **Site settings → System health** to see the last t
 
 The API limits each source IP to 900 requests per minute before body parsing. Smaller independent limits cover sign-in, email, recovery, QR and short-link actions. Respect the `Retry-After` header on HTTP 429. Clients should send uncompressed JSON up to 1 MB. Keep health probes on `/health`.
 
-Limits are per process. Check how your hosting proxy forwards client addresses. If several visitors share one proxy address, they can share a quota. Apply additional per-client limits at Cloudflare for multi-instance deployments and restrict direct origin access. Only trust verified proxy hops.
+In production, MongoDB shares per-account authentication limits, OAuth stage limits, demo, contact and admin action quotas, link creation and edits, and QR creation, pause and revocation limits. Counters expire automatically and contain hashed keys. Protected actions fail closed if the counter store is unavailable. Set `SHARED_RATE_LIMITS=true` to exercise this locally. General IP limits and public read limits remain per process to keep normal page loads independent of quota writes. Check how your hosting proxy forwards client addresses. If several visitors share one proxy address, they can share a quota. Apply additional per-client limits at Cloudflare for multi-instance deployments and restrict direct origin access. Only trust verified proxy hops.
+
+## Monitoring and recovery
+
+- **Portfolio uptime** in GitHub Actions checks the homepage and `/api/health` every 15 minutes with three attempts. Enable Actions and failed workflow notifications in GitHub. Scheduled runs can be delayed. After deploying the API and frontend, run the workflow manually to confirm connectivity. The existing direct API `/health` probe still works.
+- Each API startup and the first hourly check after midnight UTC save and verify the current stored portfolio revision. Unchanged revisions renew their 30-day retention. Failed checks retry hourly. Pre-edit backups continue independently. Restore through **Site settings → Backups**.
+- **Portfolio recovery drill** runs every Monday in a disposable MongoDB service using test data. It checks snapshot reads, expiration, stale writes and restoration. It never accesses production. These snapshots share the portfolio database and cover approved portfolio content only. Enable separate database-provider backups for full disaster recovery, including accounts and tool data.
+- The API creates indexes at startup for inbox ordering, activity by application and date, visit day ranges and quota expiration. The workspace reuses creator and creation-time indexes for both tools.
 
 ## My account
 
 Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.
 
+- **Overview** combines your latest three short links and QR codes with active counts, clicks and scans. Open a library to manage individual items. Totals cover retained links and unexpired managed codes. Static codes generated locally are private to the browser. Tool changes refresh the overview through the existing account update connection.
 - **Profile** lets you update your name, add a private bio and website, and upload or remove a photo. Use a JPEG, PNG or WebP file up to 2 MB. The browser resizes it before upload. A conflicting edit in another tab prompts you to reload the latest details. Email and role are read-only here.
 - **Security** lets you change your password and set up an authenticator. Save the six recovery codes privately before signing back in. Each code works once. Keep the server’s `JWT_SECRET` stable so existing authenticator keys remain usable.
 - **Devices** shows sign-in and expiry times. Revoke one session or sign out all other devices. Use **Sign out** for this browser.

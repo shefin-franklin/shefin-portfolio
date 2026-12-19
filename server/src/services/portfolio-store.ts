@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { pagePath } from '../shared/page-head.ts';
 import { publicDates, type PageDates } from './public-dates.ts';
 import { publicPage, type PublicView, type PublicPage } from '../shared/public-page.ts';
@@ -159,6 +160,32 @@ export function observeSchedule(listener: (state: State) => void) {
     if (onCommit === listener) onCommit = undefined;
   };
 }
+// The current revision may stay unchanged for months. Renew its retention
+// without duplicating large documents or overwriting the original content.
+async function saveSnapshot(site: Portfolio, at: Date) {
+  await backups.updateOne(
+    { _id: site.revision },
+    {
+      $setOnInsert: { site, at },
+      $max: { expires: new Date(at.getTime() + 30 * 86400000) }
+    },
+    { upsert: true }
+  );
+}
+
+export async function checkpoint() {
+  const doc = await collection.findOne(
+    { _id: 'site' },
+    { projection: { submissions: 0, history: 0 }, timeoutMS: 10000 }
+  );
+  if (!doc) return;
+  const site = parseStored(doc);
+  await saveSnapshot(site, new Date());
+  const stored = await backups.findOne({ _id: site.revision }, { timeoutMS: 10000 });
+  if (!stored || !isDeepStrictEqual(parseStored(stored.site), site))
+    throw new StoredPortfolioError('Invalid snapshot');
+}
+
 // Only the writer that still owns this revision may publish and wake readers.
 export async function commit(state: State) {
   const { revision } = state.approved;
@@ -167,13 +194,7 @@ export async function commit(state: State) {
     // Write the previous approved version before replacing it. Concurrent
     // writers share the same immutable snapshot for the same revision.
     const at = new Date();
-    await backups.updateOne(
-      { _id: revision },
-      {
-        $setOnInsert: { site: state.original, at, expires: new Date(at.getTime() + 30 * 86400000) }
-      },
-      { upsert: true }
-    );
+    await saveSnapshot(state.original, at);
     const modified = publicDates(state.original, state.approved, state.modified, at);
     const write = await collection.replaceOne(
       { _id: 'site', revision },

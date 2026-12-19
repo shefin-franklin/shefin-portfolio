@@ -29,6 +29,15 @@ test('site tools and access controls', async (t) => {
     await db.dropDatabase();
     await client.close();
   });
+  await t.test('two limiter instances share a window and reset before TTL cleanup', async () => {
+    const { mongoStore } = await import('./dist/middleware/shared-limit.js');
+    const a = mongoStore('test'),
+      b = mongoStore('test');
+    const results = await Promise.all([a.increment('same'), b.increment('same')]);
+    assert.deepEqual(results.map((x) => x.totalHits).toSorted(), [1, 2]);
+    await db.collection('rate_limits').updateMany({}, { $set: { expires: new Date(0) } });
+    assert.equal((await b.increment('same')).totalHits, 1);
+  });
   const identity = await credentials(password);
   for (const address of [email, 'editor@example.org', 'admin@example.org'])
     await accounts.insertOne({
@@ -56,6 +65,34 @@ test('site tools and access controls', async (t) => {
     request('auth/login', 'POST', { email, password, factor }, status, '');
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
   await tools('health', 'GET', undefined, 403, editor);
+  await t.test(
+    'workspace respects account scope and excludes secrets and exhausted codes',
+    async () => {
+      const member = (await request('auth/me', 'GET', undefined, 200, editor)).member;
+      const { owner } = await accounts.findOne({ email: 'editor@example.org' });
+      const base = { creator: owner, created: new Date(), expires: null, paused: false };
+      const codes = db.collection('qr_codes');
+      await codes.insertMany([
+        { ...base, label: 'Open', remaining: null, opens: 2, ciphertext: 'secret' },
+        { ...base, label: 'Used', remaining: 0, opens: 3 }
+      ]);
+      const links = db.collection('short_links');
+      await links.insertMany([
+        { ...base, _id: 'one', limit: 2, clicks: 1, destination: 'secret' },
+        { ...base, _id: 'two', limit: null, clicks: 5, creator: 'another' }
+      ]);
+      const overview = (id, status) =>
+        request('auth/overview', 'POST', { member: id }, status, editor);
+      await overview('changed', 409);
+      const data = await overview(member, 200);
+      assert.equal(data.links.active, 1);
+      assert.equal(data.links.count, 1);
+      assert.equal(data.qr.count, 2);
+      assert.doesNotMatch(JSON.stringify(data), /secret|Used|two/);
+      await codes.deleteMany({});
+      await links.deleteMany({});
+    }
+  );
   await t.test('user profile edits are private, validated and conflict-safe', async () => {
     const account = (session) => request('auth/me', 'GET', undefined, 200, session);
     const current = await account(editor);
@@ -459,6 +496,16 @@ test('site tools and access controls', async (t) => {
     }
   );
 
+  await t.test('scheduled checkpoint is readable and idempotent', async () => {
+    const { checkpoint } = await import('./dist/services/portfolio-store.js');
+    const current = await collection.findOne({ _id: 'site' });
+    assert.ok(current);
+    await checkpoint();
+    await checkpoint();
+    const saved = await tools('history/' + current.revision);
+    assert.equal(saved.site.revision, current.revision);
+    assert.equal(saved.site.name, current.name);
+  });
   await t.test(
     'expired backups cannot be viewed or restored while awaiting TTL removal',
     async () => {
