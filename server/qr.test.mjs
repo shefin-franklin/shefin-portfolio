@@ -20,11 +20,11 @@ test('QR projects, access checks and atomic scan limits', async (t) => {
     'QR project migration preserves admin changes and does not re-add deletions',
     async () => {
       const { initial } = await import('./dist/portfolio-defaults.js');
-      const { seedQrProject } = await import('./dist/services/seed-qr.js');
+      const { seedQrProject } = await import('./dist/services/seed-projects.js');
       const { load, commit, collection, backups } =
         await import('./dist/services/portfolio-store.js');
       const { qrEntry } = await import('./dist/shared/qr-project.js');
-      const other = { ...initial.projects[1], title: 'Editor changes' };
+      const other = { ...initial.projects[2], title: 'Editor changes' };
       await collection.insertOne({ _id: 'site', ...initial, projects: [other], revision: 12 });
       await seedQrProject();
       await seedQrProject();

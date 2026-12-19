@@ -4,9 +4,20 @@ import { siteOrigin } from '@/app/site-origin';
 import { getSite, offline } from '@/features/portfolio/public-site';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { MaintenanceState } from '@/components/status-states';
-import { qrProject, isQrProject } from './project';
+import { qrProject, isQrProject } from '../qr/project';
+import { shortenerProject, isShortener } from '../../../server/src/shared/shortener-project';
+type Tool = 'qr' | 'shortener';
+const configs = { qr: qrProject, shortener: shortenerProject };
 
-function describe(origin: string, name: string) {
+function describe(origin: string, name: string, tool: Tool) {
+  if (tool === 'shortener')
+    return {
+      url: origin + shortenerProject.app,
+      title: 'Free URL Shortener with Custom Links | ' + name,
+      description:
+        'Shorten a web address and download a QR code. Sign in for custom slugs, editable destinations, expiration dates, click limits and a personal link library.',
+      image: origin + shortenerProject.image
+    };
   return {
     url: origin + qrProject.app,
     title: 'Free QR Code Generator with Logo | ' + name,
@@ -15,15 +26,15 @@ function describe(origin: string, name: string) {
     image: origin + qrProject.image
   };
 }
-export async function qrMetadata(): Promise<Metadata> {
-  const [site, origin] = await Promise.all([getSite('qr'), siteOrigin()]);
-  const { title, description, url, image } = describe(origin, site.name);
+export async function toolMetadata(tool: Tool): Promise<Metadata> {
+  const [site, origin] = await Promise.all([getSite(tool), siteOrigin()]);
+  const { title, description, url, image } = describe(origin, site.name, tool);
   const images = [
     {
       url: image,
       width: 1200,
       height: 630,
-      alt: 'QR code generator with design controls and a live preview'
+      alt: configs[tool].title + ' with a live preview'
     }
   ];
   return {
@@ -42,15 +53,18 @@ export async function qrMetadata(): Promise<Metadata> {
   };
 }
 
-export async function QrPage({
+export async function ToolPage({
+  tool,
   render
 }: {
+  tool: Tool;
   render: (origin: string, projectHref?: string) => React.ReactNode;
 }) {
-  const [site, origin] = await Promise.all([getSite('qr'), siteOrigin()]);
-  const { title, description, url, image } = describe(origin, site.name);
-  const appUrl = origin + qrProject.app;
-  const project = site.projects.find(isQrProject);
+  const [site, origin] = await Promise.all([getSite(tool), siteOrigin()]);
+  const { title, description, url, image } = describe(origin, site.name, tool);
+  const config = configs[tool];
+  const appUrl = origin + config.app;
+  const project = site.projects.find(tool === 'qr' ? isQrProject : isShortener);
   const projectHref = project ? '/projects/' + project.slug : undefined;
   const author = {
     '@type': 'Person',
@@ -63,7 +77,7 @@ export async function QrPage({
     ['Projects', origin + '/projects'],
     ...(project ? [[project.title, origin + projectHref]] : [])
   ];
-  breadcrumbs.push(['Generator', appUrl]);
+  breadcrumbs.push([tool === 'qr' ? 'Generator' : 'Shortener', appUrl]);
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -83,23 +97,33 @@ export async function QrPage({
         '@type': 'WebApplication',
         '@id': appUrl + '#app',
         url: appUrl,
-        name: qrProject.title,
-        description: qrProject.summary,
+        name: config.title,
+        description: config.summary,
         author,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript',
         screenshot: image,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        featureList: [
-          'Custom QR codes with logos',
-          'PNG and SVG downloads',
-          'Live scan checks',
-          'Password protection for all QR types',
-          'Multi-link lists with HTTPS destinations',
-          'Scan limits, expiration dates and revocation',
-          'Personal QR library with pause, resume and open counts'
-        ]
+        featureList:
+          tool === 'shortener'
+            ? [
+                'Custom slugs',
+                'Link previews',
+                'Click limits and expiry',
+                'Destination editing',
+                'QR downloads',
+                'Aggregate click counts'
+              ]
+            : [
+                'Custom QR codes with logos',
+                'PNG and SVG downloads',
+                'Live scan checks',
+                'Password protection for all QR types',
+                'Multi-link lists with HTTPS destinations',
+                'Scan limits, expiration dates and revocation',
+                'Personal QR library with pause, resume and open counts'
+              ]
       },
       {
         '@type': 'BreadcrumbList',

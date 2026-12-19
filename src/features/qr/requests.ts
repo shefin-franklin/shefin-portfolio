@@ -3,18 +3,7 @@ import { credentialsFor, seal, unseal } from './secure';
 
 export type Status = { locked: boolean; remaining: number | null; expires: string | null };
 export type Issued = Status & { id: string; url: string; paused: boolean };
-export type Member = { id: string; name: string };
 export type RecordSummary = Omit<Issued, 'url'> & { label: string; created: string; opens: number };
-
-export async function session(signal?: AbortSignal) {
-  const response = await fetchResponse('/api/qr/session', { cache: 'no-store', signal });
-  if (response.status === 401) return null;
-  if (!response.ok) throw await responseError(response);
-  const result = await readJson<Member | null>(response);
-  if (result !== null && (!/^[a-f0-9]{64}$/.test(result?.id) || typeof result?.name !== 'string'))
-    throw Error('Unable to verify account.');
-  return result;
-}
 
 async function post(action: string, body: object) {
   const response = await fetchResponse('/api/qr/' + action, {

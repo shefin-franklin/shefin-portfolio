@@ -28,6 +28,18 @@ export default function PrivacyPolicy() {
         processes your email address and our response to deliver replies. We keep up to 20 replies
         with each enquiry until it expires or is deleted.
       </p>
+      <h2>Short links</h2>
+      <p>
+        Short links are public. Anyone with a link can see its destination. Avoid private addresses,
+        access tokens and personal information. We store the destination, settings, creation time
+        and a total click count. The shortener does not keep a list of visitors.
+      </p>
+      <p>
+        Guest links expire after seven days. You can remove yours from the result screen before
+        leaving. The server clears expired guest destinations during its hourly cleanup. Signed-in
+        links stay in your account, including after expiry, until you delete the link or the account
+        is removed. We keep the slug reserved after removal so an old address cannot be reassigned.
+      </p>
       <h2>QR codes</h2>
       <p>
         Direct codes contain the information you enter. Anyone who scans one can read it. For online

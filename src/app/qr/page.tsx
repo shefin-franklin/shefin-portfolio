@@ -1,12 +1,13 @@
 import QueryProvider from '@/components/layout/query-provider';
 import { Studio } from '@/features/qr/studio';
-import { QrPage, qrMetadata } from '@/features/qr/public-page';
+import { ToolPage, toolMetadata } from '@/features/tools/public-page';
 
-export const generateMetadata = qrMetadata;
+export const generateMetadata = () => toolMetadata('qr');
 
 export default function Generator() {
   return (
-    <QrPage
+    <ToolPage
+      tool='qr'
       render={(origin, projectHref) => (
         <QueryProvider>
           <Studio origin={origin} projectHref={projectHref} />

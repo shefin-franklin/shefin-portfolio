@@ -76,6 +76,10 @@ export async function connect() {
     ...['portfolio_backups', 'activity', 'visits', 'inbox', 'live_versions', 'qr_codes'].map(
       (name) => db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
     ),
+    db.collection('short_links').createIndex({ creator: 1, created: -1, _id: -1 }),
+    db
+      .collection('short_links')
+      .createIndex({ expires: 1 }, { partialFilterExpression: { guestHash: { $exists: true } } }),
     db.collection('qr_codes').createIndex({ creator: 1, created: -1, _id: -1 }),
     db.collection('activity').createIndex({ at: -1 }),
 

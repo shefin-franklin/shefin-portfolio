@@ -1,3 +1,4 @@
+import { shortenerProject } from '../../../server/src/shared/shortener-project.ts';
 import { qrProject } from '../qr/project.ts';
 import { entryParagraphs, entryTopics } from '../../../server/src/shared/entries.ts';
 import { pagePath } from '../../../server/src/shared/page-head.ts';
@@ -43,6 +44,7 @@ export function renderLlms(
     '',
     `- [About ${plain(name)}](${origin}/)`,
     `- [All projects](${origin}/projects)`,
+    `- [URL shortener](${origin}${shortenerProject.app}) — ${shortenerProject.summary}`,
     `- [QR code generator](${origin}${qrProject.app}) — ${qrProject.summary}`,
     `- [All posts](${origin}/blog)`
   );

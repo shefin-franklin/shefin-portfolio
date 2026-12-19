@@ -84,7 +84,11 @@ export function Showcase({
               <Link href='/#about'>About</Link>
               <Link
                 href='/projects'
-                aria-current={section === 'projects' || section === 'qr' ? 'location' : undefined}
+                aria-current={
+                  section === 'projects' || section === 'qr' || section === 'url-shortener'
+                    ? 'location'
+                    : undefined
+                }
               >
                 Projects
               </Link>

@@ -13,6 +13,7 @@ export type Snapshot = { _id: number; at: Date; expires: Date; site: Portfolio }
 export const backups = db.collection<Snapshot>('portfolio_backups');
 type Stored = Portfolio & {
   _id: string;
+  shortenerSeeded?: boolean;
   qrSeeded?: boolean;
   window?: Window;
   modified?: PageDates;
@@ -34,8 +35,9 @@ export async function load() {
   const doc = await collection.findOne({ _id: 'site' });
   const approved = parseStored(doc ?? initial);
   return {
-    // New portfolios already include the generator. Keep the marker outside
+    // New portfolios include both tools. Keep migration markers outside
     // editable data and backups so deletion or restoration never reseeds it.
+    shortenerSeeded: !doc || !!doc.shortenerSeeded,
     qrSeeded: !doc || !!doc.qrSeeded,
     window: doc?.window,
     modified: doc?.modified ?? {},
@@ -157,6 +159,7 @@ export async function commit(state: State) {
       { _id: 'site', revision },
       {
         ...state.approved,
+        shortenerSeeded: state.shortenerSeeded,
         qrSeeded: state.qrSeeded,
         modified,
         ...(state.window && { window: state.window }),

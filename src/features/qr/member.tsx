@@ -1,45 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { requestMessage } from '@/lib/http';
 import { Button } from '@/components/ui/button';
-import { library, pause, revoke, session, type Issued } from './requests';
+import { library, pause, revoke, type Issued } from './requests';
 import s from './studio.module.css';
-
-// Keep credentials in the existing HTTP-only cookie. Recheck on session events,
-// on returning to a tab and before exporting advanced artwork.
-export function useQrMember() {
-  const {
-    data: member,
-    isError: failed,
-    refetch
-  } = useQuery({
-    queryKey: ['qr-session'],
-    queryFn: ({ signal }) => session(signal),
-    retry: false,
-    gcTime: 0,
-    staleTime: 0,
-    networkMode: 'always',
-    refetchInterval: 60000
-  });
-  const refresh = async () => {
-    const result = await refetch({ cancelRefetch: false });
-    return result.isSuccess ? result.data : null;
-  };
-  useLiveUpdates(member ? '/api/auth/me/updates' : null, refresh, undefined, refresh);
-  useEffect(() => {
-    const check = () => {
-      void refetch({ cancelRefetch: false });
-    };
-    window.addEventListener('focus', check);
-    window.addEventListener('pageshow', check);
-    return () => {
-      window.removeEventListener('focus', check);
-      window.removeEventListener('pageshow', check);
-    };
-  }, [refetch]);
-  return { member, failed, refresh };
-}
 
 export function CodeLibrary({
   member,

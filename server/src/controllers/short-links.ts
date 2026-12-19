@@ -1,0 +1,193 @@
+import type { RequestHandler } from 'express';
+import { MongoServerError } from 'mongodb';
+import { z } from 'zod';
+import { db } from '../config/database.ts';
+import { origin } from '../config/env.ts';
+import { member as currentMember } from '../services/tool-session.ts';
+import { digest, token } from '../utils/crypto.ts';
+import { normalizeDestination, shortSlug, type ShortLink } from '../shared/short-links.ts';
+
+type RecordData = Omit<ShortLink, 'slug' | 'created' | 'expires'> & {
+  _id: string;
+  created: Date;
+  expires: Date | null;
+  creator?: string;
+  guestHash?: string;
+};
+const links = db.collection<RecordData>('short_links');
+const day = 86400000;
+const slug = z.string().trim().toLowerCase().regex(shortSlug);
+const destination = z.string().trim().min(1).max(4096);
+const member = z.string().regex(/^[a-f0-9]{64}$/);
+const guest = z.strictObject({ destination });
+const custom = guest.extend({
+  member,
+  slug: slug.optional(),
+  expires: z.iso.datetime().nullable(),
+  limit: z.number().int().min(1).max(1000000).nullable()
+});
+const listing = z.strictObject({
+  member,
+  exact: z.boolean().optional(),
+  page: z.number().int().min(0).max(100000),
+  search: z
+    .string()
+    .trim()
+    .max(48)
+    .regex(/^[a-z0-9-]*$/)
+});
+const identity = z.strictObject({ slug, version: z.number().int().min(1) });
+const change = z.discriminatedUnion('action', [
+  identity.extend({ action: z.literal('edit'), destination }),
+  identity.extend({ action: z.literal('pause'), paused: z.boolean() }),
+  identity.extend({ action: z.literal('delete') })
+]);
+const invalid = { error: 'Enter a public HTTPS website without credentials or a custom port.' };
+const conflict = { error: 'This slug is taken. Choose another one.' };
+const changed = { error: 'Account changed. Reload the page.' };
+function summary(row: RecordData): ShortLink {
+  return {
+    slug: row['_id'],
+    destination: row.destination,
+    created: row.created.toISOString(),
+    expires: row.expires?.toISOString() ?? null,
+    clicks: row.clicks,
+    paused: row.paused,
+    limit: row.limit,
+    version: row.version
+  };
+}
+
+// Deleted slugs stay reserved so old printed links can never point at a new
+// owner's content. Discard the target, account and counters on removal.
+const tombstone = [{ $replaceWith: { _id: '$_id', removed: true } }];
+export const removeAccountLinks = (creator: string) => links.updateMany({ creator }, tombstone);
+export const clearGuestLinks = () =>
+  links.updateMany({ guestHash: { $exists: true }, expires: { $lte: new Date() } }, tombstone);
+
+export const createLink: RequestHandler = async (req, res) => {
+  const options = req.account ? custom.parse(req.body) : null;
+  const input = options ?? guest.parse(req.body);
+  if (options && options.member !== currentMember(req)) return res.status(409).json(changed);
+  const url = normalizeDestination(input.destination, origin);
+  if (!url) return res.status(400).json(invalid);
+  const created = new Date();
+  const expires = options
+    ? options.expires
+      ? new Date(options.expires)
+      : null
+    : new Date(created.getTime() + 7 * day);
+  if (expires && expires <= created)
+    return res.status(400).json({ error: 'Choose a future expiry date.' });
+  const key = options ? null : token();
+  // The unique MongoDB _id index arbitrates concurrent requests for the same name.
+  for (let i = 0; i < 4; i++) {
+    const row: RecordData = {
+      _id: options?.slug ?? token().slice(0, 12),
+      destination: url,
+      created,
+      expires,
+      clicks: 0,
+      limit: options?.limit ?? null,
+      paused: false,
+      version: 1,
+      ...(key ? { guestHash: digest(key) } : { creator: req.account.owner })
+    };
+    try {
+      await links.insertOne(row);
+      return res.status(201).json({ link: summary(row), ...(key && { key }) });
+    } catch (error) {
+      if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
+      if (options?.slug) return res.status(409).json(conflict);
+    }
+  }
+  res.status(503).json({ error: 'No link available. Please try again.' });
+};
+export const available: RequestHandler = async (req, res) => {
+  const name = slug.parse(req.query.slug);
+  res.json({ available: !(await links.findOne({ _id: name }, { projection: { _id: 1 } })) });
+};
+export const listLinks: RequestHandler = async (req, res) => {
+  const { page, search, member, exact } = listing.parse(req.body);
+  if (member !== currentMember(req)) return res.status(409).json(changed);
+  const rows = await links
+    .find({
+      creator: req.account.owner,
+      ...(search && { _id: exact ? search : { $regex: search } })
+    })
+    .sort({ created: -1, _id: -1 })
+    .skip(page * 10)
+    .limit(11)
+    .toArray();
+  res.json({ items: rows.slice(0, 10).map(summary), more: rows.length > 10 });
+};
+
+export const updateLink: RequestHandler = async (req, res) => {
+  const action = change.parse(req.body);
+  const filter = { _id: action.slug, creator: req.account.owner, version: action.version };
+  const stale = { error: 'Link changed or unavailable. Refresh your library.' };
+  if (action.action === 'delete') {
+    const result = await links.updateOne(filter, tombstone);
+    return result.matchedCount ? res.status(204).end() : res.status(409).json(stale);
+  }
+  const url = action.action === 'edit' ? normalizeDestination(action.destination, origin) : null;
+  if (action.action === 'edit' && !url) return res.status(400).json(invalid);
+  const row = await links.findOneAndUpdate(
+    { ...filter, ...withinLimits },
+    {
+      $set: action.action === 'pause' ? { paused: action.paused } : { destination: url! },
+      $inc: { version: 1 }
+    },
+    { returnDocument: 'after' }
+  );
+  if (!row) return res.status(409).json(stale);
+  res.json(summary(row));
+};
+export const removeGuest: RequestHandler = async (req, res) => {
+  const { slug: name, key } = z.strictObject({ slug, key: member }).parse(req.body);
+  const result = await links.updateOne({ _id: name, guestHash: digest(key) }, tombstone);
+  if (!result.matchedCount) return res.status(404).json({ error: 'Link unavailable.' });
+  res.status(204).end();
+};
+const withinLimits = {
+  $expr: {
+    $and: [
+      { $or: [{ $eq: ['$expires', null] }, { $gt: ['$expires', '$$NOW'] }] },
+      { $or: [{ $eq: ['$limit', null] }, { $lt: ['$clicks', '$limit'] }] }
+    ]
+  }
+};
+// Preview requests and HEAD checks never claim a click. Each redirect is
+// authorized and counted in one write, including the final available click.
+export function resolveLink(count: boolean): RequestHandler {
+  return async (req, res) => {
+    const name = slug.safeParse(req.params.slug);
+    if (!name.success) return res.status(404).json({ error: 'Link not found.' });
+    // A visitor continuing from a preview must see the address they reviewed.
+    // Include its revision in the atomic claim so an edit cannot swap the target.
+    const version = z.coerce.number().int().positive().optional().parse(req.query.version);
+    const filter = { _id: name.data, paused: false, ...withinLimits, ...(version && { version }) };
+    const row =
+      count && req.method !== 'HEAD'
+        ? await links.findOneAndUpdate(
+            filter,
+            { $inc: { clicks: 1 } },
+            { returnDocument: 'after', projection: { destination: 1, version: 1 } }
+          )
+        : await links.findOne(filter, { projection: { destination: 1, version: 1 } });
+    if (row) return res.json({ destination: row.destination, version: row.version });
+    const entry = await links.findOne(
+      { _id: name.data },
+      { projection: { paused: 1, version: 1 } }
+    );
+    if (!entry) return res.status(404).json({ error: 'Link not found.' });
+    if (version && version !== entry.version)
+      return res.status(409).json({ error: 'Link changed. Review its destination again.' });
+    if (
+      entry.paused &&
+      (await links.findOne({ _id: name.data, ...withinLimits }, { projection: { _id: 1 } }))
+    )
+      return res.status(423).json({ error: 'Link paused.' });
+    res.status(410).json({ error: 'Link expired or removed.' });
+  };
+}

@@ -1,3 +1,4 @@
+import { shortenerEntry } from './shared/shortener-project.ts';
 import { qrEntry } from './shared/qr-project.ts';
 import { defaultChristmas, defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
 
@@ -16,6 +17,7 @@ export const initial: Portfolio = {
   contact: 'Visit my GitHub profile',
   contactUrl: 'https://github.com/shefin-franklin',
   projects: [
+    { ...shortenerEntry },
     { ...qrEntry },
     {
       title: 'My portfolio and publishing dashboard',

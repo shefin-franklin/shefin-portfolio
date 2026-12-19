@@ -1,4 +1,5 @@
 import type { RequestHandler, Request, Response } from 'express';
+import { removeAccountLinks } from './short-links.ts';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { accounts, db, sessions, type Account } from '../config/database.ts';
@@ -276,7 +277,11 @@ export const manageAccount: RequestHandler = async (req, res) => {
     if (!(await accounts.deleteOne(filter)).deletedCount) return stale(res);
     const { _id } = account;
     await sessions.deleteMany({ email: _id });
-    if (!account.appId) await db.collection('qr_codes').deleteMany({ creator: account.owner });
+    if (!account.appId)
+      await Promise.all([
+        db.collection('qr_codes').deleteMany({ creator: account.owner }),
+        removeAccountLinks(account.owner)
+      ]);
   } else {
     const result = await accounts.updateOne(filter, {
       $set: { version: token(), ...(action !== 'revoke' && { suspended: action === 'suspend' }) },

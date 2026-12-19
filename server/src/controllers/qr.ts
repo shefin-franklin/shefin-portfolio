@@ -1,4 +1,5 @@
-import type { RequestHandler, Request } from 'express';
+import { member } from '../services/tool-session.ts';
+import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { db } from '../config/database.ts';
 import { digest, token } from '../utils/crypto.ts';
@@ -22,14 +23,6 @@ type Code = {
 const codes = db.collection<Code>('qr_codes');
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
 const lookup = z.strictObject({ id: z.string().regex(/^[a-f0-9]{32}$/) });
-// The client echoes a non-secret account identifier to catch tab switches.
-// Authorization always comes from requireAccount, never the submitted identifier.
-function member(req: Request) {
-  return digest('qr:' + req.account.owner);
-}
-export const qrSession: RequestHandler = (req, res) => {
-  res.json({ id: member(req), name: req.account.name });
-};
 const create = z.strictObject({
   member: secret,
   label: z

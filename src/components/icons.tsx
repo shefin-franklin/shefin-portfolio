@@ -45,6 +45,12 @@ import {
   IconHelpCircle,
   IconInfoCircle,
   IconItalic,
+  IconLink,
+  IconQrcode,
+  IconDownload,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconRefresh,
   IconLayoutDashboard,
   IconLayoutKanban,
   IconLayoutSidebar,
@@ -97,6 +103,12 @@ import {
 export type Icon = React.ComponentType<IconProps>;
 
 export const Icons = {
+  link: IconLink,
+  qrCode: IconQrcode,
+  download: IconDownload,
+  pause: IconPlayerPause,
+  play: IconPlayerPlay,
+  refresh: IconRefresh,
   // General
   alertCircle: IconAlertCircle,
   warning: IconAlertTriangle,

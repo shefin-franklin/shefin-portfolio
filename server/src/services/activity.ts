@@ -59,6 +59,9 @@ const verbs = new Set([
 export const audit: RequestHandler = (req, res, next) => {
   res.once('finish', () => {
     if (req.method === 'GET' && res.statusCode < 500) return;
+    // The private library uses POST so account identifiers and search terms
+    // stay out of URLs. Its periodic refreshes are reads, not admin actions.
+    if (req.path === '/api/short-links/mine' && res.statusCode < 400) return;
     // Only authenticated identities or an address proven by a successful login/reset.
     const actor = req.account?.email ?? res.locals.auditActor;
     if (!actor && res.statusCode < 500) return;

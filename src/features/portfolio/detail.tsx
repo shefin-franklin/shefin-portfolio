@@ -3,6 +3,7 @@ import { Icons } from '@/components/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CopyLink } from './copy-link';
+import { shortenerProject } from '../../../server/src/shared/shortener-project';
 import { qrProject } from '../qr/project';
 import { Cover } from './cover';
 import { entryParagraphs, summarize, postDate, type Entry, type Section } from './entries';
@@ -23,7 +24,10 @@ export function Detail({
   preview?: boolean;
 }) {
   const blog = section === 'blog';
-  const generator = !blog && item.demo?.replace(/\/$/, '') === qrProject.demo;
+  const generator =
+    !blog &&
+    [qrProject, shortenerProject].find((project) => item.demo?.replace(/\/$/, '') === project.demo);
+  const toolLabel = generator === shortenerProject ? 'Open shortener' : 'Open generator';
   // Reading time and artwork share a single pass through the article.
   const card = summarize(item);
   const { topics, date, minutes } = card;
@@ -75,11 +79,11 @@ export function Detail({
           <div className='mt-6 flex flex-wrap items-center gap-3'>
             {preview ? (
               <span className={buttonVariants()}>
-                Open generator <Icons.arrowRight />
+                {toolLabel} <Icons.arrowRight />
               </span>
             ) : (
-              <Link className={buttonVariants()} href={qrProject.app}>
-                Open generator <Icons.arrowRight />
+              <Link className={buttonVariants()} href={generator.app}>
+                {toolLabel} <Icons.arrowRight />
               </Link>
             )}
             {!preview && <CopyLink />}

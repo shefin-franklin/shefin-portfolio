@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { requireAccount } from '../middleware/auth.ts';
+import { toolSession } from '../services/tool-session.ts';
 import { sessionCookie } from '../services/identity.ts';
 import {
-  qrSession,
   pauseCode,
   listCodes,
   createCode,
@@ -33,7 +33,7 @@ qrRoutes.get(
     if (!req.cookies[sessionCookie()]) return res.json(null);
     return requireAccount(req, res, next);
   },
-  qrSession
+  toolSession
 );
 qrRoutes.post('/create', throttle(20), requireAccount, createCode);
 qrRoutes.post('/mine', throttle(90), requireAccount, listCodes);

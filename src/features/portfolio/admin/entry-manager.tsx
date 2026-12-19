@@ -9,6 +9,7 @@ import PageContainer from '@/components/layout/page-container';
 import { cn } from '@/lib/utils';
 import { isScheduled, type Entry, type Section } from '../entries';
 import type { WorkingCopy } from '../../../../server/src/workflow';
+import { isShortener, shortenerProject } from '../../../../server/src/shared/shortener-project';
 import { isQrProject, qrProject } from '../../qr/project';
 import { initial as samples } from '../../../../server/src/portfolio-defaults';
 import { usePortfolio } from './use-portfolio';
@@ -57,6 +58,9 @@ export function EntryManager({
         !items.some(
           (item) =>
             item.slug === sample.slug ||
+            (section === 'projects' &&
+              sample.slug === shortenerProject.slug &&
+              isShortener(item)) ||
             (section === 'projects' && sample.slug === qrProject.slug && isQrProject(item))
         )
     )

@@ -1,4 +1,5 @@
-import { seedQrProject } from './services/seed-qr.ts';
+import { clearGuestLinks } from './controllers/short-links.ts';
+import { seedQrProject, seedShortener } from './services/seed-projects.ts';
 import { app } from './app.ts';
 import { connect, client } from './config/database.ts';
 import { watchChanges } from './services/portfolio-store.ts';
@@ -7,6 +8,13 @@ await connect();
 await seedQrProject().catch(() =>
   console.warn('QR project seed deferred. Check stored portfolio data.')
 );
+await seedShortener().catch(() =>
+  console.warn('URL shortener project seed deferred. Check stored portfolio data.')
+);
+const cleanup = () =>
+  void clearGuestLinks().catch(() => console.warn('Guest link cleanup deferred.'));
+cleanup();
+setInterval(cleanup, 3600000).unref();
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
 async function monitor() {

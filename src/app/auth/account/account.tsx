@@ -82,9 +82,14 @@ export function Account({ application }: { application?: Application }) {
           </Button>
         </div>
         {!application && (
-          <Link href='/qr' className='inline-block underline underline-offset-4'>
-            QR code generator
-          </Link>
+          <div className='flex flex-wrap gap-4'>
+            <Link href='/url-shortener' className='inline-block underline underline-offset-4'>
+              URL shortener
+            </Link>
+            <Link href='/qr' className='inline-block underline underline-offset-4'>
+              QR code generator
+            </Link>
+          </div>
         )}
         {profile && (
           <form

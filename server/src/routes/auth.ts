@@ -2,8 +2,18 @@ import { watchRegistration, watchIdentity } from '../services/live.ts';
 import { Router } from 'express';
 import * as auth from '../controllers/auth.ts';
 import { throttle, sendLimit, signupLimit } from '../middleware/limits.ts';
+import { sessionCookie } from '../services/identity.ts';
+import { toolSession } from '../services/tool-session.ts';
 import { requireAccount } from '../middleware/auth.ts';
 export const authRoutes = Router();
+authRoutes.get(
+  '/tool-session',
+  (req, res, next) => {
+    if (req.application || !req.cookies[sessionCookie()]) return res.json(null);
+    return requireAccount(req, res, next);
+  },
+  toolSession
+);
 authRoutes.get('/registration/updates', watchRegistration);
 authRoutes.get('/me/updates', requireAccount, watchIdentity);
 authRoutes.get('/registration', auth.registration);

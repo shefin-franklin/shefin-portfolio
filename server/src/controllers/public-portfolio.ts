@@ -1,3 +1,4 @@
+import { isShortener } from '../shared/shortener-project.ts';
 import { isQrProject } from '../shared/qr-project.ts';
 import { pagePath } from '../shared/page-head.ts';
 import { discovery } from '../shared/discovery.ts';
@@ -13,7 +14,11 @@ import {
 export const publishedPortfolio: RequestHandler = async (req, res) => {
   const { view, slug } = req.query;
   const { site, modified } = await loadPublication(
-    view === 'qr' ? 'projects' : view === 'blog' || view === 'projects' ? view : undefined
+    view === 'qr' || view === 'shortener'
+      ? 'projects'
+      : view === 'blog' || view === 'projects'
+        ? view
+        : undefined
   );
   if (site.maintenance) {
     res.set('Retry-After', '60');
@@ -22,9 +27,9 @@ export const publishedPortfolio: RequestHandler = async (req, res) => {
   // Scope responses only after removing drafts and future entries. Keep the
   // full endpoint for existing clients.
   if (view === 'discovery') return res.json(discovery(site, modified));
-  // The generator needs the published project link, never the article bodies.
-  if (view === 'qr') {
-    const project = site.projects.find(isQrProject);
+  // Each tool needs the published project link, never the article bodies.
+  if (view === 'qr' || view === 'shortener') {
+    const project = site.projects.find(view === 'qr' ? isQrProject : isShortener);
     return res.json({ ...site, projects: project ? [{ ...project, content: '' }] : [] });
   }
   if (view === 'home') {

@@ -35,6 +35,8 @@ test('the reader guide follows published custom slugs and the same order as the 
   assert.ok(guide.includes(site.college) && guide.includes(site.degree));
   assert.doesNotMatch(guide, /\/projects\/tools\/qr-code-generator/);
   assert.ok(guide.includes('](' + origin + '/qr)'));
+  assert.ok(guide.includes('](' + origin + '/url-shortener)'));
+  assert.doesNotMatch(guide, /\/url-shortener\//);
   assert.doesNotMatch(guide, /\/qr\/(links|text)/);
   assert.match(guide, /TypeScript, CSS\)/);
   assert.match(guide, /2026-01-20/);

@@ -11,7 +11,7 @@ export const offline: Portfolio = { ...initial, github: '', linkedin: '', blog: 
 /** Deduplicate metadata and page reads within a request without retaining stale pages. */
 export const getSite = cache(
   async (
-    view: Section | 'home' | 'all' | 'qr' = 'home',
+    view: Section | 'home' | 'all' | 'qr' | 'shortener' = 'home',
     slug?: string
   ): Promise<Portfolio & { pageModified?: string }> => {
     try {

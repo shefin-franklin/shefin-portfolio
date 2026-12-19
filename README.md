@@ -27,7 +27,7 @@ Open [localhost:3000](http://localhost:3000). The dev command starts Next.js on 
 | Local check | Expected result |
 | --- | --- |
 | [API health](http://127.0.0.1:4000/health) | HTTP 200 with `{"status":"ok"}` when MongoDB responds |
-| [Published portfolio](http://localhost:3000/api/portfolio) | A new database shows ten sample posts and eleven projects |
+| [Published portfolio](http://localhost:3000/api/portfolio) | A new database shows ten sample posts and twelve projects |
 | [Sitemap](http://localhost:3000/sitemap.xml) | The homepage, both listings and each public entry |
 
 Local development can show sample content while Express is offline. Check API health before testing sign-in or saving changes. Stop the dev command with Ctrl+C and use `docker compose stop` to keep the database volume.
@@ -63,6 +63,17 @@ npm run test:discovery
 npm run test:qr
 npm run build
 ```
+
+## URL shortener
+
+Open [the shortener](https://www.shefin.dev/url-shortener) or choose **Open shortener** on its [project page](https://www.shefin.dev/projects/url-shortener). Every address follows `https://www.shefin.dev/url-shortener/<slug>`. Use public HTTPS destinations only. Anyone with a link can read its target, including query parameters and fragments.
+
+- **Guests** get random names that expire in seven days. Copy the link, download a QR code or remove the link before leaving the result screen.
+- **Signed-in users** can choose a unique name of 3–48 letters, digits and single hyphens between words. Names are lowercased. Leave the field empty to use a random name. Set a local expiry date, a duration or a limit of 1–1,000,000 clicks. By default an account link has no expiry or click limit.
+- **My links** lets you search by slug, view counts, edit a destination, pause, resume or permanently delete your links. Edits keep the original address, QR code and counters. Deleted names remain reserved.
+- **Recipients** can append `/preview` to review the address before opening it. If the owner edits the link before they continue, the updated destination appears for review. A regular redirect counts once, including repeat visits and bots that follow links. Preview pages, HEAD requests and detected prefetches use no clicks.
+
+Deploy the Express API first. Keep `APP_ORIGIN` and the frontend’s public origin aligned. The API creates the MongoDB indexes and adds the editable project once on startup. It preserves existing entries, drafts and later deletions. If a project review is pending or the portfolio is full, resolve that first and restart the API. The administrator can also use **Add sample entries**. Keep the demo URL set to `https://www.shefin.dev/url-shortener` for the project’s launch button.
 
 ## QR code generator
 

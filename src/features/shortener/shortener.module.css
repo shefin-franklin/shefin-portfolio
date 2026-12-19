@@ -1,0 +1,303 @@
+.page {
+  width: min(70rem, 100% - 2rem);
+  margin: auto;
+  padding: clamp(1.5rem, 4vw, 3.5rem) 0 5rem;
+  overflow-wrap: anywhere;
+}
+.heading,
+.row,
+.actions,
+.account,
+.option,
+.prefix,
+.guestSlug,
+.myLinks,
+.note a,
+.edit {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.heading,
+.row {
+  justify-content: space-between;
+}
+.heading {
+  margin-bottom: 1.9rem;
+}
+.page .heading h1 {
+  font-size: clamp(1.8rem, 4vw, 3.1rem);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+.account {
+  max-width: 40%;
+  font-size: 0.95rem;
+}
+.account svg,
+.guestSlug svg,
+.option svg {
+  flex-shrink: 0;
+}
+.grid,
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(325px, 1fr);
+  gap: 24px;
+}
+.panel,
+.library {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius)*1.6);
+  padding: 24px;
+  min-width: 0;
+}
+.page .panel h2,
+.page .library h2 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  margin: 0;
+  letter-spacing: -0.025em;
+  font-weight: 550;
+}
+.fields,
+.code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+  min-width: 0;
+  margin-top: 1.35rem;
+}
+.fields label,
+.caption {
+  display: block;
+  font-size: 0.925rem;
+  font-weight: 500;
+}
+.page p,
+.optional,
+.myLinks,
+.prefix span,
+.guestSlug,
+.option {
+  font-size: 0.875rem;
+  color: var(--sub);
+  font-weight: 400;
+  line-height: 1.55;
+}
+.fields p a,
+.note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--ink);
+}
+.fields input,
+.fields select,
+.guestSlug,
+.option,
+.fields button[type='submit'] {
+  min-height: 2.625rem;
+}
+.destination,
+.guestSlug,
+.prefix,
+.fields label > input,
+.fields [data-slot='native-select-wrapper'] {
+  margin-top: 0.4rem;
+  width: 100%;
+}
+.destination {
+  position: relative;
+}
+.destination svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 0.8rem;
+  color: var(--sub);
+}
+.destination input {
+  padding-left: 2.5rem;
+}
+.optional {
+  margin-left: 0.35rem;
+}
+.guestSlug,
+.option,
+.prefix {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 0.8rem;
+  text-align: left;
+}
+.guestSlug,
+.prefix {
+  gap: 0;
+}
+.guestSlug strong,
+.option,
+.prefix input {
+  color: var(--ink);
+  font-weight: 450;
+}
+.prefix input {
+  flex: 1;
+  min-width: 4rem;
+  border: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.prefix:focus-within {
+  outline: 2px solid var(--ring);
+}
+.guestSlug svg,
+.option svg:last-child {
+  margin-left: auto;
+  color: var(--sub);
+}
+.guestSlug:hover,
+.option:hover,
+.myLinks:hover {
+  color: var(--ink);
+  border-color: var(--sub);
+}
+.options {
+  gap: 0.8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.art {
+  margin: 1.45rem 0 1.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(#22232c33 1px, transparent 1px) 0 0 / 6px 6px,
+    #a1cebf;
+  min-height: clamp(12rem, 19vw, 15rem);
+}
+.art svg {
+  max-width: 24rem;
+}
+.address,
+.hint,
+.code {
+  text-align: center;
+}
+.address,
+.result {
+  font-size: 1.1rem;
+  letter-spacing: -0.015em;
+  user-select: all;
+}
+.hint {
+  margin-top: 0.5rem;
+}
+.code {
+  justify-items: center;
+}
+.code img {
+  border-radius: var(--radius);
+}
+.result {
+  background: var(--bg);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  padding: 1rem;
+}
+.target p,
+.details p {
+  margin-top: 0.35rem;
+}
+.note {
+  margin-top: 1.75rem;
+  max-width: 64ch;
+  font-size: 0.875rem;
+}
+.note a {
+  width: fit-content;
+  margin-top: 0.7rem;
+}
+.actions,
+.row,
+.edit {
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.library {
+  scroll-margin: 6rem 0 2rem;
+  margin-top: 1.5rem;
+}
+.library .row {
+  margin-bottom: 1.25rem;
+}
+.library .row input {
+  width: min(15rem, 100%);
+  margin-left: auto;
+}
+.item {
+  border-top: 1px solid var(--line);
+  padding: 1.2rem 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.item:last-child {
+  padding-bottom: 0;
+}
+.edit input {
+  flex: 1 1 15rem;
+}
+.page [role='alert'] {
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .panel,
+  .library {
+    padding: 1.1rem;
+  }
+  .heading {
+    margin-bottom: 1.3rem;
+  }
+  .art {
+    min-height: 0;
+  }
+}
+@media (max-width: 550px) {
+  .library .row input {
+    order: 3;
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+  .guestSlug,
+  .prefix span {
+    font-size: 0.8rem;
+  }
+  .guestSlug {
+    padding: 0.45rem 0.6rem;
+    gap: 0.4rem;
+  }
+  .prefix {
+    display: block;
+    padding: 0.35rem 0.65rem 0;
+  }
+  .prefix input {
+    min-height: 2.15rem;
+  }
+  .fields input,
+  .fields select {
+    font-size: 1rem;
+  }
+  .option {
+    padding: 0 0.6rem;
+    gap: 0.35rem;
+  }
+  .heading h1 {
+    max-width: 70%;
+  }
+}

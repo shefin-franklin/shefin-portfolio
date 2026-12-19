@@ -18,11 +18,13 @@ export const signInUrl = '/auth/sign-in?next=/qr';
 // the real editor. Account checks on the API protect all online operations.
 export function Locked({
   feature,
+  login = signInUrl,
   description,
   className,
   children
 }: {
   feature: string;
+  login?: string;
   description: string;
   className?: string;
   children?: ReactNode;
@@ -42,7 +44,7 @@ export function Locked({
         <DialogTitle>Sign in to use {feature}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
         <div className='flex flex-wrap gap-2'>
-          <Link className={buttonVariants()} href={signInUrl}>
+          <Link className={buttonVariants()} href={login}>
             Sign in <Icons.arrowRight />
           </Link>
           <DialogClose className={buttonVariants({ variant: 'outline' })}>Keep editing</DialogClose>

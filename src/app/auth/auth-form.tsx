@@ -57,17 +57,18 @@ function Field({ label, recovery, type = 'text', ...props }: FieldProps) {
 
 export function AuthForm({
   mode,
-  returnToQr = false,
+  returnTo,
   application
 }: {
   mode: keyof typeof copy;
-  returnToQr?: boolean;
+  returnTo?: string;
   application?: Application;
 }) {
   const { api, base } = authPaths(application);
-  // Only the fixed QR route can override the usual account landing page.
-  const qr = !application && returnToQr;
-  const suffix = qr ? '?next=/qr' : '';
+  // Never accept an arbitrary redirect from the query string.
+  const tool =
+    !application && (returnTo === '/qr' || returnTo === '/url-shortener') ? returnTo : '';
+  const suffix = tool ? '?next=' + tool : '';
   const [factor, showFactor] = useState(false);
   const [busy, pending] = useState(false);
   const [error, fail] = useState('');
@@ -198,8 +199,8 @@ export function AuthForm({
         window.location.replace(
           mode === 'reset'
             ? base + '/sign-in'
-            : qr
-              ? '/qr'
+            : tool
+              ? tool
               : result.admin
                 ? '/admin'
                 : base + '/account'
@@ -292,8 +293,9 @@ export function AuthForm({
         </>
       ) : (
         <p>
-          {qr && login
-            ? 'Sign in to continue to the QR code generator.'
+          {tool && login
+            ? 'Sign in to continue to the ' +
+              (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
             : application && login
               ? 'Enter your email and password to continue.'
               : description}

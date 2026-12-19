@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Locked, LockedAccess, signInUrl } from './locked';
 import { IconLock, IconRotateClockwise2, IconArrowUp } from '@tabler/icons-react';
-import { CodeLibrary, useQrMember } from './member';
+import { useToolMember } from '../tools/member';
+import { CodeLibrary } from './member';
 import { RequestError } from '@/lib/http';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Content } from './content';
@@ -18,7 +19,7 @@ import s from './studio.module.css';
 
 export function Studio({ origin, projectHref }: { origin: string; projectHref?: string }) {
   const [session, restart] = useState(0);
-  const identity = useQrMember();
+  const identity = useToolMember();
   // Never carry private drafts, links or custom artwork across account changes.
   return (
     <Editor
@@ -38,7 +39,7 @@ function Editor({
   member,
   refresh,
   failed
-}: { origin: string; projectHref?: string; reset: () => void } & ReturnType<typeof useQrMember>) {
+}: { origin: string; projectHref?: string; reset: () => void } & ReturnType<typeof useToolMember>) {
   const [showCodes, setShowCodes] = useState(false);
   const [kind, choose] = useState<Kind>('Link');
   const [drafts, setDrafts] = useState<Partial<Record<Kind, Fields>>>({

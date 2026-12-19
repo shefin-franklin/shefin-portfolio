@@ -1,3 +1,4 @@
+import { isShortener, shortenerProject } from './dist/shared/shortener-project.js';
 import { isQrProject, qrProject } from './dist/shared/qr-project.js';
 import { fitsPortfolio } from './dist/services/portfolio-workflow.js';
 import { client, db } from './dist/config/database.js';
@@ -10,7 +11,13 @@ async function seed() {
   const saved = await collection.findOne({ _id: 'site' });
   const samples = portfolioSchema.parse(initial);
   if (!saved) {
-    await collection.insertOne({ _id: 'site', ...samples, qrSeeded: true, revision: 1 });
+    await collection.insertOne({
+      _id: 'site',
+      ...samples,
+      qrSeeded: true,
+      shortenerSeeded: true,
+      revision: 1
+    });
     return `Created the portfolio with ${samples.blog.length} posts and ${samples.projects.length} projects.`;
   }
 
@@ -21,6 +28,11 @@ async function seed() {
     const missing = samples[section].filter(
       (entry) =>
         !slugs.has(entry.slug) &&
+        !(
+          section === 'projects' &&
+          entry.slug === shortenerProject.slug &&
+          site.projects.some(isShortener)
+        ) &&
         !(
           section === 'projects' &&
           entry.slug === qrProject.slug &&
