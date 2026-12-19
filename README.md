@@ -97,6 +97,14 @@ Select your photo or initials in the header to open [My account](https://www.she
 - **Devices** shows sign-in and expiry times. Revoke one session or sign out all other devices. Use **Sign out** for this browser.
 - Portfolio accounts have shortcuts to **My links** and **My QR codes**. Accounts for other applications stay within their application.
 
+### Account deletion
+
+In **My account → Security → Delete account**, users confirm their password, enter a fresh authenticator or recovery code if enabled, type `DELETE` and choose **Delete permanently**. Google or GitHub users without a password request a single-use email code via Mailtrap. It expires in ten minutes. Owners and admins must resolve staff access with the site owner first.
+
+`DELETE /api/auth/me` and the scoped `/api/apps/:appId/auth/me` route only remove the authenticated account. The server checks the member identifier against the session, rejects stale account versions and clears the scoped cookie. Use `POST` on the corresponding `/me/deletion-code` endpoint for provider-only accounts. Deploy the API before the frontend.
+
+Deletion ends all sessions for the selected account. Portfolio deletion also removes saved short-link destinations and managed QR codes. Removed slugs stay reserved. The API records a cleanup job before deleting the account and repeats cleanup after a minute to catch concurrent writes or interruptions. A 202 response means cleanup is pending. Keep the API running for retries. See the [privacy policy](https://www.shefin.dev/privacy-policy#account-deletion) for separate retention periods and the contact option.
+
 ### Newsletter preferences
 
 The portfolio login and registration pages offer an optional newsletter checkbox. Email and social sign-in save consent after successful authentication. Leaving the box unchecked preserves the existing choice. Clear **Email me new posts and projects** in **My account** and save to unsubscribe. Changing your account email clears the preference. The API stores the preference on the account. Newsletter delivery requires a separate mailing workflow.

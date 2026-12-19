@@ -12,6 +12,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
         <div className={styles.links}>
           <Link href='/privacy-policy'>Privacy Policy</Link>
           <Link href='/terms-of-service'>Terms of Service</Link>
+          <Link href='/privacy-policy#account-deletion'>Delete account</Link>
           <Link href='/auth/sign-in'>Sign in</Link>
         </div>
       </main>

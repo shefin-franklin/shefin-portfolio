@@ -27,6 +27,20 @@ export default function Terms() {
         out on shared devices and report unexpected activity to your application administrator.
         Access to one application does not grant permission to manage another.
       </p>
+      <h2>Deleting your account</h2>
+      <p>
+        To close a user account, open <Link href='/auth/account'>My account</Link> in the portfolio
+        or the relevant app, then select <strong>Security → Delete account</strong>. Save anything
+        you need first. Deletion is permanent and ends access on every device. A new registration
+        cannot recover your previous account. Invite-only apps may require a new invitation.
+      </p>
+      <p>
+        Deleting your portfolio account also ends your newsletter subscription and disables your
+        saved short links and online QR codes. Replace links and printed codes you rely on before
+        deleting your account. Separate app accounts and direct QR codes are unaffected. The{' '}
+        <Link href='/privacy-policy#account-deletion'>Privacy Policy</Link> explains what data we
+        keep and how to request help.
+      </p>
       <h2>Working with other people’s data</h2>
       <p>
         Only access records and send messages you are authorised to manage. Do not send spam, bypass
@@ -44,10 +58,10 @@ export default function Terms() {
         The demo uses sample content. Changes disappear when you reload the page. Keep independent
         copies of important work. Maintenance and service interruptions can affect availability.
       </p>
-      <h2>Questions and account closure</h2>
+      <h2>Questions and access</h2>
       <p>
-        Access may be restricted to protect users or prevent abuse. Contact your application
-        administrator about account closure or use the{' '}
+        Access may be restricted to protect users or prevent abuse. For help closing an owner or
+        admin account, contact the site owner. Use the{' '}
         <Link href='/#contact'>portfolio contact</Link> for questions about these terms.
       </p>
     </LegalPage>

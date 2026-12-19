@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
@@ -10,15 +11,21 @@ import { AuthForm } from '../auth-form';
 import { accountRequest, type DeviceList, type Profile } from './api';
 import s from './account.module.css';
 
+const ConfirmDeletion = dynamic(() => import('./confirm-deletion'), {
+  loading: () => <p role='status'>Loading confirmation…</p>
+});
+
 type Setup = { secret: string; challenge: string };
 export function Security({
   panel,
+  onDeleted,
   application,
   profile,
   refresh,
   setChanging,
   setRecovery
 }: {
+  onDeleted: (result: { pending: boolean }) => void;
   panel: 'Security' | 'Devices';
   application?: Application;
   profile: Profile;
@@ -30,6 +37,7 @@ export function Security({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [setup, setSetup] = useState<Setup>();
+  const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState(false);
   const devices = useQuery({
     queryKey: ['account', api, 'devices', profile.member],
@@ -84,6 +92,17 @@ export function Security({
       setChanging(false);
     }
   }
+  if (deleting && profile.canDelete && devices.data)
+    return (
+      <ConfirmDeletion
+        profile={profile}
+        application={application}
+        factor={devices.data.enabled}
+        setChanging={setChanging}
+        onDeleted={onDeleted}
+        cancel={() => setDeleting(false)}
+      />
+    );
   const status = devices.isError ? (
     <p role='alert'>
       {requestMessage(devices.error, 'Could not check your sessions.')}{' '}
@@ -236,6 +255,20 @@ export function Security({
         <div className={s.password}>
           <AuthForm mode='password' application={application} onPasswordChanged={refresh} />
         </div>
+      )}
+      {panel === 'Security' && !editing && profile.canDelete && data && (
+        <section className={s.deletion}>
+          <div>
+            <h2>Delete account</h2>
+            <p>
+              Permanently remove your {application?.name ?? 'portfolio'} account and sign out on
+              every device.
+            </p>
+          </div>
+          <Button variant='destructive' onClick={() => setDeleting(true)}>
+            <Icons.trash /> Delete account
+          </Button>
+        </section>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { accounts, type Account } from '../config/database.ts';
-import { address, teamRole } from '../services/identity.ts';
+import { address, assignedRole, teamRole } from '../services/identity.ts';
 import { member } from '../services/tool-session.ts';
 import { isAdmin } from '../workflow.ts';
 import { digest } from '../utils/crypto.ts';
@@ -44,6 +44,7 @@ export const me: RequestHandler = (req, res) => {
   const a = req.account;
   res.set('Cache-Control', 'private, no-store').json({
     member: member(req),
+    canDelete: assignedRole(a) === 'User',
     name: a.name,
     email: address(a),
     admin: isAdmin(teamRole(a)),

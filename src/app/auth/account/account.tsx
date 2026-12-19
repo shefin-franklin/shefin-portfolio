@@ -28,7 +28,8 @@ export function Account({ application }: { application?: Application }) {
   const client = useQueryClient();
   const [recovery, setRecovery] = useState<string[]>();
   const [changing, setChanging] = useState(false);
-  const suspended = changing || !!recovery;
+  const [deleted, setDeleted] = useState<{ pending: boolean }>();
+  const suspended = changing || !!recovery || !!deleted;
   const me = useQuery({
     queryKey: ['account', api, 'me'],
     queryFn: ({ signal }) => accountRequest<Profile>(api + '/me', 'GET', undefined, signal),
@@ -58,7 +59,17 @@ export function Account({ application }: { application?: Application }) {
   return (
     <Showcase auth>
       <main className={s.page}>
-        {recovery ? (
+        {deleted ? (
+          <div className={s.recovery} role='status'>
+            <h1>Account deleted</h1>
+            <p>
+              Your {application?.name ?? 'portfolio'} account has been deleted. You’ve been signed
+              out on all devices.
+            </p>
+            {deleted.pending && <p>Some data is still being removed. We’ll retry automatically.</p>}
+            <Button onClick={() => window.location.replace('/')}>Back to home</Button>
+          </div>
+        ) : recovery ? (
           <div className={s.recovery}>
             <h1>Save your recovery codes</h1>
             <p>
@@ -74,6 +85,10 @@ export function Account({ application }: { application?: Application }) {
           <Workspace
             key={me.data.member}
             profile={me.data}
+            onDeleted={(result) => {
+              setDeleted(result);
+              client.removeQueries({ queryKey: ['account', api] });
+            }}
             application={application}
             refresh={refresh}
             setChanging={setChanging}
@@ -98,6 +113,7 @@ export function Account({ application }: { application?: Application }) {
 
 function Workspace({
   profile,
+  onDeleted,
   application,
   refresh,
   setChanging,
@@ -105,6 +121,7 @@ function Workspace({
   changing
 }: {
   profile: Profile;
+  onDeleted: (result: { pending: boolean }) => void;
   application?: Application;
   refresh: () => void;
   setChanging: (value: boolean) => void;
@@ -417,6 +434,7 @@ function Workspace({
           ) : (
             <Security
               key={panel}
+              onDeleted={onDeleted}
               panel={panel}
               profile={profile}
               application={application}

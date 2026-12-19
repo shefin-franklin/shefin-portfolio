@@ -2,6 +2,7 @@ import { fetchResponse, readJson, responseError } from '@/lib/http';
 
 export type Profile = {
   member: string;
+  canDelete: boolean;
   providers?: string[];
   socialOnly?: boolean;
   revision: string;

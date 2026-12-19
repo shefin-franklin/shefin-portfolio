@@ -1,3 +1,4 @@
+import { finishRemovals } from './services/account-removal.ts';
 import { clearGuestLinks } from './controllers/short-links.ts';
 import { seedQrProject, seedShortener } from './services/seed-projects.ts';
 import { app } from './app.ts';
@@ -16,6 +17,10 @@ const cleanup = () =>
   void clearGuestLinks().catch(() => console.warn('Guest link cleanup deferred.'));
 cleanup();
 setInterval(cleanup, 3600000).unref();
+const retryRemovals = () =>
+  void finishRemovals().catch(() => console.warn('Account cleanup will retry.'));
+retryRemovals();
+setInterval(retryRemovals, 60000).unref();
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
 async function monitor(watch: () => Promise<void>) {

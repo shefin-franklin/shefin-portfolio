@@ -126,6 +126,25 @@ test('site tools and access controls', async (t) => {
       await links.deleteMany({});
     }
   );
+  await t.test('cleanup recovers late writes and skips stale or interrupted removals', async () => {
+    const { removeAccount, finishRemovals } = await import('./dist/services/account-removal.js');
+    const account = await accounts.findOne({ email: 'editor@example.org' });
+    const jobs = db.collection('account_removals');
+    const links = db.collection('short_links');
+    const live = { _id: 'live', creator: account.owner };
+    await links.insertOne(live);
+    assert.equal(await removeAccount({ ...account, version: 'outdated' }), 'stale');
+    assert.equal(await jobs.countDocuments(), 0);
+    const job = { accountId: account['_id'], portfolio: true, retryAt: new Date(0) };
+    await jobs.insertOne({ ...job, owner: account.owner });
+    await jobs.insertOne({ ...job, accountId: 'deleted', owner: 'gone' });
+    await links.insertOne({ _id: 'late', creator: 'gone' });
+    await finishRemovals();
+    assert.equal(await jobs.countDocuments(), 0);
+    assert.deepEqual(await links.findOne({ _id: 'late' }), { _id: 'late', removed: true });
+    assert.deepEqual(await links.findOne({ _id: 'live' }), live);
+    await links.deleteMany({});
+  });
   await t.test('user profile edits are private, validated and conflict-safe', async () => {
     const account = (session) => request('auth/me', 'GET', undefined, 200, session);
     const current = await account(editor);

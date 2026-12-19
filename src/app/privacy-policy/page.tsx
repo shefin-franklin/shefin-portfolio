@@ -3,7 +3,8 @@ import { LegalPage } from '../legal';
 
 export const metadata = {
   title: 'Privacy Policy',
-  description: 'How this portfolio handles visits, accounts, email, drafts and cover images.'
+  description:
+    'How this site handles accounts, email, short links and QR codes, and how to delete your account.'
 };
 
 export default function PrivacyPolicy() {
@@ -11,7 +12,8 @@ export default function PrivacyPolicy() {
     <LegalPage title={metadata.title}>
       <p>
         You can read Shefin Franklin’s projects and blog without an account. This policy also covers
-        the publishing dashboard and the application sign-in pages hosted on this site.
+        the publishing dashboard, short links, QR codes and application accounts hosted here. See{' '}
+        <Link href='#account-deletion'>how to delete your account</Link>.
       </p>
       <h2>Visiting the portfolio</h2>
       <p>
@@ -81,6 +83,36 @@ export default function PrivacyPolicy() {
         We save your newsletter preference only if you opt in. You can unsubscribe by clearing the
         email updates option in My account and saving your profile.
       </p>
+      <h2 id='account-deletion'>Delete your account</h2>
+      <p>
+        Open <Link href='/auth/account'>My account</Link> for the portfolio or sign in to the
+        specific app you want to leave. Choose <strong>Security → Delete account</strong>. Enter
+        your current password. If you only sign in with Google or GitHub, request a deletion code by
+        email instead. The code expires in 10 minutes. If two-factor authentication is on, enter an
+        authenticator or recovery code as well. Type <strong>DELETE</strong> and select{' '}
+        <strong>Delete permanently</strong>. You can cancel before this final step.
+      </p>
+      <p>
+        Deletion is permanent. We remove your profile, sign-in credentials, connected provider IDs,
+        security settings and newsletter preference. All sessions for that account end. Deleting
+        your portfolio account also removes your saved short-link destinations and online QR codes.
+        We keep removed slugs reserved. We temporarily keep internal identifiers to check for
+        outstanding data and retry interrupted cleanup. Older accounts may use an email address as
+        an identifier.
+      </p>
+      <p>
+        Other apps, your Google or GitHub account, guest links and direct QR codes are unaffected.
+        We cannot erase downloaded files, copies others saved or third-party previews. Security
+        activity, including your email address, expires after 90 days. Contact enquiries and replies
+        are separate and kept for up to 180 days. Shared workspace records and published work remain
+        until removed separately.
+      </p>
+      <p>
+        Owner and admin accounts require help from the site owner. If you cannot sign in or need
+        other records removed, contact your application administrator or use the{' '}
+        <Link href='/#contact'>portfolio contact form</Link> to request help. Never send a password
+        or verification code.
+      </p>
       <h2>Cookies and browser storage</h2>
       <p>
         A session cookie keeps you signed in for up to seven days. Sign out to end the session.
@@ -102,11 +134,11 @@ export default function PrivacyPolicy() {
       </p>
       <h2>Retention and requests</h2>
       <p>
-        Sign-up codes expire after 10 minutes, password reset links after 15 minutes and account
-        invitations after 24 hours. Account and workspace records remain until removed. To request
-        access, correction or deletion, contact your application administrator or use the{' '}
-        <Link href='/#contact'>portfolio contact</Link> to ask for a private channel. Keep account
-        details out of public issues. Never send passwords or verification codes.
+        Sign-up and deletion codes expire after 10 minutes, password reset links after 15 minutes
+        and account invitations after 24 hours. To request access, correction or deletion, contact
+        your application administrator or use the <Link href='/#contact'>portfolio contact</Link> to
+        ask for a private channel. Keep account details out of public issues. Never send passwords
+        or verification codes.
       </p>
     </LegalPage>
   );

@@ -6,32 +6,34 @@ import { token } from '../utils/crypto.ts';
 import { MailDeliveryError, sendVerification, type mailtrapConfig } from './mailtrap.ts';
 
 const key = process.env.JWT_SECRET || token();
-function signature(email: string, nonce: string, code: string) {
+function signature(challengeId: string, nonce: string, code: string) {
+  const purpose = challengeId.startsWith('delete:') ? 'deletion' : 'signup';
   return createHmac('sha256', key)
-    .update(JSON.stringify(['signup', email, nonce, code]))
+    .update(JSON.stringify([purpose, challengeId, nonce, code]))
     .digest();
 }
 
 export async function issueCode(
   mail: NonNullable<ReturnType<typeof mailtrapConfig>>,
   recipient: string,
-  application?: { id: string; name: string }
+  application?: { id: string; name: string },
+  deletionKey?: string
 ) {
-  const email = accountKey(recipient, application?.id);
+  const challengeId = deletionKey ?? accountKey(recipient, application?.id);
   const code = randomInt(1000000).toString().padStart(6, '0');
   const nonce = token();
   const now = Date.now();
   const challenge = {
     nonce,
-    signature: signature(email, nonce, code).toString('hex'),
+    signature: signature(challengeId, nonce, code).toString('hex'),
     remaining: 5,
     resendAt: new Date(now + 60000),
     expires: new Date(now + 600000)
   };
-  // A concurrent request inside the cooldown collides with the unique email key.
+  // A concurrent request inside the cooldown collides with the unique challenge key.
   try {
     await verifications.updateOne(
-      { _id: email, resendAt: { $lte: new Date(now) } },
+      { _id: challengeId, resendAt: { $lte: new Date(now) } },
       { $set: challenge },
       { upsert: true }
     );
@@ -40,7 +42,7 @@ export async function issueCode(
     throw error;
   }
   try {
-    await sendVerification(mail, recipient, code, application?.name);
+    await sendVerification(mail, recipient, code, application?.name, !!deletionKey);
     return 'sent';
   } catch (error) {
     // Keep OTPs, recipient addresses and provider response bodies out of logs.
@@ -58,28 +60,28 @@ export async function issueCode(
       status ? (hints[status] ?? '') : ''
     );
 
-    await verifications.deleteOne({ _id: email, nonce });
+    await verifications.deleteOne({ _id: challengeId, nonce });
     return 'failed';
   }
 }
 
-export async function consumeCode(email: string, code: string) {
+export async function consumeCode(challengeId: string, code: string) {
   // Reserve one attempt atomically, even for simultaneous submissions.
   const challenge = await verifications.findOneAndUpdate(
-    { _id: email, expires: { $gt: new Date() }, remaining: { $gt: 0 } },
+    { _id: challengeId, expires: { $gt: new Date() }, remaining: { $gt: 0 } },
     { $inc: { remaining: -1 } },
     { returnDocument: 'before' }
   );
   if (
     !challenge ||
     !timingSafeEqual(
-      signature(email, challenge.nonce, code),
+      signature(challengeId, challenge.nonce, code),
       Buffer.from(challenge.signature, 'hex')
     )
   )
     return false;
   const result = await verifications.deleteOne({
-    _id: email,
+    _id: challengeId,
     nonce: challenge.nonce,
     expires: { $gt: new Date() }
   });

@@ -64,7 +64,26 @@ ${action}
 </body></html>`;
 }
 
-export function verificationMessage(code: string, brand?: string) {
+export function verificationMessage(code: string, brand?: string, deletion = false) {
+  if (deletion) {
+    const subject = 'Confirm account deletion';
+    const intro =
+      'Use this code within 10 minutes to permanently delete your account. This cannot be undone.';
+    const footer =
+      'Never share this code. If you did not request deletion, secure your account and sign out other devices.';
+    return {
+      subject,
+      text: [brand ?? 'Shefin Portfolio', subject, intro, code, footer].join('\n\n'),
+      html: emailFrame({
+        brand: brand ?? 'Shefin Portfolio',
+        title: subject,
+        preview: 'Your deletion code expires in 10 minutes.',
+        intro,
+        action: `<p dir="ltr" style="font-size:30px;letter-spacing:4px;font-weight:600">${code}</p>`,
+        footer
+      })
+    };
+  }
   const subject = brand ? 'Verify your email' : 'Verify your Shefin Dashboard email';
   const footer = 'Never share this code. If you didn’t request it, ignore this email.';
   return {
@@ -140,9 +159,15 @@ export async function sendVerification(
   config: NonNullable<ReturnType<typeof mailtrapConfig>>,
   email: string,
   code: string,
-  brand?: string
+  brand?: string,
+  deletion = false
 ) {
-  await sendMessage(config, email, 'Email verification', verificationMessage(code, brand));
+  await sendMessage(
+    config,
+    email,
+    'Email verification',
+    verificationMessage(code, brand, deletion)
+  );
 }
 
 export let mailStatus: { at: Date; accepted: boolean } | null = null;

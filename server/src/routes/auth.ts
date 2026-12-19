@@ -1,3 +1,8 @@
+import {
+  deleteSelf,
+  requireDeletableUser,
+  sendDeletionCode
+} from '../controllers/account-deletion.ts';
 import { workspace } from '../controllers/workspace.ts';
 import { sharedLimit } from '../middleware/shared-limit.ts';
 import { watchRegistration, watchIdentity } from '../services/live.ts';
@@ -62,6 +67,14 @@ authRoutes.post('/overview', trafficLimit(60), requireAccount, workspace);
 authRoutes.get('/me', requireAccount, me);
 authRoutes.post('/password', requireAccount, throttle, auth.changePassword);
 authRoutes.patch('/me', requireAccount, profile);
+authRoutes.post(
+  '/me/deletion-code',
+  requireAccount,
+  sendLimit,
+  requireDeletableUser,
+  sendDeletionCode
+);
+authRoutes.delete('/me', requireAccount, throttle, requireDeletableUser, deleteSelf);
 authRoutes.get('/devices', requireAccount, devices);
 authRoutes.delete('/devices/:id', requireAccount, devices);
 authRoutes.post('/oauth/disconnect', requireAccount, throttle, oauth.disconnect);

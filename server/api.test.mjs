@@ -734,6 +734,113 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await request('auth/reset', 'POST', reset, '', 400);
   await request('auth/me', 'GET', undefined, active.cookie, 401);
   await request('auth/login', 'POST', { ...one, password: reset.password });
+  await t.test(
+    'self-deletion checks credentials and scope before removing personal data',
+    async () => {
+      const db = client.db();
+      const address = 'closure@example.org';
+      const appId = randomUUID();
+      await db
+        .collection('applications')
+        .insertOne({ _id: appId, name: 'Test app', owner: randomUUID(), key: 'test-app' });
+      const owner = randomUUID();
+      const account = { ...legacy, _id: randomUUID(), email: address, owner, newsletter: true };
+      await existing.insertMany([
+        account,
+        { ...account, _id: randomUUID(), appId, owner: randomUUID() }
+      ]);
+      const access = { email: address, password: legacyPassword };
+      const login = async (base) => (await request(base + '/login', 'POST', access)).cookie;
+      const cookie = await login('auth');
+      const other = await login('auth');
+      const base = 'apps/' + appId + '/auth';
+      const scoped = await login(base);
+      const me = (cookie, base = 'auth') => request(base + '/me', 'GET', undefined, cookie);
+      const { member, canDelete } = (await me(cookie)).body;
+      assert.equal(canDelete, true);
+      const proof = { member, current: legacyPassword, confirm: 'DELETE' };
+      const remove = (body, status, session = cookie, path = 'auth') =>
+        request(path + '/me', 'DELETE', body, session, status);
+      await remove(proof, 401, '');
+      await remove(proof, 409, scoped, base);
+      await remove({ ...proof, confirm: 'cancel' }, 400);
+      await remove({ ...proof, owner: randomUUID() }, 400);
+      await remove({ ...proof, current: randomUUID() }, 400);
+      await request('auth/me/deletion-code', 'POST', { member }, cookie, 400);
+      const staff = (await request('auth/login', 'POST', { ...one, password: reset.password }))
+        .cookie;
+      assert.equal((await me(staff)).body.canDelete, false);
+      await remove(proof, 403, staff);
+      await existing.updateOne({ owner }, { $set: { access: 'Admin' } });
+      await remove(proof, 403);
+      const { digest } = await import('./dist/utils/crypto.js');
+      const recovery = randomUUID();
+      await existing.updateOne(
+        { owner },
+        {
+          $unset: { access: 1 },
+          $set: {
+            factor: { secret: 'unavailable', last: 0, recovery: [digest(recovery)] }
+          }
+        }
+      );
+      await remove(proof, 400);
+      await remove({ ...proof, factor: 'wrong' }, 400);
+      const links = db.collection('short_links');
+      const codes = db.collection('qr_codes');
+      await links.insertMany([
+        { _id: 'reserved', creator: owner, destination: 'private' },
+        { _id: 'others', creator: 'someone' }
+      ]);
+      await codes.insertOne({ creator: owner, ciphertext: 'private' });
+      await db.collection('oauth_flows').insertOne({ owner });
+      const deleted = await remove({ ...proof, factor: recovery }, 200);
+      assert.equal(deleted.cookie, 'dashboard=');
+      assert.equal(await existing.countDocuments({ owner }), 0);
+      assert.equal(await db.collection('sessions').countDocuments({ owner }), 0);
+      assert.equal(await db.collection('oauth_flows').countDocuments({ owner }), 0);
+      assert.equal(await codes.countDocuments({ creator: owner }), 0);
+      assert.deepEqual(await links.findOne({ _id: 'reserved' }), {
+        _id: 'reserved',
+        removed: true
+      });
+      assert.equal(await links.countDocuments({ creator: 'someone' }), 1);
+      await request('auth/me', 'GET', undefined, other, 401);
+      await remove(proof, 401);
+      await request('auth/login', 'POST', access, '', 401);
+
+      // Simulate an existing Google-only session in the other account. No external provider is contacted.
+      const appMember = (await me(scoped, base)).body.member;
+      await existing.updateOne(
+        { appId, email: address },
+        { $set: { socialOnly: true, providers: { google: 'test' } } }
+      );
+      await remove({ ...proof, member: appMember }, 400, scoped, base);
+      const send = (status) =>
+        request(base + '/me/deletion-code', 'POST', { member: appMember }, scoped, status);
+      const [[{ body: mail }]] = await Promise.all([once(api, 'message'), send(200)]);
+      assert.equal(mail.to[0].email, address);
+      assert.match(mail.subject, /deletion/);
+      assert.match(mail.html, /Test app/);
+      const code = mail.text.match(/\b\d{6}\b/)[0];
+      await send(429);
+      assert.equal(
+        await db.collection('signup_codes').countDocuments({ _id: appId + ':' + address }),
+        0
+      );
+      const emailProof = { member: appMember, confirm: 'DELETE', code };
+      await remove(
+        { ...emailProof, code: code === '000000' ? '111111' : '000000' },
+        400,
+        scoped,
+        base
+      );
+      const result = await remove(emailProof, 200, scoped, base);
+      assert.equal(result.cookie, 'app-' + appId + '=');
+      await request(base + '/me', 'GET', undefined, scoped, 401);
+      assert.equal(await existing.countDocuments({ email: address }), 0);
+    }
+  );
 });
 
 test('Mailtrap sandbox routing and rejected submissions', async () => {
