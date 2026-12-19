@@ -187,8 +187,11 @@ function Editor({
     refetchInterval: 90000,
     retry: false
   });
-  const receipt = current.data ?? created?.link;
-  const state = current.data === null ? 'Removed' : receipt ? linkState(receipt, now) : null;
+  // A missing row means another tab deleted the link. Only use the creation
+  // receipt until the first read completes, never after a confirmed deletion.
+  const receipt = current.data === undefined ? created?.link : current.data;
+  const state = receipt ? linkState(receipt, now) : null;
+  const canShare = state === 'Active' && !current.isError;
   const shortUrl = created ? prefix + created.link.slug : '';
   return (
     <>
@@ -363,6 +366,10 @@ function Editor({
                 )}
               </fieldset>
             </form>
+          ) : receipt === null ? (
+            <p role='status' className={s.hint}>
+              This link was removed. Choose New link to create another one.
+            </p>
           ) : (
             receipt && (
               <div className={s.fields}>
@@ -370,7 +377,7 @@ function Editor({
                   {shortUrl}
                 </div>
                 <div className={s.actions}>
-                  <Actions url={shortUrl} disabled={state !== 'Active'} />
+                  <Actions url={shortUrl} disabled={!canShare} />
                 </div>
                 <div className={s.target}>
                   <strong>Destination</strong>
@@ -447,8 +454,16 @@ function Editor({
         </div>
         <div className={s.panel}>
           <h2>{created ? 'Share QR code' : 'Link preview'}</h2>
-          {created ? (
-            <ResultCode url={shortUrl} disabled={state !== 'Active'} />
+          {created && !canShare ? (
+            <div className={s.hint}>
+              {current.isError
+                ? 'Refresh the link status before sharing.'
+                : receipt
+                  ? 'Sharing unavailable · ' + state
+                  : 'QR code unavailable'}
+            </div>
+          ) : created ? (
+            <ResultCode url={shortUrl} disabled={!canShare} />
           ) : (
             <>
               <div className={s.art}>

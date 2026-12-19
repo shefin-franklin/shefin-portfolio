@@ -306,7 +306,12 @@ export function IssuedCode({ code, update }: { code: Issued; update: (code: Issu
             {code.locked ? ' · Password required' : ''}
           </span>
           <div className='flex flex-wrap gap-1'>
-            <Button size='sm' variant='outline' disabled={busy} onClick={() => void action('copy')}>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={busy || code.paused}
+              onClick={() => void action('copy')}
+            >
               <Icons.copy />
               Copy URL
             </Button>

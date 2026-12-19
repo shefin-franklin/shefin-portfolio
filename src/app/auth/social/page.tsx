@@ -2,13 +2,20 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Showcase } from '@/app/showcase';
+import { Showcase, BrandMark } from '@/app/showcase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { requestMessage } from '@/lib/http';
+import { RequestError, requestMessage } from '@/lib/http';
 import { accountRequest } from '../account/api';
 import s from '../auth.module.css';
-type Step = { link: boolean; factor: boolean; provider: 'google' | 'github'; base: string };
+type Step = {
+  confirmation: string;
+  next: string;
+  link: boolean;
+  factor: boolean;
+  provider: 'google' | 'github';
+  base: string;
+};
 
 export default function SocialConfirmation() {
   const [busy, setBusy] = useState(false);
@@ -21,21 +28,23 @@ export default function SocialConfirmation() {
     refetchOnWindowFocus: false
   });
   const data = step.data;
+  const [expired, setExpired] = useState(false);
+  const suffix = data?.next ? '?next=' + encodeURIComponent(data.next) : '';
   const provider = data?.provider === 'google' ? 'Google' : 'GitHub';
   async function finish(form: HTMLFormElement) {
     if (busy || !data) return;
     setBusy(true);
     setError('');
     try {
-      const { next } = await accountRequest<{ next: string }>(
-        '/api/auth/oauth/finish',
-        'POST',
-        Object.fromEntries(new FormData(form))
-      );
+      const { next } = await accountRequest<{ next: string }>('/api/auth/oauth/finish', 'POST', {
+        ...Object.fromEntries(new FormData(form)),
+        confirmation: data.confirmation
+      });
       if (!['/admin', '/qr', '/url-shortener', data.base + '/account'].includes(next))
         throw Error();
       window.location.replace(next);
     } catch (e) {
+      if (e instanceof RequestError && [401, 409].includes(e.status)) setExpired(true);
       setError(requestMessage(e, 'Unable to finish signing in.'));
       setBusy(false);
     }
@@ -44,10 +53,13 @@ export default function SocialConfirmation() {
     <Showcase auth>
       <main className={s.shell}>
         <div className={s.form}>
-          <h1>{data?.link ? 'Connect ' + provider : 'Confirm sign-in'}</h1>
-          {data ? (
+          <div className={s.mark}>
+            <BrandMark />
+          </div>
+          <h1>{data?.link && !expired ? 'Connect ' + provider : 'Confirm sign-in'}</h1>
+          {data && !expired ? (
             <form
-              className='grid gap-4'
+              className={s.confirmation}
               onSubmit={(e) => {
                 e.preventDefault();
                 void finish(e.currentTarget);
@@ -86,6 +98,11 @@ export default function SocialConfirmation() {
                   />
                 </label>
               )}
+              {data.link && (
+                <Link className='text-sm underline' href={data.base + '/forgot' + suffix}>
+                  Forgot password?
+                </Link>
+              )}
               {error && <div role='alert'>{error}</div>}
               <Button type='submit' disabled={busy}>
                 {data.link ? 'Connect and sign in' : 'Sign in'}
@@ -93,11 +110,15 @@ export default function SocialConfirmation() {
             </form>
           ) : (
             <p role='status'>
-              {step.isError ? 'Sign-in expired. Start again.' : 'Checking sign-in…'}
+              {expired
+                ? 'Sign-in expired. Start again.'
+                : step.isError
+                  ? requestMessage(step.error, 'Could not check this sign-in. Please try again.')
+                  : 'Checking sign-in…'}
             </p>
           )}
           <p className={s.switch}>
-            <Link href={(data?.base ?? '/auth') + '/sign-in'}>Back to sign in</Link>
+            <Link href={(data?.base ?? '/auth') + '/sign-in' + suffix}>Back to sign in</Link>
           </p>
         </div>
       </main>

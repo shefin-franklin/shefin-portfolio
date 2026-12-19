@@ -121,13 +121,22 @@ test('social sign-in uses verified identities, scoped state and normal account s
   assert.equal(github.headers.get('location'), '/auth/social');
   assert.equal(cookie(github, 'dashboard'), undefined);
   const ticket = cookie(github, 'oauth-step');
+  const prompt = await (await request('auth/oauth/pending', ticket)).json();
+  const { confirmation } = prompt;
+  assert.equal(prompt.next, '/url-shortener');
+  assert.equal(prompt.provider, 'github');
+  assert.ok(prompt.link);
+  assert.equal((await request('auth/oauth/finish', ticket, { password })).status, 401);
   assert.equal(
-    (await request('auth/oauth/finish', ticket, { password: randomUUID() })).status,
+    (await request('auth/oauth/finish', ticket, { confirmation, password: randomUUID() })).status,
     403
   );
-  const linked = await request('auth/oauth/finish', ticket, { password });
+  const linked = await request('auth/oauth/finish', ticket, { confirmation, password });
   assert.equal((await linked.json()).next, '/url-shortener');
-  assert.equal((await request('auth/oauth/finish', ticket, { password })).status, 401);
+  assert.equal(
+    (await request('auth/oauth/finish', ticket, { confirmation, password })).status,
+    401
+  );
   const recovery = randomUUID();
   await accounts.updateOne(
     { email: githubEmail },
@@ -136,8 +145,31 @@ test('social sign-in uses verified identities, scoped state and normal account s
   const again = await (await begin('github'))();
   assert.equal(again.headers.get('location'), '/auth/social');
   const second = cookie(again, 'oauth-step');
-  assert.equal((await request('auth/oauth/finish', second, { factor: 'invalid' })).status, 403);
-  assert.equal((await request('auth/oauth/finish', second, { factor: recovery })).status, 200);
+  const current = await (await request('auth/oauth/pending', second)).json();
+  assert.equal(current.factor, true);
+  assert.notEqual(current.confirmation, confirmation);
+  assert.equal(
+    (await request('auth/oauth/finish', second, { confirmation, factor: recovery })).status,
+    401
+  );
+  assert.equal(
+    (
+      await request('auth/oauth/finish', second, {
+        confirmation: current.confirmation,
+        factor: 'invalid'
+      })
+    ).status,
+    403
+  );
+  assert.equal(
+    (
+      await request('auth/oauth/finish', second, {
+        confirmation: current.confirmation,
+        factor: recovery
+      })
+    ).status,
+    200
+  );
   const secondSession = cookie(linked, 'dashboard');
   const anotherCode = randomUUID();
   await accounts.updateOne(

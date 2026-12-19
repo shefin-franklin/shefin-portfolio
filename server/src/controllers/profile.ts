@@ -85,6 +85,8 @@ export const profile: RequestHandler = async (req, res) => {
       _id,
       version: account.version,
       name: account.name,
+      // A concurrent sign-in can opt in without editing the other profile fields.
+      newsletter: account.newsletter ?? { $exists: false },
       profileVersion: account.profileVersion ?? { $exists: false }
     },
     {

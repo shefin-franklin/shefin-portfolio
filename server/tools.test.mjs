@@ -77,6 +77,32 @@ test('site tools and access controls', async (t) => {
     await request('auth/me', 'PATCH', patch, 200, editor);
     await request('auth/me', 'PATCH', patch, 409, editor);
     const saved = await account(editor);
+    assert.equal(saved.newsletter, false);
+    const optedIn = await request(
+      'auth/login',
+      'POST',
+      { email: 'editor@example.org', password, newsletter: true },
+      200,
+      ''
+    );
+    const subscribed = await account(optedIn);
+    assert.equal(subscribed.newsletter, true);
+    await request(
+      'auth/me',
+      'PATCH',
+      { ...patch, revision: saved.revision, newsletter: false },
+      409,
+      editor
+    );
+    await request(
+      'auth/me',
+      'PATCH',
+      { ...patch, revision: subscribed.revision, newsletter: false },
+      200,
+      editor
+    );
+    assert.equal((await account(optedIn)).newsletter, false);
+    await request('auth/logout', 'POST', {}, 200, optedIn);
     assert.equal(saved.bio, patch.bio);
     assert.equal(saved.website, 'https://example.org/');
     assert.equal(saved.admin, false);

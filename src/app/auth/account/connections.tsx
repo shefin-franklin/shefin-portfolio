@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
+import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { authPaths, type Application } from '@/lib/applications';
@@ -42,8 +43,11 @@ export function Connections({
     <div className={s.form}>
       <h2>Connected accounts</h2>
       {profile.providers?.map((id) => (
-        <div className={s.row} key={id}>
-          <strong>{id === 'google' ? 'Google' : 'GitHub'}</strong>
+        <div className={s.connection} key={id}>
+          <strong>
+            {id === 'google' ? <Icons.google /> : <Icons.github />}
+            {id === 'google' ? 'Google' : 'GitHub'}
+          </strong>
           {!profile.socialOnly && (
             <Button
               variant='outline'
@@ -69,7 +73,7 @@ export function Connections({
           provider.
         </p>
       )}
-      {selected && (
+      {selected && profile.providers?.includes(selected) && (
         <form
           key={selected}
           className={s.form}

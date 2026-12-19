@@ -24,7 +24,7 @@ export function CodeLibrary({
     error: loadError
   } = useQuery({
     queryKey: ['qr-library', member, page],
-    queryFn: () => library(member, page),
+    queryFn: ({ signal }) => library(member, page, signal),
     staleTime: 0,
     gcTime: 0,
     refetchInterval: 90000,
@@ -77,62 +77,65 @@ export function CodeLibrary({
       {loadError && <div role='alert'>{requestMessage(loadError, 'Unable to load codes.')}</div>}
       {!data && !error && !loadError && <span role='status'>Loading codes…</span>}
       {data?.items.length === 0 && <span>{page ? 'No more codes.' : 'No active codes yet.'}</span>}
-      {data?.items.map((code) => {
-        const local = codes.find((c) => c.id === code.id);
-        return (
-          <div
-            key={code.id}
-            className='flex flex-wrap items-center justify-between gap-3 border-t pt-3'
-          >
-            <div className='min-w-0 wrap-anywhere'>
-              <strong>{code.label || 'QR code'}</strong> · {code.paused ? 'Paused' : 'Active'}
-              {code.locked ? ' · Password protected' : ''}
-              <div className='text-muted-foreground'>
-                Created {new Date(code.created).toLocaleString()} · {code.id.slice(0, 8)}
+      {!loadError &&
+        data?.items.map((code) => {
+          const local = codes.find((c) => c.id === code.id);
+          return (
+            <div
+              key={code.id}
+              className='flex flex-wrap items-center justify-between gap-3 border-t pt-3'
+            >
+              <div className='min-w-0 wrap-anywhere'>
+                <strong>{code.label || 'QR code'}</strong> · {code.paused ? 'Paused' : 'Active'}
+                {code.locked ? ' · Password protected' : ''}
+                <div className='text-muted-foreground'>
+                  Created {new Date(code.created).toLocaleString()} · {code.id.slice(0, 8)}
+                </div>
+                <div>
+                  {code.opens} {code.opens === 1 ? 'open' : 'opens'} ·{' '}
+                  {code.remaining === null ? 'Unlimited' : code.remaining + ' remaining'} ·{' '}
+                  {code.expires
+                    ? 'Expires ' + new Date(code.expires).toLocaleString()
+                    : 'No expiry'}
+                </div>
               </div>
-              <div>
-                {code.opens} {code.opens === 1 ? 'open' : 'opens'} ·{' '}
-                {code.remaining === null ? 'Unlimited' : code.remaining + ' remaining'} ·{' '}
-                {code.expires ? 'Expires ' + new Date(code.expires).toLocaleString() : 'No expiry'}
-              </div>
-            </div>
-            <div className='flex flex-wrap gap-2'>
-              {local && (
+              <div className='flex flex-wrap gap-2'>
+                {local && !code.paused && (
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(local.url);
+                        setError('Link copied.');
+                      } catch {
+                        setError('Clipboard unavailable.');
+                      }
+                    }}
+                  >
+                    Copy URL
+                  </Button>
+                )}
                 <Button
                   size='sm'
                   variant='outline'
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(local.url);
-                      setError('Link copied.');
-                    } catch {
-                      setError('Clipboard unavailable.');
-                    }
-                  }}
+                  disabled={busy}
+                  onClick={() => void change(code.id, !code.paused)}
                 >
-                  Copy URL
+                  {code.paused ? 'Resume' : 'Pause'}
                 </Button>
-              )}
-              <Button
-                size='sm'
-                variant='outline'
-                disabled={busy}
-                onClick={() => void change(code.id, !code.paused)}
-              >
-                {code.paused ? 'Resume' : 'Pause'}
-              </Button>
-              <Button
-                size='sm'
-                variant='ghost'
-                disabled={busy}
-                onClick={() => void change(code.id)}
-              >
-                Revoke
-              </Button>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  disabled={busy}
+                  onClick={() => void change(code.id)}
+                >
+                  Revoke
+                </Button>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
       {data && (page > 0 || data.more) && (
         <div className='flex gap-2'>
           <Button variant='outline' disabled={busy || !page} onClick={() => move(page - 1)}>

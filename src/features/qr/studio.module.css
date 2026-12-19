@@ -34,7 +34,13 @@
 .info {
   justify-content: space-between;
 }
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
 .heading {
+  flex-wrap: wrap;
   margin-bottom: 1.9rem;
 }
 .heading h1 {
@@ -610,8 +616,17 @@
   color: var(--sub);
   margin: -0.5rem 0 1rem;
 }
-.account a {
-  color: var(--ink);
+@media (max-width: 540px) {
+  .heading {
+    gap: 0.85rem;
+  }
+  .controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .controls button {
+    height: 34px;
+  }
 }
 .padlock {
   color: var(--sub);

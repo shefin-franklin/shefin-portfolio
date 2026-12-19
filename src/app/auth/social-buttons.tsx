@@ -1,5 +1,6 @@
 import { useSearchParams } from 'next/navigation';
-import { IconBrandGoogle, IconBrandGithub } from '@tabler/icons-react';
+import { Icons } from '@/components/icons';
+import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import s from './auth.module.css';
 
@@ -17,6 +18,7 @@ const errors = new Map([
   ['verify', 'Verify your account using the password reset link before connecting a provider.'],
   ['cancelled', 'Sign-in cancelled. You can try again.'],
   ['expired', 'Sign-in expired. Start again in this browser.'],
+  ['unavailable', 'The provider could not complete sign-in. Try again or use email.'],
   ['identity', 'Could not verify your primary email. Check your provider settings and try again.'],
   ['restricted', 'Account access is suspended. Contact the site owner.'],
   [
@@ -26,17 +28,37 @@ const errors = new Map([
 ]);
 export function SocialButtons({
   api,
+  busy,
+  base,
+  returnSuffix,
   suffix,
   providers
 }: {
   api: string;
+  busy: boolean;
+  base: string;
+  returnSuffix: string;
   suffix: string;
   providers: string[];
 }) {
-  const message = errors.get(useSearchParams().get('social') ?? '');
+  const reason = useSearchParams().get('social') ?? '';
+  const message = errors.get(reason);
   return (
     <>
-      {message && <div role='alert'>{message}</div>}
+      {message && (
+        <div role='alert' className={s.feedback}>
+          <Icons.alertCircle aria-hidden size={18} />
+          <div>
+            {message}
+            {reason === 'owner' && (
+              <Link href={base + '/sign-up' + returnSuffix}>Sign up with email</Link>
+            )}
+            {(reason === 'verify' || reason === 'password') && (
+              <Link href={base + '/forgot' + returnSuffix}>Request a password link</Link>
+            )}
+          </div>
+        </div>
+      )}
       {!!providers.length && (
         <div className={s.social}>
           {(['google', 'github'] as const)
@@ -46,10 +68,10 @@ export function SocialButtons({
                 aria-label={'Continue with ' + (provider === 'google' ? 'Google' : 'GitHub')}
                 key={provider}
                 className={buttonVariants({ variant: 'outline', size: 'lg' })}
-                href={api + '/oauth/' + provider + '/start' + suffix}
+                aria-disabled={busy}
+                href={busy ? undefined : api + '/oauth/' + provider + '/start' + suffix}
               >
-                {provider === 'google' ? <IconBrandGoogle /> : <IconBrandGithub />}
-                <span className='sr-only'>Continue with </span>
+                {provider === 'google' ? <Icons.google /> : <Icons.github />}
                 {provider === 'google' ? 'Google' : 'GitHub'}
               </a>
             ))}

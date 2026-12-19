@@ -66,7 +66,7 @@ npm run build
 
 ## My account
 
-Open [My account](https://www.shefin.dev/auth/account) from the header or select your name in either tool. Signed-out visitors return to the account page after signing in. Each registered application keeps its accounts and sessions separate.
+Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.
 
 - **Profile** lets you update your name, add a private bio and website, and upload or remove a photo. Use a JPEG, PNG or WebP file up to 2 MB. The browser resizes it before upload. A conflicting edit in another tab prompts you to reload the latest details. Email and role are read-only here.
 - **Security** lets you change your password and set up an authenticator. Save the six recovery codes privately before signing back in. Each code works once. Keep the server’s `JWT_SECRET` stable so existing authenticator keys remain usable.
@@ -86,9 +86,10 @@ Set `APP_ORIGIN=https://www.shefin.dev` on the Express API. Register a **Web app
 | Google | `https://www.shefin.dev/api/auth/oauth/google/callback` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | GitHub | `https://www.shefin.dev/api/auth/oauth/github/callback` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
 
-- Store the credentials as API secrets. Never use `NEXT_PUBLIC_` for them. Deploy the API first, then the frontend. Each sign-in button appears when its own credential pair and origin are configured. Email sign-in remains available. If Google is in testing, add test users or publish the consent app before opening access.
+- Store the credentials as API secrets. Never use `NEXT_PUBLIC_` for them. Deploy the API and frontend together because they exchange a confirmation ID. Each sign-in button appears when its own credential pair and origin are configured. Email sign-in remains available. If Google is in testing, add test users or publish the consent app before opening access.
 - For development use separate clients, replacing the origin with `http://localhost:3000` in both callbacks and `APP_ORIGIN`. Always begin and finish sign-in on the same host so the browser can return the temporary cookie.
 - Google must confirm the email address and GitHub must provide a verified primary address. Sign-in uses single-use state, PKCE and a five-minute window. Provider tokens are discarded after identity verification. A new account is created only when registration is open and the address is unreserved. Create the first owner through email verification.
+- If prompted for a password or second factor, finish in the same tab within five minutes. Starting a new social sign-in replaces the previous confirmation. If a prompt expires, start again.
 - To connect an existing account, sign in with a provider using the same email, then confirm the existing password and any second factor. A verified provider address plus password confirmation can verify an ordinary user. Owners and administrators must verify their account first. Expired email changes no longer block login. Future provider logins still require the second factor. **My account → Security** lists connected providers. For provider-only accounts, use the password reset link there to set a password before disconnecting a provider, adding another one or enabling two-factor authentication. This requires working Mailtrap delivery. Disconnecting ends other sessions.
 - Separate applications use the same registered callbacks. Each sign-in is bound to the application where it started. Provider identities, roles and sessions remain scoped to that application.
 

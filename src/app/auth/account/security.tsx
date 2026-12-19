@@ -224,12 +224,12 @@ export function Security({
         </>
       )}
       {error && <p role='alert'>{error}</p>}
-      {panel === 'Security' && !editing && !!profile.providers?.length && (
+      {panel === 'Security' && !editing && data && !!profile.providers?.length && (
         <Connections
           profile={profile}
           application={application}
           refresh={refresh}
-          factor={!!data?.enabled}
+          factor={data.enabled}
         />
       )}
       {panel === 'Security' && !editing && !profile.socialOnly && (

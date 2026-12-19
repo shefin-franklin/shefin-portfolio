@@ -168,7 +168,7 @@
   font-weight: 500;
   gap: 0.42rem;
 }
-.form input,
+.form input:not([type='checkbox']),
 .form textarea {
   min-height: 2.6rem;
   font-weight: 400;
@@ -248,7 +248,7 @@
   .tabs button {
     flex: 1;
   }
-  .form input,
+  .form input:not([type='checkbox']),
   .form textarea {
     font-size: 1rem;
   }
@@ -264,4 +264,33 @@
   .row {
     gap: 0.4rem;
   }
+}
+
+.newsletter,
+.connection,
+.connection strong {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.newsletter input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+.newsletter input,
+.newsletter label {
+  cursor: pointer;
+}
+.connection {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.connection svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.connection strong {
+  font-size: 0.95rem;
+  font-weight: 500;
 }

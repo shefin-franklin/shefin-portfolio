@@ -7,6 +7,8 @@ import {
   IconBold,
   IconBox,
   IconBrandGithub,
+  IconBrandGoogle,
+  IconEye,
   IconBrandTwitter,
   IconBrightness,
   IconCalendar,
@@ -157,6 +159,8 @@ export const Icons = {
 
   // Brand
   github: IconBrandGithub,
+  google: IconBrandGoogle,
+  eye: IconEye,
   twitter: IconBrandTwitter,
   logo: IconCommand,
 

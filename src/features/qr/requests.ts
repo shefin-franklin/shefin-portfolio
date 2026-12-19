@@ -5,9 +5,10 @@ export type Status = { locked: boolean; remaining: number | null; expires: strin
 export type Issued = Status & { id: string; url: string; paused: boolean };
 export type RecordSummary = Omit<Issued, 'url'> & { label: string; created: string; opens: number };
 
-async function post(action: string, body: object) {
+async function post(action: string, body: object, signal?: AbortSignal) {
   const response = await fetchResponse('/api/qr/' + action, {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     credentials: action === 'open' || action === 'status' ? 'omit' : 'same-origin',
@@ -50,8 +51,8 @@ export async function issue(
   };
 }
 
-export async function status(id: string) {
-  return readJson<Status>(await post('status', { id }));
+export async function status(id: string, signal?: AbortSignal) {
+  return readJson<Status>(await post('status', { id }, signal));
 }
 
 export async function openCode(id: string, secret: string, password: string) {
@@ -65,5 +66,5 @@ export async function openCode(id: string, secret: string, password: string) {
 
 export const revoke = ({ id }: { id: string }) => post('revoke', { id });
 export const pause = (id: string, paused: boolean) => post('pause', { id, paused });
-export const library = async (member: string, page: number) =>
-  readJson<{ items: RecordSummary[]; more: boolean }>(await post('mine', { member, page }));
+export const library = async (member: string, page: number, signal?: AbortSignal) =>
+  readJson<{ items: RecordSummary[]; more: boolean }>(await post('mine', { member, page }, signal));

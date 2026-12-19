@@ -10,13 +10,13 @@ import styles from './auth.module.css';
 import { useEffect, useId, useState, type ComponentProps, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { SocialButtons } from './social-buttons';
-import { IconCommand, IconEye, IconEyeOff } from '@tabler/icons-react';
-import { Showcase } from '../showcase';
+import { Icons } from '@/components/icons';
+import { Showcase, BrandMark } from '../showcase';
 const copy = {
-  login: ['Welcome back', 'Sign in to your portfolio workspace.', 'Sign in'],
+  login: ['Welcome back', 'Sign in to manage your links and QR codes.', 'Sign in'],
   signup: [
     'Create your account',
-    'Email registration requires a six-digit verification code.',
+    'Save and manage your links and QR codes.',
     'Send verification code'
   ],
   forgot: ['Forgot your password?', 'Enter your email to request a reset link.', 'Send reset link'],
@@ -48,7 +48,7 @@ function Field({ label, recovery, type = 'text', ...props }: FieldProps) {
             aria-controls={id}
             onClick={() => setVisible(!visible)}
           >
-            {visible ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+            {visible ? <Icons.eyeOff size={18} /> : <Icons.eye size={18} />}
           </button>
         )}
       </div>
@@ -84,7 +84,11 @@ export function AuthForm({
   const register = mode === 'signup',
     login = mode === 'login',
     change = mode === 'password';
-  const { data: registration, refetch: refreshRegistration } = useQuery({
+  const {
+    data: registration,
+    refetch: refreshRegistration,
+    isError: settingsError
+  } = useQuery({
     queryKey: ['registration', api],
     enabled: login || register,
     retry: false,
@@ -101,14 +105,35 @@ export function AuthForm({
   const [address, setAddress] = useState('');
   const [sandbox, setSandbox] = useState(false);
   const [code, setCode] = useState('');
+  const [resendAt, setResendAt] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const [resetLink, setResetLink] = useState<'checking' | 'missing' | 'ready'>('checking');
+  useEffect(() => {
+    if (mode !== 'reset') return;
+    function checkLink() {
+      setResetLink(/^#[a-f0-9]{64}$/.test(window.location.hash) ? 'ready' : 'missing');
+    }
+    checkLink();
+    window.addEventListener('hashchange', checkLink);
+    return () => window.removeEventListener('hashchange', checkLink);
+  }, [mode]);
   const verifying = register && !!address;
   const requesting = register && !verifying;
   useEffect(() => {
-    if (!seconds) return;
-    const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [seconds]);
+    if (!resendAt || !verifying) return;
+    // Timers may be throttled in a background tab while a user checks email.
+    function tick() {
+      const left = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) clearInterval(timer);
+    }
+    const timer = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [resendAt, verifying]);
 
   async function requestCode(email: string) {
     pending(true);
@@ -138,6 +163,7 @@ export function AuthForm({
       setSandbox(result.sandbox === true);
       setAddress(email);
       setSeconds(60);
+      setResendAt(Date.now() + 60000);
       if (response.ok) setCode('');
       if (result.cooldown) inform('Use the most recent code or wait a minute to resend.');
       else if (verifying) inform('New code sent. Use the latest email.');
@@ -150,6 +176,7 @@ export function AuthForm({
 
   async function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || (verifying && code.length !== 6)) return;
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     fail('');
@@ -180,7 +207,18 @@ export function AuthForm({
         body: JSON.stringify({ ...data, ...(newsletter && { newsletter: true }) })
       });
       const result = await res.json().catch(() => ({}));
-      if (login && result?.factorRequired) showFactor(true);
+      if (login && result?.factorRequired) {
+        showFactor(true);
+        if (!factor) return;
+      }
+      if (
+        mode === 'reset' &&
+        res.status === 400 &&
+        result?.error === 'Invalid or expired reset link.'
+      ) {
+        setResetLink('missing');
+        return;
+      }
       if (!res.ok) {
         fail(
           (typeof result?.error === 'string' && result.error) ||
@@ -220,6 +258,38 @@ export function AuthForm({
       pending(false);
     }
   }
+  if (mode === 'reset' && resetLink !== 'ready')
+    return (
+      <Showcase auth>
+        <main className={styles.shell}>
+          <div className={styles.form}>
+            <div className={styles.mark}>
+              <BrandMark />
+            </div>
+            {resetLink === 'checking' ? (
+              <p role='status'>Checking your link…</p>
+            ) : (
+              <>
+                <h1>Reset link unavailable</h1>
+                <p>
+                  Open the latest link in your email or request a new one. For an invitation, ask
+                  the administrator to resend it.
+                </p>
+                <Link
+                  className={buttonVariants({ size: 'lg', className: 'w-full' })}
+                  href={base + '/forgot'}
+                >
+                  Request a reset link
+                </Link>
+                <p className={styles.switch}>
+                  <Link href={base + '/sign-in'}>Back to sign in</Link>
+                </p>
+              </>
+            )}
+          </div>
+        </main>
+      </Showcase>
+    );
   if (register && inviteOnly)
     return (
       <Showcase auth>
@@ -238,10 +308,10 @@ export function AuthForm({
       </Showcase>
     );
   const form = (
-    <form className={styles.form} onSubmit={submit} aria-busy={busy}>
+    <form className={styles.form} onSubmit={submit} aria-busy={busy} data-register={requesting}>
       {!change && (
         <div className={styles.mark}>
-          <IconCommand size={25} aria-hidden />
+          <BrandMark />
         </div>
       )}
       {application && !change && (
@@ -249,7 +319,11 @@ export function AuthForm({
           {application.name}
         </div>
       )}
-      {change ? <h2>{title}</h2> : <h1>{verifying ? 'Verify your email' : title}</h1>}
+      {change ? (
+        <h2>{title}</h2>
+      ) : (
+        <h1>{verifying ? 'Verify your email' : factor ? 'Confirm sign-in' : title}</h1>
+      )}
       {verifying ? (
         <>
           <p className='wrap-anywhere'>
@@ -302,24 +376,44 @@ export function AuthForm({
         </>
       ) : (
         <p>
-          {tool === '/auth/account' && login
-            ? 'Sign in to manage your profile and devices.'
-            : tool && login
-              ? 'Sign in to continue to the ' +
-                (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
-              : application && login
-                ? 'Sign in to continue.'
-                : description}
+          {factor
+            ? 'Enter an authenticator code or a single-use recovery code.'
+            : tool === '/auth/account' && login
+              ? 'Sign in to manage your profile and devices.'
+              : tool && login
+                ? 'Sign in to continue to the ' +
+                  (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
+                : application && (register || login)
+                  ? login
+                    ? 'Sign in to continue.'
+                    : 'Create an account to continue.'
+                  : description}
         </p>
       )}
       {(login || register) && !verifying && !factor && (
         <SocialButtons
           api={api}
+          busy={busy}
+          base={base}
+          returnSuffix={suffix}
           suffix={newsletter ? suffix + (suffix ? '&' : '?') + 'newsletter=1' : suffix}
           providers={registration?.providers ?? []}
         />
       )}
-      <fieldset hidden={verifying} disabled={busy} className='min-w-0'>
+      {(register || login) && !verifying && !factor && settingsError && (
+        <div role='status'>
+          Sign-in options could not load.{' '}
+          <button
+            type='button'
+            disabled={busy}
+            className='underline'
+            onClick={() => void refreshRegistration()}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      <fieldset hidden={verifying || factor} disabled={busy} className='min-w-0'>
         {register && (
           <Field
             label='Full name'
@@ -360,14 +454,6 @@ export function AuthForm({
             placeholder={login ? 'Enter your password' : 'At least 12 characters'}
           />
         )}
-        {login && factor && (
-          <Field
-            label='Authenticator or recovery code'
-            name='factor'
-            autoComplete='one-time-code'
-            maxLength={48}
-          />
-        )}
         {!login && mode !== 'forgot' && (
           <Field
             label='Confirm password'
@@ -379,10 +465,33 @@ export function AuthForm({
           />
         )}
       </fieldset>
+      {login && factor && (
+        <Field
+          label='Authenticator or recovery code'
+          name='factor'
+          disabled={busy}
+          autoComplete='one-time-code'
+          maxLength={48}
+        />
+      )}
+      {factor && (
+        <button
+          className='mt-3 text-sm underline'
+          type='button'
+          disabled={busy}
+          onClick={() => {
+            showFactor(false);
+            fail('');
+          }}
+        >
+          Use a different account
+        </button>
+      )}
       {!application && (login || register) && (
         <label className={styles.newsletter}>
           <input
             type='checkbox'
+            disabled={busy}
             checked={newsletter}
             onChange={(e) => setNewsletter(e.target.checked)}
           />
@@ -410,7 +519,7 @@ export function AuthForm({
           .
         </p>
       )}
-      {!change && !(login && inviteOnly) && (
+      {!factor && !change && !(login && inviteOnly) && (
         <p className={styles.switch}>
           {login ? 'Don’t have an account? ' : register ? 'Already have an account? ' : ''}
           <Link href={base + (login ? '/sign-up' : '/sign-in') + suffix}>

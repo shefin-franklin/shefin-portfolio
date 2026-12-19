@@ -24,6 +24,7 @@ type Flow = {
 type Start = Flow & { kind: 'start'; browser: string; verifier: string };
 type Step = Flow & {
   kind: 'step';
+  confirmation: string;
   attempts: number;
   owner: string;
   version: string;
@@ -68,7 +69,9 @@ export const start: RequestHandler = async (req, res) => {
     next,
     expires: new Date(Date.now() + timeout)
   });
+  // Starting another sign-in cancels any unfinished confirmation in this browser.
   res
+    .clearCookie(stepCookie, options)
     .cookie(cookie, browser, { ...options, maxAge: timeout })
     .redirect(303, authorization(config, state, verifier));
 };
@@ -106,8 +109,12 @@ export const callback: RequestHandler = async (req, res) => {
       base(flow.appId) + '/sign-in?social=' + reason + (flow.next ? '&next=' + flow.next : '')
     );
   if (typeof code !== 'string' || !code || code.length > 2048) return fail('cancelled');
-  const identity = await identify(config, code, flow.verifier).catch(() => null);
-  if (!identity) return fail('identity');
+  let identity;
+  try {
+    identity = await identify(config, code, flow.verifier);
+  } catch (error) {
+    return fail(error instanceof z.ZodError ? 'identity' : 'unavailable');
+  }
   res.locals.newsletter = flow.newsletter;
   const provider = config.provider;
   const scope = accountScope(req);
@@ -160,6 +167,7 @@ export const callback: RequestHandler = async (req, res) => {
     _id: digest(ticket),
     kind: 'step',
     attempts: 0,
+    confirmation: token(),
     newsletter: flow.newsletter,
     provider,
     subject: identity.subject,
@@ -182,9 +190,11 @@ function stepFilter(req: Request) {
 }
 export const pending: RequestHandler = async (req, res) => {
   const filter = stepFilter(req);
-  const step = filter && (await flows.findOne(filter));
+  const step = filter && (await flows.findOne({ ...filter, attempts: { $lt: 5 } }));
   if (step?.kind !== 'step') return res.status(401).json(expired);
   res.json({
+    confirmation: step.confirmation,
+    next: step.next,
     provider: step.provider,
     link: step.link,
     factor: step.factor,
@@ -194,9 +204,14 @@ export const pending: RequestHandler = async (req, res) => {
 
 export const finish: RequestHandler = async (req, res) => {
   const filter = stepFilter(req);
-  const step =
-    filter &&
-    (await flows.findOneAndUpdate({ ...filter, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } }));
+  // Cookies are shared between tabs. Bind the form to the specific prompt it
+  // displayed so a stale tab cannot complete a different provider or app login.
+  const confirmation = req.body?.confirmation;
+  if (!filter || !valid(confirmation)) return res.status(401).json(expired);
+  const step = await flows.findOneAndUpdate(
+    { ...filter, confirmation, attempts: { $lt: 5 } },
+    { $inc: { attempts: 1 } }
+  );
   if (step?.kind !== 'step' || !(await restore(req, res, step.appId)))
     return res.status(401).json(expired);
   const where = {
@@ -224,7 +239,7 @@ export const finish: RequestHandler = async (req, res) => {
     !(await checkFactor(account, z.string().trim().max(48).parse(req.body?.factor)))
   )
     return res.status(403).json({ error: 'Enter a fresh authenticator or recovery code.' });
-  if (!(await flows.deleteOne(filter!)).deletedCount) return res.status(401).json(expired);
+  if (!(await flows.deleteOne(filter)).deletedCount) return res.status(401).json(expired);
   res.clearCookie(stepCookie, options);
   if (step.link) {
     const field = 'providers.' + step.provider;

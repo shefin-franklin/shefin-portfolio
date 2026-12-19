@@ -250,13 +250,26 @@ export function Library({
   onChange: Change;
 }) {
   const [page, setPage] = useState(0);
+  const [term, setTerm] = useState('');
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    if (term === search) return;
+    const timer = setTimeout(
+      () => {
+        setPage(0);
+        setSearch(term);
+      },
+      term ? 220 : 0
+    );
+    return () => clearTimeout(timer);
+  }, [term, search]);
   const client = useQueryClient();
   useEffect(() => {
     document.getElementById('my-links')?.scrollIntoView({ block: 'nearest' });
   }, []);
   const list = useQuery({
     queryKey: ['short-links', member, page, search],
+    enabled: term === search,
     queryFn: ({ signal }) => loadLinks(member, page, search, false, signal),
     gcTime: 0,
     staleTime: 0,
@@ -275,18 +288,24 @@ export function Library({
           aria-label='Search by slug'
           placeholder='Search by slug'
           maxLength={48}
-          value={search}
+          value={term}
           onChange={(e) => {
-            setPage(0);
-            setSearch(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+            setTerm(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
           }}
         />
-        <Button size='sm' variant='outline' disabled={list.isFetching} onClick={refresh}>
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={list.isFetching || term !== search}
+          onClick={refresh}
+        >
           <Icons.refresh />
           Refresh
         </Button>
       </div>
-      {list.isError ? (
+      {term !== search ? (
+        <p role='status'>Searching…</p>
+      ) : list.isError ? (
         <p role='alert'>{requestMessage(list.error, 'Could not load your links.')}</p>
       ) : !list.data ? (
         <p>Loading links…</p>
@@ -297,7 +316,7 @@ export function Library({
           <Item key={link.slug} link={link} prefix={prefix} onChange={onChange} refresh={refresh} />
         ))
       )}
-      {(page > 0 || list.data?.more) && (
+      {term === search && (page > 0 || list.data?.more) && (
         <div className={s.actions}>
           <Button variant='outline' size='sm' disabled={!page} onClick={() => setPage(page - 1)}>
             Previous

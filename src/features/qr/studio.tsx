@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useExpiry } from '../tools/use-expiry';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Locked, LockedAccess } from './locked';
 import { IconLock, IconRotateClockwise2, IconArrowUp } from '@tabler/icons-react';
 import { useToolMember } from '../tools/member';
@@ -91,32 +91,38 @@ function Editor({
       )
     );
   });
-  // Recheck the current code when returning from a test scan, without claiming an open.
+  // Status reads never consume a scan. A count update shouldn't start another
+  // status request or force a new image render and scan verification.
+  const activeId = active?.remaining === 0 ? undefined : active?.id;
+  const checkActive = useEffectEvent(async (id: string, signal: AbortSignal) => {
+    if (!active || active.id !== id || document.hidden) return;
+    try {
+      const latest = await status(id, signal);
+      if (!signal.aborted && (active.paused || active.remaining !== latest.remaining))
+        update({ ...active, ...latest, paused: false });
+    } catch (error) {
+      if (signal.aborted || !(error instanceof RequestError)) return;
+      if (error.status === 410) update({ ...active, remaining: 0 });
+      if (error.status === 423 && !active.paused) update({ ...active, paused: true });
+    }
+  });
   useEffect(() => {
-    if (!active || active.remaining === 0) return;
-    let disposed = false;
-    const check = async () => {
-      if (document.hidden) return;
-      try {
-        const latest = await status(active.id);
-        if (!disposed && (active.paused || active.remaining !== latest.remaining))
-          update({ ...active, ...latest, paused: false });
-      } catch (error) {
-        if (!disposed && error instanceof RequestError) {
-          if (error.status === 410) update({ ...active, remaining: 0 });
-          if (error.status === 423 && !active.paused) update({ ...active, paused: true });
-        }
-      }
+    if (!activeId) return;
+    let request: AbortController | undefined;
+    const check = () => {
+      request?.abort();
+      request = new AbortController();
+      void checkActive(activeId, request.signal);
     };
     window.addEventListener('focus', check);
-    if (revision) void check();
+    if (revision) check();
     const timer = setInterval(check, 90000);
     return () => {
-      disposed = true;
+      request?.abort();
       window.removeEventListener('focus', check);
       clearInterval(timer);
     };
-  }, [active, update, revision]);
+  }, [activeId, revision]);
   const prepared = useMemo(() => {
     if (kind === 'Multi-link' && !online) return { error: 'Sign in to create a multi-link code.' };
     try {
@@ -127,12 +133,15 @@ function Editor({
       return { error: e instanceof Error ? e.message : 'Check your input.' };
     }
   }, [online, kind, drafts, links]);
+  const expired = active?.remaining === 0;
+  const paused = active?.paused;
+  const activeUrl = active?.url;
   const result = useMemo<Result>(() => {
     try {
       if (prepared.error) return { error: prepared.error };
-      if (active?.remaining === 0) return { error: 'QR code expired' };
-      if (active?.paused) return { error: 'QR code paused' };
-      const value = online ? active?.url : prepared.direct;
+      if (expired) return { error: 'QR code expired' };
+      if (paused) return { error: 'QR code paused' };
+      const value = online ? activeUrl : prepared.direct;
       if (!value) return { error: 'Create a secure QR code to see your preview.' };
       const code = graphic(value, design);
       const warning =
@@ -141,7 +150,7 @@ function Editor({
     } catch (error) {
       return { error: error instanceof Error ? error.message : 'Check your input.' };
     }
-  }, [prepared, active, online, design]);
+  }, [prepared, expired, paused, activeUrl, online, design]);
   function change(key: string, value: string) {
     select('');
     setDrafts((old) => ({ ...old, [kind]: { ...old[kind], [key]: value } }));
@@ -150,57 +159,53 @@ function Editor({
     <main className={s.studio}>
       <div className={s.heading}>
         <h1>QR code generator</h1>
-        <Button
-          disabled={creating}
-          variant='outline'
-          onClick={() => {
-            if (
-              window.confirm(
-                codes.length
-                  ? 'Clear drafts and local links? Save the image first. You can still manage shared codes in My codes.'
-                  : 'Clear all QR content, logo and design settings?'
+        <div className={s.controls}>
+          {!failed &&
+            (member ? (
+              <Button
+                variant='outline'
+                size='sm'
+                aria-expanded={showCodes}
+                onClick={() => setShowCodes(!showCodes)}
+              >
+                {showCodes ? 'Close library' : 'My codes'}
+              </Button>
+            ) : member === null ? (
+              <Locked
+                feature='My codes'
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                description='See your online codes, check opens and remaining scans, and pause, resume or revoke access.'
+              />
+            ) : null)}
+          <Button
+            disabled={creating}
+            variant='outline'
+            onClick={() => {
+              if (
+                window.confirm(
+                  codes.length
+                    ? 'Clear drafts and local links? Save the image first. You can still manage shared codes in My codes.'
+                    : 'Clear all QR content, logo and design settings?'
+                )
               )
-            )
-              reset();
-          }}
-        >
-          <IconRotateClockwise2 />
-          Reset
-        </Button>
+                reset();
+            }}
+          >
+            <IconRotateClockwise2 />
+            Reset
+          </Button>
+        </div>
       </div>
-      {member && failed && (
+      {failed && (
         <div role='alert' className={s.account}>
-          Unable to check your account. Retry to continue without losing your draft.
-          <Button onClick={() => void refresh()}>Retry</Button>
+          Unable to check your account. <Button onClick={() => void refresh()}>Retry</Button>
         </div>
       )}
-      <div hidden={!!member && failed}>
-        {!member && (
-          <div className={s.account}>
-            <Locked
-              feature='My codes'
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-              description='See your online codes, check opens and remaining scans, and pause, resume or revoke access.'
-            />
-            {failed ? (
-              <Button size='sm' variant='outline' onClick={() => void refresh()}>
-                Retry account check
-              </Button>
-            ) : null}
-          </div>
-        )}
-        {member && (
-          <div className={s.account}>
-            <Button
-              variant='outline'
-              size='sm'
-              aria-expanded={showCodes}
-              onClick={() => setShowCodes(!showCodes)}
-            >
-              {showCodes ? 'Close library' : 'My codes'}
-            </Button>
-          </div>
-        )}
+      <div
+        hidden={!!member && failed}
+        inert={member === undefined && !failed}
+        aria-busy={member === undefined && !failed}
+      >
         {member && showCodes && <CodeLibrary member={member.id} codes={codes} update={update} />}
         <div className={s.workspace}>
           <div className={s.editor}>

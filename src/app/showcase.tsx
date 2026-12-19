@@ -1,6 +1,7 @@
 'use client';
 import { buttonVariants } from '@/components/ui/button';
 
+import { Icons } from '@/components/icons';
 import QueryProvider from '@/components/layout/query-provider';
 import { useToolMember } from '@/features/tools/member';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -23,13 +24,18 @@ import {
 } from '@tabler/icons-react';
 
 import type { Portfolio } from '../../server/src/portfolio-schema';
+export function BrandMark() {
+  return (
+    <svg width='24' height='24' aria-hidden='true' viewBox='0 0 24 24' fill='currentColor'>
+      <path d='M22 2H8L2 8v2l4 4h10l-4 4H6l-4 4h14l6-6v-2l-4-4H8l4-4h6Z' />
+    </svg>
+  );
+}
 export function Brand({ name, iconClassName }: { name: string; iconClassName?: string }) {
   return (
     <Link className={styles.brand} href='/' aria-label={name + ' home'}>
       <b aria-hidden='true' className={iconClassName}>
-        <svg width='22' height='22' viewBox='0 0 24 24' fill='currentColor'>
-          <path d='M22 2H8L2 8v2l4 4h10l-4 4H6l-4 4h14l6-6v-2l-4-4H8l4-4h6Z' />
-        </svg>
+        <BrandMark />
       </b>
       <span>{name}</span>
     </Link>
@@ -131,20 +137,34 @@ export function Showcase({
 
 function AccountLinks({ section }: { section: string }) {
   const tool = section === 'qr' || section === 'url-shortener';
-  const { member, failed } = useToolMember(tool ? 'mirror' : 'header');
+  const { member, failed, refresh } = useToolMember(tool ? 'mirror' : 'header');
   const suffix = tool ? '?next=/' + section : '';
-  if (member === undefined && !failed) return <span aria-hidden className='w-24' />;
-  if (!member || failed)
+  if (failed)
+    return (
+      <button
+        type='button'
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        title='Retry account check'
+        onClick={() => void refresh()}
+      >
+        <Icons.refresh /> Retry
+      </button>
+    );
+  if (member === undefined)
+    return <span role='status' aria-label='Checking account' className={styles.placeholder} />;
+  if (!member)
     return (
       <div className={styles.access}>
         <Link
           href={'/auth/sign-in' + suffix}
           className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+          prefetch={false}
         >
           Log in
         </Link>
         <Link
           href={'/auth/sign-up' + suffix}
+          prefetch={false}
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
         >
           Sign up

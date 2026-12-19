@@ -59,7 +59,8 @@ export function Account({ application }: { application?: Application }) {
             <p>All sessions have ended. Use your next authenticator code when you sign in.</p>
             <Button onClick={signIn}>I saved my codes. Sign in</Button>
           </div>
-        ) : me.data && !(me.error instanceof RequestError && me.error.status === 401) ? (
+        ) : me.data &&
+          !(me.error instanceof RequestError && [401, 403].includes(me.error.status)) ? (
           <Workspace
             key={me.data.member}
             profile={me.data}
@@ -115,6 +116,7 @@ function Workspace({
     .map((part) => Array.from(part)[0])
     .join('')
     .toUpperCase();
+  const leaving = useRef(false);
   const conflict = !!draft && draft.revision !== profile.revision;
   const changed = (['name', 'bio', 'photo', 'website', 'newsletter'] as const).some(
     (key) => fields[key] !== profile[key]
@@ -123,12 +125,14 @@ function Workspace({
   const blocked = busy || changing;
   useEffect(() => {
     if (!changed) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!leaving.current) event.preventDefault();
+    };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [changed]);
   function leave(event: React.MouseEvent<HTMLAnchorElement>) {
-    if (changing || (changed && !window.confirm('Discard unsaved profile changes and leave?')))
+    if (blocked || (changed && !window.confirm('Discard unsaved profile changes and leave?')))
       event.preventDefault();
   }
   function edit(change: Partial<Profile>) {
@@ -187,10 +191,11 @@ function Workspace({
   }
   async function logout() {
     if (changed && !window.confirm('Discard your unsaved profile changes and sign out?')) return;
-    setDraft(undefined);
     setBusy(true);
     try {
       await accountRequest(api + '/logout', 'POST');
+      leaving.current = true;
+      setDraft(undefined);
       window.location.replace(base + '/sign-in');
     } catch (e) {
       setError(requestMessage(e, 'Could not sign out.'));
@@ -334,17 +339,6 @@ function Workspace({
                     <Input id='account-email' type='email' readOnly value={profile.email} />
                   </label>
                 </div>
-                {!application && (
-                  <div className='flex items-center gap-2'>
-                    <input
-                      id='newsletter'
-                      type='checkbox'
-                      checked={!!fields.newsletter}
-                      onChange={(e) => edit({ newsletter: e.target.checked })}
-                    />
-                    <label htmlFor='newsletter'>Email me new posts and projects</label>
-                  </div>
-                )}
                 <label htmlFor='bio'>
                   <span>
                     Bio <small>{fields.bio.length} / 160</small>
@@ -376,6 +370,17 @@ function Workspace({
                   <p role='alert'>
                     Enter a public HTTPS website without credentials or a custom port.
                   </p>
+                )}
+                {!application && (
+                  <div className={s.newsletter}>
+                    <input
+                      id='newsletter'
+                      type='checkbox'
+                      checked={!!fields.newsletter}
+                      onChange={(e) => edit({ newsletter: e.target.checked })}
+                    />
+                    <label htmlFor='newsletter'>Email me new posts and projects</label>
+                  </div>
                 )}
                 {conflict && (
                   <p role='alert'>

@@ -23,6 +23,9 @@ export function useToolMember(tool: 'links' | 'qr' | 'header' | 'mirror') {
     isError: failed,
     refetch
   } = useQuery({
+    // On a tool page the editor owns the request and live connection.
+    // The header observes the same cache without fetching a second session.
+    enabled: tool !== 'mirror',
     queryKey: ['tool-session'],
     queryFn: ({ signal }) => session(signal),
     retry: false,
@@ -57,10 +60,13 @@ export function useToolMember(tool: 'links' | 'qr' | 'header' | 'mirror') {
       void refetch({ cancelRefetch: false });
     };
     window.addEventListener('focus', check);
-    window.addEventListener('pageshow', check);
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) check();
+    };
+    window.addEventListener('pageshow', restore);
     return () => {
       window.removeEventListener('focus', check);
-      window.removeEventListener('pageshow', check);
+      window.removeEventListener('pageshow', restore);
     };
   }, [refetch, tool]);
   return { member, failed, refresh, revision };

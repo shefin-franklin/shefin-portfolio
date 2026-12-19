@@ -1324,3 +1324,21 @@
     width: calc(100% - 16px);
   }
 }
+
+.placeholder {
+  display: block;
+  width: clamp(5rem, 28vw, 8.5rem);
+  height: 2rem;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+.showcase header .access {
+  border-left: 1px solid var(--line);
+  padding-left: 0.5rem;
+}
+@media (max-width: 480px) {
+  .showcase header .access {
+    padding-left: 0;
+    border: none;
+  }
+}
