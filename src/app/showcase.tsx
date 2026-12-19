@@ -7,7 +7,6 @@ import { useToolMember } from '@/features/tools/member';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import styles from './showcase.module.css';
 import Link from 'next/link';
-import { SectionLink } from '@/features/portfolio/section-link';
 import { usePathname } from 'next/navigation';
 import { ThemePicker, useShowcaseTheme } from './showcase-theme';
 import { type ReactNode } from 'react';
@@ -91,7 +90,7 @@ export function Showcase({
           )}
           {!auth && (
             <nav>
-              <SectionLink section='about'>About</SectionLink>
+              <Link href='/#about'>About</Link>
               <Link
                 href='/projects'
                 aria-current={
@@ -105,7 +104,7 @@ export function Showcase({
               <Link href='/blog' aria-current={section === 'blog' ? 'location' : undefined}>
                 Blog
               </Link>
-              <SectionLink section='education'>Education</SectionLink>
+              <Link href='/#education'>Education</Link>
             </nav>
           )}
           {!auth && (
@@ -120,12 +119,9 @@ export function Showcase({
                   <IconBrandGithub size={16} /> <span className={styles.githubLabel}>GitHub</span>
                 </a>
               )}
-              <SectionLink
-                className={buttonVariants({ className: styles.solid })}
-                section='contact'
-              >
+              <Link className={buttonVariants({ className: styles.solid })} href='/#contact'>
                 Get in touch <IconArrowRight size={17} />
-              </SectionLink>
+              </Link>
               <QueryProvider>
                 <AccountLinks section={section} />
               </QueryProvider>

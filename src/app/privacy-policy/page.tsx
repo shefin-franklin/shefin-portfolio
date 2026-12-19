@@ -1,4 +1,4 @@
-import { SectionLink } from '@/features/portfolio/section-link';
+import Link from 'next/link';
 import { LegalPage } from '../legal';
 
 export const metadata = {
@@ -105,8 +105,8 @@ export default function PrivacyPolicy() {
         Sign-up codes expire after 10 minutes, password reset links after 15 minutes and account
         invitations after 24 hours. Account and workspace records remain until removed. To request
         access, correction or deletion, contact your application administrator or use the{' '}
-        <SectionLink section='contact'>portfolio contact</SectionLink> to ask for a private channel.
-        Keep account details out of public issues. Never send passwords or verification codes.
+        <Link href='/#contact'>portfolio contact</Link> to ask for a private channel. Keep account
+        details out of public issues. Never send passwords or verification codes.
       </p>
     </LegalPage>
   );

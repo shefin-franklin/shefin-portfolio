@@ -1,6 +1,5 @@
 import { Contact } from './contact';
 import Link from 'next/link';
-import { SectionArrival, SectionLink } from '@/features/portfolio/section-link';
 import {
   IconArrowRight,
   IconArrowUpRight,
@@ -25,40 +24,38 @@ export function Home({ page }: { page: HomePage }) {
   const site = page.profile;
   return (
     <>
-      <SectionArrival />
       <div
         id='about'
-        tabIndex={-1}
         className={cn(styles.hero, styles.wrap, site.christmas?.enabled && styles.village)}
       >
         <Art />
-        <SectionLink className={styles.student} section='education'>
+        <a className={styles.student} href='#education'>
           <IconSchool size={18} /> {site.degree}
-        </SectionLink>
+        </a>
         <h1>{site.name}</h1>
         <p>{site.bio}</p>
         <div className={styles.actions}>
-          <SectionLink section='projects' className={buttonVariants({ size: 'lg' })}>
+          <Link href='#projects' className={buttonVariants({ size: 'lg' })}>
             View projects <IconArrowRight />
-          </SectionLink>
+          </Link>
           <Link href='/blog' className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             <IconNotes /> Read blog
           </Link>
         </div>
       </div>
       <div className={styles.wrap}>
-        <div id='projects' tabIndex={-1} className={styles.work}>
+        <div id='projects' className={styles.work}>
           <Entries section='projects' page={page} />
         </div>
         {page.blog.length > 0 && <Entries section='blog' page={page} />}
         <div className={styles.personal}>
-          <section id='education' tabIndex={-1}>
+          <section id='education'>
             <IconSchool size={30} />
             <h2>Education</h2>
             <p>{site.college}</p>
             <small>{site.degree}</small>
           </section>
-          <section id='contact' tabIndex={-1}>
+          <section id='contact'>
             <IconMail size={30} />
             <h2>Get in touch</h2>
             <div className='flex flex-wrap gap-x-5 gap-y-2'>

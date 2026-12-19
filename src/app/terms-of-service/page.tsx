@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { SectionLink } from '@/features/portfolio/section-link';
 import { LegalPage } from '../legal';
 
 export const metadata = {
@@ -49,8 +48,7 @@ export default function Terms() {
       <p>
         Access may be restricted to protect users or prevent abuse. Contact your application
         administrator about account closure or use the{' '}
-        <SectionLink section='contact'>portfolio contact</SectionLink> for questions about these
-        terms.
+        <Link href='/#contact'>portfolio contact</Link> for questions about these terms.
       </p>
     </LegalPage>
   );
