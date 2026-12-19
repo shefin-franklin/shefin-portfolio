@@ -8,6 +8,7 @@ export type Profile = {
   name: string;
   email: string;
   verified: boolean;
+  newsletter: boolean;
   createdAt?: string;
   teamRole: string;
   admin: boolean;

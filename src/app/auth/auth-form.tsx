@@ -75,6 +75,7 @@ export function AuthForm({
       ? returnTo
       : '';
   const suffix = tool ? '?next=' + tool : '';
+  const [newsletter, setNewsletter] = useState(false);
   const [factor, showFactor] = useState(false);
   const [busy, pending] = useState(false);
   const [error, fail] = useState('');
@@ -176,7 +177,7 @@ export function AuthForm({
       const res = await fetchResponse(api + '/' + mode, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
+        body: JSON.stringify({ ...data, ...(newsletter && { newsletter: true }) })
       });
       const result = await res.json().catch(() => ({}));
       if (login && result?.factorRequired) showFactor(true);
@@ -312,7 +313,11 @@ export function AuthForm({
         </p>
       )}
       {(login || register) && !verifying && !factor && (
-        <SocialButtons api={api} suffix={suffix} providers={registration?.providers ?? []} />
+        <SocialButtons
+          api={api}
+          suffix={newsletter ? suffix + (suffix ? '&' : '?') + 'newsletter=1' : suffix}
+          providers={registration?.providers ?? []}
+        />
       )}
       <fieldset hidden={verifying} disabled={busy} className='min-w-0'>
         {register && (
@@ -374,6 +379,16 @@ export function AuthForm({
           />
         )}
       </fieldset>
+      {!application && (login || register) && (
+        <label className={styles.newsletter}>
+          <input
+            type='checkbox'
+            checked={newsletter}
+            onChange={(e) => setNewsletter(e.target.checked)}
+          />
+          Email me new posts and projects
+        </label>
+      )}
       {error && <div role='alert'>{error}</div>}
       {notice && <div role='status'>{notice}</div>}
       <button

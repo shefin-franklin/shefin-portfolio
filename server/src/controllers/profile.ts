@@ -14,6 +14,7 @@ const name = z
   .max(50)
   .regex(/^[^\p{Cc}\p{Bidi_Control}]+$/u);
 const details = z.strictObject({
+  newsletter: z.boolean().optional(),
   name,
   revision: z.string().length(64),
   bio: z
@@ -35,7 +36,9 @@ const details = z.strictObject({
 // flags from a profile form. Those belong to the account administration flow.
 const patch = z.union([details, z.strictObject({ name })]);
 function revision(account: Account) {
-  return digest(JSON.stringify([account.owner, account.name, account.profileVersion]));
+  return digest(
+    JSON.stringify([account.owner, account.name, account.profileVersion, !!account.newsletter])
+  );
 }
 export const me: RequestHandler = (req, res) => {
   const a = req.account;
@@ -48,6 +51,7 @@ export const me: RequestHandler = (req, res) => {
     providers: Object.keys(a.providers ?? {}),
     socialOnly: !!a.socialOnly,
     verified: !!a.emailVerifiedAt,
+    newsletter: !!a.newsletter,
     createdAt: a.createdAt,
     revision: revision(a),
     bio: a.personal?.bio ?? '',
@@ -67,6 +71,7 @@ export const profile: RequestHandler = async (req, res) => {
   const changes =
     'revision' in data
       ? {
+          ...(!account.appId && data.newsletter !== undefined && { newsletter: data.newsletter }),
           personal: {
             bio: data.bio,
             website: normalizeDestination(data.website) ?? '',

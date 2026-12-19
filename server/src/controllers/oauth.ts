@@ -13,7 +13,14 @@ import { credentials, derive, digest, token } from '../utils/crypto.ts';
 import { isAdmin } from '../workflow.ts';
 import { apps } from './applications.ts';
 
-type Flow = { _id: string; provider: Provider; appId?: string; next: string; expires: Date };
+type Flow = {
+  newsletter: boolean;
+  _id: string;
+  provider: Provider;
+  appId?: string;
+  next: string;
+  expires: Date;
+};
 type Start = Flow & { kind: 'start'; browser: string; verifier: string };
 type Step = Flow & {
   kind: 'step';
@@ -50,6 +57,10 @@ export const start: RequestHandler = async (req, res) => {
   await flows.insertOne({
     _id: digest(state),
     kind: 'start',
+    newsletter:
+      !req.application &&
+      req.get('sec-fetch-site') === 'same-origin' &&
+      req.query.newsletter === '1',
     provider: config.provider,
     browser: digest(browser),
     verifier,
@@ -97,13 +108,15 @@ export const callback: RequestHandler = async (req, res) => {
   if (typeof code !== 'string' || !code || code.length > 2048) return fail('cancelled');
   const identity = await identify(config, code, flow.verifier).catch(() => null);
   if (!identity) return fail('identity');
+  res.locals.newsletter = flow.newsletter;
   const provider = config.provider;
   const scope = accountScope(req);
   const linked = await accounts.findOne({ ...scope, ['providers.' + provider]: identity.subject });
   const account = linked ?? (await accounts.findOne({ ...scope, email: identity.email }));
   if (!account) {
     const settings = await accessSettings.findOne({ _id: flow.appId ?? 'portfolio' });
-    if (settings?.inviteOnly || reserved(identity.email, flow.appId)) return fail('restricted');
+    if (settings?.inviteOnly) return fail('invite');
+    if (reserved(identity.email, flow.appId)) return fail('owner');
     const name = identity.name
       ?.replace(/[\p{Cc}\p{Bidi_Control}]/gu, '')
       .trim()
@@ -128,17 +141,18 @@ export const callback: RequestHandler = async (req, res) => {
     }
     return signIn(req, res, created, destination(created, flow.next));
   }
-  // Matching email alone never links an existing account. Recheck verified
-  // address, suspension, pending changes and 2FA before issuing a session.
+  // A verified provider email may confirm an existing address only after
+  // the account password and any second factor are checked below.
+  if (account.suspended) return fail('restricted');
+  if (account.invited) return fail('invite');
+  if (account.setup && account.setup.until > new Date()) return fail('pending');
+  if (account.email !== identity.email || (!linked && account.providers?.[provider]))
+    return fail('mismatch');
   if (
-    account.suspended ||
-    account.invited ||
-    account.email !== identity.email ||
-    account.setup ||
-    !account.emailVerifiedAt ||
-    (!linked && account.providers?.[provider])
+    !account.emailVerifiedAt &&
+    (linked || reserved(account.email, flow.appId) || account.access === 'Admin')
   )
-    return fail('restricted');
+    return fail('verify');
   if (!linked && account.socialOnly) return fail('password');
   if (linked && !account.factor) return signIn(req, res, account, destination(account, flow.next));
   const ticket = token();
@@ -146,6 +160,7 @@ export const callback: RequestHandler = async (req, res) => {
     _id: digest(ticket),
     kind: 'step',
     attempts: 0,
+    newsletter: flow.newsletter,
     provider,
     subject: identity.subject,
     owner: account.owner,
@@ -190,10 +205,15 @@ export const finish: RequestHandler = async (req, res) => {
     version: step.version,
     suspended: { $ne: true },
     invited: { $ne: true },
-    setup: { $exists: false }
+    $or: [{ setup: { $exists: false } }, { 'setup.until': { $lte: new Date() } }]
   };
   const account = await accounts.findOne(where);
-  if (!account || !account.emailVerifiedAt) return res.status(401).json(expired);
+  if (
+    !account ||
+    (!account.emailVerifiedAt &&
+      (!step.link || reserved(account.email, step.appId) || account.access === 'Admin'))
+  )
+    return res.status(401).json(expired);
   if (step.link) {
     const input = password.parse(req.body?.password);
     if (!timingSafeEqual(await derive(input, account.salt), Buffer.from(account.hash, 'hex')))
@@ -210,11 +230,17 @@ export const finish: RequestHandler = async (req, res) => {
     const field = 'providers.' + step.provider;
     const saved = await accounts.updateOne(
       { ...where, [field]: { $exists: false } },
-      { $set: { [field]: step.subject } }
+      {
+        $set: {
+          [field]: step.subject,
+          ...(!account.emailVerifiedAt && { emailVerifiedAt: new Date() })
+        }
+      }
     );
     if (!saved.matchedCount) return res.status(409).json(expired);
   } else if (account.providers?.[step.provider] !== step.subject)
     return res.status(401).json(expired);
+  res.locals.newsletter = step.newsletter;
   res.locals.nextPage = destination(account, step.next);
   await signIn(req, res, account);
 };

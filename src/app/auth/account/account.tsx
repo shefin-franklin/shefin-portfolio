@@ -116,7 +116,7 @@ function Workspace({
     .join('')
     .toUpperCase();
   const conflict = !!draft && draft.revision !== profile.revision;
-  const changed = (['name', 'bio', 'photo', 'website'] as const).some(
+  const changed = (['name', 'bio', 'photo', 'website', 'newsletter'] as const).some(
     (key) => fields[key] !== profile[key]
   );
   const invalidSite = !!fields.website.trim() && !normalizeDestination(fields.website);
@@ -165,9 +165,16 @@ function Workspace({
     setBusy(true);
     setError('');
     setMessage('');
-    const { name, bio, website, photo, revision } = fields;
+    const { name, bio, website, photo, revision, newsletter } = fields;
     try {
-      await accountRequest(api + '/me', 'PATCH', { name, bio, website, photo, revision });
+      await accountRequest(api + '/me', 'PATCH', {
+        name,
+        bio,
+        website,
+        photo,
+        revision,
+        newsletter
+      });
       setDraft(undefined);
       setMessage('Profile saved.');
       refresh();
@@ -327,6 +334,17 @@ function Workspace({
                     <Input id='account-email' type='email' readOnly value={profile.email} />
                   </label>
                 </div>
+                {!application && (
+                  <div className='flex items-center gap-2'>
+                    <input
+                      id='newsletter'
+                      type='checkbox'
+                      checked={!!fields.newsletter}
+                      onChange={(e) => edit({ newsletter: e.target.checked })}
+                    />
+                    <label htmlFor='newsletter'>Email me new posts and projects</label>
+                  </div>
+                )}
                 <label htmlFor='bio'>
                   <span>
                     Bio <small>{fields.bio.length} / 160</small>

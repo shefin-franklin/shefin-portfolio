@@ -73,6 +73,10 @@ Open [My account](https://www.shefin.dev/auth/account) from the header or select
 - **Devices** shows sign-in and expiry times. Revoke one session or sign out all other devices. Use **Sign out** for this browser.
 - Portfolio accounts have shortcuts to **My links** and **My QR codes**. Accounts for other applications stay within their application.
 
+### Newsletter preferences
+
+The portfolio login and registration pages offer an optional newsletter checkbox. Email and social sign-in save consent after successful authentication. Leaving the box unchecked preserves the existing choice. Clear **Email me new posts and projects** in **My account** and save to unsubscribe. Changing your account email clears the preference. The API stores the preference on the account. Newsletter delivery requires a separate mailing workflow.
+
 ### Google and GitHub sign-in
 
 Set `APP_ORIGIN=https://www.shefin.dev` on the Express API. Register a **Web application** in [Google Auth Platform](https://console.cloud.google.com/auth/clients) and an **OAuth App** in [GitHub developer settings](https://github.com/settings/developers). Use the exact public frontend callbacks below. The frontend proxies them to Express.
@@ -85,7 +89,7 @@ Set `APP_ORIGIN=https://www.shefin.dev` on the Express API. Register a **Web app
 - Store the credentials as API secrets. Never use `NEXT_PUBLIC_` for them. Deploy the API first, then the frontend. Each sign-in button appears when its own credential pair and origin are configured. Email sign-in remains available. If Google is in testing, add test users or publish the consent app before opening access.
 - For development use separate clients, replacing the origin with `http://localhost:3000` in both callbacks and `APP_ORIGIN`. Always begin and finish sign-in on the same host so the browser can return the temporary cookie.
 - Google must confirm the email address and GitHub must provide a verified primary address. Sign-in uses single-use state, PKCE and a five-minute window. Provider tokens are discarded after identity verification. A new account is created only when registration is open and the address is unreserved. Create the first owner through email verification.
-- To connect an existing verified account, sign in with a provider using the same email, then confirm the existing password and any second factor. Future provider logins still require the second factor. **My account → Security** lists connected providers. For provider-only accounts, use the password reset link there to set a password before disconnecting a provider, adding another one or enabling two-factor authentication. This requires working Mailtrap delivery. Disconnecting ends other sessions.
+- To connect an existing account, sign in with a provider using the same email, then confirm the existing password and any second factor. A verified provider address plus password confirmation can verify an ordinary user. Owners and administrators must verify their account first. Expired email changes no longer block login. Future provider logins still require the second factor. **My account → Security** lists connected providers. For provider-only accounts, use the password reset link there to set a password before disconnecting a provider, adding another one or enabling two-factor authentication. This requires working Mailtrap delivery. Disconnecting ends other sessions.
 - Separate applications use the same registered callbacks. Each sign-in is bound to the application where it started. Provider identities, roles and sessions remain scoped to that application.
 
 ## URL shortener

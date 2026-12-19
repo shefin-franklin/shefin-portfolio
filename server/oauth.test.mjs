@@ -46,7 +46,7 @@ test('social sign-in uses verified identities, scoped state and normal account s
     owner: randomUUID(),
     name: 'Member',
     email: githubEmail,
-    emailVerifiedAt: new Date(),
+    setup: { until: new Date(0), email: 'old@example.org', hash: 'expired' },
     ...(await credentials(password))
   });
   globalThis.fetch = async (url, options) => {
@@ -80,13 +80,18 @@ test('social sign-in uses verified identities, scoped state and normal account s
   const request = (path, cookie = '', body) =>
     local(api + path, {
       redirect: 'manual',
-      headers: { cookie, origin, 'content-type': 'application/json' },
+      headers: {
+        cookie,
+        origin,
+        'sec-fetch-site': 'same-origin',
+        'content-type': 'application/json'
+      },
       method: body ? 'POST' : 'GET',
       body: JSON.stringify(body)
     });
   const begin = async (provider, next = '/qr', prefix = 'auth') => {
     const response = await request(
-      prefix + '/oauth/' + provider + '/start?next=' + encodeURIComponent(next)
+      prefix + '/oauth/' + provider + '/start?newsletter=1&next=' + encodeURIComponent(next)
     );
     assert.equal(response.status, 303);
     const url = new URL(response.headers.get('location'));
@@ -107,6 +112,7 @@ test('social sign-in uses verified identities, scoped state and normal account s
   assert.deepEqual(me.providers, ['google']);
   assert.equal(me.socialOnly, true);
   assert.equal(me.verified, true);
+  assert.equal(me.newsletter, true);
   assert.equal(
     (await (await begin('google', 'https://invalid.example'))()).headers.get('location'),
     '/auth/account'
@@ -153,7 +159,7 @@ test('social sign-in uses verified identities, scoped state and normal account s
   assert.match((await (await begin('google'))()).headers.get('location'), /social=identity/);
   verified = true;
   googleEmail = 'owner@example.org';
-  assert.match((await (await begin('google'))()).headers.get('location'), /social=restricted/);
+  assert.match((await (await begin('google'))()).headers.get('location'), /social=owner/);
   assert.equal(await accounts.countDocuments(), 2);
   const appId = randomUUID();
   await db

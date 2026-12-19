@@ -37,9 +37,14 @@ export async function signIn(req: Request, res: Response, account: Account, redi
   // Password verification may finish after a suspension, reset or role change.
   // Keep the current cookie until we know this login still belongs to an active account.
   const { _id: email } = account;
+  // Login can opt in, but an unchecked box never cancels an earlier subscription.
+  const subscribe =
+    !account.appId &&
+    (res.locals?.newsletter === true ||
+      (['/login', '/signup'].includes(req.route?.path) && req.body?.newsletter === true));
   const login = await accounts.updateOne(
     { _id: email, version: account.version, suspended: { $ne: true }, invited: { $ne: true } },
-    { $set: { lastLogin: new Date() } }
+    { $set: { lastLogin: new Date(), ...(subscribe && { newsletter: true }) } }
   );
   if (!login.matchedCount) {
     if (redirect) {

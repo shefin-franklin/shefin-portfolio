@@ -1,6 +1,9 @@
 'use client';
 import { buttonVariants } from '@/components/ui/button';
 
+import QueryProvider from '@/components/layout/query-provider';
+import { useToolMember } from '@/features/tools/member';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import styles from './showcase.module.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -101,17 +104,6 @@ export function Showcase({
           {!auth && (
             <div className={styles.links}>
               <ThemePicker {...theme} />
-              {section !== 'qr' && section !== 'url-shortener' && (
-                <Link
-                  href='/auth/account'
-                  prefetch={false}
-                  title='My account'
-                  aria-label='My account'
-                  className={buttonVariants({ variant: 'outline', size: 'icon' })}
-                >
-                  <IconUserCircle size={18} />
-                </Link>
-              )}
               {github && (
                 <a
                   className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -124,6 +116,9 @@ export function Showcase({
               <Link className={buttonVariants({ className: styles.solid })} href='/#contact'>
                 Get in touch <IconArrowRight size={17} />
               </Link>
+              <QueryProvider>
+                <AccountLinks section={section} />
+              </QueryProvider>
             </div>
           )}
         </div>
@@ -131,5 +126,46 @@ export function Showcase({
       {children}
       {auth && <ThemePicker {...theme} />}
     </div>
+  );
+}
+
+function AccountLinks({ section }: { section: string }) {
+  const tool = section === 'qr' || section === 'url-shortener';
+  const { member, failed } = useToolMember(tool ? 'mirror' : 'header');
+  const suffix = tool ? '?next=/' + section : '';
+  if (member === undefined && !failed) return <span aria-hidden className='w-24' />;
+  if (!member || failed)
+    return (
+      <div className={styles.access}>
+        <Link
+          href={'/auth/sign-in' + suffix}
+          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+        >
+          Log in
+        </Link>
+        <Link
+          href={'/auth/sign-up' + suffix}
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          Sign up
+        </Link>
+      </div>
+    );
+  const initials = member.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join('')
+    .toUpperCase();
+  return (
+    <Link href='/auth/account' prefetch={false} title={member.name} aria-label='My account'>
+      <Avatar>
+        {member.photo && <AvatarImage src={member.photo} alt='' />}
+        <AvatarFallback className='bg-primary text-primary-foreground text-xs'>
+          {initials || '?'}
+        </AvatarFallback>
+      </Avatar>
+    </Link>
   );
 }

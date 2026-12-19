@@ -2,6 +2,7 @@ import { MongoClient, type Document } from 'mongodb';
 export interface Account {
   providers?: Partial<Record<'google' | 'github', string>>;
   socialOnly?: boolean;
+  newsletter?: boolean;
   personal?: { bio: string; website: string; photo: string };
   profileVersion?: number;
   factor?: { secret: string; last: number; recovery: string[] };

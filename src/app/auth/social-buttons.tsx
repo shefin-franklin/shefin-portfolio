@@ -4,13 +4,21 @@ import { buttonVariants } from '@/components/ui/button';
 import s from './auth.module.css';
 
 const errors = new Map([
+  ['invite', 'Registration is by invitation. Use your invitation email to finish account setup.'],
+  [
+    'owner',
+    'Register your owner email using Sign up first. Then return here to connect your provider.'
+  ],
+  [
+    'mismatch',
+    'Your linked account and provider email differ. Sign in with your original email and check Security.'
+  ],
+  ['pending', 'Finish your pending email change or cancel it before signing in.'],
+  ['verify', 'Verify your account using the password reset link before connecting a provider.'],
   ['cancelled', 'Sign-in cancelled. You can try again.'],
   ['expired', 'Sign-in expired. Start again in this browser.'],
   ['identity', 'Could not verify your primary email. Check your provider settings and try again.'],
-  [
-    'restricted',
-    'This account cannot use that sign-in method. Try signing in with email or contact the site owner.'
-  ],
+  ['restricted', 'Account access is suspended. Contact the site owner.'],
   [
     'password',
     'Use your original provider, then set a password in Security before linking another provider.'
@@ -35,12 +43,14 @@ export function SocialButtons({
             .filter((provider) => providers.includes(provider))
             .map((provider) => (
               <a
+                aria-label={'Continue with ' + (provider === 'google' ? 'Google' : 'GitHub')}
                 key={provider}
                 className={buttonVariants({ variant: 'outline', size: 'lg' })}
                 href={api + '/oauth/' + provider + '/start' + suffix}
               >
                 {provider === 'google' ? <IconBrandGoogle /> : <IconBrandGithub />}
-                Continue with {provider === 'google' ? 'Google' : 'GitHub'}
+                <span className='sr-only'>Continue with </span>
+                {provider === 'google' ? 'Google' : 'GitHub'}
               </a>
             ))}
           <div>or use email</div>

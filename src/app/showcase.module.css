@@ -1284,3 +1284,43 @@
     margin: 0;
   }
 }
+.access {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.showcase header .links {
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .showcase header .links .solid {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .showcase header .links a[aria-label='GitHub'] {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .showcase header .links,
+  .access {
+    gap: 3px;
+  }
+  .access a {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .showcase header nav {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .access a {
+    padding-inline: 5px;
+  }
+  .showcase header .wrap {
+    width: calc(100% - 16px);
+  }
+}

@@ -2,7 +2,7 @@ import { useEffect, useReducer } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { fetchResponse, readJson, responseError } from '@/lib/http';
-export type Member = { id: string; name: string };
+export type Member = { id: string; name: string; photo?: string };
 export async function session(signal?: AbortSignal) {
   const response = await fetchResponse('/api/auth/tool-session', { cache: 'no-store', signal });
   if (response.status === 401) return null;
@@ -15,7 +15,7 @@ export async function session(signal?: AbortSignal) {
 
 // Keep credentials in the existing HTTP-only cookie. Recheck on session events,
 // on returning to a tab and before exporting advanced artwork.
-export function useToolMember(tool: 'links' | 'qr') {
+export function useToolMember(tool: 'links' | 'qr' | 'header' | 'mirror') {
   const client = useQueryClient();
   const [revision, changed] = useReducer((value) => value + 1, 0);
   const {
@@ -29,14 +29,16 @@ export function useToolMember(tool: 'links' | 'qr') {
     gcTime: 0,
     staleTime: 0,
     networkMode: 'always',
-    refetchInterval: 60000
+    refetchInterval: tool === 'mirror' ? false : 60000
   });
   const refresh = async () => {
     const result = await refetch({ cancelRefetch: false });
     return result.isSuccess ? result.data : null;
   };
   useLiveUpdates(
-    member ? '/api/auth/me/updates?tool=' + tool : null,
+    member && tool !== 'mirror'
+      ? '/api/auth/me/updates' + (tool === 'header' ? '' : '?tool=' + tool)
+      : null,
     (topics) => {
       if (topics.has('identity')) void refresh();
       if (member && topics.has(tool)) {
@@ -50,6 +52,7 @@ export function useToolMember(tool: 'links' | 'qr') {
     refresh
   );
   useEffect(() => {
+    if (tool === 'mirror') return;
     const check = () => {
       void refetch({ cancelRefetch: false });
     };
@@ -59,6 +62,6 @@ export function useToolMember(tool: 'links' | 'qr') {
       window.removeEventListener('focus', check);
       window.removeEventListener('pageshow', check);
     };
-  }, [refetch]);
+  }, [refetch, tool]);
   return { member, failed, refresh, revision };
 }

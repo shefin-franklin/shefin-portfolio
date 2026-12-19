@@ -77,6 +77,10 @@ export default function PrivacyPolicy() {
         description for active sessions and retain activity records including account email, action
         and time for 90 days. Authenticator keys are encrypted and recovery codes are hashed.
       </p>
+      <p>
+        We save your newsletter preference only if you opt in. You can unsubscribe by clearing the
+        email updates option in My account and saving your profile.
+      </p>
       <h2>Cookies and browser storage</h2>
       <p>
         A session cookie keeps you signed in for up to seven days. Sign out to end the session.

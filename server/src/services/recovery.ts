@@ -67,7 +67,7 @@ export async function resetPassword(input: { code: string; password: string }, a
           reset: 1,
           until: 1,
           socialOnly: 1,
-          ...(target && target !== account.email && { providers: 1 })
+          ...(target && target !== account.email && { providers: 1, newsletter: 1 })
         }
       }
     );

@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icons } from '@/components/icons';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { requestMessage } from '@/lib/http';
@@ -38,17 +38,7 @@ export function Shortener({ origin, projectHref }: { origin: string; projectHref
           <Button variant='outline' onClick={() => void refresh()}>
             Retry sign-in check
           </Button>
-        ) : member ? (
-          <Link href='/auth/account' className={s.account}>
-            <Icons.user size={18} />
-            {member.name}
-          </Link>
-        ) : (
-          <Link href={login} className={buttonVariants({ variant: 'outline' })}>
-            <Icons.login />
-            Sign in
-          </Link>
-        )}
+        ) : null}
       </div>
       <div hidden={!!member && failed}>
         <Editor

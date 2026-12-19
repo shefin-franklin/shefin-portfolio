@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useExpiry } from '../tools/use-expiry';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Locked, LockedAccess, signInUrl } from './locked';
+import { Locked, LockedAccess } from './locked';
 import { IconLock, IconRotateClockwise2, IconArrowUp } from '@tabler/icons-react';
 import { useToolMember } from '../tools/member';
 import { useSearchParams } from 'next/navigation';
@@ -186,20 +186,11 @@ function Editor({
               <Button size='sm' variant='outline' onClick={() => void refresh()}>
                 Retry account check
               </Button>
-            ) : member === undefined ? (
-              <span role='status'>Checking account…</span>
-            ) : (
-              <Link href={signInUrl} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                Sign in
-              </Link>
-            )}
+            ) : null}
           </div>
         )}
         {member && (
           <div className={s.account}>
-            <Link href='/auth/account' className='min-w-0 truncate underline underline-offset-4'>
-              {member.name}
-            </Link>
             <Button
               variant='outline'
               size='sm'
