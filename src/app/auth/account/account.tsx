@@ -73,8 +73,8 @@ export function Account({ application }: { application?: Application }) {
           <div className={s.recovery}>
             <h1>Save your recovery codes</h1>
             <p>
-              Two-factor authentication is on. Store these single-use codes somewhere private. You
-              won’t see them again.
+              Save these single-use codes somewhere private. Previous codes no longer work. You
+              won’t see this list again.
             </p>
             <pre>{recovery.join('\n')}</pre>
             <p>All sessions have ended. Use your next authenticator code when you sign in.</p>

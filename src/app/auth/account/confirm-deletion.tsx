@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useAppForm } from '@/lib/form';
 import { authPaths, type Application } from '@/lib/applications';
 import { requestMessage } from '@/lib/http';
+import { useResendTimer } from '../use-resend-timer';
 import { accountRequest, type Profile } from './api';
 import s from './account.module.css';
 
@@ -25,17 +26,22 @@ export default function ConfirmDeletion({
   const { api } = authPaths(application);
   const { member, socialOnly } = profile;
   const [error, setError] = useState('');
+  const { seconds, start } = useResendTimer();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
   async function sendCode() {
-    if (busy) return;
+    if (busy || seconds) return;
     setError('');
     setBusy(true);
     try {
-      await accountRequest(api + '/me/deletion-code', 'POST', { member });
+      const result = await accountRequest<{ ok: boolean }>(api + '/me/deletion-code', 'POST', {
+        member
+      });
+      if (result?.ok !== true) throw Error('Code delivery not confirmed');
+      start();
       setSent(true);
       form.setFieldValue('code', '');
     } catch (e) {
@@ -53,12 +59,18 @@ export default function ConfirmDeletion({
       setChanging(true);
       setError('');
       try {
-        const result = await accountRequest<{ pending: boolean }>(api + '/me', 'DELETE', {
-          member,
-          confirm: value.confirm,
-          ...(socialOnly ? { code: value.code } : { current: value.current }),
-          ...(factor && { factor: value.factor })
-        });
+        const result = await accountRequest<{ ok: boolean; pending: boolean }>(
+          api + '/me',
+          'DELETE',
+          {
+            member,
+            confirm: value.confirm,
+            ...(socialOnly ? { code: value.code } : { current: value.current }),
+            ...(factor && { factor: value.factor })
+          }
+        );
+        if (result?.ok !== true || typeof result.pending !== 'boolean')
+          throw Error('Deletion not confirmed');
         onDeleted(result);
       } catch (e) {
         setError(
@@ -104,8 +116,12 @@ export default function ConfirmDeletion({
           {socialOnly ? (
             <>
               <div className={s.row}>
-                <Button type='button' variant='outline' onClick={sendCode}>
-                  {sent ? 'Resend code' : 'Email me a deletion code'}
+                <Button type='button' variant='outline' disabled={seconds > 0} onClick={sendCode}>
+                  {seconds
+                    ? 'Resend in ' + seconds + 's'
+                    : sent
+                      ? 'Resend code'
+                      : 'Email me a deletion code'}
                 </Button>
                 {sent && <p role='status'>Check your inbox. The code expires in 10 minutes.</p>}
               </div>

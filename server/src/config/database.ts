@@ -28,6 +28,7 @@ export interface Account {
   version: string;
   salt: string;
   hash: string;
+  resetRequest?: string;
   reset?: string;
   until?: Date;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { AuthForm } from '@/app/auth/auth-form';
 import { toast } from 'sonner';
 import { FieldGroup } from '@/components/ui/field';
@@ -15,7 +16,15 @@ import {
 import { SettingsFormActions } from './settings-form-actions';
 import { SettingsSection } from './settings-section';
 
-export function AccountSettings({ initial }: { initial: typeof defaultAccount }) {
+export function AccountSettings({
+  initial,
+  factorEnabled,
+  socialOnly
+}: {
+  initial: typeof defaultAccount;
+  factorEnabled: boolean;
+  socialOnly: boolean;
+}) {
   const form = useAppForm({
     defaultValues: initial,
     validators: { onSubmit: accountSchema },
@@ -80,7 +89,13 @@ export function AccountSettings({ initial }: { initial: typeof defaultAccount })
         </form>
       </SettingsSection>
 
-      <AuthForm mode='password' />
+      {socialOnly ? (
+        <Link href='/auth/forgot' className='underline'>
+          Set your first password by email
+        </Link>
+      ) : (
+        <AuthForm mode='password' factorEnabled={factorEnabled} />
+      )}
     </div>
   );
 }

@@ -77,7 +77,9 @@ export default function PrivacyPolicy() {
         can manage access and send account messages. Mailtrap processes the recipient address and
         message to deliver invitations, codes and other account emails. We store the browser
         description for active sessions and retain activity records including account email, action
-        and time for 90 days. Authenticator keys are encrypted and recovery codes are hashed.
+        and time for 90 days. Authenticator keys are encrypted and recovery codes are hashed. You
+        can check how many codes remain in Security. Replacing them invalidates the previous set and
+        signs you out on every device.
       </p>
       <p>
         We save your newsletter preference only if you opt in. You can unsubscribe by clearing the

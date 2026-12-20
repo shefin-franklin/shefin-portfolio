@@ -77,6 +77,7 @@ export const login: RequestHandler = async (req, res) => {
   const key = await derive(input.password, account?.salt || token());
   if (
     !account ||
+    account.socialOnly ||
     account.invited ||
     account.suspended ||
     !timingSafeEqual(key, Buffer.from(account.hash, 'hex'))
@@ -129,17 +130,26 @@ export const logout: RequestHandler = async (req, res) => {
   res.clearCookie(cookie, options).json({ ok: true });
 };
 export const changePassword: RequestHandler = async (req, res) => {
-  const input = z.object({ current: password, password }).parse(req.body),
+  const input = z
+      .object({ current: password, password, factor: z.string().trim().max(48).optional() })
+      .parse(req.body),
     a = req.account;
+  if (a.socialOnly)
+    return res.status(409).json({ error: 'Use password reset to set your first password.' });
   if (!timingSafeEqual(await derive(input.current, a.salt), Buffer.from(a.hash, 'hex')))
     return res.status(400).json({ error: 'Current password is incorrect.' });
   if (input.current === input.password)
     return res.status(400).json({ error: 'Choose a different password.' });
+  if (a.factor && !(await checkFactor(a, input.factor ?? '')))
+    return res.status(403).json({
+      factorRequired: true,
+      error: 'Enter a fresh authenticator or recovery code.'
+    });
   const change = await credentials(input.password);
   const { _id } = a;
   const result = await accounts.updateOne(
     { _id, version: a.version },
-    { $set: change, $unset: { reset: 1, until: 1, setup: 1 } }
+    { $set: change, $unset: { resetRequest: 1, reset: 1, until: 1, setup: 1 } }
   );
   if (!result.matchedCount) return unauthorized(res);
   await signIn(req, res, { ...a, ...change });

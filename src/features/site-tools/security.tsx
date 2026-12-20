@@ -2,26 +2,25 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import type { DeviceList } from '@/app/auth/account/api';
+import { FactorActions, FactorForm, type FactorMode } from '@/app/auth/account/factor-form';
+import { usePauseDashboardLive } from '@/components/layout/dashboard-live';
+import { apiClient } from '@/lib/api-client';
 import { Report, Row, date, useChange } from './shared';
-type Devices = {
-  configured: boolean;
-  enabled: boolean;
-  sessions: { id: string; current: boolean; device?: string; started?: string; expires: string }[];
-};
-type Challenge = { secret: string; challenge: string };
 export function Security() {
-  const [setup, setSetup] = useState<Challenge>();
+  const [editing, setEditing] = useState<FactorMode>();
   const [codes, setCodes] = useState<string[]>();
-  const factor = useChange<Challenge & { recovery?: string[] }>();
+
+  const [changing, setChanging] = useState(false);
+  usePauseDashboardLive(changing || !!codes);
   const revoke = useChange();
   if (codes)
     return (
       <div className='space-y-4'>
         <h3 className='font-medium'>Save these single-use recovery codes now</h3>
         <p>
-          All sessions have ended. Store these codes privately. Sign in with the next code from your
-          authenticator.
+          All sessions have ended. Previous codes no longer work. Store these codes privately. Sign
+          in with the next code from your authenticator.
         </p>
         <pre className='rounded-md bg-muted p-4'>{codes.join('\n')}</pre>
         <Link prefetch={false} className='underline' href='/auth/sign-in'>
@@ -30,8 +29,8 @@ export function Security() {
       </div>
     );
   return (
-    <Report<Devices> path='devices'>
-      {({ enabled, configured, sessions }) => (
+    <Report<DeviceList> path='devices'>
+      {({ enabled, configured, sessions, recoveryRemaining, socialOnly }) => (
         <>
           <Row
             title={'Two-factor authentication · ' + (enabled ? 'On' : 'Off')}
@@ -41,70 +40,51 @@ export function Security() {
                 : 'Set a stable JWT_SECRET on the server to enable setup.'
             }
           />
-          {configured && (
-            <form
-              className='grid max-w-md gap-4 py-5'
-              onSubmit={(event) => {
-                event.preventDefault();
-                const body = Object.fromEntries(new FormData(event.currentTarget));
-                const action = enabled ? 'disable' : setup ? 'enable' : 'start';
-                factor.mutate(
-                  { path: 'factor', body: { ...body, action, challenge: setup?.challenge } },
-                  {
-                    onSuccess: (result) => {
-                      if (enabled) window.location.reload();
-                      else if (result.recovery) setCodes(result.recovery);
-                      else setSetup(result);
-                    }
-                  }
-                );
-              }}
-            >
-              <label className='grid gap-2 font-medium' htmlFor='current-password'>
-                Current password
-                <Input
-                  id='current-password'
-                  name='password'
-                  type='password'
-                  autoComplete='current-password'
-                  required
-                />
-              </label>
-              {setup && (
-                <p className='grid gap-2'>
-                  Enter this setup key in your authenticator as a time-based account within ten
-                  minutes.
-                  <code className='block rounded bg-muted p-3 select-all'>{setup.secret}</code>
-                </p>
-              )}
-              {(enabled || setup) && (
-                <label htmlFor='factor-code' className='grid gap-2 font-medium'>
-                  {enabled ? 'Authenticator or recovery code' : 'Six-digit code'}
-                  <Input id='factor-code' name='code' required autoComplete='one-time-code' />
-                </label>
-              )}
-              <div className='flex flex-wrap gap-2'>
-                <Button type='submit' disabled={factor.isPending}>
-                  {enabled
-                    ? 'Disable two-factor authentication'
-                    : setup
-                      ? 'Verify and enable'
-                      : 'Set up authenticator'}
-                </Button>
-                {setup && (
-                  <Button
-                    disabled={factor.isPending}
-                    variant='ghost'
-                    type='button'
-                    onClick={() => setSetup(undefined)}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            </form>
-          )}
-          <h3 className='pt-5 pb-2 text-base font-semibold'>Signed-in devices</h3>
+          {configured &&
+            (socialOnly ? (
+              <p className='py-4'>
+                <Link className='underline' href='/auth/forgot'>
+                  Set your first password
+                </Link>{' '}
+                before enabling two-factor authentication.
+              </p>
+            ) : editing ? (
+              <FactorForm
+                mode={editing}
+                setChanging={setChanging}
+                onRecovery={setCodes}
+                send={(body) =>
+                  apiClient('/admin/tools/factor', { method: 'POST', body: JSON.stringify(body) })
+                }
+                cancel={() => setEditing(undefined)}
+                onDisabled={() => window.location.reload()}
+              />
+            ) : (
+              <FactorActions
+                enabled={enabled}
+                recoveryRemaining={recoveryRemaining}
+                select={setEditing}
+              />
+            ))}
+          <div className='flex flex-wrap items-center justify-between gap-3 py-4'>
+            <h3 className='text-base font-semibold'>Signed-in devices</h3>
+            {sessions.some((device) => !device.current) && (
+              <Button
+                variant='outline'
+                disabled={revoke.isPending || changing}
+                onClick={() => {
+                  if (window.confirm('Sign out all other devices?'))
+                    revoke.mutate({
+                      path: 'devices/others',
+                      method: 'DELETE',
+                      message: 'Other devices signed out'
+                    });
+                }}
+              >
+                Sign out other devices
+              </Button>
+            )}
+          </div>
           {sessions
             .toSorted((a, b) => Number(b.current) - Number(a.current))
             .map((s) => (
@@ -124,9 +104,10 @@ export function Security() {
                   <Badge variant='secondary'>This session</Badge>
                 ) : (
                   <Button
-                    disabled={revoke.isPending}
+                    disabled={revoke.isPending || changing}
                     variant='outline'
                     onClick={() =>
+                      window.confirm('Sign out this device?') &&
                       revoke.mutate({
                         path: 'devices/' + s.id,
                         method: 'DELETE',

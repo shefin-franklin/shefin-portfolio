@@ -21,17 +21,31 @@ export async function requestReset(
     invited: { $ne: true },
     ...(owner && { owner })
   };
-  const result = await accounts.updateOne(filter, {
-    $set: { reset, until: new Date(Date.now() + 900000) }
-  });
-  if (!result.matchedCount) return false;
-  const delivery = sendReset(mail, email, code, fetch, application).catch(async () => {
-    await accounts.updateOne({ reset }, { $unset: { reset: 1, until: 1 } });
-    throw new ResetDeliveryError('Reset delivery failed');
-  });
+  // Keep the last delivered link valid until the provider accepts its replacement.
+  // A delayed response cannot override a newer request or a credential change.
+  const account = await accounts.findOneAndUpdate(
+    filter,
+    { $set: { resetRequest: reset } },
+    { projection: { version: 1 } }
+  );
+  if (!account) return false;
+  const pending = { ...filter, version: account.version, resetRequest: reset };
+  async function deliver() {
+    try {
+      await sendReset(mail, email, code, fetch, application);
+    } catch {
+      await accounts.updateOne(pending, { $unset: { resetRequest: 1 } });
+      throw new ResetDeliveryError('Reset delivery failed');
+    }
+    const saved = await accounts.updateOne(pending, {
+      $set: { reset, until: new Date(Date.now() + 900000) },
+      $unset: { resetRequest: 1 }
+    });
+    return !!saved.matchedCount;
+  }
   // Public recovery never discloses whether an address exists.
-  if (owner) await delivery;
-  else void delivery.catch(() => console.error('Password recovery delivery failed'));
+  if (owner) return deliver();
+  void deliver().catch(() => console.error('Password recovery delivery failed'));
   return true;
 }
 
@@ -64,6 +78,7 @@ export async function resetPassword(input: { code: string; password: string }, a
           approval: 1,
           setup: 1,
           invited: 1,
+          resetRequest: 1,
           reset: 1,
           until: 1,
           socialOnly: 1,

@@ -50,6 +50,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
       env: {
         ...process.env,
         PORT: '4098',
+        JWT_SECRET: randomUUID(),
         ADMIN_EMAILS: 'alex@example.org, other@example.org',
         MONGODB_URI: uri,
         NODE_ENV: 'test',
@@ -814,6 +815,21 @@ test('accounts, private records, preferences and session revocation', async (t) 
       await existing.updateOne(
         { appId, email: address },
         { $set: { socialOnly: true, providers: { google: 'test' } } }
+      );
+      await request(base + '/login', 'POST', access, '', 401);
+      await request(
+        base + '/password',
+        'POST',
+        { current: legacyPassword, password: randomUUID() },
+        scoped,
+        409
+      );
+      await request(
+        base + '/factor',
+        'POST',
+        { action: 'start', password: legacyPassword },
+        scoped,
+        409
       );
       await remove({ ...proof, member: appMember }, 400, scoped, base);
       const send = (status) =>

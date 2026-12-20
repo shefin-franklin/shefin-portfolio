@@ -284,7 +284,7 @@ export const disconnect: RequestHandler = async (req, res) => {
   const field = 'providers.' + provider;
   const saved = await accounts.updateOne(
     { owner: account.owner, version: account.version, [field]: account.providers[provider] },
-    { $unset: { [field]: 1 }, $set: { version } }
+    { $unset: { [field]: 1, reset: 1, until: 1, resetRequest: 1 }, $set: { version } }
   );
   if (!saved.matchedCount) return res.status(409).json(expired);
   await signIn(req, res, { ...account, version });

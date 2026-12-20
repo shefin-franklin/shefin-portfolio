@@ -54,6 +54,7 @@ const verbs = new Set([
   'message',
   'enable',
   'disable',
+  'regenerate',
   'start'
 ]);
 export const audit: RequestHandler = (req, res, next) => {

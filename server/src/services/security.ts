@@ -6,7 +6,7 @@ import type { RequestHandler } from 'express';
 import { accounts, sessions, type Account } from '../config/database.ts';
 import { derive, digest, token } from '../utils/crypto.ts';
 import { sessionCookie } from './identity.ts';
-import { signIn } from './session.ts';
+import { options, signIn } from './session.ts';
 
 // A separate derived key keeps authenticator secrets encrypted at rest.
 const key = process.env.JWT_SECRET && Buffer.from(digest('totp:' + process.env.JWT_SECRET), 'hex');
@@ -65,14 +65,16 @@ export const configureFactor: RequestHandler = async (req, res) => {
   }
   const { action, password, code, challenge } = z
     .object({
-      action: z.enum(['start', 'enable', 'disable']),
+      action: z.enum(['start', 'enable', 'disable', 'regenerate']),
       password: z.string().max(128),
-      code: z.string().max(48).default(''),
+      code: z.string().trim().max(48).default(''),
       challenge: z.string().max(2048).default('')
     })
     .parse(req.body);
   const account = req.account;
   const { _id } = account;
+  if (account.socialOnly)
+    return res.status(409).json({ error: 'Set a password before configuring an authenticator.' });
   if (!timingSafeEqual(await derive(password, account.salt), Buffer.from(account.hash, 'hex')))
     return res.status(403).json({ error: 'Check your current password.' });
   const seal = (secret: Buffer, setup = false) =>
@@ -80,38 +82,66 @@ export const configureFactor: RequestHandler = async (req, res) => {
       .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
       .setSubject(account.owner);
   const version = token();
-  const filter = { owner: account.owner, version: account.version };
+  const filter = { _id, version: account.version };
+  const clearReset = { reset: 1, until: 1, resetRequest: 1 } as const;
   if (action === 'disable') {
     if (!account.factor || !(await checkFactor(account, code)))
       return res.status(403).json({ error: 'Enter a fresh authenticator or recovery code.' });
     if (
-      !(await accounts.updateOne(filter, { $unset: { factor: 1 }, $set: { version } })).matchedCount
+      !(
+        await accounts.updateOne(filter, {
+          $unset: { factor: 1, ...clearReset },
+          $set: { version }
+        })
+      ).matchedCount
     )
       return res.status(409).json({ error: 'Account changed. Sign in again.' });
     return signIn(req, res, { ...account, version });
   }
-  if (account.factor)
-    return res.status(409).json({ error: 'Two-factor authentication is already enabled.' });
   if (action === 'start') {
+    if (account.factor)
+      return res.status(409).json({ error: 'Two-factor authentication is already enabled.' });
     const secret = randomBytes(20);
     return res.json({
       secret: base32(secret),
       challenge: await seal(secret, true).setExpirationTime('10m').encrypt(key)
     });
   }
-  const proof = await match(account, challenge, code, true);
+  const replacing = action === 'regenerate';
+  if (replacing !== !!account.factor)
+    return res.status(409).json({ error: 'Authenticator settings changed. Reload and try again.' });
+  // A replacement requires a fresh authenticator code. Keep the original
+  // secret and advance its replay counter in the same write as the new codes.
+  const proof = await match(account, account.factor?.secret ?? challenge, code, !replacing);
   if (!proof)
-    return res.status(400).json({ error: 'Check the code or restart setup after ten minutes.' });
+    return res.status(400).json({
+      error: replacing
+        ? 'Enter a fresh authenticator code.'
+        : 'Check the code or restart setup after ten minutes.'
+    });
   const recovery = Array.from({ length: 6 }, () => randomBytes(10).toString('hex'));
   const factor = {
-    secret: await seal(proof.secret).encrypt(key),
+    secret: account.factor?.secret ?? (await seal(proof.secret).encrypt(key)),
     last: proof.counter,
     recovery: recovery.map(digest)
   };
-  if (!(await accounts.updateOne(filter, { $set: { factor, version } })).matchedCount)
-    return res.status(409).json({ error: 'Account changed. Sign in again.' });
-  // End all old sessions. Display recovery codes only once.
-  await sessions.deleteMany({ email: _id, version: account.version });
+  const result = await accounts.updateOne(
+    {
+      ...filter,
+      ...(replacing ? { 'factor.last': { $lt: proof.counter } } : { factor: { $exists: false } })
+    },
+    { $set: { factor, version }, $unset: clearReset }
+  );
+  if (!result.matchedCount)
+    return res
+      .status(409)
+      .json({ error: 'Account changed or code already used. Try a fresh code.' });
+  // The version change already invalidated every session. Cleanup failures
+  // must not prevent the user receiving the only copy of their recovery codes.
+  res.clearCookie(sessionCookie(account.appId), options);
+  void sessions
+    .deleteMany({ email: _id, version: account.version })
+    .catch(() => console.warn('Expired session cleanup deferred to TTL.'));
   res.json({ recovery });
 };
 export const devices: RequestHandler = async (req, res) => {
@@ -145,6 +175,8 @@ export const devices: RequestHandler = async (req, res) => {
   }
   res.json({
     enabled: !!req.account.factor,
+    socialOnly: !!req.account.socialOnly,
+    recoveryRemaining: req.account.factor?.recovery.length ?? 0,
     configured: !!key,
     sessions: rows.map(({ _id, device, deviceLabel: label, expires, started }) => ({
       id: _id,

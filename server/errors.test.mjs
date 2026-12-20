@@ -104,6 +104,10 @@ test('admin reset distinguishes failed delivery from a failed database write', a
   };
   t.mock.method(accounts, 'findOne', async () => target);
   const writes = [];
+  t.mock.method(accounts, 'findOneAndUpdate', async (filter, change) => {
+    writes.push({ filter, change });
+    return { version: 'existing' };
+  });
   t.mock.method(accounts, 'updateOne', async (filter, change) => {
     writes.push({ filter, change });
     return { matchedCount: 1 };
@@ -114,8 +118,11 @@ test('admin reset distinguishes failed delivery from a failed database write', a
   await manageAccount(req, res);
   assert.equal(res.statusCode, 502);
   assert.equal(writes.length, 2);
-  assert.equal(writes[1].filter.reset, writes[0].change.$set.reset);
-  accounts.updateOne.mock.mockImplementation(async () => {
+  assert.ok(writes[0].change.$set.resetRequest);
+  assert.equal(writes[1].filter.resetRequest, writes[0].change.$set.resetRequest);
+  assert.equal(writes[1].filter.version, 'existing');
+  assert.deepEqual(writes[1].change, { $unset: { resetRequest: 1 } });
+  accounts.findOneAndUpdate.mock.mockImplementation(async () => {
     throw new MongoNetworkError('unavailable');
   });
   await assert.rejects(manageAccount(req, res), MongoNetworkError);

@@ -65,6 +65,59 @@ test('site tools and access controls', async (t) => {
     request('auth/login', 'POST', { email, password, factor }, status, '');
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
   await tools('health', 'GET', undefined, 403, editor);
+  await t.test('only the latest accepted reset email can replace a delivered link', async (t) => {
+    const { requestReset, ResetDeliveryError } = await import('./dist/services/recovery.js');
+    const { digest } = await import('./dist/utils/crypto.js');
+    const owner = randomUUID();
+    const email = 'recover@example.org';
+    const mail = {
+      token: 'test',
+      from: 'test@example.org',
+      origin,
+      url: 'https://provider.invalid/send',
+      sandbox: false
+    };
+    const until = new Date(Date.now() + 600000);
+    const current = () => accounts.findOne({ owner });
+    const requestLink = () => requestReset(mail, email, undefined, owner);
+    await accounts.insertOne({
+      ...identity,
+      owner,
+      email,
+      _id: email,
+      name: 'Recovery',
+      reset: 'previous',
+      until
+    });
+    t.after(() => accounts.deleteOne({ owner }));
+    const started = Promise.withResolvers();
+    const delayed = Promise.withResolvers();
+    let latest;
+    let attempt = 0;
+    t.mock.method(globalThis, 'fetch', async (_, init) => {
+      attempt++;
+      if (attempt === 1) return new Response(null, { status: 403 });
+      if (attempt === 2) {
+        started.resolve();
+        await delayed.promise;
+      } else if (attempt === 3) latest = JSON.parse(init.body).text.match(/#([a-f0-9]{64})/)[1];
+      return Response.json({ success: true });
+    });
+    await assert.rejects(requestLink(), ResetDeliveryError);
+    const previous = await current();
+    assert.equal(previous.reset, 'previous');
+    assert.deepEqual(previous.until, until);
+    assert.equal(previous.resetRequest, undefined);
+    const old = requestLink();
+    await started.promise;
+    assert.equal((await current()).reset, 'previous');
+    assert.equal(await requestLink(), true);
+    delayed.resolve();
+    assert.equal(await old, false);
+    const final = await current();
+    assert.equal(final.reset, digest(latest));
+    assert.equal(final.resetRequest, undefined);
+  });
   await t.test('recovery quotas are independent across application accounts', async () => {
     const id = randomUUID();
     await db
@@ -748,11 +801,39 @@ test('site tools and access controls', async (t) => {
     await login(code, 401);
     cookie = await login(recovery[0]);
     await login(recovery[0], 401);
-    await tools('factor', 'POST', { action: 'disable', password, code: recovery[1] });
-    cookie = await login();
+    assert.equal((await tools('devices')).recoveryRemaining, 5);
+    const change = { current: password, password: randomUUID() };
+    const denied = await request('auth/password', 'POST', change, 403);
+    assert.equal(denied.factorRequired, true);
+    await request('auth/password', 'POST', { ...change, factor: recovery[0] }, 403);
+    const replace = { action: 'regenerate', password };
+    await tools('factor', 'POST', { ...replace, code: recovery[1] }, 400);
+    // The service permits one step of clock skew, so we can advance without sleeping.
+    const fresh = totp(key, Math.floor(Date.now() / 30000) + 1);
+    await tools('factor', 'POST', { ...replace, password: randomUUID(), code: fresh }, 403);
+    await accounts.updateOne(
+      { email },
+      { $set: { reset: 'old', until: new Date(Date.now() + 60000) } }
+    );
+    const { recovery: next } = await tools('factor', 'POST', { ...replace, code: fresh });
+    assert.equal(next.length, 6);
+    assert.equal((await accounts.findOne({ email })).reset, undefined);
+    await tools('devices', 'GET', undefined, 401);
+    await login(recovery[1], 401);
+    cookie = await login(next[0]);
+    await tools('factor', 'POST', { ...replace, code: fresh }, 409);
+    await request('auth/password', 'POST', { ...change, factor: next[1] });
+    await tools('devices', 'GET', undefined, 401);
+    const signInAgain = (factor, status = 200) =>
+      request('auth/login', 'POST', { email, password: change.password, factor }, status, '');
+    await signInAgain(next[1], 401);
+    cookie = await signInAgain(next[2]);
+    assert.equal((await request('auth/devices')).recoveryRemaining, 3);
+    await tools('factor', 'POST', { action: 'disable', password: change.password, code: next[3] });
+    cookie = await signInAgain();
     const logs = await tools('activity');
     assert.ok(logs.some((row) => row.event.includes('enable')));
-    for (const value of [password, secret, challenge, ...recovery])
+    for (const value of [password, change.password, secret, challenge, ...recovery, ...next])
       assert.ok(!JSON.stringify(logs).includes(value));
   });
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
@@ -17,14 +18,28 @@ const reports: Record<string, string[]> = {
   screens: ['screens']
 };
 
-export function DashboardLive({ appId }: { appId: string }) {
+const PauseLive = createContext<((paused: boolean) => void) | null>(null);
+
+// Enrollment and recovery-code replacement deliberately end this session.
+// Avoid an access error or a refetch that hides the only copy of the codes.
+export function usePauseDashboardLive(paused: boolean) {
+  const setPaused = useContext(PauseLive);
+  useEffect(() => {
+    if (!paused || !setPaused) return;
+    setPaused(true);
+    return () => setPaused(false);
+  }, [paused, setPaused]);
+}
+
+export function DashboardLive({ appId, children }: { appId: string; children: ReactNode }) {
+  const [paused, setPaused] = useState(false);
   const client = useQueryClient();
   const path = usePathname();
   const router = useRouter();
   const search = useSearchParams();
   const analytics = path === '/admin/tools' && search.get('tab') === 'analytics';
   useLiveUpdates(
-    analytics ? '/api/admin/updates?analytics=1' : '/api/admin/updates',
+    paused ? null : analytics ? '/api/admin/updates?analytics=1' : '/api/admin/updates',
     (topics) => {
       const tools = new Set([...topics].flatMap((topic) => reports[topic] ?? []));
       // Inbox deep links have their own query keys. Leave unrelated forms mounted.
@@ -50,5 +65,5 @@ export function DashboardLive({ appId }: { appId: string }) {
     appId,
     () => toast.error('Dashboard access ended. Sign in again to resume live updates.')
   );
-  return null;
+  return <PauseLive.Provider value={setPaused}>{children}</PauseLive.Provider>;
 }

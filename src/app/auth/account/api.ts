@@ -20,6 +20,8 @@ export type Profile = {
 export type DeviceList = {
   enabled: boolean;
   configured: boolean;
+  recoveryRemaining: number;
+  socialOnly: boolean;
   sessions: { id: string; device?: string; current: boolean; started?: string; expires: string }[];
 };
 export async function accountRequest<T>(

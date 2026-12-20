@@ -7,8 +7,17 @@ export const metadata = {
 };
 
 export default async function Page() {
-  const parsed = accountSchema.safeParse(await backend('/state/account'));
+  const [preferences, security] = await Promise.all([
+    backend('/state/account'),
+    backend<{ enabled: boolean; socialOnly: boolean }>('/auth/devices')
+  ]);
+  const parsed = accountSchema.safeParse(preferences);
   const values = parsed.success ? parsed.data : defaultAccount;
-  const initial = values;
-  return <AccountSettings initial={initial} />;
+  return (
+    <AccountSettings
+      initial={values}
+      factorEnabled={security.enabled}
+      socialOnly={security.socialOnly}
+    />
+  );
 }

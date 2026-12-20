@@ -207,7 +207,7 @@ export const manageAccount: RequestHandler = async (req, res) => {
       },
       {
         $set: { approval: { by: req.account.email, at: new Date() }, version: token() },
-        $unset: { reset: 1, until: 1 }
+        $unset: { resetRequest: 1, reset: 1, until: 1 }
       }
     );
     if (!result.matchedCount) return stale(res);
@@ -280,7 +280,7 @@ export const manageAccount: RequestHandler = async (req, res) => {
   } else {
     const result = await accounts.updateOne(filter, {
       $set: { version: token(), ...(action !== 'revoke' && { suspended: action === 'suspend' }) },
-      $unset: { reset: 1, until: 1, setup: 1 }
+      $unset: { resetRequest: 1, reset: 1, until: 1, setup: 1 }
     });
     if (!result.matchedCount) return stale(res);
   }

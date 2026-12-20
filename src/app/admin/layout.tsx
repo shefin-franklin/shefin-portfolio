@@ -52,7 +52,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
           >
             Skip to content
           </a>
-          <DashboardLive appId={current.id} />
           <DashboardState
             key={current.id}
             board={board}
@@ -73,7 +72,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 data-slot='page-scroller'
                 className='flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto'
               >
-                {children}
+                <DashboardLive appId={current.id}>{children}</DashboardLive>
               </div>
               <InfoSidebar side='right' />
             </InfobarProvider>

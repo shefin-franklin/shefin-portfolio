@@ -43,6 +43,7 @@ export function roleChange(access: AssignableRole, grantedBy: string) {
     $set: { version: token(), ...(access === 'Admin' && { access, grantedBy }) },
     $unset: {
       accessRequest: 1,
+      resetRequest: 1,
       reset: 1,
       until: 1,
       ...(access === 'User' && ({ access: 1, grantedBy: 1 } as const))

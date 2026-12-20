@@ -9,6 +9,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import styles from './auth.module.css';
 import { useEffect, useId, useState, type ComponentProps, type SubmitEvent } from 'react';
 import Link from 'next/link';
+import { useResendTimer } from './use-resend-timer';
 import { SocialButtons } from './social-buttons';
 import { Icons } from '@/components/icons';
 import { Showcase, BrandMark } from '../showcase';
@@ -60,11 +61,13 @@ export function AuthForm({
   mode,
   returnTo,
   application,
+  factorEnabled,
   onPasswordChanged
 }: {
   mode: keyof typeof copy;
   returnTo?: string;
   application?: Application;
+  factorEnabled?: boolean;
   onPasswordChanged?: () => void;
 }) {
   const { api, base } = authPaths(application);
@@ -76,6 +79,7 @@ export function AuthForm({
       : '';
   const suffix = tool ? '?next=' + tool : '';
   const [newsletter, setNewsletter] = useState(false);
+  const [passwordFactor, requirePasswordFactor] = useState(false);
   const [factor, showFactor] = useState(false);
   const [busy, pending] = useState(false);
   const [error, fail] = useState('');
@@ -105,8 +109,7 @@ export function AuthForm({
   const [address, setAddress] = useState('');
   const [sandbox, setSandbox] = useState(false);
   const [code, setCode] = useState('');
-  const [resendAt, setResendAt] = useState(0);
-  const [seconds, setSeconds] = useState(0);
+  const { seconds, start } = useResendTimer();
   const [resetLink, setResetLink] = useState<'checking' | 'missing' | 'ready'>('checking');
   useEffect(() => {
     if (mode !== 'reset') return;
@@ -119,22 +122,6 @@ export function AuthForm({
   }, [mode]);
   const verifying = register && !!address;
   const requesting = register && !verifying;
-  useEffect(() => {
-    if (!resendAt || !verifying) return;
-    // Timers may be throttled in a background tab while a user checks email.
-    function tick() {
-      const left = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
-      setSeconds(left);
-      if (!left) clearInterval(timer);
-    }
-    const timer = setInterval(tick, 1000);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, [resendAt, verifying]);
-
   async function requestCode(email: string) {
     pending(true);
     fail('');
@@ -162,8 +149,7 @@ export function AuthForm({
       }
       setSandbox(result.sandbox === true);
       setAddress(email);
-      setSeconds(60);
-      setResendAt(Date.now() + 60000);
+      start();
       if (response.ok) setCode('');
       if (result.cooldown) inform('Use the most recent code or wait a minute to resend.');
       else if (verifying) inform('New code sent. Use the latest email.');
@@ -207,6 +193,7 @@ export function AuthForm({
         body: JSON.stringify({ ...data, ...(newsletter && { newsletter: true }) })
       });
       const result = await res.json().catch(() => ({}));
+      if (change && result?.factorRequired) requirePasswordFactor(true);
       if (login && result?.factorRequired) {
         showFactor(true);
         if (!factor) return;
@@ -465,7 +452,7 @@ export function AuthForm({
           />
         )}
       </fieldset>
-      {login && factor && (
+      {((login && factor) || (change && (factorEnabled || passwordFactor))) && (
         <Field
           label='Authenticator or recovery code'
           name='factor'
