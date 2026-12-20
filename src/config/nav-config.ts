@@ -36,19 +36,18 @@ import { NavGroup } from '@/types';
  */
 export const navGroups: NavGroup[] = [
   {
-    label: 'Portfolio',
+    label: 'Overview',
     items: [
       {
-        title: 'Dashboard',
-        url: '/admin/overview',
-        icon: 'dashboard',
+        title: 'Site settings',
+        url: '/admin/tools',
+        icon: 'settings',
         isActive: false,
-        shortcut: ['g', 'd'],
-        items: []
+        items: siteSettings.map(([id, title]) => ({ title, url: settingsUrl(id) }))
       },
       {
         title: 'Edit portfolio',
-        url: '/admin/portfolio',
+        url: '/admin',
         icon: 'edit',
         isActive: false,
         items: []
@@ -68,29 +67,25 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
-        title: 'Authentication',
-        url: '/admin/authentication',
-        icon: 'lock',
+        title: 'Dashboard',
+        url: '/admin/overview',
+        icon: 'dashboard',
         isActive: false,
+        shortcut: ['g', 'd'],
         items: []
       },
-      {
-        title: 'Site settings',
-        url: '/admin/tools',
-        icon: 'settings',
-        isActive: false,
-        items: siteSettings.map(([id, title]) => ({ title, url: settingsUrl(id) }))
-      }
-    ]
-  },
-  {
-    label: 'Workspace',
-    items: [
       {
         title: 'Product',
         url: '/admin/product',
         icon: 'product',
         shortcut: ['p', 'p'],
+        isActive: false,
+        items: []
+      },
+      {
+        title: 'Authentication',
+        url: '/admin/authentication',
+        icon: 'lock',
         isActive: false,
         items: []
       },

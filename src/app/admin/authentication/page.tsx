@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
-import { portfolioApp } from '@/lib/applications';
-import { backend } from '@/lib/backend';
+import { backend, getApplications } from '@/lib/backend';
 import PageContainer from '@/components/layout/page-container';
 import type { AccountList } from '@/features/authentication/actions';
 import { AccountManager } from './manager';
@@ -34,7 +33,10 @@ export default async function Authentication({
     page: String(page),
     pageSize: String(pageSize)
   });
-  const result = await backend<AccountList>('/admin/accounts?' + query);
+  const [{ current }, result] = await Promise.all([
+    getApplications(),
+    backend<AccountList>('/admin/accounts?' + query)
+  ]);
   const last = Math.max(1, Math.ceil(result.total / pageSize));
   if (page > last) {
     query.set('page', String(last));
@@ -44,16 +46,18 @@ export default async function Authentication({
     <PageContainer
       pageTitle='Authentication'
       pageDescription={
-        result.canAssignRoles
-          ? 'Manage users and admins. Only owners can assign admin access.'
-          : 'Manage users. Only owners can change roles or manage admin accounts.'
+        current.id !== 'portfolio'
+          ? 'Manage sign-in access for ' + current.name
+          : result.canAssignRoles
+            ? 'Manage users and admins. Only owners can assign admin access.'
+            : 'Manage users. Only owners can change roles or manage admin accounts.'
       }
     >
       <AccountManager
-        key={JSON.stringify([q, status])}
+        key={JSON.stringify([current.id, q, status])}
         status={status}
         order={order}
-        current={portfolioApp}
+        current={current}
         q={q}
         page={page}
         pageSize={pageSize}

@@ -1,5 +1,7 @@
+import { requirePortfolio } from '@/lib/backend';
 import { SiteTools } from '@/features/site-tools/dashboard';
 
-export default function ToolsPage() {
+export default async function ToolsPage() {
+  await requirePortfolio();
   return <SiteTools />;
 }

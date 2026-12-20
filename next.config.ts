@@ -45,9 +45,6 @@ const baseConfig: NextConfig = {
       { source: '/qr/open/:path*', headers }
     ];
   },
-  async redirects() {
-    return [{ source: '/admin', destination: '/admin/overview', permanent: false }];
-  },
   async rewrites() {
     return [
       {

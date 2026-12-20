@@ -1,6 +1,5 @@
 export type Application = { id: string; name: string };
-// Dashboard reads and writes must agree even if a former selection cookie is still present.
-export const portfolioApp = { id: 'portfolio', name: 'Portfolio' } as const;
+export const applicationCookie = 'admin-application';
 export function applicationHeaders() {
   const id = document.querySelector<HTMLElement>('[data-application-id]')?.dataset.applicationId;
   if (!id) throw Error('No active application');

@@ -1,6 +1,7 @@
 'use client';
 import { fetchResponse, readJson } from '@/lib/http';
-import { canNavigate } from '@/lib/applications';
+import { ApplicationSwitcher } from './application-switcher';
+import { canNavigate, type Application } from '@/lib/applications';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
@@ -16,6 +17,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -47,18 +49,27 @@ const subItemClass =
 // 4px horizontal padding on the icon rail lets 32px buttons fit the 2.375rem rail
 const railPadding = 'group-data-[collapsible=icon]:px-1';
 
-export default function AppSidebar() {
+export default function AppSidebar({
+  apps,
+  current
+}: {
+  apps: Application[];
+  current: Application;
+}) {
   const pathname = usePathname();
 
-  const filteredGroups = useFilteredNavGroups(navGroups);
+  const filteredGroups = useFilteredNavGroups(navGroups, current.id === 'portfolio');
   const tab = useSearchParams().get('tab');
   const activeUrl =
-    pathname === '/admin/tools'
+    pathname === '/admin/tools' && current.id === 'portfolio'
       ? settingsUrl(selectedSetting(tab)[0])
       : getActiveUrl(pathname, filteredGroups);
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
+      <SidebarHeader className={railPadding}>
+        <ApplicationSwitcher apps={apps} current={current} />
+      </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         {filteredGroups.map((group) => (
           <SidebarGroup key={group.label || 'ungrouped'} className={railPadding}>

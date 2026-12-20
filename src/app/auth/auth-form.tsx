@@ -249,7 +249,7 @@ export function AuthForm({
             : tool
               ? tool
               : result.admin
-                ? '/admin/overview'
+                ? '/admin'
                 : base + '/account'
         );
     } catch (error) {

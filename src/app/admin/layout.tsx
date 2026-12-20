@@ -2,8 +2,7 @@ import { Toaster } from '@/components/ui/sonner';
 import QueryProvider from '@/components/layout/query-provider';
 import { DashboardLive } from '@/components/layout/dashboard-live';
 import { DashboardState } from '@/components/layout/dashboard-state';
-import { portfolioApp } from '@/lib/applications';
-import { backend } from '@/lib/backend';
+import { backend, getApplications } from '@/lib/backend';
 import KBar from '@/components/kbar';
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
@@ -16,7 +15,7 @@ import { cookies } from 'next/headers';
 
 export const metadata: Metadata = {
   title: 'Shefin Dashboard',
-  description: 'Manage portfolio content, accounts and site settings.',
+  description: 'Basic dashboard with Next.js and Shadcn',
   robots: {
     index: false,
     follow: false
@@ -24,21 +23,25 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [{ kanban: board, chat, notifications }, cookieStore] = await Promise.all([
-    backend<Record<'kanban' | 'chat' | 'notifications', Record<string, unknown> | null>>('/state'),
-    cookies()
-  ]);
+  const [{ apps, current }, { kanban: board, chat, notifications }, cookieStore] =
+    await Promise.all([
+      getApplications(),
+      backend<Record<'kanban' | 'chat' | 'notifications', Record<string, unknown> | null>>(
+        '/state'
+      ),
+      cookies()
+    ]);
   // Persisting the sidebar state in the cookie.
   const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
   return (
     <QueryProvider>
       <Toaster />
-      <KBar portfolio>
+      <KBar portfolio={current.id === 'portfolio'}>
         {/* Fixed-height shell: the sidebar sits on the --sidebar canvas and the page is an
           inset panel with a single scroller, so nothing needs calc(100vh - header) maths.
           The 2.375rem icon rail leaves 12px either side of the 32px icons. */}
         <SidebarProvider
-          data-application-id={portfolioApp.id}
+          data-application-id={current.id}
           defaultOpen={defaultOpen}
           className='h-dvh'
           style={{ '--sidebar-width-icon': '2.375rem' } as CSSProperties}
@@ -49,14 +52,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
           >
             Skip to content
           </a>
-          <DashboardLive appId={portfolioApp.id} />
+          <DashboardLive appId={current.id} />
           <DashboardState
-            key={portfolioApp.id}
+            key={current.id}
             board={board}
             chat={chat}
             notifications={notifications}
           />
-          <AppSidebar />
+          <AppSidebar apps={apps} current={current} />
           <SidebarInset
             id='main-content'
             tabIndex={-1}
@@ -64,7 +67,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             // default 8px) leaves the same 8px gap on both sides of the rail
             className='md:ring-foreground/10 min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0.5'
           >
-            <Header portfolio />
+            <Header portfolio={current.id === 'portfolio'} />
             <InfobarProvider defaultOpen={false} className='min-h-0'>
               <div
                 data-slot='page-scroller'
