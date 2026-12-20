@@ -1,6 +1,6 @@
 import { backend } from '@/lib/backend';
 import { PortfolioDashboard } from '@/features/overview/components/portfolio-dashboard';
-import type { DashboardReport } from '../../../../server/src/services/dashboard';
+import type { DashboardReport } from '../../../../server/src/shared/dashboard';
 
 export const metadata = { title: 'Dashboard overview' };
 

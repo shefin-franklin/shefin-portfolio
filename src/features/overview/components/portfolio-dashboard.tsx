@@ -11,7 +11,7 @@ import { settingsUrl } from '@/config/site-settings';
 import { apiClient } from '@/lib/api-client';
 import { RequestError } from '@/lib/http';
 import { cn } from '@/lib/utils';
-import type { DashboardReport } from '../../../../server/src/services/dashboard';
+import type { DashboardReport } from '../../../../server/src/shared/dashboard';
 
 const format = new Intl.NumberFormat('en-US');
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });

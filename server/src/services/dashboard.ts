@@ -1,5 +1,6 @@
 import { accounts, accessSettings, db } from '../config/database.ts';
 import { initial } from '../portfolio-defaults.ts';
+import type { DashboardReport } from '../shared/dashboard.ts';
 import { collection, maintenanceAt } from './portfolio-store.ts';
 
 type Entry = { published: boolean; publishAt?: string };
@@ -51,7 +52,7 @@ async function traffic(now: number) {
   };
 }
 
-export async function dashboardReport() {
+export async function dashboardReport(): Promise<DashboardReport> {
   const now = Date.now();
   const inbox = db.collection('inbox');
   const retained = { expires: { $gt: new Date(now) } };
@@ -75,7 +76,7 @@ export async function dashboardReport() {
     accessSettings.findOne({ _id: 'portfolio' }),
     inbox.countDocuments({ ...retained, status: 'New' }),
     inbox
-      .find<{ _id: import('mongodb').ObjectId; at: Date; name: string; status: string }>(
+      .find<{ _id: import('mongodb').ObjectId; at: Date; name: string; status: 'New' | 'Read' }>(
         { ...retained, status: { $in: ['New', 'Read'] } },
         { projection: { name: 1, at: 1, status: 1 } }
       )
@@ -102,4 +103,3 @@ export async function dashboardReport() {
     ...visits
   };
 }
-export type DashboardReport = Awaited<ReturnType<typeof dashboardReport>>;
