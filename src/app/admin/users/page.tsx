@@ -1,4 +1,3 @@
-import { getApplications } from '@/lib/backend';
 import PageContainer from '@/components/layout/page-container';
 import UserListingPage from '@/features/users/components/user-listing';
 import { searchParamsCache } from '@/lib/searchparams';
@@ -21,7 +20,7 @@ export default async function UsersPage(props: PageProps) {
   return (
     <PageContainer
       pageTitle='Users'
-      pageDescription={'Manage users for ' + (await getApplications()).current.name}
+      pageDescription='Manage the portfolio directory. Sign-in accounts are under Authentication.'
       infoContent={usersInfoContent}
       pageHeaderAction={<UserFormSheetTrigger />}
     >

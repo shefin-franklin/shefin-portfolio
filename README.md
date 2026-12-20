@@ -174,7 +174,8 @@ The editor and artwork renderer live in [src/features/qr](src/features/qr). Run 
 
 | Dashboard page | What you can do |
 | --- | --- |
-| `/admin` | Edit the profile, education and contact links or toggle maintenance |
+| `/admin` → `/admin/overview` | See the site status, publishing counts, portfolio accounts, recent enquiries and seven days of page views |
+| `/admin/portfolio` | Edit the profile, education and contact links or toggle maintenance |
 | `/admin/blog` and `/admin/projects` | Search, filter, preview and edit entries or change publication status in bulk |
 | `/admin/authentication` | Manage logins, invitations, team access and demo codes |
 | `/admin/tools` | Open [Site settings](#site-settings) for the portfolio |
@@ -218,7 +219,7 @@ The script creates a missing portfolio or appends missing slugs. It preserves ex
 | Role | Permissions |
 | --- | --- |
 | Owner | All Admin permissions, plus the ability to appoint, remove and manage Admins. Only verified Portfolio addresses in `ADMIN_EMAILS` can be Owners. The dashboard protects these accounts from changes by other accounts. |
-| Admin | Edit the portfolio, publish posts and projects, manage site settings, applications and User accounts. Admins cannot change roles or manage other Admins or Owners. |
+| Admin | Edit the portfolio, publish posts and projects, manage site settings and User accounts. Admins cannot change roles or manage other Admins or Owners. |
 | User | Manage their profile, password, authenticator, devices and personal tool libraries. No dashboard access. |
 
 To change a role, sign in as an Owner and select **Portfolio → Authentication → Manage → Edit details**. Choose **Admin** or **User** under **Portfolio role** and save. Resolve pending email changes first. A role change ends existing sessions and invalidates password reset links. Dashboard access requires a confirmed email and an active account. To change Owners, edit `ADMIN_EMAILS` on the API server and restart the API. Keep at least one verified Owner configured.
@@ -266,7 +267,7 @@ Keep `JWT_SECRET` stable across restarts and replicas. The API derives a key fro
 
 **My links** and **My codes** subscribe to changes for the signed-in creator. A save, pause, removal, click or scan refreshes the relevant open library and current result. The first count change signals immediately. Further changes in a burst are grouped over two seconds. A 90-second fallback and tab focus checks cover missed updates. Counts and expiry limits are enforced on the server even when a browser is offline. Test with two windows signed in to the same account and a third window signed out for opening links.
 
-Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin`. The overlay starts off. It adds hanging paper stars and a Santa hat on the logo across the homepage, blog and projects. A snowy village sits below the homepage buttons on larger screens. On phones, two clusters of stars frame the village above the introduction. Blog and project pages keep one cluster on the right. The layout, colours and fonts stay the same. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
+Owners and admins can turn on **Edit portfolio → Christmas decorations** at `/admin/portfolio`. The overlay starts off. It adds hanging paper stars and a Santa hat on the logo across the homepage, blog and projects. A snowy village sits below the homepage buttons on larger screens. On phones, two clusters of stars frame the village above the introduction. Blog and project pages keep one cluster on the right. The layout, colours and fonts stay the same. Use **Snowfall** to control the snow separately. Visitors who prefer reduced motion see still snow.
 
 Both switches save immediately and update open public pages without saving other profile edits. Switching decorations off removes the overlay and remembers the snowfall preference. Restoring a content backup leaves these settings unchanged.
 
@@ -297,21 +298,23 @@ Open a published entry and the dashboard side by side in visible windows. In the
 
 #### Dashboard and multi-instance updates
 
-Dashboard tabs use one authenticated request to `/api/admin/updates` for dashboard data. It returns opaque change tokens scoped to the signed-in account and selected application. The browser refreshes affected queries and open views, while the portfolio editor keeps its revision checks. Only the analytics view subscribes to visit updates. Health probes still run every 15 seconds.
+Dashboard tabs use one authenticated request to `/api/admin/updates` for dashboard data. It returns opaque change tokens scoped to the signed-in account and Portfolio workspace. The browser refreshes affected queries and open views, while the portfolio editor keeps its revision checks. Overview and Analytics subscribe to visit updates. Overview groups traffic updates over two seconds and refreshes counts when content, accounts or enquiries change. Health probes still run every 15 seconds.
 
 Sign-in and registration, account details and custom error screens have separate, scoped update endpoints. Live requests pause offline and in hidden tabs, then reconnect with the last cursor. Allow uncached long polling for at least 20 seconds on all `/updates` routes. On Atlas or a replica set, a change stream wakes the affected subscriptions across API instances. A shared check runs every five seconds as a backup, or once a second on standalone MongoDB and during outages. Tokens expire after 30 days. No message bodies, credentials or draft text are stored with them.
 
 MongoDB replica sets and Atlas propagate portfolio changes between API instances via change streams. A shared revision check runs while browsers are connected, every second on standalone MongoDB or during stream outages and every five seconds as a backup on a healthy stream. No extra service is required.
 
-## Switching applications
+## Dashboard overview
 
-Open the application menu at the top of the admin sidebar. Choose **Create application** to start a separate workspace. Use the same menu to switch or rename the active application. The browser remembers your selection. Switching from Users or Product keeps you on that list and clears filters.
+Owners and admins land on **Dashboard** after signing in. The sidebar starts with Dashboard and **Edit portfolio**. The dashboard always opens the Portfolio workspace and ignores earlier application selections. The switcher and the create and rename controls are hidden. Existing application records, their sign-in pages and the scoped API remain available.
 
-Portfolio retains the existing records and is the only workspace with the public site editor. Each additional application belongs to the admin who created it and has its own directory, products, Kanban board, chat, notifications and settings. Directory entries are managed records. Adding one does not create a login or grant access. Connecting a separate service to sync its users requires an integration with that service.
+Overview shows seven UTC calendar days including today. The top pages use the same period. Open **Analytics** for the 30-day report or select a recent enquiry to read and reply in **Inbox**. The **Accounts** card links to Authentication. The separate Users directory contains managed records and does not grant login access.
+
+Deploy the updated API with `GET /api/admin/tools/dashboard` before deploying the frontend.
 
 ## Application authentication
 
-Choose **Authentication** at `/admin/authentication` to copy the selected app’s registration and login links. These pages run on the portfolio domain. Additional apps use `/apps/<id>/sign-up`, `/apps/<id>/sign-in` and `/apps/<id>/account`. Portfolio keeps its existing `/auth` paths. Each app has separate verification codes, passwords, reset links and sessions. Configure Mailtrap and `APP_ORIGIN` on the API for email delivery.
+Choose **Authentication** at `/admin/authentication` to copy the portfolio registration and login links. These pages run on the portfolio domain. Additional apps use `/apps/<id>/sign-up`, `/apps/<id>/sign-in` and `/apps/<id>/account`. Portfolio keeps its existing `/auth` paths. Each app has separate verification codes, passwords, reset links and sessions. Configure Mailtrap and `APP_ORIGIN` on the API for email delivery.
 
 Users can update their name, change their password and sign out. See [Roles and permissions](#roles-and-permissions) for dashboard access.
 

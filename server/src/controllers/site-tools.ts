@@ -1,3 +1,4 @@
+import { dashboardReport } from '../services/dashboard.ts';
 import { diagnostics } from '../middleware/incidents.ts';
 import { signal } from '../services/live.ts';
 import type { RequestHandler } from 'express';
@@ -217,6 +218,7 @@ export const notices: RequestHandler = async (req, res) => {
 };
 export const report: RequestHandler = async (req, res) => {
   const tab = req.params.tab;
+  if (tab === 'dashboard') return res.json(await dashboardReport());
   if (tab === 'activity') {
     const owned = await apps
       .find({ owner: req.account.owner }, { projection: { name: 1 } })

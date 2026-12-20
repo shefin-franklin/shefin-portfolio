@@ -276,7 +276,7 @@ function Workspace({
                 <Icons.arrowRight />
               </Link>
               {profile.admin && (
-                <Link onClick={leave} href='/admin'>
+                <Link onClick={leave} href='/admin/overview'>
                   <Icons.dashboard />
                   Admin dashboard
                   <Icons.arrowRight />

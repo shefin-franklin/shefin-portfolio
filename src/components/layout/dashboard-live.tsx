@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
@@ -22,7 +23,16 @@ export function DashboardLive({ appId }: { appId: string }) {
   const path = usePathname();
   const router = useRouter();
   const search = useSearchParams();
-  const analytics = path === '/admin/tools' && search.get('tab') === 'analytics';
+  const overview = path === '/admin/overview';
+  const analytics = overview || (path === '/admin/tools' && search.get('tab') === 'analytics');
+  const trafficTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(trafficTimer.current);
+      trafficTimer.current = undefined;
+    },
+    []
+  );
   useLiveUpdates(
     analytics ? '/api/admin/updates?analytics=1' : '/api/admin/updates',
     (topics) => {
@@ -35,14 +45,24 @@ export function DashboardLive({ appId }: { appId: string }) {
           return false;
         }
       });
-      const overview =
-        path === '/admin/overview' && ['products', 'users', 'kanban'].some((t) => topics.has(t));
+      if (
+        overview &&
+        ['portfolio', 'inbox', 'accounts', 'registration'].some((t) => topics.has(t))
+      ) {
+        void client.invalidateQueries({ queryKey: ['dashboard'] });
+      } else if (overview && topics.has('analytics')) {
+        // Batch visitor bursts without delaying inbox or publication changes.
+        trafficTimer.current ??= setTimeout(() => {
+          trafficTimer.current = undefined;
+          void client.invalidateQueries({ queryKey: ['dashboard'] });
+        }, 2000);
+      }
       const accounts =
         path === '/admin/authentication' && (topics.has('accounts') || topics.has('registration'));
       const settings =
         path.startsWith('/admin/settings/') &&
         topics.has(path.endsWith('/notifications') ? 'preferences' : (path.split('/').pop() ?? ''));
-      if (overview || accounts || settings || topics.has('applications')) router.refresh();
+      if (accounts || settings) router.refresh();
       for (const topic of ['kanban', 'chat', 'notifications']) {
         if (topics.has(topic)) window.dispatchEvent(new Event('dashboard:sync:' + topic));
       }
