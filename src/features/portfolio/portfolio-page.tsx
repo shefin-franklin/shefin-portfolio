@@ -1,9 +1,9 @@
-import { siteOrigin } from './site-origin';
-import { publicPage } from '../../server/src/shared/public-page';
-import { LivePortfolio } from '@/features/portfolio/live-portfolio';
-import { PublishedPage } from '@/features/portfolio/published-page';
-import { offline, resolvePage } from '@/features/portfolio/public-site';
-import type { Section } from '@/features/portfolio/entries';
+import { siteOrigin } from '@/lib/site-origin';
+import { publicPage } from '#shared/public-page';
+import { LivePortfolio } from './live-portfolio';
+import { PublishedPage } from './published-page';
+import { offline, resolvePage } from './public-site';
+import type { Section } from './entries';
 
 /** Resolve visibility on the server so first paint, HTTP 404s and SEO agree. */
 export async function PortfolioPage({ section, slug }: { section?: Section; slug?: string }) {

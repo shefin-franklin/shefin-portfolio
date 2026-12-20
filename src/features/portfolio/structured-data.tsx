@@ -1,7 +1,7 @@
-import { labels, pageHead } from '../../../server/src/shared/page-head';
+import { labels, pageHead } from '#shared/page-head';
 import { previewSchema } from './previews';
 import { entryTopics, type Entry, type Section, type Summary } from './entries';
-import type { VisiblePage } from '../../../server/src/shared/public-page';
+import type { VisiblePage } from '#shared/public-page';
 
 /** Use the same canonical author and website identifiers on every public URL. */
 function graphFor(page: VisiblePage, origin: string) {

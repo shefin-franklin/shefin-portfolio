@@ -1,7 +1,7 @@
-import { siteOrigin } from '@/app/site-origin';
-import { entrySchema } from '../../../server/src/portfolio-schema';
-import { pagePath } from '../../../server/src/shared/page-head';
-import { publicPage } from '../../../server/src/shared/public-page';
+import { siteOrigin } from '@/lib/site-origin';
+import { entrySchema } from '#shared/portfolio-schema';
+import { pagePath } from '#shared/page-head';
+import { publicPage } from '#shared/public-page';
 import { getSite, offline } from './public-site';
 import { renderEntry } from './llms';
 import type { Section } from './entries';

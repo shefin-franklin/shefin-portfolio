@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Portfolio } from '../portfolio-schema.ts';
+import type { Portfolio } from '../shared/portfolio-schema.ts';
 
 export type PageDates = Record<string, string>;
 

@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { siteOrigin } from '@/app/site-origin';
+import { siteOrigin } from '@/lib/site-origin';
 import { LinkArt } from '@/features/shortener/art';
 import { resolveShortLink } from '@/features/shortener/resolve';
 

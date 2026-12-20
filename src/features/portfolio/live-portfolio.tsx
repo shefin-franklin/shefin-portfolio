@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import type { PublicPage, PublicView } from '../../../server/src/shared/public-page';
+import type { PublicPage, PublicView } from '#shared/public-page';
 import { retryDeadline } from '@/lib/http';
 import { useRouter } from 'next/navigation';
 

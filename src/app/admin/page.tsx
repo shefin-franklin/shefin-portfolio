@@ -1,6 +1,6 @@
 import { backend, requirePortfolio } from '@/lib/backend';
-import type { Portfolio } from '../../../server/src/portfolio-schema';
-import { PortfolioEditor } from './portfolio-editor';
+import type { Portfolio } from '#shared/portfolio-schema';
+import { PortfolioEditor } from '@/features/portfolio/admin/portfolio-editor';
 
 export const metadata = { title: 'Edit portfolio' };
 export default async function Admin() {

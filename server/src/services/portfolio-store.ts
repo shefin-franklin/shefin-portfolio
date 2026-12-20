@@ -5,9 +5,9 @@ import { publicPage, type PublicView, type PublicPage } from '../shared/public-p
 import { signal } from './live.ts';
 import { MongoServerError } from 'mongodb';
 import { db } from '../config/database.ts';
-import { initial } from '../portfolio-defaults.ts';
-import { portfolioSchema, type Portfolio } from '../portfolio-schema.ts';
-import type { ReviewData, Submission } from '../workflow.ts';
+import { initial } from '../shared/portfolio-defaults.ts';
+import { portfolioSchema, type Portfolio } from '../shared/portfolio-schema.ts';
+import type { ReviewData, Submission } from '../shared/workflow.ts';
 
 type Window = { start: string; end: string };
 export type Snapshot = { _id: number; at: Date; expires: Date; site: Portfolio };

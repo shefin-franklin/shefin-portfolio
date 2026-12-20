@@ -2,7 +2,7 @@
 import { useSelector } from '@tanstack/react-form';
 import { useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
-import { ChristmasSettings } from '@/features/portfolio/admin/christmas-settings';
+import { ChristmasSettings } from './christmas-settings';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import Link from 'next/link';
 import PageContainer from '@/components/layout/page-container';
@@ -13,13 +13,13 @@ import { Card, CardHeader, CardContent, CardTitle, CardFooter } from '@/componen
 import { FieldGroup } from '@/components/ui/field';
 import { useAppForm } from '@/lib/form';
 import { cn } from '@/lib/utils';
-import { usePortfolio, useUnsavedChanges } from '@/features/portfolio/admin/use-portfolio';
+import { usePortfolio, useUnsavedChanges } from './use-portfolio';
 import {
   maxSocialLinks,
   portfolioSchema,
   profileLinks,
   type Portfolio
-} from '../../../server/src/portfolio-schema';
+} from '#shared/portfolio-schema';
 
 const schema = portfolioSchema
   .omit({

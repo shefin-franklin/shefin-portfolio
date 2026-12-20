@@ -1,6 +1,6 @@
 import { pageHead } from '../shared/page-head.ts';
 import type { RequestHandler } from 'express';
-import type { Portfolio } from '../portfolio-schema.ts';
+import type { Portfolio } from '../shared/portfolio-schema.ts';
 import { importPKCS8, SignJWT } from 'jose';
 import { z } from 'zod';
 import { origin } from '../config/env.ts';

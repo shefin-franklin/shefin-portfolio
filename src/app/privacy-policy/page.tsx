@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LegalPage } from '../legal';
+import { LegalPage } from '@/components/showcase/legal';
 
 export const metadata = {
   title: 'Privacy Policy',

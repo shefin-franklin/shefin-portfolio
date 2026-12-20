@@ -6,9 +6,14 @@
     "name": "Shefin",
     "url": "https://github.com/shefin-franklin"
   },
+  "imports": {
+    "#shared/*": "./server/src/shared/*.ts"
+  },
   "scripts": {
     "dev": "concurrently -k \"node --env-file-if-exists=.env.local server/src/index.ts --local\" \"next dev\"",
     "api": "node --env-file-if-exists=.env.local server/src/index.ts --local",
+    "test": "npm run test:web && npm run test:api",
+    "test:web": "node --test \"tests/*.test.mjs\"",
     "test:qr": "node --test tests/qr.test.mjs",
     "test:discovery": "node --test tests/discovery.test.mjs",
     "test:http": "node --test tests/http.test.mjs",

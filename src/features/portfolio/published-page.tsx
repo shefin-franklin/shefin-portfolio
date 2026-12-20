@@ -1,17 +1,17 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Showcase, Brand } from '@/app/showcase';
-import styles from '@/app/showcase.module.css';
+import { Showcase, Brand } from '@/components/showcase/showcase';
+import styles from '@/components/showcase/showcase.module.css';
 import { MaintenanceState, NotFoundState } from '@/components/status-states';
-import type { PublicPage, PublicView, VisiblePage } from '../../../server/src/shared/public-page';
+import type { PublicPage, PublicView, VisiblePage } from '#shared/public-page';
 import christmas from './christmas/overlay.module.css';
 import { ChristmasOverlay } from './christmas/overlay';
 import { LivePortfolio } from './live-portfolio';
 import dynamic from 'next/dynamic';
 import { Visit } from './visitor';
 import { StructuredData } from './structured-data';
-import { pageHead } from '../../../server/src/shared/page-head';
+import { pageHead } from '#shared/page-head';
 
 // Keep the home contact form, list filters and detail actions in separate
 // client bundles. Each active view still renders to HTML on the server.

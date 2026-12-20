@@ -1,5 +1,5 @@
-import type { Portfolio } from '../portfolio-schema.ts';
-import { mergeArea, type WorkingCopy, type Submission } from '../workflow.ts';
+import type { Portfolio } from '../shared/portfolio-schema.ts';
+import { mergeArea, type WorkingCopy, type Submission } from '../shared/workflow.ts';
 import { maintenanceAt, type State } from './portfolio-store.ts';
 
 export function editorView(data: State): WorkingCopy {

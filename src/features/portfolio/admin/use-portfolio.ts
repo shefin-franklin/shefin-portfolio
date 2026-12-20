@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
-import type { WorkingCopy } from '../../../../server/src/workflow';
+import type { WorkingCopy } from '#shared/workflow';
 
 type Save =
   | (WorkingCopy & { supersede?: string })

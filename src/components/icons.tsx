@@ -1,4 +1,13 @@
 import {
+  IconBrandReact,
+  IconBrandNextjs,
+  IconBrandTypescript,
+  IconBrandTailwind,
+  IconBeach,
+  IconDiamond,
+  IconSlashes,
+  IconCircleHalf2,
+  IconIcons,
   IconAdjustmentsHorizontal,
   IconAlertCircle,
   IconAlertTriangle,
@@ -156,6 +165,17 @@ export const Icons = {
   employee: IconUserX,
   userPen: IconUserEdit,
   teams: IconUsers,
+
+  // Showcase
+  react: IconBrandReact,
+  nextjs: IconBrandNextjs,
+  typescript: IconBrandTypescript,
+  tailwind: IconBrandTailwind,
+  beach: IconBeach,
+  diamond: IconDiamond,
+  slashes: IconSlashes,
+  halfCircle: IconCircleHalf2,
+  icons: IconIcons,
 
   // Brand
   github: IconBrandGithub,

@@ -1,5 +1,5 @@
 import { details } from '@/features/portfolio/metadata';
-import { PortfolioPage } from '../../portfolio';
+import { PortfolioPage } from '@/features/portfolio/portfolio-page';
 type Props = { params: Promise<{ slug: string }> };
 /** Share the request-scoped public read with the page to avoid a second API call. */
 export async function generateMetadata({ params }: Props) {

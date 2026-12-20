@@ -2,8 +2,8 @@ import { fetchResponse } from '@/lib/http';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { apiOrigin } from '@/lib/api-origin';
-import { AuthForm } from '@/app/auth/auth-form';
-import { Account } from '@/app/auth/account/account';
+import { AuthForm } from '@/features/authentication/auth-form';
+import { Account } from '@/features/authentication/account/workspace';
 
 const modes = {
   'sign-up': 'signup',

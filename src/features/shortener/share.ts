@@ -1,4 +1,4 @@
-import { shortPath } from '../../../server/src/shared/short-links.ts';
+import { shortPath } from '#shared/short-links';
 
 // Match preview fetchers, not normal mobile browsers navigating from a chat.
 export function previewAgent(agent: string) {

@@ -10,20 +10,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemePicker, useShowcaseTheme } from './showcase-theme';
 import { type ReactNode } from 'react';
-import {
-  IconBrandGithub,
-  IconArrowRight,
-  IconBrandReact,
-  IconBrandNextjs,
-  IconBrandTypescript,
-  IconBrandTailwind,
-  IconBeach,
-  IconUserCircle,
-  IconDiamond,
-  IconSlashes
-} from '@tabler/icons-react';
 
-import type { Portfolio } from '../../server/src/portfolio-schema';
+import type { Portfolio } from '#shared/portfolio-schema';
 export function BrandMark() {
   return (
     <svg width='24' height='24' aria-hidden='true' viewBox='0 0 24 24' fill='currentColor'>
@@ -45,14 +33,14 @@ export function Art() {
   return (
     <div className={styles.orbit} aria-hidden>
       {[
-        IconBrandReact,
-        IconSlashes,
-        IconBrandNextjs,
-        IconBrandTypescript,
-        IconBrandTailwind,
-        IconBeach,
-        IconDiamond,
-        IconUserCircle
+        Icons.react,
+        Icons.slashes,
+        Icons.nextjs,
+        Icons.typescript,
+        Icons.tailwind,
+        Icons.beach,
+        Icons.diamond,
+        Icons.account
       ].map((Icon, i) => (
         <i key={i}>
           {i === 3 ? <strong>TS</strong> : <Icon size={36} stroke={i === 1 ? 2.5 : 1.5} />}
@@ -116,11 +104,11 @@ export function Showcase({
                   href={github}
                   aria-label='GitHub'
                 >
-                  <IconBrandGithub size={16} /> <span className={styles.githubLabel}>GitHub</span>
+                  <Icons.github size={16} /> <span className={styles.githubLabel}>GitHub</span>
                 </a>
               )}
               <Link className={buttonVariants({ className: styles.solid })} href='/#contact'>
-                Get in touch <IconArrowRight size={17} />
+                Get in touch <Icons.arrowRight size={17} />
               </Link>
               <QueryProvider>
                 <AccountLinks section={section} />

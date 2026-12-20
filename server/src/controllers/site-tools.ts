@@ -12,7 +12,7 @@ import {
   maintenanceAt
 } from '../services/portfolio-store.ts';
 import { fitsPortfolio } from '../services/portfolio-workflow.ts';
-import { portfolioSchema } from '../portfolio-schema.ts';
+import { portfolioSchema } from '../shared/portfolio-schema.ts';
 import { mailtrapConfig, mailStatus, sendContactReply } from '../services/mailtrap.ts';
 import { email } from '../schemas/input.ts';
 import { apps } from './applications.ts';

@@ -1,5 +1,5 @@
 import type { Entry, Section } from './entries.ts';
-import type { Portfolio } from '../portfolio-schema.ts';
+import type { Portfolio } from './portfolio-schema.ts';
 
 export function pagePath(view: Section | 'home', slug?: string) {
   return view === 'home' ? '/' : '/' + view + (slug ? '/' + slug : '');

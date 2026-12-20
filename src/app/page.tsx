@@ -1,5 +1,5 @@
 import { details } from '@/features/portfolio/metadata';
-import { PortfolioPage } from './portfolio';
+import { PortfolioPage } from '@/features/portfolio/portfolio-page';
 
 export const generateMetadata = () => details();
 

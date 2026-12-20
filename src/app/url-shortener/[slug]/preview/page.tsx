@@ -1,10 +1,10 @@
 import { card } from '@/features/shortener/share';
-import { siteOrigin } from '@/app/site-origin';
+import { siteOrigin } from '@/lib/site-origin';
 import { resolveShortLink } from '@/features/shortener/resolve';
 import { ContinueLink } from '@/features/shortener/continue';
-import { Showcase } from '@/app/showcase';
+import { Showcase } from '@/components/showcase/showcase';
 import { Icons } from '@/components/icons';
-import { shortPath } from '../../../../../server/src/shared/short-links';
+import { shortPath } from '#shared/short-links';
 import Link from 'next/link';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {

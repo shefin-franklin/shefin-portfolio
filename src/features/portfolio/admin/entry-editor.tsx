@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { FieldGroup } from '@/components/ui/field';
 import { Separator } from '@/components/ui/separator';
-import { entrySchema, illustrationSchema } from '../../../../server/src/portfolio-schema';
+import { entrySchema, illustrationSchema } from '#shared/portfolio-schema';
 import { isScheduled, type Entry, type Section } from '../entries';
 import { Detail } from '../detail';
-import showcase from '@/app/showcase.module.css';
+import showcase from '@/components/showcase/showcase.module.css';
 import { CoverPicker } from './cover-picker';
 import { useUnsavedChanges } from './use-portfolio';
 

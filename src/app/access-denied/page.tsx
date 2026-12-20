@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { Showcase } from '../showcase';
-import styles from '../showcase.module.css';
+import { Showcase } from '@/components/showcase/showcase';
+import styles from '@/components/showcase/showcase.module.css';
 import { buttonVariants } from '@/components/ui/button';
 export default function Denied() {
   return (

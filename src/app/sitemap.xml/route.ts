@@ -1,5 +1,5 @@
-import { shortenerProject } from '../../../server/src/shared/shortener-project';
-import { qrProject } from '@/features/qr/project';
+import { shortenerProject } from '#shared/shortener-project';
+import { qrProject } from '#shared/qr-project';
 import { discoveryResponse, xml } from '@/features/portfolio/discovery';
 import { pagePreviews } from '@/features/portfolio/previews';
 

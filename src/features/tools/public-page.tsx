@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Showcase } from '@/app/showcase';
-import { siteOrigin } from '@/app/site-origin';
+import { Showcase } from '@/components/showcase/showcase';
+import { siteOrigin } from '@/lib/site-origin';
 import { getSite, offline } from '@/features/portfolio/public-site';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { MaintenanceState } from '@/components/status-states';
-import { qrProject, isQrProject } from '../qr/project';
-import { shortenerProject, isShortener } from '../../../server/src/shared/shortener-project';
+import { qrProject, isQrProject } from '#shared/qr-project';
+import { shortenerProject, isShortener } from '#shared/shortener-project';
 type Tool = 'qr' | 'shortener';
 const configs = { qr: qrProject, shortener: shortenerProject };
 

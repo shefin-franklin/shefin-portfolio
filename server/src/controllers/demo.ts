@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { db } from '../config/database.ts';
 import { digest, token } from '../utils/crypto.ts';
-import { initial } from '../portfolio-defaults.ts';
+import { initial } from '../shared/portfolio-defaults.ts';
 
 const codes = db.collection<{ _id: string; issuer: string; expires: Date }>('demo_codes');
 export const issueDemo: RequestHandler = async (req, res) => {

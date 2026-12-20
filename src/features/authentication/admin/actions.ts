@@ -1,5 +1,5 @@
 import { fetchResponse } from '@/lib/http';
-import type { Role } from '../../../server/src/workflow';
+import type { Role } from '#shared/workflow';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
 

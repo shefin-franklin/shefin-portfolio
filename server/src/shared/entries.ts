@@ -1,4 +1,4 @@
-import type { Portfolio } from '../portfolio-schema.ts';
+import type { Portfolio } from './portfolio-schema.ts';
 
 export type Section = 'blog' | 'projects';
 export type Entry = Portfolio['blog'][number];

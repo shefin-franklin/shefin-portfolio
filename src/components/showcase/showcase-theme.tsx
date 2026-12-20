@@ -5,15 +5,15 @@ import { useSyncExternalStore, type MouseEvent } from 'react';
 import { useTheme } from 'next-themes';
 import { useThemeConfig } from '@/components/themes/active-theme';
 import { flushSync } from 'react-dom';
-import { IconCheck, IconDeviceLaptop, IconMoon, IconPalette, IconSun } from '@tabler/icons-react';
+import { Icons } from '@/components/icons';
 import { THEMES } from '@/components/themes/theme.config';
 import { startThemeTransition } from '@/lib/theme-transition';
 import styles from './showcase.module.css';
 
 const modes = [
-  { label: 'Light', Icon: IconSun },
-  { label: 'Dark', Icon: IconMoon },
-  { label: 'Auto', Icon: IconDeviceLaptop }
+  { label: 'Light', Icon: Icons.sun },
+  { label: 'Dark', Icon: Icons.moon },
+  { label: 'Auto', Icon: Icons.laptop }
 ] as const;
 type Mode = (typeof modes)[number]['label'];
 type Choice = { palette: string; mode: Mode };
@@ -66,7 +66,7 @@ export function ThemePicker({ palette, mode, choose }: ReturnType<typeof useShow
         popoverTarget='theme-picker'
         aria-label='Switch color palette'
       >
-        <IconPalette size={22} />
+        <Icons.palette size={22} />
       </button>
       <div
         className={styles.picker}
@@ -90,7 +90,7 @@ export function ThemePicker({ palette, mode, choose }: ReturnType<typeof useShow
             >
               <span data-theme={value} aria-hidden />
               {name}
-              {palette === value && <IconCheck size={14} aria-hidden />}
+              {palette === value && <Icons.check size={14} aria-hidden />}
             </button>
           ))}
         </div>

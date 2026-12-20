@@ -1,5 +1,5 @@
 import type { RequestHandler, Response } from 'express';
-import { isAdmin } from '../workflow.ts';
+import { isAdmin } from '../shared/workflow.ts';
 import { teamRole, sessionCookie } from '../services/identity.ts';
 import { authenticate } from '../services/session.ts';
 export const unauthorized = (res: Response) =>

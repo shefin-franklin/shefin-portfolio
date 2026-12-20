@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { db, accounts, sessions } from './dist/config/database.js';
-import { initial } from './dist/portfolio-defaults.js';
-import { assignableRoles, changedEntries } from './dist/workflow.js';
+import { db, accounts, sessions } from '../dist/config/database.js';
+import { initial } from '../dist/shared/portfolio-defaults.js';
+import { assignableRoles, changedEntries } from '../dist/shared/workflow.js';
 
 process.env.ADMIN_EMAILS = 'owner@example.org';
-const { teamRole } = await import('./dist/services/identity.js');
+const { teamRole } = await import('../dist/services/identity.js');
 const user = (name, access) => ({
   email: name + '@example.org',
   owner: name,
@@ -47,7 +47,7 @@ test('only verified configured owners and explicit admins have dashboard access'
 });
 
 test('legacy profiles keep the old LinkedIn address and primary contact links appear once', async () => {
-  const { portfolioSchema, profileLinks } = await import('./dist/portfolio-schema.js');
+  const { portfolioSchema, profileLinks } = await import('../dist/shared/portfolio-schema.js');
   const legacy = { ...initial };
   delete legacy.linkedin;
   delete legacy.socialLinks;
@@ -94,7 +94,7 @@ async function call(handler, account, body, status = 200) {
 }
 
 test('manual verification does not grant admin rights without email confirmation', async (t) => {
-  const { manageAccount } = await import('./dist/controllers/accounts.js');
+  const { manageAccount } = await import('../dist/controllers/accounts.js');
   const target = { ...user('new', 'Admin'), emailVerifiedAt: undefined };
   t.mock.method(accounts, 'findOne', async () => target);
   t.mock.method(accounts, 'updateOne', async (filter, update) => {
@@ -135,7 +135,7 @@ test('a demo code is time limited, stored hashed and only redeems once', async (
       }
     };
   });
-  const { issueDemo, enterDemo } = await import('./dist/controllers/demo.js');
+  const { issueDemo, enterDemo } = await import('../dist/controllers/demo.js');
   const { code } = await call(issueDemo, owner);
   const { _id: stored } = ticket;
   assert.notEqual(code, stored);
@@ -150,7 +150,7 @@ test('a demo code is time limited, stored hashed and only redeems once', async (
 });
 
 test('older entries use built-in covers and ignore retired image IDs', async () => {
-  const { entrySchema } = await import('./dist/portfolio-schema.js');
+  const { entrySchema } = await import('../dist/shared/portfolio-schema.js');
   const item = {
     ...initial.blog[0],
     cover: 'print-collaboration',
@@ -162,14 +162,14 @@ test('older entries use built-in covers and ignore retired image IDs', async () 
 });
 
 test('entries with only an old upload fall back to automatic illustration', async () => {
-  const { entrySchema } = await import('./dist/portfolio-schema.js');
+  const { entrySchema } = await import('../dist/shared/portfolio-schema.js');
   const { cover, ...entry } = initial.projects[0];
   assert.ok(cover);
   assert.deepEqual(entrySchema.parse({ ...entry, coverImage: crypto.randomUUID() }), entry);
 });
 
 test('a sign-in superseded by a concurrent account update leaves sessions alone', async (t) => {
-  const { signIn } = await import('./dist/services/session.js');
+  const { signIn } = await import('../dist/services/session.js');
   t.mock.method(accounts, 'updateOne', async (filter) => {
     assert.equal(filter.version, writer.version);
     return { matchedCount: 0 };
@@ -192,7 +192,7 @@ test('a sign-in superseded by a concurrent account update leaves sessions alone'
 });
 
 test('earlier submissions cannot rely on a pending deletion to stay below 1 MB', async () => {
-  const { fitsPortfolio } = await import('./dist/services/portfolio-workflow.js');
+  const { fitsPortfolio } = await import('../dist/services/portfolio-workflow.js');
   const entries = Array.from({ length: 11 }, (_, i) => ({
     ...initial.blog[0],
     slug: 'article-' + i,
@@ -207,7 +207,7 @@ test('earlier submissions cannot rely on a pending deletion to stay below 1 MB',
 });
 
 test('failed session replacement preserves the old session and cleans up unissued tokens', async (t) => {
-  const { signIn } = await import('./dist/services/session.js');
+  const { signIn } = await import('../dist/services/session.js');
   const req = { cookies: { dashboard: 'existing' }, get: () => undefined };
   const res = { locals: {}, cookie: assert.fail };
   t.mock.method(accounts, 'updateOne', async () => ({ matchedCount: 1 }));

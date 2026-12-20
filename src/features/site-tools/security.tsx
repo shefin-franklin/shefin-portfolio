@@ -2,8 +2,12 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { DeviceList } from '@/app/auth/account/api';
-import { FactorActions, FactorForm, type FactorMode } from '@/app/auth/account/factor-form';
+import type { DeviceList } from '@/features/authentication/account/api';
+import {
+  FactorActions,
+  FactorForm,
+  type FactorMode
+} from '@/features/authentication/account/factor-form';
 import { usePauseDashboardLive } from '@/components/layout/dashboard-live';
 import { apiClient } from '@/lib/api-client';
 import { Report, Row, date, useChange } from './shared';

@@ -16,11 +16,11 @@ import {
   shortSlug,
   slugHint,
   linkState
-} from '../../../server/src/shared/short-links';
+} from '#shared/short-links';
 import { request, loadLinks, type Created } from './api';
 import { RedirectSelect, redirectLabels } from './redirect-select';
 import { useSearchParams } from 'next/navigation';
-import type { RedirectMode } from '../../../server/src/shared/short-links';
+import type { RedirectMode } from '#shared/short-links';
 import { LinkArt } from './art';
 import dynamic from 'next/dynamic';
 const ResultCode = dynamic(() => import('./result-code').then((m) => m.ResultCode));

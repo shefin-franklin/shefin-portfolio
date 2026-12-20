@@ -1,5 +1,5 @@
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { redirectModes, type RedirectMode } from '../../../server/src/shared/short-links';
+import { redirectModes, type RedirectMode } from '#shared/short-links';
 
 export const redirectLabels = {
   instant: 'Redirect immediately',

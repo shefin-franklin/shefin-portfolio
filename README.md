@@ -57,12 +57,11 @@ Run these commands from the repository root. The API tests create disposable dat
 ```sh
 npm run typecheck
 npm run lint:strict
-npm run test:api
-npm run test:http
-npm run test:discovery
-npm run test:qr
+npm test
 npm run build
 ```
+
+Run `npm run test:web` for the frontend and project structure checks without MongoDB. Use `npm run test:api` for the API suite alone. Both commands discover new `*.test.mjs` files in their respective test directories.
 
 ## Production request handling
 
@@ -295,7 +294,7 @@ Deploy the API and frontend together. During a rolling deployment, update the AP
 
 Open a published entry and the dashboard side by side in visible windows. In the visitor window, filter the Network panel by `portfolio/updates`. Save an edit to the published entry. The pending request should return JSON containing `revision` and `page`, the displayed text should change, and the next request should use that revision. A pending request while idle is expected. To measure latency, time the save to the visible text change. The full duration of a long poll includes time spent waiting for a save.
 
-[Live API tests](server/live.test.mjs) cover private data isolation, reconnects, scheduled maintenance and the public response format. Run them with `npm run test:api` against local MongoDB.
+[Live API tests](server/tests/live.test.mjs) cover private data isolation, reconnects, scheduled maintenance and the public response format. Run them with `npm run test:api` against local MongoDB.
 
 #### Dashboard and multi-instance updates
 
@@ -458,11 +457,29 @@ Express sets `X-Request-Id` on each response. For unexpected server errors, matc
 
 If local development reports `Cannot find module './sitemap.ts'` after switching revisions, stop the dev server, move the generated `.next/dev` directory aside and restart `npm run dev`. Check [the sitemap](http://localhost:3000/sitemap.xml) again. The current handler is [src/app/sitemap.xml/route.ts](src/app/sitemap.xml/route.ts).
 
+## Project structure
+
+| Directory | What belongs here |
+| --- | --- |
+| [`src/app/`](src/app) | Next.js routes, layouts, metadata, request handlers and page-level data loading |
+| [`src/features/`](src/features) | Feature components, local styles, hooks and API helpers |
+| [`src/components/showcase/`](src/components/showcase) | Public page layout, branding, theme picker and legal page layout |
+| [`src/lib/`](src/lib) and [`src/config/`](src/config) | Shared frontend helpers and site configuration |
+| [`server/src/shared/`](server/src/shared) | Types, validation schemas, sample content and rules used by both apps |
+| [`server/src/`](server/src) | Express routes, controllers, middleware, services and database configuration |
+| [`tests/`](tests) and [`server/tests/`](server/tests) | Frontend and repository checks, and API tests respectively |
+
+Use `@/` for frontend modules and `#shared/` for shared code, for example `import type { Portfolio } from '#shared/portfolio-schema'`. The root [package.json](package.json) maps `#shared/*` for Next.js and Node tests. The API builds independently from `server/` and uses relative imports with explicit `.ts` extensions. Keep shared modules free of Express, database access and server configuration.
+
 ## Where to make changes
 
 | Task | Files |
 | --- | --- |
-| Change server-rendered page composition | [`src/app/portfolio.tsx`](src/app/portfolio.tsx) and [`published-page.tsx`](src/features/portfolio/published-page.tsx) |
+| Change sign-in, sign-up or social confirmation | [`auth-form.tsx`](src/features/authentication/auth-form.tsx) and [`social-confirmation.tsx`](src/features/authentication/social-confirmation.tsx) |
+| Edit personal profiles, security or device controls | [`authentication/account/`](src/features/authentication/account) |
+| Change the admin account list and dialogs | [`authentication/admin/`](src/features/authentication/admin) |
+| Edit the portfolio dashboard or review queue | [`portfolio-editor.tsx`](src/features/portfolio/admin/portfolio-editor.tsx) and [`review-queue.tsx`](src/features/portfolio/admin/review-queue.tsx) |
+| Change server-rendered page composition | [`src/features/portfolio/portfolio-page.tsx`](src/features/portfolio/portfolio-page.tsx) and [`published-page.tsx`](src/features/portfolio/published-page.tsx) |
 | Edit the homepage, contact form, lists or articles | [`home.tsx`](src/features/portfolio/home.tsx), [`contact.tsx`](src/features/portfolio/contact.tsx), [`browser.tsx`](src/features/portfolio/browser.tsx) and [`detail.tsx`](src/features/portfolio/detail.tsx) |
 | Change public response fields and card summaries | [`server/src/shared/public-page.ts`](server/src/shared/public-page.ts) and [`entries.ts`](server/src/shared/entries.ts) |
 | Trace a public update from Express to React | [`public-portfolio.ts`](server/src/controllers/public-portfolio.ts) and [`live-portfolio.tsx`](src/features/portfolio/live-portfolio.tsx) |
@@ -470,7 +487,7 @@ If local development reports `Cannot find module './sitemap.ts'` after switching
 | Adjust published content loading and outage handling | [`src/features/portfolio/public-site.ts`](src/features/portfolio/public-site.ts) |
 | Update search and sharing previews | [`src/features/portfolio/metadata.tsx`](src/features/portfolio/metadata.tsx), [`previews.ts`](src/features/portfolio/previews.ts) and the wide and square screenshots in `public/portfolio-*.png` |
 | Change entry editing or cover selection | [`src/features/portfolio/admin/entry-editor.tsx`](src/features/portfolio/admin/entry-editor.tsx) and [`cover-picker.tsx`](src/features/portfolio/admin/cover-picker.tsx) |
-| Change role rules used by both the dashboard and API | [`server/src/workflow.ts`](server/src/workflow.ts) |
+| Change role rules used by both the dashboard and API | [`server/src/shared/workflow.ts`](server/src/shared/workflow.ts) |
 | Change working copies, section locks or size checks | [`server/src/services/portfolio-workflow.ts`](server/src/services/portfolio-workflow.ts) |
 | Change dashboard and account updates | [`server/src/services/live.ts`](server/src/services/live.ts) and [`src/hooks/use-live-updates.ts`](src/hooks/use-live-updates.ts) |
 | Update sitemap dates, search discovery or RSS | [`public-dates.ts`](server/src/services/public-dates.ts), [`discovery.ts`](src/features/portfolio/discovery.ts), [`sitemap.xml`](src/app/sitemap.xml/route.ts) and [`feed.xml`](src/app/feed.xml/route.ts) |

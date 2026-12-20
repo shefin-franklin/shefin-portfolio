@@ -1,6 +1,6 @@
-import { credentials } from './dist/utils/crypto.js';
+import { credentials } from '../dist/utils/crypto.js';
 import { fileURLToPath } from 'node:url';
-import { mailtrapConfig, sendReset } from './dist/services/mailtrap.js';
+import { mailtrapConfig, sendReset } from '../dist/services/mailtrap.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -45,7 +45,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
   const origin = 'https://www.shefin.dev';
   const api = spawn(
     process.execPath,
-    ['--import', mock, fileURLToPath(new URL('./dist/index.js', import.meta.url))],
+    ['--import', mock, fileURLToPath(new URL('../dist/index.js', import.meta.url))],
     {
       env: {
         ...process.env,
@@ -774,7 +774,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
       await remove(proof, 403, staff);
       await existing.updateOne({ owner }, { $set: { access: 'Admin' } });
       await remove(proof, 403);
-      const { digest } = await import('./dist/utils/crypto.js');
+      const { digest } = await import('../dist/utils/crypto.js');
       const recovery = randomUUID();
       await existing.updateOne(
         { owner },

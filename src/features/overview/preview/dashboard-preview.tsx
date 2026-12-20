@@ -2,34 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  IconBox,
-  IconBell,
-  IconLayoutDashboard,
-  IconCode,
-  IconClipboardText,
-  IconStack2,
-  IconSelector,
-  IconChevronDown,
-  IconFolder,
-  IconIcons,
-  IconAlertTriangle,
-  IconBrandGithub,
-  IconCircleHalf2,
-  IconSearch,
-  IconX,
-  IconLayoutKanban,
-  IconLayoutSidebar,
-  IconMessage,
-  IconPalette,
-  IconCrown,
-  IconUserCircle,
-  IconArrowRight,
-  IconSparkles,
-  IconUsers
-} from '@tabler/icons-react';
-import { useShowcaseTheme } from './showcase-theme';
-import { repo } from './repository';
+import { Icons } from '@/components/icons';
+import { useShowcaseTheme } from '@/components/showcase/showcase-theme';
+import { repo } from '@/config/repository';
 import { THEMES } from '@/components/themes/theme.config';
 import { AreaGraph } from '@/features/overview/components/area-graph';
 import { OverviewSummary } from '@/features/overview/components/overview-summary';
@@ -40,13 +15,13 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import styles from './dashboard-preview.module.css';
 
 const destinations = [
-  [IconLayoutDashboard, 'Dashboard', 'overview'],
-  [IconFolder, 'Workspaces', 'settings/account'],
-  [IconBox, 'Product', 'product'],
-  [IconUsers, 'Users', 'users'],
-  [IconLayoutKanban, 'Kanban', 'kanban'],
-  [IconMessage, 'Chat', 'chat'],
-  [IconSparkles, 'AI Chat', 'ai-chat']
+  [Icons.dashboard, 'Dashboard', 'overview'],
+  [Icons.workspace, 'Workspaces', 'settings/account'],
+  [Icons.product, 'Product', 'product'],
+  [Icons.teams, 'Users', 'users'],
+  [Icons.kanban, 'Kanban', 'kanban'],
+  [Icons.chat, 'Chat', 'chat'],
+  [Icons.sparkles, 'AI Chat', 'ai-chat']
 ] as const;
 const forms = [
   ['Basic Form', 'forms/basic'],
@@ -55,9 +30,9 @@ const forms = [
   ['Advanced Patterns', 'forms/advanced']
 ] as const;
 const elements = [
-  [IconCode, 'React Query', 'react-query'],
-  [IconIcons, 'Icons', 'elements/icons'],
-  [IconAlertTriangle, 'Error & Empty States', 'elements/states']
+  [Icons.code, 'React Query', 'react-query'],
+  [Icons.icons, 'Icons', 'elements/icons'],
+  [Icons.warning, 'Error & Empty States', 'elements/states']
 ] as const;
 
 function PreviewSearch() {
@@ -86,7 +61,7 @@ function PreviewSearch() {
   return (
     <>
       <button className={styles.search} onClick={() => dialog.current?.showModal()}>
-        <IconSearch size={16} />
+        <Icons.search size={16} />
         Search...<kbd>⌘K</kbd>
       </button>
       <dialog
@@ -104,7 +79,7 @@ function PreviewSearch() {
             onChange={(e) => setQuery(e.target.value)}
           />
           <button aria-label='Close search' onClick={() => dialog.current?.close()}>
-            <IconX size={18} />
+            <Icons.close size={18} />
           </button>
         </div>
         {results.length ? (
@@ -165,7 +140,7 @@ export function DashboardPreview({ host }: { host: string }) {
         <div className='mb-4 flex items-center justify-between'>
           <strong>Recent sales</strong>
           <button aria-label='Close sales' onClick={() => sales.current?.close()}>
-            <IconX size={18} />
+            <Icons.close size={18} />
           </button>
         </div>
         <SalesList />
@@ -185,11 +160,11 @@ export function DashboardPreview({ host }: { host: string }) {
           <div className={styles.window} data-collapsed={collapsed}>
             <aside className={styles.sidebar} hidden={collapsed}>
               <div className={styles.brand}>
-                <IconStack2 size={32} />
+                <Icons.galleryVerticalEnd size={32} />
                 <div>
                   Shefin<small>Pro plan</small>
                 </div>
-                <IconSelector size={15} />
+                <Icons.chevronsUpDown size={15} />
               </div>
               <div className={styles.caption}>Overview</div>
               {destinations.map(([Icon, label, path]) => (
@@ -205,9 +180,9 @@ export function DashboardPreview({ host }: { host: string }) {
               <div className={styles.caption}>Elements</div>
               <details open>
                 <summary>
-                  <IconClipboardText size={16} />
+                  <Icons.forms size={16} />
                   Forms
-                  <IconChevronDown size={16} />
+                  <Icons.chevronDown size={16} />
                 </summary>
                 <div>
                   {forms.map(([label, path]) => (
@@ -225,9 +200,9 @@ export function DashboardPreview({ host }: { host: string }) {
               ))}
               <details className={styles.pro}>
                 <summary>
-                  <IconCrown size={16} />
+                  <Icons.pro size={16} />
                   Pro
-                  <IconChevronDown size={16} />
+                  <Icons.chevronDown size={16} />
                 </summary>
                 <div>
                   <Link href='/admin/ai-chat'>AI Chat</Link>
@@ -235,9 +210,9 @@ export function DashboardPreview({ host }: { host: string }) {
               </details>
               <details open>
                 <summary>
-                  <IconUserCircle size={16} />
+                  <Icons.account size={16} />
                   Account
-                  <IconChevronDown size={16} />
+                  <Icons.chevronDown size={16} />
                 </summary>
                 <div>
                   <Link href='/admin/settings/profile'>Profile</Link>
@@ -253,31 +228,31 @@ export function DashboardPreview({ host }: { host: string }) {
                   aria-expanded={!collapsed}
                   onClick={() => setCollapsed(!collapsed)}
                 >
-                  <IconLayoutSidebar size={16} />
+                  <Icons.panelLeft size={16} />
                 </button>
                 <span>Dashboard</span>
                 <span>/</span>Overview
                 <PreviewSearch />
                 <a href={repo} aria-label='GitHub repository'>
-                  <IconBrandGithub size={16} />
+                  <Icons.github size={16} />
                 </a>
                 <button
                   aria-label='Toggle color mode'
                   onClick={(e) => choose(e, { mode: dark ? 'Light' : 'Dark' })}
                 >
-                  <IconCircleHalf2 size={16} />
+                  <Icons.halfCircle size={16} />
                 </button>
                 <button className={styles.theme} popoverTarget='theme-picker'>
-                  <IconPalette size={16} />
+                  <Icons.palette size={16} />
                   {THEMES.find((t) => t.value === activeTheme)?.name}
-                  <IconSelector size={14} />
+                  <Icons.chevronsUpDown size={14} />
                 </button>
                 <Link
                   className={styles.bell}
                   href='/admin/notifications'
                   aria-label='Notifications, 3 in preview'
                 >
-                  <IconBell size={16} />
+                  <Icons.notification size={16} />
                   <b>3</b>
                 </Link>
               </div>
@@ -299,7 +274,7 @@ export function DashboardPreview({ host }: { host: string }) {
                                 className={styles.viewAll}
                                 onClick={() => sales.current?.showModal()}
                               >
-                                View all <IconArrowRight size={14} />
+                                View all <Icons.arrowRight size={14} />
                               </button>
                             </CardTitle>
                             <CardDescription>265 sales this month</CardDescription>

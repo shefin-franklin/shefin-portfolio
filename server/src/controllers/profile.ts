@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { accounts, type Account } from '../config/database.ts';
 import { address, assignedRole, teamRole } from '../services/identity.ts';
 import { member } from '../services/tool-session.ts';
-import { isAdmin } from '../workflow.ts';
+import { isAdmin } from '../shared/workflow.ts';
 import { digest } from '../utils/crypto.ts';
 import { normalizeDestination } from '../shared/short-links.ts';
 

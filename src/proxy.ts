@@ -1,5 +1,5 @@
 import { dashboardUnavailable } from '@/lib/dashboard-unavailable';
-import { isAdmin } from '../server/src/workflow';
+import { isAdmin } from '#shared/workflow';
 import { fetchResponse } from '@/lib/http';
 import { apiOrigin } from '@/lib/api-origin';
 import { NextResponse, type NextRequest } from 'next/server';

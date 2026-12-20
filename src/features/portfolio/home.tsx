@@ -10,9 +10,9 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-import type { VisiblePage } from '../../../server/src/shared/public-page';
-import { Art } from '@/app/showcase';
-import styles from '@/app/showcase.module.css';
+import type { VisiblePage } from '#shared/public-page';
+import { Art } from '@/components/showcase/showcase';
+import styles from '@/components/showcase/showcase.module.css';
 import { Cover } from './cover';
 import { Icons } from '@/components/icons';
 import { postDate, type Section } from './entries';

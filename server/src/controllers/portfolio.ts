@@ -1,8 +1,8 @@
 import type { RequestHandler } from 'express';
-import { christmasSchema, portfolioSchema } from '../portfolio-schema.ts';
+import { christmasSchema, portfolioSchema } from '../shared/portfolio-schema.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { areas, mergeArea, type ReviewData } from '../workflow.ts';
+import { areas, mergeArea, type ReviewData } from '../shared/workflow.ts';
 
 import { load, commit } from '../services/portfolio-store.ts';
 import { editorView, fitsPortfolio } from '../services/portfolio-workflow.ts';

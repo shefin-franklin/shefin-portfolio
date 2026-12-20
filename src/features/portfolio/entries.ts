@@ -1,4 +1,4 @@
-import type { Entry } from '../../../server/src/shared/entries';
+import type { Entry } from '#shared/entries';
 export {
   entryTopics,
   entryParagraphs,
@@ -8,7 +8,7 @@ export {
   type Section,
   type Entry,
   type Summary
-} from '../../../server/src/shared/entries';
+} from '#shared/entries';
 
 /** Editors display future publications separately from live entries and drafts. */
 export function isScheduled(entry: Entry): entry is Entry & { publishAt: string } {

@@ -43,6 +43,10 @@ If writes return 403, check APP_ORIGIN against the browser origin. If recovery r
 
 ## API structure
 
+Keep API tests in `tests/*.test.mjs`. They import the compiled modules from `../dist/`. Run `npm test` from this directory to compile and run all suites. To run the portfolio recovery drill alone, use `npm run compile && node --test tests/tools.test.mjs`.
+
+Shared rules, portfolio schemas and defaults live in [`src/shared/`](src/shared). Import them by relative path inside the API. The frontend consumes these modules through its own `#shared/*` mapping. Keep request handlers and database code outside this folder.
+
 The entry point in src/index.ts connects to MongoDB before listening. Routes mount controllers under /api. Middleware handles authentication and throttling. Services implement session validation, recovery, Mailtrap delivery, overview and indexed list queries. Schemas validate input and utils contains cryptographic helpers.
 
 - POST /api/auth/signup, login, logout, forgot, reset and password. GET /api/auth/me returns the signed-in account.

@@ -23,5 +23,5 @@ jobs:
           node-version: 24
       - run: npm ci --include=dev
         working-directory: server
-      - run: npm run compile && node --test tools.test.mjs
+      - run: npm run compile && node --test tests/tools.test.mjs
         working-directory: server

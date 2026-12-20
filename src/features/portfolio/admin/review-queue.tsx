@@ -9,8 +9,8 @@ import { isScheduled } from '@/features/portfolio/entries';
 import { Cover } from '@/features/portfolio/cover';
 import { responseError } from '@/lib/api-client';
 import { applicationHeaders } from '@/lib/applications';
-import type { Portfolio } from '../../../../server/src/portfolio-schema';
-import { changedEntries, type ReviewData, type Submission } from '../../../../server/src/workflow';
+import type { Portfolio } from '#shared/portfolio-schema';
+import { changedEntries, type ReviewData, type Submission } from '#shared/workflow';
 
 function Changes({ submission, approved }: { submission: Submission; approved: Portfolio }) {
   const { area, proposed } = submission;

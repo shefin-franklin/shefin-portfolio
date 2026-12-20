@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { discovery } from '../../../server/src/shared/discovery';
-import { portfolioSchema } from '../../../server/src/portfolio-schema';
+import { discovery } from '#shared/discovery';
+import { portfolioSchema } from '#shared/portfolio-schema';
 import { fetchResponse } from '@/lib/http';
 import { apiOrigin } from '@/lib/api-origin';
-import { siteOrigin } from '@/app/site-origin';
+import { siteOrigin } from '@/lib/site-origin';
 
 const summary = z.object({
   title: z.string(),

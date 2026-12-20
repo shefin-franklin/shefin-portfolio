@@ -1,8 +1,8 @@
-import { shortenerProject } from '../../../server/src/shared/shortener-project.ts';
-import { qrProject } from '../qr/project.ts';
-import { entryParagraphs, entryTopics } from '../../../server/src/shared/entries.ts';
-import { pagePath } from '../../../server/src/shared/page-head.ts';
-import type { VisiblePage } from '../../../server/src/shared/public-page';
+import { shortenerProject } from '#shared/shortener-project';
+import { qrProject } from '#shared/qr-project';
+import { entryParagraphs, entryTopics } from '#shared/entries';
+import { pagePath } from '#shared/page-head';
+import type { VisiblePage } from '#shared/public-page';
 import type { DiscoveryIndex } from './discovery';
 
 // Keep editable fields on one line and prevent them from creating Markdown links or HTML.

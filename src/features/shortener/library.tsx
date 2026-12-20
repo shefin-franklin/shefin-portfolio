@@ -6,14 +6,10 @@ import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { requestMessage } from '@/lib/http';
-import {
-  linkState,
-  normalizeDestination,
-  type ShortLink
-} from '../../../server/src/shared/short-links';
+import { linkState, normalizeDestination, type ShortLink } from '#shared/short-links';
 import { loadLinks, request } from './api';
 import { RedirectSelect, redirectLabels } from './redirect-select';
-import type { RedirectMode } from '../../../server/src/shared/short-links';
+import type { RedirectMode } from '#shared/short-links';
 import dynamic from 'next/dynamic';
 const DownloadCode = dynamic(() => import('./result-code').then((m) => m.DownloadCode));
 import s from './shortener.module.css';

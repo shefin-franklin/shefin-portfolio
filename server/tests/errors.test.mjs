@@ -7,7 +7,7 @@ process.env.NODE_ENV = 'test';
 process.env.APP_ORIGIN = 'https://example.org';
 process.env.MAILTRAP_API_TOKEN = 'test-only';
 process.env.MAIL_FROM = 'support@example.org';
-const { app } = await import('./dist/app.js');
+const { app } = await import('../dist/app.js');
 
 async function listen(t) {
   const server = app.listen(0, '127.0.0.1');
@@ -49,7 +49,7 @@ test('unavailable storage and invalid stored content are server errors, includin
   const logs = [];
   t.mock.method(console, 'error', (...args) => logs.push(args.join(' ')));
   t.mock.method(
-    (await import('./dist/services/activity.js')).activity,
+    (await import('../dist/services/activity.js')).activity,
     'insertOne',
     async () => ({})
   );
@@ -66,7 +66,7 @@ test('unavailable storage and invalid stored content are server errors, includin
     assert.equal(res.headers.get('Retry-After'), '5');
     const problem = await res.json();
     assert.equal(problem.code, 'SERVICE_UNAVAILABLE');
-    const { diagnostics } = await import('./dist/middleware/incidents.js');
+    const { diagnostics } = await import('../dist/middleware/incidents.js');
     const incident = diagnostics().recent[0];
     assert.equal(incident.code, 'DATABASE_UNAVAILABLE');
     assert.equal(incident.requestId, problem.requestId);
@@ -83,8 +83,8 @@ test('unavailable storage and invalid stored content are server errors, includin
 });
 
 test('admin reset distinguishes failed delivery from a failed database write', async (t) => {
-  const { accounts } = await import('./dist/config/database.js');
-  const { manageAccount } = await import('./dist/controllers/accounts.js');
+  const { accounts } = await import('../dist/config/database.js');
+  const { manageAccount } = await import('../dist/controllers/accounts.js');
   const target = {
     owner: 'recipient',
     email: 'recipient@example.org',
@@ -143,12 +143,12 @@ test('recovery bursts return safe retry instructions without blocking login', as
   assert.equal(blocked.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(blocked.headers.get('x-frame-options'), 'DENY');
   assert.equal((await send('login')).status, 400);
-  const { diagnostics } = await import('./dist/middleware/incidents.js');
+  const { diagnostics } = await import('../dist/middleware/incidents.js');
   assert.ok(diagnostics().limited > 0);
 });
 
 test('simultaneous public reads share work by section and recover after failure', async (t) => {
-  const { collection, readPublicResponse } = await import('./dist/services/portfolio-store.js');
+  const { collection, readPublicResponse } = await import('../dist/services/portfolio-store.js');
   const find = t.mock.method(collection, 'findOne', async () => null);
   const pages = await Promise.all(Array.from({ length: 20 }, () => readPublicResponse('blog')));
   assert.equal(find.mock.calls.length, 1);
@@ -169,7 +169,7 @@ test('simultaneous public reads share work by section and recover after failure'
 });
 
 test('health probes share a bounded ping and retry after failure', async (t) => {
-  const { db, ping } = await import('./dist/config/database.js');
+  const { db, ping } = await import('../dist/config/database.js');
   const check = t.mock.method(db, 'command', async () => ({ ok: 1 }));
   check.mock.mockImplementationOnce(async () => {
     throw new MongoNetworkError('offline');

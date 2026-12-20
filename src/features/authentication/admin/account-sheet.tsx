@@ -1,5 +1,5 @@
 'use client';
-import { assignableRoles } from '../../../server/src/workflow';
+import { assignableRoles } from '#shared/workflow';
 import { z } from 'zod';
 import { useAppForm } from '@/lib/form';
 import { Button } from '@/components/ui/button';

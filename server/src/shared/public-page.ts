@@ -1,4 +1,4 @@
-import { profileLinks, type Portfolio } from '../portfolio-schema.ts';
+import { profileLinks, type Portfolio } from './portfolio-schema.ts';
 import { summarize, type Section } from './entries.ts';
 
 export type PublicView = 'home' | Section;

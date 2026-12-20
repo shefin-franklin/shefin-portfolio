@@ -1,4 +1,4 @@
-import { repo } from '@/app/repository';
+import { repo } from '@/config/repository';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 

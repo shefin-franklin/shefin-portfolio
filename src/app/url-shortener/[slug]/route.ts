@@ -1,7 +1,7 @@
 import { card, previewAgent, previewHtml } from '@/features/shortener/share';
-import { siteOrigin } from '@/app/site-origin';
+import { siteOrigin } from '@/lib/site-origin';
 import { resolveShortLink } from '@/features/shortener/resolve';
-import { shortPath, shortSlug } from '../../../../server/src/shared/short-links';
+import { shortPath, shortSlug } from '#shared/short-links';
 
 export const dynamic = 'force-dynamic';
 type Context = { params: Promise<{ slug: string }> };

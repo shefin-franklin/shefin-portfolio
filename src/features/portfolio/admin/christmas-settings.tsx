@@ -1,6 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import type { Portfolio } from '../../../../server/src/portfolio-schema';
+import type { Portfolio } from '#shared/portfolio-schema';
 
 type Settings = Portfolio['christmas'];
 

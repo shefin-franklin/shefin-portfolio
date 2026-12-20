@@ -13,10 +13,10 @@ Object.assign(process.env, {
   APP_ORIGIN: origin,
   MONGODB_URI: 'mongodb://127.0.0.1:27017/live_' + randomUUID().replaceAll('-', '')
 });
-const { app } = await import('./dist/app.js');
-const { accounts, db, client, connect } = await import('./dist/config/database.js');
-const { credentials } = await import('./dist/utils/crypto.js');
-const { startScheduler } = await import('./dist/services/schedule.js');
+const { app } = await import('../dist/app.js');
+const { accounts, db, client, connect } = await import('../dist/config/database.js');
+const { credentials } = await import('../dist/utils/crypto.js');
+const { startScheduler } = await import('../dist/services/schedule.js');
 
 test('scoped updates and scheduled wakeups', async (t) => {
   await connect();

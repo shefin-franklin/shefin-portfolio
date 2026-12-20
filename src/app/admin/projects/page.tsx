@@ -1,4 +1,4 @@
-import { PortfolioSection } from '../portfolio-section';
+import { PortfolioSection } from '@/features/portfolio/admin/portfolio-section';
 
 export const metadata = { title: 'Manage projects' };
 export default function Page() {

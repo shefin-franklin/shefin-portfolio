@@ -13,12 +13,12 @@ Object.assign(process.env, {
   APP_ORIGIN: origin,
   MONGODB_URI: 'mongodb://127.0.0.1:27017/tools_' + randomUUID().replaceAll('-', '')
 });
-const { app } = await import('./dist/app.js');
-const { accounts, db, client, connect } = await import('./dist/config/database.js');
-const { credentials } = await import('./dist/utils/crypto.js');
-const { totp } = await import('./dist/services/security.js');
-const { tick } = await import('./dist/services/schedule.js');
-const { collection } = await import('./dist/services/portfolio-store.js');
+const { app } = await import('../dist/app.js');
+const { accounts, db, client, connect } = await import('../dist/config/database.js');
+const { credentials } = await import('../dist/utils/crypto.js');
+const { totp } = await import('../dist/services/security.js');
+const { tick } = await import('../dist/services/schedule.js');
+const { collection } = await import('../dist/services/portfolio-store.js');
 
 test('site tools and access controls', async (t) => {
   await connect();
@@ -30,7 +30,7 @@ test('site tools and access controls', async (t) => {
     await client.close();
   });
   await t.test('two limiter instances share a window and reset before TTL cleanup', async () => {
-    const { mongoStore } = await import('./dist/middleware/shared-limit.js');
+    const { mongoStore } = await import('../dist/middleware/shared-limit.js');
     const a = mongoStore('test'),
       b = mongoStore('test');
     const results = await Promise.all([a.increment('same'), b.increment('same')]);
@@ -66,8 +66,8 @@ test('site tools and access controls', async (t) => {
   const editor = await request('auth/login', 'POST', { email: 'editor@example.org', password });
   await tools('health', 'GET', undefined, 403, editor);
   await t.test('only the latest accepted reset email can replace a delivered link', async (t) => {
-    const { requestReset, ResetDeliveryError } = await import('./dist/services/recovery.js');
-    const { digest } = await import('./dist/utils/crypto.js');
+    const { requestReset, ResetDeliveryError } = await import('../dist/services/recovery.js');
+    const { digest } = await import('../dist/utils/crypto.js');
     const owner = randomUUID();
     const email = 'recover@example.org';
     const mail = {
@@ -180,7 +180,7 @@ test('site tools and access controls', async (t) => {
     }
   );
   await t.test('cleanup recovers late writes and skips stale or interrupted removals', async () => {
-    const { removeAccount, finishRemovals } = await import('./dist/services/account-removal.js');
+    const { removeAccount, finishRemovals } = await import('../dist/services/account-removal.js');
     const account = await accounts.findOne({ email: 'editor@example.org' });
     const jobs = db.collection('account_removals');
     const links = db.collection('short_links');
@@ -602,7 +602,7 @@ test('site tools and access controls', async (t) => {
   );
 
   await t.test('scheduled checkpoint is readable and idempotent', async () => {
-    const { checkpoint } = await import('./dist/services/portfolio-store.js');
+    const { checkpoint } = await import('../dist/services/portfolio-store.js');
     const current = await collection.findOne({ _id: 'site' });
     assert.ok(current);
     await checkpoint();
@@ -620,7 +620,7 @@ test('site tools and access controls', async (t) => {
     );
     assert.equal((await request('admin/portfolio')).revision, revision);
     // A superficially valid but mismatched checkpoint must block replacement.
-    const { backups, commit, load } = await import('./dist/services/portfolio-store.js');
+    const { backups, commit, load } = await import('../dist/services/portfolio-store.js');
     const state = await load();
     await backups.updateOne({ _id: revision }, { $set: { 'site.name': 'Unrelated content' } });
     try {

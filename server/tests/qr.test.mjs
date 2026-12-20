@@ -11,19 +11,19 @@ Object.assign(process.env, {
   APP_ORIGIN: origin,
   MONGODB_URI: 'mongodb://127.0.0.1:27017/qr_test_' + randomUUID().replaceAll('-', '')
 });
-const { app } = await import('./dist/app.js');
-const { db, connect, client } = await import('./dist/config/database.js');
+const { app } = await import('../dist/app.js');
+const { db, connect, client } = await import('../dist/config/database.js');
 
 test('QR projects, access checks and atomic scan limits', async (t) => {
   await connect();
   await t.test(
     'QR project migration preserves admin changes and does not re-add deletions',
     async () => {
-      const { initial } = await import('./dist/portfolio-defaults.js');
-      const { seedQrProject } = await import('./dist/services/seed-projects.js');
+      const { initial } = await import('../dist/shared/portfolio-defaults.js');
+      const { seedQrProject } = await import('../dist/services/seed-projects.js');
       const { load, commit, collection, backups } =
-        await import('./dist/services/portfolio-store.js');
-      const { qrEntry } = await import('./dist/shared/qr-project.js');
+        await import('../dist/services/portfolio-store.js');
+      const { qrEntry } = await import('../dist/shared/qr-project.js');
       const other = { ...initial.projects[2], title: 'Editor changes' };
       await collection.insertOne({ _id: 'site', ...initial, projects: [other], revision: 12 });
       await seedQrProject();
@@ -68,7 +68,7 @@ test('QR projects, access checks and atomic scan limits', async (t) => {
       headers: { origin, 'content-type': 'application/json', cookie },
       body: JSON.stringify(data)
     });
-  const { credentials, digest } = await import('./dist/utils/crypto.js');
+  const { credentials, digest } = await import('../dist/utils/crypto.js');
   const password = randomUUID();
   const hash = await credentials(password);
   const login = async (email) => {

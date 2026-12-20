@@ -1,4 +1,4 @@
-import { profileLinks, type Portfolio } from '../portfolio-schema.ts';
+import { profileLinks, type Portfolio } from './portfolio-schema.ts';
 import { entryTopics, type Section } from './entries.ts';
 
 /** Keep the sitemap, RSS and AI reader index on one public revision without sending bodies. */

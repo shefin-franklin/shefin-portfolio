@@ -2,8 +2,8 @@ import { isShortener, shortenerProject } from './dist/shared/shortener-project.j
 import { isQrProject, qrProject } from './dist/shared/qr-project.js';
 import { fitsPortfolio } from './dist/services/portfolio-workflow.js';
 import { client, db } from './dist/config/database.js';
-import { initial } from './dist/portfolio-defaults.js';
-import { portfolioSchema } from './dist/portfolio-schema.js';
+import { initial } from './dist/shared/portfolio-defaults.js';
+import { portfolioSchema } from './dist/shared/portfolio-schema.js';
 
 // Explicit admin operation. Never run on server startup.
 async function seed() {

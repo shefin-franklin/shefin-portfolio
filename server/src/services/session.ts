@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { Request, Response } from 'express';
 import { accounts, sessions, type Account } from '../config/database.ts';
 import { digest, token } from '../utils/crypto.ts';
-import { isAdmin } from '../workflow.ts';
+import { isAdmin } from '../shared/workflow.ts';
 import { teamRole, address, sessionCookie } from './identity.ts';
 import { production } from '../config/env.ts';
 const secret = process.env.JWT_SECRET || (production ? '' : token());

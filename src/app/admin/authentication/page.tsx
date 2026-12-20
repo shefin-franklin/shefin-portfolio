@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
 import { backend, getApplications } from '@/lib/backend';
 import PageContainer from '@/components/layout/page-container';
-import type { AccountList } from '@/features/authentication/actions';
-import { AccountManager } from './manager';
+import type { AccountList } from '@/features/authentication/admin/actions';
+import { AccountManager } from '@/features/authentication/admin/account-manager';
 
 export default async function Authentication({
   searchParams

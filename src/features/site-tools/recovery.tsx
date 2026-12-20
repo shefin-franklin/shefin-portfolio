@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Report, Row, useChange } from './shared';
-import type { Portfolio } from '../../../server/src/portfolio-schema';
+import type { Portfolio } from '#shared/portfolio-schema';
 
 type Item = { section: string; slug: string; title: string; id: number; at: string };
 type History = { revision: number; snapshots: { id: number; at: string }[]; open: string[] };

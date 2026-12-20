@@ -19,14 +19,8 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { authPaths, type Application } from '@/lib/applications';
-import { AccountDialog } from '@/features/authentication/account-dialog';
-import {
-  displayDate,
-  labels,
-  type AccountList,
-  accountActions,
-  type Intent
-} from '@/features/authentication/actions';
+import { AccountDialog } from './account-dialog';
+import { displayDate, labels, type AccountList, accountActions, type Intent } from './actions';
 
 type Props = AccountList & {
   current: Application;

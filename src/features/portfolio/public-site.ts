@@ -2,8 +2,8 @@ import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { fetchResponse } from '@/lib/http';
 import { apiOrigin } from '@/lib/api-origin';
-import { initial } from '../../../server/src/portfolio-defaults';
-import { portfolioSchema, type Portfolio } from '../../../server/src/portfolio-schema';
+import { initial } from '#shared/portfolio-defaults';
+import { portfolioSchema, type Portfolio } from '#shared/portfolio-schema';
 import { isScheduled, type Section } from './entries';
 
 // This sentinel tells live updates to retry a full read, even at revision zero.

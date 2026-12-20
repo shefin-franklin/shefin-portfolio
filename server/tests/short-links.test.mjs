@@ -11,19 +11,19 @@ Object.assign(process.env, {
   APP_ORIGIN: origin,
   MONGODB_URI: 'mongodb://127.0.0.1:27017/short_test_' + randomUUID().replaceAll('-', '')
 });
-const { app } = await import('./dist/app.js');
-const { db, connect, client } = await import('./dist/config/database.js');
+const { app } = await import('../dist/app.js');
+const { db, connect, client } = await import('../dist/config/database.js');
 
 test('URL shortener', async (t) => {
   await connect();
   await t.test(
     'Shortener project migration preserves admin changes and does not re-add deletions',
     async () => {
-      const { initial } = await import('./dist/portfolio-defaults.js');
-      const { seedShortener } = await import('./dist/services/seed-projects.js');
+      const { initial } = await import('../dist/shared/portfolio-defaults.js');
+      const { seedShortener } = await import('../dist/services/seed-projects.js');
       const { load, commit, collection, backups } =
-        await import('./dist/services/portfolio-store.js');
-      const { shortenerEntry } = await import('./dist/shared/shortener-project.js');
+        await import('../dist/services/portfolio-store.js');
+      const { shortenerEntry } = await import('../dist/shared/shortener-project.js');
       const other = { ...initial.projects[2], title: 'Editor changes' };
       await collection.insertOne({ _id: 'site', ...initial, projects: [other], revision: 12 });
       await seedShortener();
@@ -64,7 +64,7 @@ test('URL shortener', async (t) => {
       headers: { origin, 'content-type': 'application/json', cookie },
       body: JSON.stringify(data)
     });
-  const { credentials, digest } = await import('./dist/utils/crypto.js');
+  const { credentials, digest } = await import('../dist/utils/crypto.js');
   const password = randomUUID();
   const hash = await credentials(password);
   const login = async (email) => {
@@ -123,7 +123,7 @@ test('URL shortener', async (t) => {
     assert.deepEqual(await (await get('go/before-migration')).json(), { destination, version: 1 });
   });
   await t.test('only public HTTPS destinations, no credentials or recursive links', async () => {
-    const { normalizeDestination } = await import('./dist/shared/short-links.js');
+    const { normalizeDestination } = await import('../dist/shared/short-links.js');
     for (const invalid of [
       'javascript:alert(1)',
       'data:text/plain,hello',
@@ -155,7 +155,7 @@ test('URL shortener', async (t) => {
   await t.test(
     'guest links expire after seven days and only the creation key can remove them',
     async () => {
-      const { clearGuestLinks } = await import('./dist/controllers/short-links.js');
+      const { clearGuestLinks } = await import('../dist/controllers/short-links.js');
       const { link, key } = await (await post('guest', { destination })).json();
       const { slug } = link;
       assert.match(slug, /^[a-f0-9]{12}$/);

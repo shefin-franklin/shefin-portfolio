@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { siteOrigin } from '@/app/site-origin';
-import { labels, pageHead, pagePath } from '../../../server/src/shared/page-head';
+import { siteOrigin } from '@/lib/site-origin';
+import { labels, pageHead, pagePath } from '#shared/page-head';
 import { entryTopics, type Section } from './entries';
 import { offline, resolvePage } from './public-site';
 import { pagePreviews } from './previews';

@@ -1,5 +1,5 @@
-import { shortenerEntry } from './shared/shortener-project.ts';
-import { qrEntry } from './shared/qr-project.ts';
+import { shortenerEntry } from './shortener-project.ts';
+import { qrEntry } from './qr-project.ts';
 import { defaultChristmas, defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
 
 // Public content only. Used before the first save and when the API is offline.
@@ -64,7 +64,7 @@ export const initial: Portfolio = {
         'Compare earlier submissions with the live portfolio before deciding which edits to keep.',
       content:
         'When the dashboard switched to direct publishing, some articles were still waiting for review. Publishing every pending change would have exposed unfinished drafts. Deleting the queue would have lost that work.\n\nThe dashboard keeps those submissions private. Owners and admins can compare an earlier submission with the current page, then apply it or discard it. A change to a blog post leaves the project list alone.\n\nFor example, adding a post at the top pushes every other post down one row. The comparison matches posts by slug and checks the order of the posts they have in common. That keeps the new post in focus.\n\nWhat if someone edits the page during that comparison? The API checks the saved revision before applying a submission. If the revision changed, the person making the decision can refresh and compare the latest version.',
-      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/app/admin/reviews/queue.tsx',
+      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/features/portfolio/admin/review-queue.tsx',
       published: true
     },
     {
@@ -120,7 +120,7 @@ export const initial: Portfolio = {
         'An application-specific account table with invitation, editing and access controls.',
       content:
         'When someone needs help signing in, the first question is which application their account belongs to. The directory keeps account actions inside the selected workspace.\n\nThe table provides a starting point for opening an individual record, checking its status and updating details. An invitation sends the new user a link to set their own password.\n\nA useful design constraint is that the operator should be able to complete the entire invitation without ever knowing the user’s password.\n\nA pending invitation is different from an active account. An operator needs to know whether the recipient has completed setup before deciding to send another invitation or a password reset. Showing that state alongside the person’s identity saves a trip through several forms.\n\nThere is a second distinction between confirming an email address and granting a staff role. A person can own the address and still have no permission to publish. Keeping those decisions separate lets the same directory support readers and the editorial team.',
-      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/app/admin/authentication/manager.tsx',
+      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/features/authentication/admin/account-manager.tsx',
       published: true
     },
     {
@@ -157,7 +157,7 @@ export const initial: Portfolio = {
         'A small publishing decision that lets me rewrite a project title without breaking a shared link.',
       content:
         'A project title often changes while I write about it. If the URL comes directly from the title every time I save, a small edit can break a link someone bookmarked.\n\nThe editor keeps a separate field for the slug. For example, the email verification project lives at /projects/email-verification. I can change its heading and leave that address alone.\n\nBefore publishing, the API checks for duplicate slugs within the section. A post and a project can share a slug because their paths start with different words.\n\nSuppose the first title is “Adding OTP to my app”. A month later the project includes resend handling and password recovery. A title such as “Email verification and account recovery” reflects the new scope. The shorter slug email-verification still describes the central problem.\n\nA published slug deserves more care than an unpublished one. Before changing it, check the home page, the sitemap, links in other articles and any README that points to the page. Someone else’s bookmark is the one link you cannot update yourself.\n\nIf moving the page is unavoidable, keep a redirect from the old path and test it from a fresh browser session. A canonical tag can tell a search engine which URL you prefer. It won’t help a reader who reaches a missing page through an old message.',
-      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/server/src/portfolio-schema.ts',
+      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/server/src/shared/portfolio-schema.ts',
       published: true
     },
     {
@@ -201,7 +201,7 @@ export const initial: Portfolio = {
       summary: 'What a verification screen can do while someone is looking for an email.',
       content:
         'There are two screens in an email verification flow that I can’t design. One is the inbox. The other is whatever the user sees when they switch back to the browser.\n\nThat makes a little repetition valuable. Show the destination address so someone can spot a typo. Let them return to the previous step without starting the whole form again. Accept a pasted code in one action.\n\nThe timer beside a resend button is easy to misunderstand. It describes when another message can be requested. The code itself has a separate expiry. Give those two events different labels.\n\nA practical test is to complete sign-up on a phone, switching to the mail app and back. Then try again with a mistyped address. The second trip often reveals more about the form than the first.\n\nHere is the copy I’d try above a code field. “We sent a six-digit code to your email. It expires in ten minutes.” Under the field, a separate line can say “Send another code in 42 seconds.” Now the reader knows what the countdown is measuring.\n\nThere is a small accessibility detail hiding in that second sentence. Reading out every second through a live region would interrupt someone using a screen reader. Announcing that another message is available when the timer finishes gives the same useful information with far fewer interruptions.\n\nFinally, paste a code that begins with zero. If only five digits appear, something has treated an identifier as a number.',
-      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/app/auth/auth-form.tsx',
+      url: 'https://github.com/shefin-franklin/shefin-portfolio/blob/main/src/features/authentication/auth-form.tsx',
       published: true
     },
     {

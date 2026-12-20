@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { initial } from './dist/portfolio-defaults.js';
-import { publicDates } from './dist/services/public-dates.js';
-import { pageHead, snippet } from './dist/shared/page-head.js';
+import { initial } from '../dist/shared/portfolio-defaults.js';
+import { publicDates } from '../dist/services/public-dates.js';
+import { pageHead, snippet } from '../dist/shared/page-head.js';
 
 test('public metadata uses the current profile and preserves topic-specific headings', () => {
   const profile = { ...initial, name: 'Example Author' };

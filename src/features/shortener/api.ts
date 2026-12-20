@@ -1,5 +1,5 @@
 import { fetchResponse, readJson, responseError } from '@/lib/http';
-import type { ShortLink } from '../../../server/src/shared/short-links';
+import type { ShortLink } from '#shared/short-links';
 
 export type Created = { link: ShortLink; key?: string };
 export async function request<T>(action: string, body?: object, signal?: AbortSignal) {

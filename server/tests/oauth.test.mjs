@@ -20,9 +20,9 @@ Object.assign(process.env, {
   GITHUB_CLIENT_SECRET: randomUUID(),
   MONGODB_URI: 'mongodb://127.0.0.1:27017/oauth_' + randomUUID().replaceAll('-', '')
 });
-const { app } = await import('./dist/app.js');
-const { accounts, connect, db, client } = await import('./dist/config/database.js');
-const { credentials, digest } = await import('./dist/utils/crypto.js');
+const { app } = await import('../dist/app.js');
+const { accounts, connect, db, client } = await import('../dist/config/database.js');
+const { credentials, digest } = await import('../dist/utils/crypto.js');
 
 test('social sign-in uses verified identities, scoped state and normal account sessions', async (t) => {
   await connect();

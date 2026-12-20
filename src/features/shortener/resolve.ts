@@ -1,7 +1,7 @@
 import 'server-only';
 import { apiOrigin } from '@/lib/api-origin';
 import { fetchResponse, readJson } from '@/lib/http';
-import { normalizeDestination, shortSlug } from '../../../server/src/shared/short-links';
+import { normalizeDestination, shortSlug } from '#shared/short-links';
 
 // Resolve only a validated slug through our own API. Never contact the target
 // server for a preview or forward the visitor's cookies or query parameters.

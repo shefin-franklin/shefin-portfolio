@@ -10,7 +10,7 @@ import { accountScope, reserved, teamRole } from '../services/identity.ts';
 import { options, signIn } from '../services/session.ts';
 import { checkFactor } from '../services/security.ts';
 import { credentials, derive, digest, token } from '../utils/crypto.ts';
-import { isAdmin } from '../workflow.ts';
+import { isAdmin } from '../shared/workflow.ts';
 import { apps } from './applications.ts';
 
 type Flow = {

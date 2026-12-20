@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { initial } from '../server/src/portfolio-defaults.ts';
-import { discovery } from '../server/src/shared/discovery.ts';
-import { publicPage } from '../server/src/shared/public-page.ts';
+import { initial } from '#shared/portfolio-defaults';
+import { discovery } from '#shared/discovery';
+import { publicPage } from '#shared/public-page';
 import { renderEntry, renderLlms } from '../src/features/portfolio/llms.ts';
 
 import { previewAgent, card, previewHtml } from '../src/features/shortener/share.ts';

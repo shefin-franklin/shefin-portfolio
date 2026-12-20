@@ -1,7 +1,7 @@
 import { backend, requirePortfolio } from '@/lib/backend';
-import type { WorkingCopy } from '../../../server/src/workflow';
+import type { WorkingCopy } from '#shared/workflow';
 import type { Section } from '@/features/portfolio/entries';
-import { EntryManager } from '@/features/portfolio/admin/entry-manager';
+import { EntryManager } from './entry-manager';
 
 export async function PortfolioSection({ section }: { section: Section }) {
   await requirePortfolio();

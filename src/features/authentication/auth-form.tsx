@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useResendTimer } from './use-resend-timer';
 import { SocialButtons } from './social-buttons';
 import { Icons } from '@/components/icons';
-import { Showcase, BrandMark } from '../showcase';
+import { Showcase, BrandMark } from '@/components/showcase/showcase';
 const copy = {
   login: ['Welcome back', 'Sign in to manage your links and QR codes.', 'Sign in'],
   signup: [
