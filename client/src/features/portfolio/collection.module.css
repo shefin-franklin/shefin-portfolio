@@ -45,6 +45,17 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   gap: 1.25rem;
 }
+.bookmark {
+  position: absolute;
+  right: 0.75rem;
+  top: 0.75rem;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+.posts .bookmark {
+  right: 0;
+  top: 1.75rem;
+}
 .grid li {
   max-width: 32rem;
 }
@@ -162,8 +173,10 @@
   font-size: clamp(1.375rem, 3vw, 1.75rem);
 }
 .posts .action {
+  width: 2rem;
+  justify-content: center;
   align-self: flex-start;
-  margin-top: 2.25rem;
+  margin-top: 2.75rem;
 }
 .meta,
 .back {
@@ -189,6 +202,13 @@
 .back {
   gap: 0.3rem;
   width: fit-content;
+}
+.detailNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
   margin-bottom: 2.25rem;
 }
 .detail h1 {
@@ -241,6 +261,10 @@
   .grid li {
     max-width: none;
   }
+  .posts .bookmark {
+    right: 0.75rem;
+    top: 2.25rem;
+  }
   .postCover {
     grid-column: 1 / -1;
     margin-bottom: 0.75rem;
@@ -254,7 +278,7 @@
   .detail {
     padding-top: 2rem;
   }
-  .back {
+  .detailNav {
     margin-bottom: 1.5rem;
   }
 }

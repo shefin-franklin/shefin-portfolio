@@ -15,6 +15,13 @@ export default function PrivacyPolicy() {
         the publishing dashboard, short links, QR codes and application accounts hosted here. See{' '}
         <Link href='#account-deletion'>how to delete your account</Link>.
       </p>
+      <h2>Saved posts and projects</h2>
+      <p>
+        When you bookmark a post or project, we store its page path in your portfolio account to
+        sync it across devices. Your list is private. If an entry becomes unavailable, its path can
+        remain saved. You can remove a bookmark, clear the list in My account or delete your account
+        to remove all bookmarks.
+      </p>
       <h2>Visiting the portfolio</h2>
       <p>
         Hosting providers process requests including your IP address and the page you visit. The

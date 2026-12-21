@@ -2,7 +2,7 @@ import { useEffect, useReducer } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { fetchResponse, readJson, responseError } from '@/lib/http';
-export type Member = { id: string; name: string; photo?: string };
+export type Member = { id: string; name: string; photo?: string; bookmarks?: string[] };
 export async function session(signal?: AbortSignal) {
   const response = await fetchResponse('/api/auth/tool-session', { cache: 'no-store', signal });
   if (response.status === 401) return null;
@@ -43,7 +43,7 @@ export function useToolMember(tool: 'links' | 'qr' | 'header' | 'mirror') {
       ? '/api/auth/me/updates' + (tool === 'header' ? '' : '?tool=' + tool)
       : null,
     (topics) => {
-      if (topics.has('identity')) void refresh();
+      if (topics.has('identity') || topics.has('bookmarks')) void refresh();
       if (member && topics.has(tool)) {
         if (tool === 'qr') changed();
         void client.invalidateQueries({

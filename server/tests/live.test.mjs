@@ -76,6 +76,69 @@ test('scoped updates and scheduled wakeups', async (t) => {
     }
     assert.fail('Missing update for ' + topic);
   }
+  await t.test('bookmarks are private, idempotent and live across devices', async () => {
+    const { id: member } = await request('auth/tool-session', 'GET', undefined, 200, editor);
+    const { blog, projects } = await request('portfolio');
+    const post = '/blog/' + blog[0].slug;
+    const project = '/projects/' + projects[0].slug;
+    const change = (body, status = 200, session = editor) =>
+      request('auth/bookmarks', 'PATCH', { member, ...body }, status, session);
+    const list = async () =>
+      (await request('auth/overview', 'POST', { member }, 200, editor)).bookmarks;
+    const personal = 'auth/me/updates';
+    const before = await request(personal, 'GET', undefined, 200, editor);
+    const other = await request(personal);
+    await change({ path: post, saved: true }, 401, '');
+    await change({ path: post, saved: true }, 409, cookie);
+    await change({ path: '/blog/../private', saved: true }, 400);
+    await change({ path: '/projects/unknown-post', saved: true }, 404);
+    assert.deepEqual(await list(), []);
+    await Promise.all([post, post, project].map((path) => change({ path, saved: true })));
+    await changed(before, 'bookmarks', personal, editor);
+    assert.equal((await request(personal)).tokens.bookmarks, other.tokens.bookmarks);
+    assert.equal((await request('auth/tool-session')).bookmarks, undefined);
+    assert.deepEqual((await list()).toSorted(), [post, project]);
+    await change({ clear: [post] });
+    assert.deepEqual(await list(), [project]);
+    await change({ saved: false, path: project });
+    await change({ saved: false, path: project });
+    assert.deepEqual(await list(), []);
+  });
+
+  await t.test('a full list accepts retries and removals but cannot exceed its bound', async () => {
+    const { bookmarkLimit } = await import('../dist/shared/bookmarks.js');
+    const { id: member } = await request('auth/tool-session', 'GET', undefined, 200, editor);
+    const { blog } = await request('portfolio');
+    const path = '/blog/' + blog[0].slug;
+    const who = { _id: 'editor@example.org' };
+    const bookmarks = Array.from(
+      { length: bookmarkLimit - 1 },
+      (_, index) => '/blog/removed-' + index
+    );
+    await accounts.updateOne(who, { $set: { bookmarks } });
+    try {
+      for (let i = 0; i < 2; i++)
+        await request('auth/bookmarks', 'PATCH', { member, path, saved: true }, 200, editor);
+      await request(
+        'auth/bookmarks',
+        'PATCH',
+        { member, path: '/blog/' + blog[1].slug, saved: true },
+        409,
+        editor
+      );
+      await request(
+        'auth/bookmarks',
+        'PATCH',
+        { member, path: bookmarks[0], saved: false },
+        200,
+        editor
+      );
+      assert.equal((await accounts.findOne(who)).bookmarks.length, bookmarkLimit - 1);
+    } finally {
+      await accounts.updateOne(who, { $unset: { bookmarks: 1 } });
+    }
+  });
+
   await t.test('tool updates are scoped by creator and include anonymous opens', async () => {
     const { id: member } = await request('auth/tool-session');
     const links = 'auth/me/updates?tool=links';
@@ -262,6 +325,10 @@ test('scoped updates and scheduled wakeups', async (t) => {
         blog: [privateEntry, scheduled, visible, second]
       })
     ]);
+    const { id: member } = await request('auth/tool-session');
+    for (const slug of ['hidden', 'future']) {
+      await request('auth/bookmarks', 'PATCH', { member, saved: true, path: '/blog/' + slug }, 404);
+    }
     for (const result of [home, list, detail, missing]) {
       assert.equal(result.revision, saved.revision);
       assert.equal(result.page.revision, result.revision);

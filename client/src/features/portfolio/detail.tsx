@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { DetailBookmark } from './bookmarks';
 import { CopyLink } from './copy-link';
 import { shortenerProject } from '#shared/shortener-project';
 import { qrProject } from '#shared/qr-project';
@@ -36,10 +37,13 @@ export function Detail({
   return (
     <div className={cn(s.page, s.detail)}>
       {!preview && (
-        <Link href={'/' + section} className={s.back}>
-          <Icons.chevronLeft size={16} aria-hidden />
-          {blog ? 'All posts' : 'All projects'}
-        </Link>
+        <div className={s.detailNav}>
+          <Link href={'/' + section} className={s.back}>
+            <Icons.chevronLeft size={16} aria-hidden />
+            {blog ? 'All posts' : 'All projects'}
+          </Link>
+          <DetailBookmark path={'/' + section + '/' + item.slug} title={item.title} />
+        </div>
       )}
       <div role='article' aria-labelledby='entry-title'>
         <h1 id='entry-title'>{item.title}</h1>

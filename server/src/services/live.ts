@@ -31,6 +31,7 @@ type Topic =
   | 'applications'
   | 'devices'
   | 'receipts'
+  | 'bookmarks'
   | 'appActivity'
   | 'links'
   | 'qr'

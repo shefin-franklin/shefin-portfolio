@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import QueryProvider from '@/components/layout/query-provider';
 import { Showcase, Brand } from '@/components/showcase/showcase';
 import styles from '@/components/showcase/showcase.module.css';
 import { MaintenanceState, NotFoundState } from '@/components/status-states';
@@ -82,10 +83,14 @@ function Content({ page, origin }: { page: VisiblePage; origin: string }) {
         <StructuredData page={page} origin={origin} />
         {page.kind === 'home' ? (
           <Home page={page} />
-        ) : page.kind === 'list' ? (
-          <Browse section={page.section} items={page.items} />
         ) : (
-          <Detail section={page.section} item={page.item} next={page.next} author={site.name} />
+          <QueryProvider>
+            {page.kind === 'list' ? (
+              <Browse section={page.section} items={page.items} />
+            ) : (
+              <Detail section={page.section} item={page.item} next={page.next} author={site.name} />
+            )}
+          </QueryProvider>
         )}
       </main>
       <footer className={styles.wrap}>

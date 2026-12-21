@@ -11,6 +11,7 @@ export type QrKey = {
 };
 
 export interface Account {
+  bookmarks?: string[];
   qrKeys?: QrKey[];
   providers?: Partial<Record<'google' | 'github', string>>;
   socialOnly?: boolean;

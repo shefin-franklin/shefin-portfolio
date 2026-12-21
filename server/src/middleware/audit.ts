@@ -24,6 +24,8 @@ const verbs = new Set([
 export const audit: RequestHandler = (req, res, next) => {
   res.once('finish', () => {
     if (req.method === 'GET' && !res.locals.auditActor && res.statusCode < 500) return;
+    // Personal reading choices do not belong in the admin activity stream.
+    if (req.route?.path === '/bookmarks' && res.statusCode < 500) return;
     // The private library uses POST so account identifiers and search terms
     // stay out of URLs. Its periodic refreshes are reads, not admin actions.
     if (

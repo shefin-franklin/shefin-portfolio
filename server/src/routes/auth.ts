@@ -3,6 +3,7 @@ import {
   requireDeletableUser,
   sendDeletionCode
 } from '../controllers/account-deletion.ts';
+import { updateBookmarks } from '../controllers/bookmarks.ts';
 import { toolSession, workspace } from '../controllers/workspace.ts';
 import { sharedLimit } from '../middleware/shared-limit.ts';
 import { watchRegistration, watchIdentity } from '../controllers/live.ts';
@@ -62,6 +63,7 @@ authRoutes.post('/login', trafficLimit(40), throttle, auth.login);
 authRoutes.post('/forgot', trafficLimit(15), recoveryLimit, auth.forgot);
 authRoutes.post('/reset', trafficLimit(20), resetLimit, auth.reset);
 authRoutes.post('/logout', auth.logout);
+authRoutes.patch('/bookmarks', trafficLimit(60), requireAccount, updateBookmarks);
 authRoutes.post('/overview', trafficLimit(60), requireAccount, workspace);
 authRoutes.get('/me', requireAccount, me);
 authRoutes.post('/password', requireAccount, throttle, auth.changePassword);

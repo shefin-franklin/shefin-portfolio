@@ -1,32 +1,42 @@
 'use client';
 import Link from 'next/link';
-import { parseAsString, useQueryStates } from 'nuqs';
+import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useQueryOption } from '@/hooks/use-query-option';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
+import { BookmarkButton, BookmarkError, useBookmarks } from './bookmarks';
+import { filterEntries, sortOptions } from './filter-entries';
 import { Cover } from './cover';
 import { postDate, type Summary, type Section } from './entries';
 import s from './collection.module.css';
 
-const filters = { q: parseAsString.withDefault(''), tag: parseAsString.withDefault('') };
+const filters = {
+  q: parseAsString.withDefault(''),
+  tag: parseAsString.withDefault(''),
+  sort: parseAsStringLiteral(sortOptions).withDefault('default')
+};
 
 /** Keep search and filter choices in the URL as fresh cards arrive. */
 export function Browse({ section, items }: { section: Section; items: Summary[] }) {
-  const [{ q, tag }, setFilters] = useQueryStates(filters);
+  const [options, setFilters] = useQueryStates(filters);
+  // Apply the saved view immediately, even if typing has queued a search URL update.
+  const [saved, setSaved] = useQueryOption('saved');
+  const { q, sort } = options;
+  const bookmarks = useBookmarks();
   const blog = section === 'blog';
   const noun = blog ? 'post' : 'project';
-  const topics = [...new Set(items.flatMap((item) => item.topics))];
-  const words = q.toLowerCase().trim().split(/\s+/);
-  // If the last entry for a topic disappears, the old URL must not hide
-  // all remaining public entries behind a filter that is no longer selectable.
-  const activeTag = topics.includes(tag) ? tag : '';
-  const results = items.filter((item) => {
-    if (activeTag && !item.topics.includes(activeTag)) return false;
-    const text = [item.title, item.summary, ...item.topics].join(' ').toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  const { results, topics, activeTag, savedOnly, savedCount } = filterEntries(
+    section,
+    items,
+    bookmarks.paths,
+    { ...options, saved: saved ?? '' }
+  );
+  const hasDates = items.some((item) => item.date);
+  const order =
+    (sort === 'shortest' && !blog) || (sort === 'newest' && !hasDates) ? 'default' : sort;
   return (
     <div className={cn(s.page, blog && s.blog)}>
       <div className={s.intro}>
@@ -95,18 +105,75 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
               ))
             )}
           </div>
-          <span role='status' className='text-muted-foreground text-sm'>
-            {results.length} {noun}
-            {results.length === 1 ? '' : 's'}
-          </span>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button
+              size='sm'
+              variant={savedOnly ? 'default' : 'outline'}
+              aria-pressed={savedOnly}
+              onClick={() => setSaved(savedOnly ? null : '1', true)}
+            >
+              <Icons.bookmark aria-hidden /> Saved{savedCount > 0 && ' (' + savedCount + ')'}
+            </Button>
+            <NativeSelect
+              aria-label={'Sort ' + noun + 's'}
+              value={order}
+              onChange={(e) =>
+                void setFilters({
+                  sort: sortOptions.find((option) => option === e.target.value) ?? 'default'
+                })
+              }
+            >
+              <NativeSelectOption value='default'>Default order</NativeSelectOption>
+              <NativeSelectOption value='title'>Title A–Z</NativeSelectOption>
+              {hasDates && <NativeSelectOption value='newest'>Newest first</NativeSelectOption>}
+              {blog && <NativeSelectOption value='shortest'>Shortest read</NativeSelectOption>}
+            </NativeSelect>
+            <span role='status' className='text-muted-foreground text-sm'>
+              {results.length} {noun}
+              {results.length === 1 ? '' : 's'}
+            </span>
+          </div>
         </div>
       )}
+      <BookmarkError bookmarks={bookmarks} />
       {results.length === 0 ? (
         <div className='flex flex-col items-center gap-4 rounded-xl border border-dashed py-14 text-center'>
-          <Icons.search aria-hidden />
-          <p>{items.length ? 'No matching ' + noun + 's.' : 'No ' + noun + 's published yet.'}</p>
+          {savedOnly && !savedCount && items.length ? (
+            <>
+              <Icons.bookmark aria-hidden />
+              {bookmarks.failed ? (
+                <Button variant='outline' onClick={() => void bookmarks.refresh()}>
+                  Retry loading saved items
+                </Button>
+              ) : bookmarks.member === undefined ? (
+                <p role='status'>Loading saved items…</p>
+              ) : bookmarks.member === null ? (
+                <Link
+                  className='underline'
+                  href={{ pathname: '/auth/sign-in', query: { next: '/' + section + '?saved=1' } }}
+                >
+                  Sign in to view saved {noun}s
+                </Link>
+              ) : (
+                <p>No saved {noun}s available. Use the bookmark button to save one.</p>
+              )}
+            </>
+          ) : (
+            <>
+              <Icons.search aria-hidden />
+              <p>
+                {items.length ? 'No matching ' + noun + 's.' : 'No ' + noun + 's published yet.'}
+              </p>
+            </>
+          )}
           {items.length > 0 && (
-            <Button variant='outline' onClick={() => void setFilters(null)}>
+            <Button
+              variant='outline'
+              onClick={() => {
+                setSaved(null, true);
+                void setFilters(null);
+              }}
+            >
               Clear filters
             </Button>
           )}
@@ -114,7 +181,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
       ) : (
         <ul className={blog ? s.posts : s.grid}>
           {results.map((item) => (
-            <li key={item.slug}>
+            <li key={item.slug} className='relative'>
               <Link prefetch={false} className={s.entry} href={'/' + section + '/' + item.slug}>
                 {blog ? (
                   <div className={s.postCover}>
@@ -148,6 +215,14 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
                   <Icons.arrowRight size={18} aria-hidden />
                 </span>
               </Link>
+              <div className={s.bookmark}>
+                <BookmarkButton
+                  compact
+                  bookmarks={bookmarks}
+                  path={'/' + section + '/' + item.slug}
+                  title={item.title}
+                />
+              </div>
             </li>
           ))}
         </ul>

@@ -90,6 +90,14 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 
 ## My account
 
+### Saved posts and projects
+
+Use the bookmark icon on a blog or project card, or **Save** on a detail page. Guests return to the chosen entry after sign-in and can save it there. Signed-in readers can filter by **Saved**, search and topic together. Sort by title, publication date when available, or reading time on the blog.
+
+[Saved posts](https://www.shefin.dev/blog?saved=1) and [Saved projects](https://www.shefin.dev/projects?saved=1) show only currently published entries. Each portfolio account can store up to 250 paths. Unpublished entries stay hidden until their paths are published again. Remove individual items using their bookmark buttons or use **My account → Overview → Clear saved items** to remove the list, including hidden paths. New saves sync through the existing account updates connection.
+
+### Account shortcuts
+
 Bookmark [My codes](https://www.shefin.dev/qr?library=1) or [My links](https://www.shefin.dev/url-shortener?library=1) to reopen your library when signed in. Account tabs also have direct URLs, including [Security](https://www.shefin.dev/auth/account?panel=security) and [Devices](https://www.shefin.dev/auth/account?panel=devices).
 
 Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.

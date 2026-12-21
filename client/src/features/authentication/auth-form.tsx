@@ -1,4 +1,5 @@
 'use client';
+import { signInReturn } from '#shared/bookmarks';
 import { fetchResponse, requestMessage } from '@/lib/http';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { useQuery } from '@tanstack/react-query';
@@ -72,12 +73,8 @@ export function AuthForm({
 }) {
   const { api, base } = authPaths(application);
   // Never accept an arbitrary redirect from the query string.
-  const tool =
-    !application &&
-    (returnTo === '/auth/account' || returnTo === '/qr' || returnTo === '/url-shortener')
-      ? returnTo
-      : '';
-  const suffix = tool ? '?next=' + tool : '';
+  const tool = application ? '' : signInReturn(returnTo);
+  const suffix = tool ? '?next=' + encodeURIComponent(tool) : '';
   const [newsletter, setNewsletter] = useState(false);
   const [passwordFactor, requirePasswordFactor] = useState(false);
   const [factor, showFactor] = useState(false);
@@ -367,14 +364,16 @@ export function AuthForm({
             ? 'Enter an authenticator code or a single-use recovery code.'
             : tool === '/auth/account' && login
               ? 'Sign in to manage your profile and devices.'
-              : tool && login
-                ? 'Sign in to continue to the ' +
-                  (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
-                : application && (register || login)
-                  ? login
-                    ? 'Sign in to continue.'
-                    : 'Create an account to continue.'
-                  : description}
+              : login && (tool.startsWith('/blog') || tool.startsWith('/projects'))
+                ? 'Sign in to save posts and projects across your devices.'
+                : tool && login
+                  ? 'Sign in to continue to the ' +
+                    (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
+                  : application && (register || login)
+                    ? login
+                      ? 'Sign in to continue.'
+                      : 'Create an account to continue.'
+                    : description}
         </p>
       )}
       {(login || register) && !verifying && !factor && (

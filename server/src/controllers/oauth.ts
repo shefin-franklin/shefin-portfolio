@@ -1,3 +1,4 @@
+import { signInReturn } from '../shared/bookmarks.ts';
 import { timingSafeEqual } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
 import { MongoServerError } from 'mongodb';
@@ -30,12 +31,7 @@ export const start: RequestHandler = async (req, res) => {
     return res
       .status(404)
       .json({ error: 'This sign-in option is unavailable. Try another method.' });
-  const next =
-    !req.application &&
-    typeof req.query.next === 'string' &&
-    ['/auth/account', '/url-shortener', '/qr'].includes(req.query.next)
-      ? req.query.next
-      : '';
+  const next = req.application ? '' : signInReturn(req.query.next);
   const browser = token(),
     state = token(),
     verifier = token();
@@ -90,7 +86,10 @@ export const callback: RequestHandler = async (req, res) => {
   const fail = (reason: string) =>
     res.redirect(
       303,
-      base(flow.appId) + '/sign-in?social=' + reason + (flow.next ? '&next=' + flow.next : '')
+      base(flow.appId) +
+        '/sign-in?social=' +
+        reason +
+        (flow.next ? '&next=' + encodeURIComponent(flow.next) : '')
     );
   if (typeof code !== 'string' || !code || code.length > 2048) return fail('cancelled');
   let identity;

@@ -117,6 +117,10 @@ test('social sign-in uses verified identities, scoped state and normal account s
     (await (await begin('google', 'https://invalid.example'))()).headers.get('location'),
     '/auth/account'
   );
+  for (const path of ['/blog/notes', '/projects?saved=1']) {
+    const response = await (await begin('google', path))();
+    assert.equal(response.headers.get('location'), path);
+  }
   const github = await (await begin('github', '/url-shortener'))();
   assert.equal(github.headers.get('location'), '/auth/social');
   assert.equal(cookie(github, 'dashboard'), undefined);

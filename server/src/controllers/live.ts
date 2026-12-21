@@ -70,6 +70,7 @@ export const watchRegistration = watch((req) => ({
 export const watchIdentity = watch((req) => {
   const scope: Subscription = { identity: req.account.owner };
   const tool = req.query.tool;
+  if (!req.application && (!tool || tool === 'overview')) scope.bookmarks = req.account.owner;
   if (!req.application && (tool === 'links' || tool === 'qr')) scope[tool] = req.account.owner;
   if (!req.application && tool === 'overview') {
     scope.links = req.account.owner;

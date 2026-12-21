@@ -10,13 +10,14 @@ export const workspace: RequestHandler = async (req, res) => {
     summary(req.account.owner, false),
     summary(req.account.owner, true)
   ]);
-  res.json({ links, qr });
+  res.json({ links, qr, bookmarks: req.account.bookmarks ?? [] });
 };
 
 export const toolSession: RequestHandler = (req, res) => {
   res.json({
     id: member(req),
     name: req.account.name,
+    ...(req.account.bookmarks?.length && { bookmarks: req.account.bookmarks }),
     ...(req.account.personal?.photo && { photo: req.account.personal.photo })
   });
 };

@@ -1,4 +1,5 @@
 'use client';
+import { signInReturn } from '#shared/bookmarks';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -40,8 +41,7 @@ export default function SocialConfirmation() {
         ...Object.fromEntries(new FormData(form)),
         confirmation: data.confirmation
       });
-      if (!['/admin', '/qr', '/url-shortener', data.base + '/account'].includes(next))
-        throw Error();
+      if (!['/admin', data.base + '/account'].includes(next) && !signInReturn(next)) throw Error();
       window.location.replace(next);
     } catch (e) {
       if (e instanceof RequestError && [401, 409].includes(e.status)) setExpired(true);

@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
+import { requestMessage } from '@/lib/http';
+import { useBookmarkChange } from '@/features/portfolio/bookmarks';
 import { accountRequest } from './api';
 import s from './account.module.css';
 
@@ -29,10 +31,11 @@ export function Overview({
   member: string;
   leave: React.MouseEventHandler<HTMLAnchorElement>;
 }) {
+  const change = useBookmarkChange();
   const report = useQuery({
     queryKey: ['account', '/api/auth', 'overview', member],
     queryFn: ({ signal }) =>
-      accountRequest<Record<'links' | 'qr', Summary>>(
+      accountRequest<Record<'links' | 'qr', Summary> & { bookmarks?: string[] }>(
         '/api/auth/overview',
         'POST',
         { member },
@@ -69,8 +72,53 @@ export function Overview({
         Loading your tools…
       </p>
     );
+  const paths = report.data.bookmarks ?? [];
+  const posts = paths.filter((path) => path.startsWith('/blog/')).length;
   return (
     <div className={s.overview}>
+      <div role='region' aria-label='Saved items'>
+        <div className={s.row}>
+          <Icons.bookmark size={21} aria-hidden />
+          <h2>Saved items</h2>
+        </div>
+        <p>
+          {paths.length
+            ? 'Only published items appear in your lists.'
+            : 'Bookmark a post or project to find it here on any device.'}
+        </p>
+        <div className={s.row}>
+          <Link
+            onClick={leave}
+            href='/blog?saved=1'
+            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+          >
+            Saved posts ({posts}) <Icons.arrowRight />
+          </Link>
+          <Link
+            onClick={leave}
+            href='/projects?saved=1'
+            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+          >
+            Saved projects ({paths.length - posts}) <Icons.arrowRight />
+          </Link>
+          {paths.length > 0 && (
+            <Button
+              variant='ghost'
+              size='sm'
+              disabled={change.isPending}
+              onClick={() => {
+                if (window.confirm('Remove all saved posts and projects from your account?'))
+                  change.mutate({ member, clear: paths });
+              }}
+            >
+              Clear saved items
+            </Button>
+          )}
+        </div>
+        {change.error && (
+          <p role='alert'>{requestMessage(change.error, 'Could not clear saved items.')}</p>
+        )}
+      </div>
       {tools.map(({ key, title, metric, path, Icon }) => {
         const data = report.data[key];
         return (

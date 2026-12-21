@@ -13,6 +13,8 @@ import {
   IconAlertTriangle,
   IconArrowRight,
   IconBell,
+  IconBookmark,
+  IconBookmarkFilled,
   IconBold,
   IconBox,
   IconBrandGithub,
@@ -187,6 +189,8 @@ export const Icons = {
   // Communication
   chat: IconMessage,
   notification: IconBell,
+  bookmark: IconBookmark,
+  bookmarked: IconBookmarkFilled,
   phone: IconPhone,
   video: IconVideo,
   send: IconSend,
