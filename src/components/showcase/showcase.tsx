@@ -9,6 +9,7 @@ import styles from './showcase.module.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemePicker, useShowcaseTheme } from './showcase-theme';
+import { Support } from '@/features/support/support';
 import { type ReactNode } from 'react';
 
 import type { Portfolio } from '#shared/portfolio-schema';
@@ -60,7 +61,8 @@ export function Showcase({
   | ({ auth?: false } & Pick<Portfolio, 'name' | 'github'>)
 )) {
   const theme = useShowcaseTheme();
-  const section = usePathname().split('/')[1];
+  const path = usePathname();
+  const section = path.split('/')[1];
   return (
     <div
       className={styles.showcase}
@@ -119,6 +121,10 @@ export function Showcase({
       </header>
       {children}
       {auth && <ThemePicker {...theme} />}
+      {(!auth ||
+        ['/qr/api', '/auth/sign-in', '/auth/sign-up', '/auth/forgot', '/auth/account'].includes(
+          path
+        )) && <Support key={path} path={path} />}
     </div>
   );
 }

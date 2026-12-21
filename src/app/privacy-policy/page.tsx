@@ -30,6 +30,15 @@ export default function PrivacyPolicy() {
         processes your email address and our response to deliver replies. We keep up to 20 replies
         with each enquiry until it expires or is deleted.
       </p>
+      <h2>Support chat</h2>
+      <p>
+        The automated assistant matches your questions to help topics in your browser. It keeps up
+        to 20 recent questions and answers in memory on the current page. Closing the chat keeps
+        them available until you clear the conversation or reload the page. Choosing Message support
+        opens the contact form. Only the details you submit in that form go to the inbox. We don’t
+        attach the conversation. Please leave out passwords, access codes, API keys and private
+        links.
+      </p>
       <h2>Short links</h2>
       <p>
         Short links are public. Anyone with a link can see its destination. Avoid private addresses,

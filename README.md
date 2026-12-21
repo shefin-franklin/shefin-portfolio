@@ -86,6 +86,16 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 - **Portfolio recovery drill** runs every Monday in a disposable MongoDB service using test data. It checks snapshot reads, expiration, stale writes and restoration. It never accesses production. These snapshots share the portfolio database and cover approved portfolio content only. Enable separate database-provider backups for full disaster recovery, including accounts and tool data.
 - The API creates indexes at startup for inbox ordering, activity by application and date, visit day ranges and quota expiration. The workspace reuses creator and creation-time indexes for both tools.
 
+## Support chat
+
+Open **Support** in the bottom-right corner of the portfolio, QR tools, URL shortener or main account pages. On small screens, tap the chat icon. Type a question or select a topic. The assistant uses the current page and recent questions to interpret follow-ups such as “Can I pause it?”
+
+The chat loads on demand and matches questions to [local answers](src/features/support/answers.ts). No model, API key or external chat service is required. The last 20 exchanges stay in page memory. **Clear conversation** or reload to start over.
+
+**Message support** opens the same enquiry form as **Get in touch**. Only the submitted name, email and message go to `POST /api/contact`. Owners and admins can reply from **Site settings → Inbox** using the existing mail configuration. Chat history is never attached.
+
+Update the answers and topic rules together and check them with `node --test tests/support.test.mjs`.
+
 ## My account
 
 Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.
@@ -246,7 +256,7 @@ Owners and admins can expand **Site settings** in the Portfolio sidebar. Bookmar
 | --- | --- | --- |
 | System health | `health` | API uptime, database latency, mail configuration and the latest delivery attempt on the responding instance. Refreshes every 15 seconds. |
 | Activity | `activity` | Latest 150 actions and service errors across the portfolio and owned applications. Includes request IDs. Records expire after 90 days. |
-| Inbox | `inbox` | Latest 200 enquiries from **Get in touch**. Enquiries and their last 20 replies expire after 180 days. |
+| Inbox | `inbox` | Latest 200 enquiries from **Get in touch** and **Message support**. Enquiries and their last 20 replies expire after 180 days. |
 | Schedule | `schedule` | One maintenance window and upcoming approved publications, earliest first. Times display locally and are stored in UTC. |
 | Analytics | `analytics` | Page views over 30 days. First views per tab approximate visits. Daily counters expire after 90 days. |
 | SEO | `seo` | Metadata, the AI guide, link checks and optional [Google indexing reports](#search-monitoring). |

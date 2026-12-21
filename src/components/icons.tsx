@@ -72,6 +72,7 @@ import {
   IconLogin,
   IconLogout,
   IconMessage,
+  IconMessageChatbot,
   IconMinus,
   IconMoon,
   IconMusic,
@@ -186,6 +187,7 @@ export const Icons = {
 
   // Communication
   chat: IconMessage,
+  support: IconMessageChatbot,
   notification: IconBell,
   phone: IconPhone,
   video: IconVideo,
