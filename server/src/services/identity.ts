@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import { token } from '../utils/crypto.ts';
 import type { AssignableRole, Role } from '../shared/workflow.ts';
-import type { Account } from '../config/database.ts';
+import type { Account } from '../models/account.ts';
 import { production } from '../config/env.ts';
 
 const ownerEmails = new Set(

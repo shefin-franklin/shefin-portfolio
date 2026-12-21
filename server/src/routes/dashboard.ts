@@ -1,16 +1,17 @@
-import { watchDashboard } from '../services/live.ts';
+import { watchDashboard } from '../controllers/live.ts';
 import { inspect, searchReport, checkLink } from '../controllers/search.ts';
-import * as tools from '../controllers/site-tools.ts';
-import { configureFactor, devices } from '../services/security.ts';
+import { selectApplication } from '../middleware/application.ts';
+import { notices, readNotices } from '../controllers/notifications.ts';
+import { report } from '../controllers/reports.ts';
+import { readScreens, writeScreens } from '../controllers/screens.ts';
+import { mailAction, reply } from '../controllers/inbox.ts';
+import { schedule, snapshot } from '../controllers/recovery.ts';
+import { configureFactor, devices } from '../controllers/security.ts';
 import { issueDemo } from '../controllers/demo.ts';
 import { createAccount, manageAccount } from '../controllers/accounts.ts';
 import { changeRegistration, listAccounts } from '../controllers/account-directory.ts';
 import { adminLimit } from '../middleware/limits.ts';
-import {
-  listApplications,
-  saveApplication,
-  selectApplication
-} from '../controllers/applications.ts';
+import { listApplications, saveApplication } from '../controllers/applications.ts';
 import { teamRole } from '../services/identity.ts';
 import {
   readPortfolio,
@@ -50,19 +51,20 @@ dashboard.route('/admin/reviews').get(reviews).post(adminLimit, decide);
 dashboard.get('/admin/accounts', selectApplication, listAccounts);
 dashboard.post('/admin/accounts/:id', selectApplication, adminLimit, manageAccount);
 dashboard.post('/admin/demo', selectApplication, adminLimit, issueDemo);
-dashboard.route('/admin/tools/notices').get(tools.notices).patch(tools.readNotices);
+dashboard.route('/admin/tools/notices').get(notices).patch(readNotices);
 dashboard.get('/admin/tools/devices', devices);
 dashboard.delete('/admin/tools/devices/:id', devices);
 dashboard.post('/admin/tools/factor', adminLimit, configureFactor);
 dashboard.get('/admin/tools/search', searchReport);
 dashboard.post('/admin/tools/check', adminLimit, checkLink);
 dashboard.post('/admin/tools/inspect', adminLimit, inspect);
-dashboard.get('/admin/tools/:tab', tools.report);
-dashboard.put('/admin/tools/screens', tools.writeScreens);
-dashboard.post('/admin/tools/inbox', tools.mailAction);
-dashboard.post('/admin/tools/inbox/reply', adminLimit, tools.reply);
-dashboard.post('/admin/tools/schedule', tools.schedule);
-dashboard.route('/admin/tools/history/:id').get(tools.snapshot).post(tools.snapshot);
+dashboard.get('/admin/tools/screens', readScreens);
+dashboard.get('/admin/tools/:tab', report);
+dashboard.put('/admin/tools/screens', writeScreens);
+dashboard.post('/admin/tools/inbox', mailAction);
+dashboard.post('/admin/tools/inbox/reply', adminLimit, reply);
+dashboard.post('/admin/tools/schedule', schedule);
+dashboard.route('/admin/tools/history/:id').get(snapshot).post(snapshot);
 dashboard.route('/admin/applications').get(listApplications).post(saveApplication);
 dashboard.patch('/admin/applications/:id', saveApplication);
 dashboard.use(selectApplication);

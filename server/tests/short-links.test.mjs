@@ -155,7 +155,7 @@ test('URL shortener', async (t) => {
   await t.test(
     'guest links expire after seven days and only the creation key can remove them',
     async () => {
-      const { clearGuestLinks } = await import('../dist/controllers/short-links.js');
+      const { clearGuestLinks } = await import('../dist/models/short-links.js');
       const { link, key } = await (await post('guest', { destination })).json();
       const { slug } = link;
       assert.match(slug, /^[a-f0-9]{12}$/);

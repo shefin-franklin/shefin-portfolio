@@ -1,24 +1,7 @@
-import { db } from '../config/database.ts';
+import { codes } from '../models/qr-codes.ts';
 import { digest } from '../utils/crypto.ts';
 import { signal } from './live.ts';
 
-// New codes belong to the creating portfolio account. Older anonymous codes
-// remain scannable, but cannot be claimed by an account using the scan link.
-type Code = {
-  _id: string;
-  proofHash: string;
-  creator?: string;
-  label?: string;
-  created?: Date;
-  opens?: number;
-  paused?: boolean;
-  ownerHash?: string;
-  ciphertext: string;
-  locked: boolean;
-  remaining: number | null;
-  expires: Date | null;
-};
-export const codes = db.collection<Code>('qr_codes');
 // TTL cleanup runs asynchronously. Check validity on every request using
 // database time, including when multiple API instances handle the final scan.
 export function active() {

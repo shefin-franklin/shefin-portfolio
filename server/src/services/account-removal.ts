@@ -1,6 +1,7 @@
-import { accounts, db, sessions, type Account } from '../config/database.ts';
+import { accounts, sessions, type Account } from '../models/account.ts';
+import { db } from '../lib/mongo.ts';
 import { token } from '../utils/crypto.ts';
-import { removeAccountLinks } from '../controllers/short-links.ts';
+import { removeAccountLinks } from '../models/short-links.ts';
 
 type Removal = {
   _id: string;

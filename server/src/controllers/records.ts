@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Document } from 'mongodb';
 import type { Request, RequestHandler } from 'express';
 import { randomInt } from 'node:crypto';
-import { db } from '../config/database.ts';
+import { records as collections } from '../models/records.ts';
 import { schemas } from '../schemas/input.ts';
 
 const key = (req: Request) => ({
@@ -15,7 +15,7 @@ const ok = () => ({ success: true, time: new Date().toISOString(), message: 'OK'
 
 export function recordController(name: keyof typeof schemas) {
   const schema = schemas[name],
-    records = db.collection(name),
+    records = collections[name],
     singular = name.slice(0, -1);
   const missing = { success: false, error: 'Record not found.' };
   const list: RequestHandler = async (req, res) => {

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build && mkdir -p public && cp -R client/public/. public/",
+  "outputDirectory": "client/.next"
+}

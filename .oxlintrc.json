@@ -7,7 +7,14 @@
     "browser": true,
     "node": true
   },
-  "ignorePatterns": [".next/**", "out/**", "build/**", "next-env.d.ts", "scripts/**"],
+  "ignorePatterns": [
+    ".next/**",
+    "client/.next/**",
+    "out/**",
+    "build/**",
+    "client/next-env.d.ts",
+    "scripts/**"
+  ],
   "settings": {
     "jsx-a11y": {
       "components": {

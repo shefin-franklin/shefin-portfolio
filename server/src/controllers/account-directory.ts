@@ -1,6 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
-import { accounts, accessSettings, sessions } from '../config/database.ts';
+import { accounts, accessSettings, sessions } from '../models/account.ts';
 import { accountScope, teamRole, assignedRole } from '../services/identity.ts';
 import { canManageAccount } from '../shared/workflow.ts';
 import { mailtrapConfig } from '../services/mailtrap.ts';

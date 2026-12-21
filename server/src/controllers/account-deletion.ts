@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import type { Account } from '../config/database.ts';
+import type { Account } from '../models/account.ts';
 import { password } from '../schemas/input.ts';
 import { removeAccount } from '../services/account-removal.ts';
 import { assignedRole, sessionCookie } from '../services/identity.ts';

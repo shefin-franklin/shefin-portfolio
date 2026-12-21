@@ -678,9 +678,22 @@ test('site tools and access controls', async (t) => {
     const text = { title: 'Custom', description: 'Message' };
     await tools('screens', 'PUT', { missing: text, error: text, maintenance: text });
     assert.deepEqual((await request('screens')).missing, text);
+    assert.deepEqual((await tools('screens')).missing, text);
+    await tools('unknown', 'GET', undefined, 404);
     for (const first of [true, false])
       await request('visit', 'POST', { first, path: '/' }, 204, '');
     await request('visit', 'POST', { first: true, path: '/' }, 204, '', { dnt: '1' });
+    const day = new Date().toISOString().slice(0, 10);
+    await db.collection('visits').insertMany([
+      { day, path: '/expired', views: 10, visitors: 5, expires: new Date(0) },
+      {
+        day: '2999-01-01',
+        path: '/future',
+        views: 10,
+        visitors: 5,
+        expires: new Date(Date.now() + 60000)
+      }
+    ]);
     assert.deepEqual(await tools('analytics'), [{ _id: '/', visitors: 1, views: 2 }]);
   });
 
@@ -829,7 +842,19 @@ test('site tools and access controls', async (t) => {
     await signInAgain(next[1], 401);
     cookie = await signInAgain(next[2]);
     assert.equal((await request('auth/devices')).recoveryRemaining, 3);
-    await tools('factor', 'POST', { action: 'disable', password: change.password, code: next[3] });
+    const disable = { action: 'disable', password: change.password, code: next[3] };
+    // Simulate a competing version change between verification and the write.
+    const update = accounts.updateOne.bind(accounts);
+    const conflict = t.mock.method(accounts, 'updateOne', (filter, changes, ...args) =>
+      changes.$unset?.factor ? { matchedCount: 0 } : update(filter, changes, ...args)
+    );
+    try {
+      await tools('factor', 'POST', disable, 409);
+    } finally {
+      conflict.mock.restore();
+    }
+    assert.equal((await request('auth/devices')).recoveryRemaining, 3);
+    await tools('factor', 'POST', disable);
     cookie = await signInAgain();
     const logs = await tools('activity');
     assert.ok(logs.some((row) => row.event.includes('enable')));

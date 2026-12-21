@@ -22,7 +22,7 @@ export const qrEntry: Entry = {
   summary: qrProject.summary,
   published: true,
   tags: 'Next.js, TypeScript, Express, MongoDB, Web Crypto',
-  url: 'https://github.com/shefin-franklin/shefin-portfolio/tree/main/src/features/qr',
+  url: 'https://github.com/shefin-franklin/shefin-portfolio/tree/main/client/src/features/qr',
   demo: qrProject.demo,
   cover: 'qr',
   content: [

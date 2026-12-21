@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import type { Document, Filter } from 'mongodb';
 import { schemas } from '../schemas/input.ts';
-import { db } from '../config/database.ts';
+import { records as collections } from '../models/records.ts';
 export async function listRecords(name: keyof typeof schemas, owner: string, query: unknown) {
-  const records = db.collection(name),
+  const records = collections[name],
     schema = schemas[name];
   const { page, limit, search, categories, roles, sort } = z
     .object({
       page: z.coerce.number().int().min(1).max(1000000).default(1),
       limit: z.coerce.number().int().min(1).max(500).default(10),
-      search: z.string().max(200).optional(),
+      search: z.string().trim().max(200).optional(),
       categories: z.string().max(500).optional(),
       roles: z.string().max(500).optional(),
       sort: z.string().max(1000).optional()
@@ -22,8 +22,13 @@ export async function listRecords(name: keyof typeof schemas, owner: string, que
       .filter((k) => k !== 'price' && k !== 'photo_url')
       .map((k) => ({ [k]: regex }));
   }
-  if (categories) filter.category = { $in: categories.split(/[.,]/) };
-  if (roles) filter.role = { $in: roles.split(/[.,]/) };
+  // Shared table URLs can carry filters from the previous resource.
+  const field = name === 'products' ? 'category' : 'role';
+  const values = (name === 'products' ? categories : roles)
+    ?.split(/[.,]/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (values?.length) filter[field] = { $in: values };
   const order: Record<string, 1 | -1> = {};
   if (sort) {
     let parsed;

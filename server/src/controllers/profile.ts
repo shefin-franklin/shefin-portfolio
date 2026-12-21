@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import { accounts, type Account } from '../config/database.ts';
+import { accounts, type Account } from '../models/account.ts';
 import { address, assignedRole, teamRole } from '../services/identity.ts';
 import { member } from '../services/tool-session.ts';
 import { isAdmin } from '../shared/workflow.ts';

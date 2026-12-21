@@ -4,7 +4,7 @@ Shefin Franklin’s personal site and publishing dashboard. Next.js renders the 
 
 | [Home](https://www.shefin.dev/) | [Blog](https://www.shefin.dev/blog) | [Projects](https://www.shefin.dev/projects) |
 | --- | --- | --- |
-| [![Portfolio homepage](public/portfolio-homepage.png)](https://www.shefin.dev/) | [![Blog listing](public/portfolio-blog.png)](https://www.shefin.dev/blog) | [![Project listing](public/portfolio-projects.png)](https://www.shefin.dev/projects) |
+| [![Portfolio homepage](client/public/portfolio-homepage.png)](https://www.shefin.dev/) | [![Blog listing](client/public/portfolio-blog.png)](https://www.shefin.dev/blog) | [![Project listing](client/public/portfolio-projects.png)](https://www.shefin.dev/projects) |
 
 [Quick start](#local-development) · [Publishing](#managing-the-portfolio) · [Live updates](#live-updates-and-maintenance) · [Roles](#roles-and-permissions) · [Site settings](#site-settings) · [Deployment](#deployment) · [Google Search](#get-the-site-into-google-search) · [Troubleshooting](#diagnosing-api-failures)
 
@@ -61,6 +61,8 @@ npm test
 npm run build
 ```
 
+Run `npm run check` to run strict lint and deprecation checks, both TypeScript checks, both test suites and the production web build. Run `npm run dev:web` or `npm run dev:api` to restart just one process. All commands run from the repository root and the local processes share the root `.env.local`.
+
 Run `npm run test:web` for the frontend and project structure checks without MongoDB. Use `npm run test:api` for the API suite alone. Both commands discover new `*.test.mjs` files in their respective test directories.
 
 ## Production request handling
@@ -87,6 +89,8 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 - The API creates indexes at startup for inbox ordering, activity by application and date, visit day ranges and quota expiration. The workspace reuses creator and creation-time indexes for both tools.
 
 ## My account
+
+Bookmark [My codes](https://www.shefin.dev/qr?library=1) or [My links](https://www.shefin.dev/url-shortener?library=1) to reopen your library when signed in. Account tabs also have direct URLs, including [Security](https://www.shefin.dev/auth/account?panel=security) and [Devices](https://www.shefin.dev/auth/account?panel=devices).
 
 Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.
 
@@ -169,7 +173,7 @@ The browser encrypts content with AES-256-GCM using a random secret and, if supp
 
 Deploy the API and MongoDB indexes before the frontend. Use HTTPS and keep the configured site origin and viewer routes available. The older `/qr/text` and `/qr/links` formats remain readable. To add limits to old or offline codes, generate and distribute a new image.
 
-The [editor](src/features/qr) and API share [QR validation, encryption and artwork rendering](server/src/shared). Run `npm run test:qr` for payloads, encryption and artwork decoding. Run `npm run test:api` with local MongoDB for access checks and concurrent opens.
+The [editor](client/src/features/qr) and API share [QR validation, encryption and artwork rendering](server/src/shared). Run `npm run test:qr` for payloads, encryption and artwork decoding. Run `npm run test:api` with local MongoDB for access checks and concurrent opens.
 
 ### QR REST API
 
@@ -343,6 +347,8 @@ Deleting a login leaves the Users directory unchanged. At startup the API fills 
 
 ## Deployment
 
+Keep the Vercel project root at the repository root. [vercel.json](vercel.json) builds the app in `client/`, collects the output from `client/.next` and copies static assets into the deployment workspace. Leave Render rooted at `server/`. No database migration is required for the folder move.
+
 Follow the [Render API and Vercel frontend guide](server/README.md) or [host Next.js and Express together](docs/deployment.md). Deploy compatible frontend and API versions. Check the API’s `/health` endpoint and the public sitemap after deployment.
 
 | Location | Variables |
@@ -465,19 +471,28 @@ Express sets `X-Request-Id` on each response. For unexpected server errors, matc
 - **409** means the write conflicted with current data. For a post or project, [recover the draft](#recover-a-draft-or-resolve-a-conflict) before retrying.
 - **503** with `SERVICE_UNAVAILABLE` indicates a temporary service failure. Admins can check System health for `DATABASE_UNAVAILABLE`. Check `/health` and respect `Retry-After`. Confirm whether a write succeeded before submitting again. Maintenance responses instead include `maintenance: true` and a revision number.
 
-If local development reports `Cannot find module './sitemap.ts'` after switching revisions, stop the dev server, move the generated `.next/dev` directory aside and restart `npm run dev`. Check [the sitemap](http://localhost:3000/sitemap.xml) again. The current handler is [src/app/sitemap.xml/route.ts](src/app/sitemap.xml/route.ts).
+If local development reports `Cannot find module './sitemap.ts'` after switching revisions, stop the dev server, move the generated `client/.next/dev` directory aside and restart `npm run dev`. Check [the sitemap](http://localhost:3000/sitemap.xml) again. The current handler is [client/src/app/sitemap.xml/route.ts](client/src/app/sitemap.xml/route.ts).
 
 ## Project structure
 
+The root package manages the web dependencies, lockfile and development commands. Next.js configuration, source, assets and tests live together under [client/](client). The API has its own package and lockfile under [server/](server).
+
 | Directory | What belongs here |
 | --- | --- |
-| [`src/app/`](src/app) | Next.js routes, layouts, metadata, request handlers and page-level data loading |
-| [`src/features/`](src/features) | Feature components, local styles, hooks and API helpers |
-| [`src/components/showcase/`](src/components/showcase) | Public page layout, branding, theme picker and legal page layout |
-| [`src/lib/`](src/lib) and [`src/config/`](src/config) | Shared frontend helpers and site configuration |
+| [`client/src/app/`](client/src/app) | Next.js routes, layouts, metadata, request handlers and page-level data loading |
+| [`client/src/features/`](client/src/features) | Feature components, local styles, hooks and API helpers |
+| [`client/src/components/showcase/`](client/src/components/showcase) | Public page layout, branding, theme picker and legal page layout |
+| [`client/src/lib/`](client/src/lib) and [`client/src/config/`](client/src/config) | Shared frontend helpers and site configuration |
 | [`server/src/shared/`](server/src/shared) | Types, validation schemas, sample content and rules used by both apps |
-| [`server/src/`](server/src) | Express routes, controllers, middleware, services and database configuration |
-| [`tests/`](tests) and [`server/tests/`](server/tests) | Frontend and repository checks, and API tests respectively |
+| [`client/src/hooks/`](client/src/hooks) | Shared React hooks, including live updates and URL options |
+| [`server/src/routes/`](server/src/routes) | Endpoints, rate limits and middleware order |
+| [`server/src/controllers/`](server/src/controllers) | Express handlers, request validation and responses |
+| [`server/src/middleware/`](server/src/middleware) | Application scope, browser request checks, audit, live signals and error handling |
+| [`server/src/services/`](server/src/services) | Portfolio workflow, account operations, live subscriptions and integrations |
+| [`server/src/models/`](server/src/models) | Typed MongoDB collections and persistence helpers |
+| [`server/src/config/`](server/src/config) and [`lib/`](server/src/lib) | Environment settings, startup indexes and MongoDB client |
+| [`server/src/schemas/`](server/src/schemas), [`types/`](server/src/types) and [`utils/`](server/src/utils) | API input schemas, Express request types and reusable utilities |
+| [`client/tests/`](client/tests) and [`server/tests/`](server/tests) | Frontend and repository checks, and API tests respectively |
 
 Use `@/` for frontend modules and `#shared/` for shared code, for example `import type { Portfolio } from '#shared/portfolio-schema'`. The root [package.json](package.json) maps `#shared/*` for Next.js and Node tests. The API builds independently from `server/` and uses relative imports with explicit `.ts` extensions. Keep shared modules free of Express, database access and server configuration.
 
@@ -485,28 +500,28 @@ Use `@/` for frontend modules and `#shared/` for shared code, for example `impor
 
 | Task | Files |
 | --- | --- |
-| Change sign-in, sign-up or social confirmation | [`auth-form.tsx`](src/features/authentication/auth-form.tsx) and [`social-confirmation.tsx`](src/features/authentication/social-confirmation.tsx) |
-| Edit personal profiles, security or device controls | [`authentication/account/`](src/features/authentication/account) |
-| Change the admin account list and dialogs | [`authentication/admin/`](src/features/authentication/admin) |
-| Edit the portfolio dashboard or review queue | [`portfolio-editor.tsx`](src/features/portfolio/admin/portfolio-editor.tsx) and [`review-queue.tsx`](src/features/portfolio/admin/review-queue.tsx) |
-| Change server-rendered page composition | [`src/features/portfolio/portfolio-page.tsx`](src/features/portfolio/portfolio-page.tsx) and [`published-page.tsx`](src/features/portfolio/published-page.tsx) |
-| Edit the homepage, contact form, lists or articles | [`home.tsx`](src/features/portfolio/home.tsx), [`contact.tsx`](src/features/portfolio/contact.tsx), [`browser.tsx`](src/features/portfolio/browser.tsx) and [`detail.tsx`](src/features/portfolio/detail.tsx) |
+| Change sign-in, sign-up or social confirmation | [`auth-form.tsx`](client/src/features/authentication/auth-form.tsx) and [`social-confirmation.tsx`](client/src/features/authentication/social-confirmation.tsx) |
+| Edit personal profiles, security or device controls | [`authentication/account/`](client/src/features/authentication/account) |
+| Change the admin account list and dialogs | [`authentication/admin/`](client/src/features/authentication/admin) |
+| Edit the portfolio dashboard or review queue | [`portfolio-editor.tsx`](client/src/features/portfolio/admin/portfolio-editor.tsx) and [`review-queue.tsx`](client/src/features/portfolio/admin/review-queue.tsx) |
+| Change server-rendered page composition | [`client/src/features/portfolio/portfolio-page.tsx`](client/src/features/portfolio/portfolio-page.tsx) and [`published-page.tsx`](client/src/features/portfolio/published-page.tsx) |
+| Edit the homepage, contact form, lists or articles | [`home.tsx`](client/src/features/portfolio/home.tsx), [`contact.tsx`](client/src/features/portfolio/contact.tsx), [`browser.tsx`](client/src/features/portfolio/browser.tsx) and [`detail.tsx`](client/src/features/portfolio/detail.tsx) |
 | Change public response fields and card summaries | [`server/src/shared/public-page.ts`](server/src/shared/public-page.ts) and [`entries.ts`](server/src/shared/entries.ts) |
-| Trace a public update from Express to React | [`public-portfolio.ts`](server/src/controllers/public-portfolio.ts) and [`live-portfolio.tsx`](src/features/portfolio/live-portfolio.tsx) |
-| Update live titles and JSON-LD | [`page-head.ts`](server/src/shared/page-head.ts) and [`structured-data.tsx`](src/features/portfolio/structured-data.tsx) |
-| Adjust published content loading and outage handling | [`src/features/portfolio/public-site.ts`](src/features/portfolio/public-site.ts) |
-| Update search and sharing previews | [`src/features/portfolio/metadata.tsx`](src/features/portfolio/metadata.tsx), [`previews.ts`](src/features/portfolio/previews.ts) and the wide and square screenshots in `public/portfolio-*.png` |
-| Change entry editing or cover selection | [`src/features/portfolio/admin/entry-editor.tsx`](src/features/portfolio/admin/entry-editor.tsx) and [`cover-picker.tsx`](src/features/portfolio/admin/cover-picker.tsx) |
+| Trace a public update from Express to React | [`public-portfolio.ts`](server/src/controllers/public-portfolio.ts) and [`live-portfolio.tsx`](client/src/features/portfolio/live-portfolio.tsx) |
+| Update live titles and JSON-LD | [`page-head.ts`](server/src/shared/page-head.ts) and [`structured-data.tsx`](client/src/features/portfolio/seo/structured-data.tsx) |
+| Adjust published content loading and outage handling | [`client/src/features/portfolio/public-site.ts`](client/src/features/portfolio/public-site.ts) |
+| Update search and sharing previews | [`client/src/features/portfolio/seo/metadata.tsx`](client/src/features/portfolio/seo/metadata.tsx), [`previews.ts`](client/src/features/portfolio/seo/previews.ts) and the wide and square screenshots in `client/public/portfolio-*.png` |
+| Change entry editing or cover selection | [`client/src/features/portfolio/admin/entry-editor.tsx`](client/src/features/portfolio/admin/entry-editor.tsx) and [`cover-picker.tsx`](client/src/features/portfolio/admin/cover-picker.tsx) |
 | Change role rules used by both the dashboard and API | [`server/src/shared/workflow.ts`](server/src/shared/workflow.ts) |
 | Change working copies, section locks or size checks | [`server/src/services/portfolio-workflow.ts`](server/src/services/portfolio-workflow.ts) |
-| Change dashboard and account updates | [`server/src/services/live.ts`](server/src/services/live.ts) and [`src/hooks/use-live-updates.ts`](src/hooks/use-live-updates.ts) |
-| Update sitemap dates, search discovery or RSS | [`public-dates.ts`](server/src/services/public-dates.ts), [`discovery.ts`](src/features/portfolio/discovery.ts), [`sitemap.xml`](src/app/sitemap.xml/route.ts) and [`feed.xml`](src/app/feed.xml/route.ts) |
+| Change dashboard and account updates | [`server/src/services/live.ts`](server/src/services/live.ts) and [`client/src/hooks/use-live-updates.ts`](client/src/hooks/use-live-updates.ts) |
+| Update sitemap dates, search discovery or RSS | [`public-dates.ts`](server/src/services/public-dates.ts), [`discovery.ts`](client/src/features/portfolio/seo/discovery.ts), [`sitemap.xml`](client/src/app/sitemap.xml/route.ts) and [`feed.xml`](client/src/app/feed.xml/route.ts) |
 | Change MongoDB portfolio revision checks | [`server/src/services/portfolio-store.ts`](server/src/services/portfolio-store.ts) |
 | Change maintenance and publishing schedules | [`server/src/services/schedule.ts`](server/src/services/schedule.ts) |
-| Change tools, alerts and inbox replies | `src/features/site-tools/` and [`server/src/controllers/site-tools.ts`](server/src/controllers/site-tools.ts) |
+| Change tools, alerts and inbox replies | `client/src/features/site-tools/` and [`reports.ts`](server/src/controllers/reports.ts), [`notifications.ts`](server/src/controllers/notifications.ts) and [`inbox.ts`](server/src/controllers/inbox.ts) |
 | Change account search or account actions | [`server/src/controllers/account-directory.ts`](server/src/controllers/account-directory.ts) and [`accounts.ts`](server/src/controllers/accounts.ts) |
 
-Keep browser imports from the API limited to shared types, schemas, defaults and pure rules. Database access and session handling belong on the server. When a layout changes, refresh both static screenshots and their dimensions in [`previews.ts`](src/features/portfolio/previews.ts). Individual entry previews use the dynamic route under `src/app/share`.
+Keep browser imports from the API limited to shared types, schemas, defaults and pure rules. Database access and session handling belong on the server. When a layout changes, refresh both static screenshots and their dimensions in [`previews.ts`](client/src/features/portfolio/seo/previews.ts). Individual entry previews use the dynamic route under `client/src/app/share`.
 
 ## Maintenance and license
 

@@ -2,7 +2,8 @@ import { member } from '../services/tool-session.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { countChanged } from '../services/live.ts';
-import { active, codes, saveCode, library, removeCode, updateCode } from '../services/qr-codes.ts';
+import { codes } from '../models/qr-codes.ts';
+import { active, saveCode, library, removeCode, updateCode } from '../services/qr-codes.ts';
 import { digest, token } from '../utils/crypto.ts';
 import { identifier, label, scanLimit } from '../schemas/qr-api.ts';
 

@@ -1,5 +1,5 @@
 import { MongoServerError } from 'mongodb';
-import { accounts } from '../config/database.ts';
+import { accounts } from '../models/account.ts';
 import { credentials, digest, token } from '../utils/crypto.ts';
 import { sendReset, mailtrapConfig } from './mailtrap.ts';
 import { reserved } from './identity.ts';

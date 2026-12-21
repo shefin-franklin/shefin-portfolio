@@ -19,7 +19,7 @@ export const shortenerEntry: Entry = {
   title: shortenerProject.title,
   slug: shortenerProject.slug,
   summary: shortenerProject.summary,
-  url: 'https://github.com/shefin-franklin/shefin-portfolio/tree/main/src/features/shortener',
+  url: 'https://github.com/shefin-franklin/shefin-portfolio/tree/main/client/src/features/shortener',
   demo: shortenerProject.demo,
   tags: 'Next.js, TypeScript, Express, MongoDB',
   cover: 'links',

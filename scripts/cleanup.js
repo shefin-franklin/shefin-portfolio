@@ -94,8 +94,8 @@ const DOC_RULES = {
     { file: 'Dockerfile', lines: ['ARG NEXT_PUBLIC_CLERK'] },
     { file: 'Dockerfile.bun', lines: ['ARG NEXT_PUBLIC_CLERK'] },
     { file: 'docs/deployment.md', lines: ['NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'] },
-    { file: 'src/app/about/page.tsx', jsxSections: ['Authentication by Clerk'] },
-    { file: 'src/app/privacy-policy/page.tsx', jsxSections: ['Authentication by Clerk'] }
+    { file: 'client/src/app/about/page.tsx', jsxSections: ['Authentication by Clerk'] },
+    { file: 'client/src/app/privacy-policy/page.tsx', jsxSections: ['Authentication by Clerk'] }
   ],
   sentry: [
     {
@@ -158,20 +158,20 @@ const FEATURES = {
   clerk: {
     name: 'Clerk (Authentication, Organizations, Billing)',
     folders: [
-      'src/app/auth',
-      'src/app/dashboard/workspaces',
-      'src/app/dashboard/billing',
-      'src/app/dashboard/profile',
-      'src/app/dashboard/exclusive',
-      'src/features/auth',
-      'src/features/profile',
+      'client/src/app/auth',
+      'client/src/app/dashboard/workspaces',
+      'client/src/app/dashboard/billing',
+      'client/src/app/dashboard/profile',
+      'client/src/app/dashboard/exclusive',
+      'client/src/features/auth',
+      'client/src/features/profile',
       '.clerk'
     ],
     files: [
       'docs/clerk_setup.md',
       'docs/nav-rbac.md',
-      'src/components/org-switcher.tsx',
-      'src/components/user-avatar-profile.tsx'
+      'client/src/components/org-switcher.tsx',
+      'client/src/components/user-avatar-profile.tsx'
     ],
     dependencies: ['@clerk/nextjs'],
     envVars: [
@@ -196,8 +196,8 @@ const FEATURES = {
   },
   kanban: {
     name: 'Kanban (Drag & Drop task board)',
-    folders: ['src/app/dashboard/kanban', 'src/features/kanban'],
-    files: ['src/components/ui/kanban.tsx'],
+    folders: ['client/src/app/dashboard/kanban', 'client/src/features/kanban'],
+    files: ['client/src/components/ui/kanban.tsx'],
     dependencies: [
       '@dnd-kit/core',
       '@dnd-kit/modifiers',
@@ -208,40 +208,40 @@ const FEATURES = {
   },
   chat: {
     name: 'Chat (Messaging UI)',
-    folders: ['src/app/dashboard/chat', 'src/features/chat'],
-    files: ['src/components/ui/file-preview.tsx'],
+    folders: ['client/src/app/dashboard/chat', 'client/src/features/chat'],
+    files: ['client/src/components/ui/file-preview.tsx'],
     dependencies: [],
     navItemsToRemove: ['/dashboard/chat']
   },
   'ai-chat': {
     name: 'AI Chat (scripted useChat streaming demo)',
-    folders: ['src/app/dashboard/ai-chat', 'src/features/ai-chat'],
+    folders: ['client/src/app/dashboard/ai-chat', 'client/src/features/ai-chat'],
     files: [],
     dependencies: ['ai', '@ai-sdk/react', '@shadcn/helpers'],
     navItemsToRemove: ['/dashboard/ai-chat']
   },
   notifications: {
     name: 'Notifications (Notification center & page)',
-    folders: ['src/app/dashboard/notifications', 'src/features/notifications'],
-    files: ['src/components/ui/notification-card.tsx'],
+    folders: ['client/src/app/dashboard/notifications', 'client/src/features/notifications'],
+    files: ['client/src/components/ui/notification-card.tsx'],
     dependencies: [],
     navItemsToRemove: ['/dashboard/notifications']
   },
   examples: {
     name: 'Examples (Forms, React Query demo, Icons, Error & Empty States)',
     folders: [
-      'src/app/dashboard/forms',
-      'src/app/dashboard/elements',
-      'src/app/dashboard/react-query',
-      'src/features/forms',
-      'src/features/elements',
-      'src/features/react-query-demo'
+      'client/src/app/dashboard/forms',
+      'client/src/app/dashboard/elements',
+      'client/src/app/dashboard/react-query',
+      'client/src/features/forms',
+      'client/src/features/elements',
+      'client/src/features/react-query-demo'
     ],
     // demo-form is the basic-forms page's component; use-stepper is only
     // consumed by the multi-step demo — both orphaned once the pages go.
     // The shared field components (src/components/forms/fields, src/lib/form)
     // stay: the product and user forms use them.
-    files: ['src/components/forms/demo-form.tsx', 'src/hooks/use-stepper.tsx'],
+    files: ['client/src/components/forms/demo-form.tsx', 'client/src/hooks/use-stepper.tsx'],
     dependencies: [],
     navItemsToRemove: [
       '/dashboard/forms/basic',
@@ -260,7 +260,7 @@ const FEATURES = {
   sentry: {
     name: 'Sentry (Error tracking)',
     folders: [],
-    files: ['src/instrumentation.ts', 'src/instrumentation-client.ts'],
+    files: ['client/src/instrumentation.ts', 'client/src/instrumentation-client.ts'],
     dependencies: ['@sentry/nextjs'],
     envVars: [
       'NEXT_PUBLIC_SENTRY_DSN',
@@ -418,7 +418,7 @@ class FeatureCleanup {
 
       // Stale generated route types for deleted pages would fail
       // `tsc --noEmit` until the next build regenerates them.
-      const nextCache = path.join(ROOT, '.next');
+      const nextCache = path.join(ROOT, 'client/.next');
       if (fs.existsSync(nextCache)) {
         fs.rmSync(nextCache, { recursive: true, force: true });
         console.log('  🧹 Cleared .next cache (stale route types for removed pages)');
@@ -570,7 +570,7 @@ class FeatureCleanup {
         }
       }
     };
-    const srcRoot = path.join(ROOT, 'src');
+    const srcRoot = path.join(ROOT, 'client/src');
     if (fs.existsSync(srcRoot)) walk(srcRoot);
 
     // Doc lines to drop when the dep actually leaves package.json
@@ -702,7 +702,7 @@ class FeatureCleanup {
         }
       }
     };
-    const appRoot = path.join(ROOT, 'src/app');
+    const appRoot = path.join(ROOT, 'client/src/app');
     if (fs.existsSync(appRoot)) walk(appRoot);
   }
 
@@ -736,12 +736,12 @@ class FeatureCleanup {
         }
       }
     };
-    const srcRoot = path.join(ROOT, 'src');
+    const srcRoot = path.join(ROOT, 'client/src');
     if (fs.existsSync(srcRoot)) walk(srcRoot);
   }
 
   cleanNextConfig() {
-    const configPath = path.join(ROOT, 'next.config.ts');
+    const configPath = path.join(ROOT, 'client/next.config.ts');
     if (!fs.existsSync(configPath)) return;
 
     let content = fs.readFileSync(configPath, 'utf8');
@@ -764,7 +764,7 @@ class FeatureCleanup {
   }
 
   cleanNavConfig(navItemsToRemove) {
-    const navPath = path.join(ROOT, 'src/config/nav-config.ts');
+    const navPath = path.join(ROOT, 'client/src/config/nav-config.ts');
     if (!fs.existsSync(navPath)) return;
 
     let content = fs.readFileSync(navPath, 'utf8');
@@ -845,7 +845,7 @@ class FeatureCleanup {
   }
 
   cleanNotificationFromHeader() {
-    const headerPath = path.join(ROOT, 'src/components/layout/header.tsx');
+    const headerPath = path.join(ROOT, 'client/src/components/layout/header.tsx');
     if (!fs.existsSync(headerPath)) return;
 
     let content = fs.readFileSync(headerPath, 'utf8');
@@ -861,7 +861,7 @@ class FeatureCleanup {
   }
 
   cleanNotificationFromSidebar() {
-    const sidebarPath = path.join(ROOT, 'src/components/layout/app-sidebar.tsx');
+    const sidebarPath = path.join(ROOT, 'client/src/components/layout/app-sidebar.tsx');
     if (!fs.existsSync(sidebarPath)) return;
 
     let content = fs.readFileSync(sidebarPath, 'utf8');
@@ -993,7 +993,7 @@ class FeatureCleanup {
   remapNotificationLinks(removedUrls) {
     if (this.featuresToRemove.includes('notifications')) return;
     if (!removedUrls?.length) return;
-    const notifDir = path.join(ROOT, 'src/features/notifications');
+    const notifDir = path.join(ROOT, 'client/src/features/notifications');
     if (!fs.existsSync(notifDir)) return;
 
     // Longest first so '/dashboard/workspaces/team' wins over '/dashboard/workspaces'
@@ -1041,7 +1041,7 @@ class FeatureCleanup {
   // ── Dynamic theme cleanup ─────────────────────────────────────────
 
   async cleanThemes() {
-    const themesDir = path.join(ROOT, 'src/styles/themes');
+    const themesDir = path.join(ROOT, 'client/src/styles/themes');
     if (!fs.existsSync(themesDir)) return;
 
     const themeFiles = fs.readdirSync(themesDir).filter((f) => f.endsWith('.css'));
@@ -1056,7 +1056,7 @@ class FeatureCleanup {
 
     // Prefer the display names already configured in theme.config.ts
     // (e.g. 'WhatsApp', not the title-cased filename 'Whatsapp').
-    const themeConfigPath = path.join(ROOT, 'src/components/themes/theme.config.ts');
+    const themeConfigPath = path.join(ROOT, 'client/src/components/themes/theme.config.ts');
     if (fs.existsSync(themeConfigPath)) {
       const configSource = fs.readFileSync(themeConfigPath, 'utf8');
       const existingNames = new Map();
@@ -1120,7 +1120,7 @@ class FeatureCleanup {
     }
 
     // Rewrite theme.css
-    const themeCssPath = path.join(ROOT, 'src/styles/theme.css');
+    const themeCssPath = path.join(ROOT, 'client/src/styles/theme.css');
     if (fs.existsSync(themeCssPath)) {
       fs.writeFileSync(
         themeCssPath,
@@ -1175,8 +1175,8 @@ export const THEMES = [
 
   // With a single theme left, the selector is a dead one-item dropdown.
   removeThemeSelector() {
-    const headerPath = path.join(ROOT, 'src/components/layout/header.tsx');
-    const selectorPath = path.join(ROOT, 'src/components/themes/theme-selector.tsx');
+    const headerPath = path.join(ROOT, 'client/src/components/layout/header.tsx');
+    const selectorPath = path.join(ROOT, 'client/src/components/themes/theme-selector.tsx');
     if (!fs.existsSync(selectorPath)) return;
 
     if (fs.existsSync(headerPath)) {
@@ -1198,14 +1198,14 @@ export const THEMES = [
   // variables injected on every page — drop the ones the kept theme never
   // references.
   pruneFontConfig(keptThemeFile) {
-    const fontConfigPath = path.join(ROOT, 'src/components/themes/font.config.ts');
+    const fontConfigPath = path.join(ROOT, 'client/src/components/themes/font.config.ts');
     if (!fs.existsSync(fontConfigPath)) return;
 
     // Vars still referenced after the rewrite (+ the always-kept pair)
     const needed = new Set(['--font-sans', '--font-mono']);
     const cssFiles = [
-      path.join(ROOT, 'src/styles/theme.css'),
-      path.join(ROOT, 'src/styles/themes', keptThemeFile)
+      path.join(ROOT, 'client/src/styles/theme.css'),
+      path.join(ROOT, 'client/src/styles/themes', keptThemeFile)
     ];
     for (const cssFile of cssFiles) {
       if (!fs.existsSync(cssFile)) continue;

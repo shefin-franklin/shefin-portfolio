@@ -4,7 +4,7 @@ import { requestReset, resetPassword } from '../services/recovery.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { timingSafeEqual } from 'node:crypto';
-import { accounts, accessSettings } from '../config/database.ts';
+import { accounts, accessSettings } from '../models/account.ts';
 import { mailtrapConfig } from '../services/mailtrap.ts';
 import { accountKey, sessionCookie } from '../services/identity.ts';
 import { signIn, options, endSession } from '../services/session.ts';

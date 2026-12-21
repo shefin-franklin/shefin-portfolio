@@ -2,54 +2,14 @@ import type { RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { signal, countChanged } from '../services/live.ts';
-import { db } from '../config/database.ts';
+import { links, tombstone, type RecordData } from '../models/short-links.ts';
+import { slug, member, guest, custom, listing, change } from '../schemas/short-links.ts';
 import { origin } from '../config/env.ts';
 import { member as currentMember } from '../services/tool-session.ts';
 import { digest, token } from '../utils/crypto.ts';
-import {
-  redirectModes,
-  normalizeDestination,
-  shortSlug,
-  type ShortLink
-} from '../shared/short-links.ts';
+import { normalizeDestination, type ShortLink } from '../shared/short-links.ts';
 
-type RecordData = Omit<ShortLink, 'slug' | 'created' | 'expires'> & {
-  _id: string;
-  created: Date;
-  expires: Date | null;
-  creator?: string;
-  guestHash?: string;
-};
-const links = db.collection<RecordData>('short_links');
 const day = 86400000;
-const slug = z.string().trim().toLowerCase().regex(shortSlug);
-const destination = z.string().trim().min(1).max(4096);
-const member = z.string().regex(/^[a-f0-9]{64}$/);
-const guest = z.strictObject({ destination });
-const redirect = z.enum(redirectModes).optional();
-const custom = guest.extend({
-  redirect,
-  member,
-  slug: slug.optional(),
-  expires: z.iso.datetime().nullable(),
-  limit: z.number().int().min(1).max(1000000).nullable()
-});
-const listing = z.strictObject({
-  member,
-  exact: z.boolean().optional(),
-  page: z.number().int().min(0).max(100000),
-  search: z
-    .string()
-    .trim()
-    .max(48)
-    .regex(/^[a-z0-9-]*$/)
-});
-const identity = z.strictObject({ slug, version: z.number().int().min(1) });
-const change = z.discriminatedUnion('action', [
-  identity.extend({ action: z.literal('edit'), destination, redirect }),
-  identity.extend({ action: z.literal('pause'), paused: z.boolean() }),
-  identity.extend({ action: z.literal('delete') })
-]);
 const invalid = { error: 'Enter a public HTTPS website without credentials or a custom port.' };
 const conflict = { error: 'This slug is taken. Choose another one.' };
 const changed = { error: 'Account changed. Reload the page.' };
@@ -66,13 +26,6 @@ function summary(row: RecordData): ShortLink {
     version: row.version
   };
 }
-
-// Deleted slugs stay reserved so old printed links can never point at a new
-// owner's content. Discard the target, account and counters on removal.
-const tombstone = [{ $replaceWith: { _id: '$_id', removed: true } }];
-export const removeAccountLinks = (creator: string) => links.updateMany({ creator }, tombstone);
-export const clearGuestLinks = () =>
-  links.updateMany({ guestHash: { $exists: true }, expires: { $lte: new Date() } }, tombstone);
 
 export const createLink: RequestHandler = async (req, res) => {
   const options = req.account ? custom.parse(req.body) : null;

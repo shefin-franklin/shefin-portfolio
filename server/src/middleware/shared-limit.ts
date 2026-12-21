@@ -1,5 +1,5 @@
 import type { Store } from 'express-rate-limit';
-import { db } from '../config/database.ts';
+import { db } from '../lib/mongo.ts';
 import { production } from '../config/env.ts';
 import { digest } from '../utils/crypto.ts';
 

@@ -6,11 +6,11 @@ This guide explains how to add a new theme to the application. The theme system 
 
 When adding a new theme, follow this journey:
 
-1. **Create theme CSS file** → `src/styles/themes/your-theme-name.css` with `[data-theme='your-theme-name']`
-2. **Import theme** → Add `@import` to `src/styles/theme.css`
-3. **Register theme** → Add to `THEMES` array in `src/components/themes/theme.config.ts`
-4. **Add fonts (if needed)** → Import fonts in `src/components/themes/font.config.ts` if using custom Google Fonts
-5. **Set as default (optional)** → Update `DEFAULT_THEME` in `src/components/themes/active-theme.tsx`
+1. **Create theme CSS file** → `client/src/styles/themes/your-theme-name.css` with `[data-theme='your-theme-name']`
+2. **Import theme** → Add `@import` to `client/src/styles/theme.css`
+3. **Register theme** → Add to `THEMES` array in `client/src/components/themes/theme.config.ts`
+4. **Add fonts (if needed)** → Import fonts in `client/src/components/themes/font.config.ts` if using custom Google Fonts
+5. **Set as default (optional)** → Update `DEFAULT_THEME` in `client/src/components/themes/active-theme.tsx`
 
 See the **Step-by-Step Guide** section below for detailed instructions.
 
@@ -18,7 +18,7 @@ See the **Step-by-Step Guide** section below for detailed instructions.
 
 To make your new theme the default (so it loads automatically without the theme switcher):
 
-1. Open `src/components/themes/active-theme.tsx`
+1. Open `client/src/components/themes/active-theme.tsx`
 2. Change line 12: `const DEFAULT_THEME = 'your-theme-name';`
 3. Save and restart your dev server
 
@@ -28,7 +28,7 @@ That's it! Your theme will now be the default for all new users.
 
 ## Theme Structure
 
-All themes are located in `src/styles/themes/` directory. Each theme is a complete, self-contained CSS file that defines all design tokens for both light and dark modes.
+All themes are located in `client/src/styles/themes/` directory. Each theme is a complete, self-contained CSS file that defines all design tokens for both light and dark modes.
 
 ## File Format
 
@@ -191,10 +191,10 @@ Follow these steps in order to add a new theme to your application.
 
 ### Step 1: Create Theme CSS File
 
-Create a new file in `src/styles/themes/` with a descriptive name (use kebab-case):
+Create a new file in `client/src/styles/themes/` with a descriptive name (use kebab-case):
 
 ```bash
-src/styles/themes/your-theme-name.css
+client/src/styles/themes/your-theme-name.css
 ```
 
 **Important:** The filename should match the `data-theme` attribute value you'll use in the CSS.
@@ -244,7 +244,7 @@ Copy the structure from the "File Format" section above and fill in your color v
 
 ### Step 3: Import Theme in theme.css
 
-Add your theme import to `src/styles/theme.css`:
+Add your theme import to `client/src/styles/theme.css`:
 
 ```css
 @import './themes/your-theme-name.css';
@@ -254,7 +254,7 @@ This makes your theme available to the application.
 
 ### Step 4: Add Theme to theme.config.ts
 
-Add your theme to the `THEMES` array in `src/components/themes/theme.config.ts`:
+Add your theme to the `THEMES` array in `client/src/components/themes/theme.config.ts`:
 
 ```typescript
 export const THEMES = [
@@ -274,7 +274,7 @@ export const THEMES = [
 
 If you want to use a Google Font in your theme:
 
-**File:** `src/components/themes/font.config.ts`
+**File:** `client/src/components/themes/font.config.ts`
 
 1. **Import the font** from `next/font/google`:
 
@@ -327,7 +327,7 @@ export const fontVariables = cn(
 
 If you want your theme to be the default theme that loads when users first visit the application (without needing the theme switcher), update the default theme constant:
 
-**File:** `src/components/themes/theme.config.ts`
+**File:** `client/src/components/themes/theme.config.ts`
 
 ```typescript
 /**
@@ -357,11 +357,11 @@ export const DEFAULT_THEME = 'your-theme-name'; // Change from 'vercel' to your 
 
 When adding a new theme, you'll work with these files in this order:
 
-1. ✅ `src/styles/themes/your-theme-name.css` - Create theme file with `[data-theme]` attribute
-2. ✅ `src/styles/theme.css` - Import your theme file
-3. ✅ `src/components/themes/theme.config.ts` - Add theme to `THEMES` array
-4. ⚠️ `src/components/themes/font.config.ts` - Add fonts only if needed
-5. ⚠️ `src/components/themes/active-theme.tsx` - Set as default only if desired
+1. ✅ `client/src/styles/themes/your-theme-name.css` - Create theme file with `[data-theme]` attribute
+2. ✅ `client/src/styles/theme.css` - Import your theme file
+3. ✅ `client/src/components/themes/theme.config.ts` - Add theme to `THEMES` array
+4. ⚠️ `client/src/components/themes/font.config.ts` - Add fonts only if needed
+5. ⚠️ `client/src/components/themes/active-theme.tsx` - Set as default only if desired
 
 ## Required Tokens
 
@@ -396,7 +396,7 @@ These can be omitted if not needed:
 
 ## Example: Complete Theme
 
-See `src/styles/themes/claude.css` for a complete example with all tokens defined.
+See `client/src/styles/themes/claude.css` for a complete example with all tokens defined.
 
 ## Example: Minimal Theme
 
@@ -463,13 +463,13 @@ Most theme bugs come from a token being used for something other than its role. 
 | `--primary` | Button fills **and** link text (Clerk uses it for links too) | ≥ 3:1 on `--background` if links should be readable |
 | `--sidebar-accent` | Active nav pill (hover is the same colour at 30%) | About 1.2:1 against `--sidebar` in light mode, 1.3:1 in dark |
 
-Clerk components read these tokens through the appearance in `src/components/layout/providers.tsx` (Clerk's official shadcn theme), so a theme that passes the table above also styles Clerk correctly.
+Clerk components read these tokens through the appearance in `client/src/components/layout/providers.tsx` (Clerk's official shadcn theme), so a theme that passes the table above also styles Clerk correctly.
 
 ## Troubleshooting
 
 ### Theme Not Appearing
 
-- Check that the file is imported in `src/styles/theme.css`
+- Check that the file is imported in `client/src/styles/theme.css`
 - Verify the theme name matches in both CSS file and theme-selector.tsx
 - Ensure the file is saved and the dev server has reloaded
 
@@ -491,7 +491,7 @@ By default, the application uses the `vercel` theme. To change the default theme
 
 ### Change Default Theme Constant
 
-Edit `src/components/themes/theme.config.ts` and update the `DEFAULT_THEME` constant:
+Edit `client/src/components/themes/theme.config.ts` and update the `DEFAULT_THEME` constant:
 
 ```typescript
 /**
@@ -528,11 +528,11 @@ You only need to add fonts to `font.config.ts` if:
 - Your theme uses a Google Font that isn't already imported
 - You want to use a custom font that requires loading
 
-**Tip:** Check `src/components/themes/font.config.ts` first - many fonts may already be available!
+**Tip:** Check `client/src/components/themes/font.config.ts` first - many fonts may already be available!
 
 ### Font Loading Process
 
-1. **Import the font** in `src/components/themes/font.config.ts`:
+1. **Import the font** in `client/src/components/themes/font.config.ts`:
 
 ```typescript
 import { Roboto, Roboto_Mono } from 'next/font/google';
@@ -604,9 +604,9 @@ export const fontVariables = cn(
 
 ## Reference Files
 
-- **Complete theme example**: `src/styles/themes/claude.css`
-- **Theme aggregator**: `src/styles/theme.css`
-- **Theme selector component**: `src/components/themes/theme-selector.tsx`
-- **Theme provider**: `src/components/themes/active-theme.tsx`
-- **Theme configuration** (includes default theme): `src/components/themes/theme.config.ts`
-- **Font configuration**: `src/components/themes/font.config.ts`
+- **Complete theme example**: `client/src/styles/themes/claude.css`
+- **Theme aggregator**: `client/src/styles/theme.css`
+- **Theme selector component**: `client/src/components/themes/theme-selector.tsx`
+- **Theme provider**: `client/src/components/themes/active-theme.tsx`
+- **Theme configuration** (includes default theme): `client/src/components/themes/theme.config.ts`
+- **Font configuration**: `client/src/components/themes/font.config.ts`

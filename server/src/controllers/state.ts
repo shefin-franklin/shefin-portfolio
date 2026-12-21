@@ -1,7 +1,7 @@
 import { signal } from '../services/live.ts';
 import { z } from 'zod';
 import type { Request, RequestHandler } from 'express';
-import { state } from '../config/database.ts';
+import { state } from '../models/records.ts';
 import { schemas as states } from '../schemas/state.ts';
 const stateKeys = z.enum(['chat', 'kanban', 'notifications', 'profile', 'account', 'preferences']);
 function stateId(req: Request) {

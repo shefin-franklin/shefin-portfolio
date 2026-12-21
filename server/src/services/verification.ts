@@ -1,6 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { MongoServerError } from 'mongodb';
-import { verifications } from '../config/database.ts';
+import { verifications } from '../models/account.ts';
 import { accountKey } from './identity.ts';
 import { token } from '../utils/crypto.ts';
 import { MailDeliveryError, sendVerification, type mailtrapConfig } from './mailtrap.ts';

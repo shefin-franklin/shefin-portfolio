@@ -13,7 +13,7 @@ The server directory is a standalone Node.js service. The browser uses the Next.
 3. Enter the values below in Render. Keep secrets out of Git and the frontend.
 4. In the Render service's **Connect → Outbound** panel, copy the outbound IP ranges into Atlas Network Access. Redeploy if the first connection timed out.
 5. Open the service URL followed by /health. Expect HTTP 200 and `{"status":"ok"}` after the database indexes are ready. The root path is not a UI.
-6. In the Vercel frontend's production environment set **API_ORIGIN** to the actual Render URL, for example `https://shefin-api.onrender.com`. Omit the trailing slash and /api. Redeploy the frontend so the build and server runtime both use this value. Keep NEXT_PUBLIC_APP_URL set to the frontend origin.
+6. Keep Vercel rooted at the repository root so it can read the frontend package, `client/` and shared source. In the Vercel frontend's production environment set **API_ORIGIN** to the actual Render URL, for example `https://shefin-api.onrender.com`. Omit the trailing slash and /api. Redeploy the frontend so the build and server runtime both use this value. Keep NEXT_PUBLIC_APP_URL set to the frontend origin.
 7. From the frontend, sign up with an address listed in ADMIN_EMAILS, verify the email code and open `/admin`. Test recovery with a Mailtrap sandbox before enabling live delivery.
 
 | Render variable | Value |
@@ -51,7 +51,11 @@ Keep API tests in `tests/*.test.mjs`. They import the compiled modules from `../
 
 Shared rules, portfolio schemas and defaults live in [`src/shared/`](src/shared). Import them by relative path inside the API. The frontend consumes these modules through its own `#shared/*` mapping. Keep request handlers and database code outside this folder.
 
-The entry point in src/index.ts connects to MongoDB before listening. Routes mount controllers under /api. Middleware handles authentication and throttling. Services implement session validation, recovery, Mailtrap delivery, overview and indexed list queries. Schemas validate input and utils contains cryptographic helpers.
+[`src/index.ts`](src/index.ts) connects to MongoDB, starts scheduled jobs and listens for requests. [`src/app.ts`](src/app.ts) assembles the middleware and routers without starting the HTTP server, so integration tests can use ephemeral ports.
+
+Follow a request from [routes](src/routes) through [middleware](src/middleware) to [controllers](src/controllers). Put business operations in [services](src/services), document types and collections in [models](src/models), and database connection and index setup in [lib/mongo.ts](src/lib/mongo.ts) and [config/database.ts](src/config/database.ts). Request schemas live in [schemas](src/schemas), Express extensions in [types](src/types) and reusable helpers in [utils](src/utils).
+
+[`tests/structure.test.mjs`](tests/structure.test.mjs) checks the dependency direction. Lower layers must remain usable without importing routes or controllers.
 
 - POST /api/auth/signup, login, logout, forgot, reset and password. GET /api/auth/me returns the signed-in account.
 - GET /api/overview returns private counts for products, users and tasks.

@@ -14,10 +14,10 @@ field component, and pages use them as one-liners inside `form.AppField`.
 
 | File | What it provides |
 | --- | --- |
-| `src/lib/form-context.ts` | `createFormHookContexts` — `fieldContext`, `formContext`, `useFieldContext`, `useFieldInvalid`, `BaseFieldProps` |
-| `src/components/forms/fields/*.tsx` | 16 field components, each the exact shadcn doc anatomy for its widget |
-| `src/components/forms/submit-button.tsx` | `SubmitButton` — disables while submitting (`form.Subscribe`) |
-| `src/lib/form.ts` | `createFormHook` — exports `useAppForm` / `withForm` with everything registered |
+| `client/src/lib/form-context.ts` | `createFormHookContexts` — `fieldContext`, `formContext`, `useFieldContext`, `useFieldInvalid`, `BaseFieldProps` |
+| `client/src/components/forms/fields/*.tsx` | 16 field components, each the exact shadcn doc anatomy for its widget |
+| `client/src/components/forms/submit-button.tsx` | `SubmitButton` — disables while submitting (`form.Subscribe`) |
+| `client/src/lib/form.ts` | `createFormHook` — exports `useAppForm` / `withForm` with everything registered |
 
 ## The pattern
 

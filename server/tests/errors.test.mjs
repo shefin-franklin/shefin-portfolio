@@ -49,7 +49,7 @@ test('unavailable storage and invalid stored content are server errors, includin
   const logs = [];
   t.mock.method(console, 'error', (...args) => logs.push(args.join(' ')));
   t.mock.method(
-    (await import('../dist/services/activity.js')).activity,
+    (await import('../dist/models/activity.js')).activity,
     'insertOne',
     async () => ({})
   );

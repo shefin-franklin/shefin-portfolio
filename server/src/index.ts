@@ -1,5 +1,5 @@
 import { finishRemovals } from './services/account-removal.ts';
-import { clearGuestLinks } from './controllers/short-links.ts';
+import { clearGuestLinks } from './models/short-links.ts';
 import { seedQrProject, seedShortener } from './services/seed-projects.ts';
 import { app } from './app.ts';
 import { connect, client } from './config/database.ts';

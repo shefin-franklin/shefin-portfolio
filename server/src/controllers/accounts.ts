@@ -2,7 +2,7 @@ import type { RequestHandler, Request, Response } from 'express';
 import { removeAccount } from '../services/account-removal.ts';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
-import { accounts, type Account } from '../config/database.ts';
+import { accounts, type Account } from '../models/account.ts';
 import { assignableRoles, canManageAccount } from '../shared/workflow.ts';
 import {
   accountScope,

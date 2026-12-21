@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import { accounts, type QrKey } from '../config/database.ts';
+import { accounts, type QrKey } from '../models/account.ts';
 import { password } from '../schemas/input.ts';
 import { factorClaim } from '../services/security.ts';
 import { member } from '../services/tool-session.ts';

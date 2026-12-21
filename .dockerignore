@@ -4,6 +4,9 @@ node_modules/
 
 # Build outputs (generated during docker build)
 .next/
+client/.next/
+client/node_modules/
+client/.env*
 out/
 dist/
 build/

@@ -1,7 +1,7 @@
 import { deviceLabel } from './device.ts';
 import { SignJWT, jwtVerify } from 'jose';
 import type { Request, Response } from 'express';
-import { accounts, sessions, type Account } from '../config/database.ts';
+import { accounts, sessions, type Account } from '../models/account.ts';
 import { digest, token } from '../utils/crypto.ts';
 import { isAdmin } from '../shared/workflow.ts';
 import { teamRole, address, sessionCookie } from './identity.ts';

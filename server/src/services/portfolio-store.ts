@@ -2,9 +2,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { pagePath } from '../shared/page-head.ts';
 import { publicDates, type PageDates } from './public-dates.ts';
 import { publicPage, type PublicView, type PublicPage } from '../shared/public-page.ts';
+import { publishedEntries } from './published-entries.ts';
 import { signal } from './live.ts';
 import { MongoServerError } from 'mongodb';
-import { db } from '../config/database.ts';
+import { db } from '../lib/mongo.ts';
 import { initial } from '../shared/portfolio-defaults.ts';
 import { portfolioSchema, type Portfolio } from '../shared/portfolio-schema.ts';
 import type { ReviewData, Submission } from '../shared/workflow.ts';
@@ -87,12 +88,8 @@ function publishedAt(site: Portfolio, window?: Window) {
   return {
     ...site,
     maintenance: maintenanceAt(site.maintenance, window, now),
-    projects: site.projects.filter(
-      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= now)
-    ),
-    blog: site.blog.filter(
-      (item) => item.published && (!item.publishAt || Date.parse(item.publishAt) <= now)
-    )
+    projects: publishedEntries(site.projects, now),
+    blog: publishedEntries(site.blog, now)
   };
 }
 

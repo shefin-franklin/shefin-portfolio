@@ -1,95 +1,10 @@
-import { MongoClient, type Document } from 'mongodb';
-export type QrKey = {
-  id: string;
-  name: string;
-  scope: 'images' | 'manage';
-  hash: string;
-  version: string;
-  created: Date;
-  expires: Date;
-};
+import { accounts, sessions, verifications } from '../models/account.ts';
+import { client, db } from '../lib/mongo.ts';
 
-export interface Account {
-  qrKeys?: QrKey[];
-  providers?: Partial<Record<'google' | 'github', string>>;
-  socialOnly?: boolean;
-  newsletter?: boolean;
-  personal?: { bio: string; website: string; photo: string };
-  profileVersion?: number;
-  factor?: { secret: string; last: number; recovery: string[] };
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  // Older documents may still carry retired role strings. Only assignedRole interprets them.
-  access?: string;
-  grantedBy?: string;
+// Entry point for database setup and integration test fixtures.
+export { accounts, sessions, client, db };
+export { ping } from '../lib/mongo.ts';
 
-  email: string;
-  createdAt?: Date;
-  lastLogin?: Date;
-  setup?: { hash: string; until: Date; email: string };
-  invited?: boolean;
-  appId?: string;
-  suspended?: boolean;
-  _id: string;
-  name: string;
-  owner: string;
-  emailVerifiedAt?: Date;
-  approval?: { by: string; at: Date };
-  version: string;
-  salt: string;
-  hash: string;
-  resetRequest?: string;
-  reset?: string;
-  until?: Date;
-}
-declare global {
-  namespace Express {
-    interface Request {
-      account: Account;
-      dataOwner: string;
-      application?: { id: string; name: string };
-    }
-  }
-}
-const uri = process.env.MONGODB_URI;
-if (!uri && process.env.NODE_ENV === 'production') throw Error('MONGODB_URI required');
-export const client = new MongoClient(uri || 'mongodb://127.0.0.1:27017/dashboard', {
-  serverSelectionTimeoutMS: 10000
-});
-export const db = client.db();
-export const accounts = db.collection<Account>('accounts');
-export const verifications = db.collection<{
-  _id: string;
-  nonce: string;
-  signature: string;
-  remaining: number;
-  resendAt: Date;
-  expires: Date;
-}>('signup_codes');
-export const sessions = db.collection<{
-  owner?: string; // Older sessions predate live device updates.
-  device?: string; // Legacy user agent
-  deviceLabel?: string;
-  started?: Date;
-  appId?: string;
-  _id: string;
-  email: string;
-  version: string;
-  expires: Date;
-}>('sessions');
-export const accessSettings = db.collection<{ _id: string; inviteOnly: boolean }>(
-  'access_settings'
-);
-export const state = db.collection<{ _id: string; value: Document }>('state');
-// Concurrent health probes share one bounded round trip. An outage must
-// never leave a rejected promise cached after the database recovers.
-let probe: Promise<Document> | undefined;
-export function ping() {
-  return (probe ??= db.command({ ping: 1 }, { timeoutMS: 2500 }).finally(() => {
-    probe = undefined;
-  }));
-}
 export async function connect() {
   await client.connect();
   // Preserve legacy document IDs and session joins when an email changes.

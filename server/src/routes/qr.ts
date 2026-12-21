@@ -4,7 +4,7 @@ import { sharedLimit } from '../middleware/shared-limit.ts';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { requireAccount } from '../middleware/auth.ts';
-import { toolSession } from '../services/tool-session.ts';
+import { toolSession } from '../controllers/workspace.ts';
 import { sessionCookie } from '../services/identity.ts';
 import {
   pauseCode,

@@ -457,6 +457,24 @@ test('accounts, private records, preferences and session revocation', async (t) 
     assert.equal((await request('overview', 'GET', undefined, other.cookie)).body[resource], 0);
     const list = await request(resource + '?search=blu&limit=1', 'GET', undefined, session.cookie);
     assert.equal(list.body[resource][0].id, id);
+    const filters =
+      resource === 'products'
+        ? 'categories=Other,%20Electronics&roles=Unknown'
+        : 'roles=Other.%20Developer&categories=Unknown';
+    const filtered = await request(
+      resource + '?search=%20blu%20&' + filters,
+      'GET',
+      undefined,
+      session.cookie
+    );
+    assert.equal(filtered.body[resource][0].id, id);
+    const empty = await request(
+      resource + '?roles=Unknown&categories=Unknown',
+      'GET',
+      undefined,
+      session.cookie
+    );
+    assert.deepEqual(empty.body[resource], []);
     assert.equal(
       (await request(resource, 'GET', undefined, other.cookie)).body[resource].length,
       0

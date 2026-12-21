@@ -3,14 +3,14 @@ import {
   requireDeletableUser,
   sendDeletionCode
 } from '../controllers/account-deletion.ts';
-import { workspace } from '../controllers/workspace.ts';
+import { toolSession, workspace } from '../controllers/workspace.ts';
 import { sharedLimit } from '../middleware/shared-limit.ts';
-import { watchRegistration, watchIdentity } from '../services/live.ts';
+import { watchRegistration, watchIdentity } from '../controllers/live.ts';
 import { rateLimit } from 'express-rate-limit';
 import * as oauth from '../controllers/oauth.ts';
 import { Router } from 'express';
 import { me, profile } from '../controllers/profile.ts';
-import { devices, configureFactor } from '../services/security.ts';
+import { devices, configureFactor } from '../controllers/security.ts';
 import * as auth from '../controllers/auth.ts';
 import {
   throttle,
@@ -21,7 +21,6 @@ import {
   signupLimit
 } from '../middleware/limits.ts';
 import { sessionCookie } from '../services/identity.ts';
-import { toolSession } from '../services/tool-session.ts';
 import { requireAccount } from '../middleware/auth.ts';
 export const authRoutes = Router();
 // Rate-limit each stage separately so that completing a sign-in does not

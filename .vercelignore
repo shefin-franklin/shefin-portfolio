@@ -1,2 +1,6 @@
 # Exclude cleanup/reference files from Vercel build
 __CLEANUP__
+client/.next
+client/node_modules
+server/dist
+server/node_modules

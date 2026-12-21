@@ -1,10 +1,10 @@
-import { db, state } from '../config/database.ts';
+import { records, state } from '../models/records.ts';
 import type { schemas } from '../schemas/state.ts';
 import type { z } from 'zod';
 export async function overview(owner: string) {
   const [products, users, board] = await Promise.all([
-    db.collection('products').countDocuments({ owner }),
-    db.collection('users').countDocuments({ owner }),
+    records.products.countDocuments({ owner }),
+    records.users.countDocuments({ owner }),
     state.findOne<{ value: z.infer<typeof schemas.kanban> }>(
       { _id: owner + ':kanban' },
       { projection: { 'value.columns': 1 } }

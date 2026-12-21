@@ -48,7 +48,7 @@ The project follows a feature-based folder structure designed for scalability in
 - Server-side prefetching with `HydrationBoundary` + `dehydrate`
 - Client-side `useQuery` + nuqs `shallow: true` for tables (no RSC round-trips on pagination/filter)
 - `useMutation` for writes; the component invalidates in `onSettled`
-- Query client in `src/lib/query-client.ts` (mirrors TanStack's official Next.js example)
+- Query client in `client/src/lib/query-client.ts` (mirrors TanStack's official Next.js example)
 
 ### Data & APIs
 
@@ -56,9 +56,9 @@ The project follows a feature-based folder structure designed for scalability in
 - TanStack React Query for data fetching and mutations
 - Recharts for analytics/charts
 - API layer per feature (`api/types.ts`, `api/data.ts` on the server, `api/service.ts` in the browser, `api/queries.ts`)
-- Route handlers at `src/app/api/` are the browser's API; they call the feature's `data.ts`
-- Mock data in `src/constants/mock-api*.ts` (default, used only by `data.ts`)
-- API client utility in `src/lib/api-client.ts` (browser `fetch` wrapper for `/api/*`)
+- Route handlers at `client/src/app/api/` are the browser's API; they call the feature's `data.ts`
+- Mock data in `client/src/constants/mock-api*.ts` (default, used only by `data.ts`)
+- API client utility in `client/src/lib/api-client.ts` (browser `fetch` wrapper for `/api/*`)
 
 ### Development Tools
 
@@ -72,73 +72,35 @@ The project follows a feature-based folder structure designed for scalability in
 ## Project Structure
 
 ```
-/src
-├── app/                    # Next.js App Router
-│   ├── dashboard/         # Dashboard routes
-│   │   ├── overview/      # Parallel routes (@area_stats, @bar_stats, etc.)
-│   │   ├── product/       # Product management pages
-│   │   ├── kanban/        # Kanban board page
-│   │   ├── chat/          # Messaging page
-│   │   ├── ai-chat/       # AI chat streaming demo
-│   │   ├── notifications/ # Notifications page
-│   │   ├── settings/      # Settings: profile, account, appearance, notifications
-│   ├── api/               # API routes (if any)
-│   ├── layout.tsx         # Root layout with providers
-│   ├── page.tsx           # Landing page
-│   ├── global-error.tsx   # Global error boundary
-│   └── not-found.tsx      # 404 page
-│
-├── components/
-│   ├── ui/                # shadcn/ui components (50+ components)
-│   ├── layout/            # Layout components (sidebar, header, etc.)
-│   ├── forms/             # Field components (shadcn TanStack Form anatomy) + demos
-│   ├── themes/            # Theme system components
-│   ├── kbar/              # Command+K search bar
-│   ├── icons.tsx          # Icon registry
-│   └── ...
-│
-├── features/              # Feature-based modules
-│   ├── overview/          # Dashboard analytics
-│   ├── products/          # Product management (React Query + nuqs)
-│   │   ├── api/
-│   │   │   ├── types.ts   # Type contract (response shapes, filters, payloads)
-│   │   │   ├── data.ts    # Server-only data access (swap for your backend)
-│   │   │   ├── service.ts # Browser calls to /api/products
-│   │   │   └── queries.ts # entityQueries (reads) + entityMutations (writes)
-│   │   ├── components/    # Listing, form, table components
-│   │   ├── schemas/       # Zod schemas
-│   │   └── constants/     # Filter options
-│   ├── users/             # User management (React Query + nuqs)
-│   │   ├── api/           # Same pattern: types.ts, data.ts, service.ts, queries.ts
-│   │   └── components/    # Listing, table components
-│   ├── react-query-demo/  # React Query showcase (Pokemon API)
-│   ├── kanban/            # Kanban board with dnd-kit
-│   ├── chat/              # Messaging UI (conversations, bubbles, composer)
-│   ├── ai-chat/           # Scripted useChat streaming demo
-│   ├── notifications/     # Notification center & store
-│   ├── settings/          # Settings forms (demo data, no backend)
-│
-├── config/                # Configuration files
-│   ├── nav-config.ts      # Navigation with RBAC
-│   └── ...
-│
-├── hooks/                 # Custom React hooks
-│   ├── use-nav.ts         # RBAC navigation filtering
-│   ├── use-data-table.ts  # Data table state
-│   └── ...
-│
-├── lib/                   # Utility functions
-│   ├── utils.ts           # cn() and formatters
-│   ├── searchparams.ts    # Search param utilities
-│   └── ...
-│
-├── types/                 # TypeScript type definitions
-│   └── index.ts           # Core types (NavItem, etc.)
-│
-└── styles/                # Global styles
-    ├── globals.css        # Tailwind imports + view transitions
-    ├── theme.css          # Theme imports
-    └── themes/            # Individual theme files
+/client
+├── public/                 # Static assets
+├── tests/                  # Web and repository checks
+└── src/
+    ├── app/                # Next.js routes, metadata and layouts
+    ├── components/         # UI primitives, themes, icons and shared forms
+    ├── features/           # Portfolio, admin, accounts, QR and short links
+    ├── config/             # Navigation and site configuration
+    ├── hooks/              # React hooks shared across features
+    ├── lib/                # HTTP, data tables, forms and formatting
+    ├── types/              # Shared web types
+    └── styles/             # Tailwind imports and themes
+
+/server
+├── tests/                  # API integration tests and dependency checks
+└── src/
+    ├── app.ts              # Express middleware and router composition
+    ├── index.ts            # Startup, background jobs and shutdown
+    ├── routes/             # Endpoint registration
+    ├── controllers/        # HTTP request handlers
+    ├── middleware/         # Access, limits, errors, audit and change signals
+    ├── services/           # Workflows and external integrations
+    ├── models/             # MongoDB collections
+    ├── config/             # Environment and database setup
+    ├── lib/                # Infrastructure clients
+    ├── schemas/            # API validation
+    ├── shared/             # Client-safe rules imported through #shared/*
+    ├── types/              # Express request extensions
+    └── utils/              # Reusable helpers
 
 /docs                      # Documentation
 │   └── themes.md          # Theme customization guide
@@ -158,7 +120,8 @@ Dockerfile.bun             # Bun production Dockerfile
 
 ```bash
 # Install dependencies
-bun install
+bun install --frozen-lockfile
+npm --prefix server ci
 
 # Development server
 bun run dev          # Starts at http://localhost:3000
@@ -185,12 +148,12 @@ bun run format:check    # Check formatting
 bun run prepare      # Install Husky hooks
 ```
 
-`lint:deprecated` skips `src/components/ui/**`, `src/components/data-table/**` and `src/hooks/use-data-table.ts`: those are kept identical to upstream shadcn/DiceUI and pick up fixes when re-pulled from their registries (today `ui/chart.tsx` still uses Recharts' deprecated `verticalAlign` and `use-data-table.ts` uses nuqs' deprecated `throttleMs`, both exactly as upstream).
+`lint:deprecated` skips `client/src/components/ui/**`, `client/src/components/data-table/**` and `client/src/hooks/use-data-table.ts`: those are kept identical to upstream shadcn/DiceUI and pick up fixes when re-pulled from their registries (today `ui/chart.tsx` still uses Recharts' deprecated `verticalAlign` and `use-data-table.ts` uses nuqs' deprecated `throttleMs`, both exactly as upstream).
 
 `bun run lint` also runs two design-system rules from [`@shadcn/lint`](https://github.com/shadcn-ui/lint) (an Oxlint JS plugin, configured in `.oxlintrc.json`). After changing UI code, run `bun run lint` and fix every error:
 
-- `shadcn/no-raw-colors`: no raw palette colors like `bg-sky-500`. Use theme tokens (`bg-primary`, `text-muted-foreground`, `bg-chart-1`...) so every theme in `src/styles/themes/` applies. For a new color, declare `--color-<name>` in the theme instead.
-- `shadcn/no-unknown-classes`: flags classes Tailwind can't generate (typos, undefined utilities or variants). Define custom utilities with `@utility` in `src/styles/globals.css`.
+- `shadcn/no-raw-colors`: no raw palette colors like `bg-sky-500`. Use theme tokens (`bg-primary`, `text-muted-foreground`, `bg-chart-1`...) so every theme in `client/src/styles/themes/` applies. For a new color, declare `--color-<name>` in the theme instead.
+- `shadcn/no-unknown-classes`: flags classes Tailwind can't generate (typos, undefined utilities or variants). Define custom utilities with `@utility` in `client/src/styles/globals.css`.
 
 For an intentional exception, disable the rule next to the code and give a reason, e.g. `/* oxlint-disable shadcn/no-raw-colors -- reason */` (see `ui/file-preview.tsx`). Stricter rules such as `shadcn/no-restyle` (blocks restyling components through `className`) are available but not enabled. See the [rules list](https://github.com/shadcn-ui/lint#rules).
 
@@ -267,16 +230,16 @@ The project uses a sophisticated multi-theme system with 10 built-in themes:
 
 ### Theme Files
 
-- CSS files: `src/styles/themes/{theme-name}.css`
-- Theme registry: `src/components/themes/theme.config.ts`
-- Font config: `src/components/themes/font.config.ts`
-- Active theme provider: `src/components/themes/active-theme.tsx`
+- CSS files: `client/src/styles/themes/{theme-name}.css`
+- Theme registry: `client/src/components/themes/theme.config.ts`
+- Font config: `client/src/components/themes/font.config.ts`
+- Active theme provider: `client/src/components/themes/active-theme.tsx`
 
 ### Adding a New Theme
 
-1. Create `src/styles/themes/your-theme.css` with `[data-theme='your-theme']` selector
-2. Import in `src/styles/theme.css`
-3. Add to `THEMES` array in `src/components/themes/theme.config.ts`
+1. Create `client/src/styles/themes/your-theme.css` with `[data-theme='your-theme']` selector
+2. Import in `client/src/styles/theme.css`
+3. Add to `THEMES` array in `client/src/components/themes/theme.config.ts`
 4. (Optional) Add fonts in `font.config.ts`
 5. (Optional) Set as default in `theme.config.ts`
 
@@ -288,7 +251,7 @@ See `docs/themes.md` for detailed theming guide.
 
 ### Navigation Configuration
 
-Navigation is organized into groups in `src/config/nav-config.ts`:
+Navigation is organized into groups in `client/src/config/nav-config.ts`:
 
 ```typescript
 import { NavGroup } from '@/types';
@@ -325,12 +288,12 @@ export const navGroups: NavGroup[] = [
 Each feature has a four-file API layer, plus route handlers:
 
 ```
-src/features/<name>/api/
+client/src/features/<name>/api/
   types.ts      ← Type contract (response shapes, filters, payloads)
   data.ts       ← Server-only data access (the ONE file to swap for your backend)
   service.ts    ← Browser calls to this app's route handlers (/api/<name>)
   queries.ts    ← entityQueries (keys + queryOptions) and entityMutations (mutationOptions)
-src/app/api/<name>/route.ts   ← Route handlers: check auth, call data.ts
+client/src/app/api/<name>/route.ts   ← Route handlers: check auth, call data.ts
 ```
 
 Requests flow like this:
@@ -369,7 +332,7 @@ void queryClient
 
 | Backend                                      | `data.ts` body                                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Mock** (default)                           | Calls the in-memory stores in `src/constants/mock-api*.ts`                                             |
+| **Mock** (default)                           | Calls the in-memory stores in `client/src/constants/mock-api*.ts`                                             |
 | **ORM** (Prisma/Drizzle/Supabase)            | `return db.query.products.findMany({ ... })`                                                           |
 | **External API with a token** (Laravel/Go/…) | `fetch` your backend with an `Authorization: Bearer <token>` header (example in the `data.ts` header comment) |
 
@@ -488,8 +451,8 @@ Tables use TanStack Table v9 (DiceUI data table) with React Query:
 
 - Query options in `features/*/api/queries.ts`
 - Column definitions in `features/*/components/*-tables/columns.tsx`, typed `ColumnDef<DataTableFeatures, T>[]`
-- Table component in `src/components/data-table/data-table.tsx`
-- Feature set + `DataTableFeatures` type in `src/lib/data-table-features.ts`; URL parsers in `src/lib/data-table-parsers.ts`
+- Table component in `client/src/components/data-table/data-table.tsx`
+- Feature set + `DataTableFeatures` type in `client/src/lib/data-table/features.ts`; URL parsers in `client/src/lib/data-table/parsers.ts`
 - Column pinning via `initialState.columnPinning` (`{ start: [], end: ['actions'] }`) in `useDataTable`
 
 ---
@@ -500,9 +463,9 @@ Tables use TanStack Table v9 (DiceUI data table) with React Query:
 
 Sentry is configured for both client and server:
 
-- Client config: `src/instrumentation-client.ts`
-- Server config: `src/instrumentation.ts`
-- Global error: `src/app/global-error.tsx`
+- Client config: `client/src/instrumentation-client.ts`
+- Server config: `client/src/instrumentation.ts`
+- Global error: `client/src/app/global-error.tsx`
 
 To disable Sentry in development:
 
@@ -516,7 +479,7 @@ NEXT_PUBLIC_SENTRY_DISABLED="true"
 - `app/error.tsx` / `app/dashboard/error.tsx` - Page errors; the dashboard one keeps the sidebar and header, shows the error digest and retries with `router.refresh()` + `reset()`
 - `app/not-found.tsx` / `app/dashboard/not-found.tsx` - 404s; `app/dashboard/[...rest]` sends unknown dashboard URLs to the in-shell 404
 - Parallel route `error.tsx` files for specific sections
-- Full-page states (404, 500, 403, maintenance) are presets in `src/components/status-states.tsx` on top of `StatusPage`; empty lists use shadcn's `Empty` (`src/components/ui/empty.tsx`). All of them are on `/dashboard/elements/states`
+- Full-page states (404, 500, 403, maintenance) are presets in `client/src/components/status-states.tsx` on top of `StatusPage`; empty lists use shadcn's `Empty` (`client/src/components/ui/empty.tsx`). All of them are on `/dashboard/elements/states`
 
 ---
 
@@ -563,7 +526,7 @@ Production-ready Dockerfiles are included:
 - `Dockerfile` — Node.js-based
 - `Dockerfile.bun` — Bun-based
 
-Both use `output: 'standalone'` in `next.config.ts`. Pass `NEXT_PUBLIC_*` vars as `--build-arg` at build time, and runtime secrets via `-e` at run time.
+Both use `output: 'standalone'` in `client/next.config.ts`. Pass `NEXT_PUBLIC_*` vars as `--build-arg` at build time, and runtime secrets via `-e` at run time.
 
 ### Build Considerations
 
@@ -608,7 +571,7 @@ After cleanup, delete `scripts/cleanup.js` and `scripts/cleanup-templates/` — 
 
 ## Icon System
 
-**All icons come from a single source: `src/components/icons.tsx`.**
+**All icons come from a single source: `client/src/components/icons.tsx`.**
 
 The project uses `@tabler/icons-react` as the sole icon package. Every icon is re-exported through a centralized `Icons` object — **never import directly from `@tabler/icons-react` or any other icon package**.
 
@@ -627,12 +590,12 @@ icon={Icons.check}
 
 ### Adding a New Icon
 
-1. Import the tabler icon in `src/components/icons.tsx`
+1. Import the tabler icon in `client/src/components/icons.tsx`
 2. Add a semantic key to the `Icons` object
 3. Use `Icons.yourKey` everywhere — never the raw import
 
 ```tsx
-// In src/components/icons.tsx
+// In client/src/components/icons.tsx
 import { IconNewIcon } from '@tabler/icons-react';
 
 export const Icons = {
@@ -673,19 +636,19 @@ Browse all available icons at `/dashboard/elements/icons` — a searchable grid 
 
 ### Adding a New Feature (End-to-End)
 
-1. Create `src/features/<name>/api/types.ts` — response types, filter types, mutation payloads
-2. Create `src/features/<name>/api/data.ts`: `import 'server-only'` + data access functions (mock by default)
-3. Create route handlers in `src/app/api/<name>/` (`route.ts`, `[id]/route.ts`): check auth, call `data.ts`
-4. Create `src/features/<name>/api/service.ts`: browser calls to `/api/<name>` via `apiClient`
-5. Create `src/features/<name>/api/queries.ts`: `<name>Queries` (keys + `queryOptions`) and `<name>Mutations` (`mutationOptions`, `mutationFn` only)
-6. Create page route: `src/app/dashboard/<name>/page.tsx` (prefetch with the `data.ts` function as `queryFn`)
-7. Create feature components in `src/features/<name>/components/`
-8. Add navigation item in `src/config/nav-config.ts`
-9. (Optional) Register new icon in `src/components/icons.tsx`
+1. Create `client/src/features/<name>/api/types.ts` — response types, filter types, mutation payloads
+2. Create `client/src/features/<name>/api/data.ts`: `import 'server-only'` + data access functions (mock by default)
+3. Create route handlers in `client/src/app/api/<name>/` (`route.ts`, `[id]/route.ts`): check auth, call `data.ts`
+4. Create `client/src/features/<name>/api/service.ts`: browser calls to `/api/<name>` via `apiClient`
+5. Create `client/src/features/<name>/api/queries.ts`: `<name>Queries` (keys + `queryOptions`) and `<name>Mutations` (`mutationOptions`, `mutationFn` only)
+6. Create page route: `client/src/app/dashboard/<name>/page.tsx` (prefetch with the `data.ts` function as `queryFn`)
+7. Create feature components in `client/src/features/<name>/components/`
+8. Add navigation item in `client/src/config/nav-config.ts`
+9. (Optional) Register new icon in `client/src/components/icons.tsx`
 
 ### Adding a New API Route
 
-1. Create: `src/app/api/my-route/route.ts`
+1. Create: `client/src/app/api/my-route/route.ts`
 2. Export HTTP method handlers: `GET`, `POST`, etc.
 3. Check auth, then call a server-only `data.ts` function; keep data access out of the handler
 
@@ -730,13 +693,13 @@ See "Theming System" section above or `docs/themes.md`.
 ## Notes for AI Agents
 
 1. **Always use `cn()` for className merging** - never concatenate strings manually
-2. **Respect the feature-based structure** - put new feature code in `src/features/`
+2. **Respect the feature-based structure** - put new feature code in `client/src/features/`
 3. **Server components by default** - only add `'use client'` when using browser APIs or React hooks
 4. **Type safety first** - avoid `any`, prefer explicit types
 5. **Follow existing patterns** - look at similar components before creating new ones
 6. **Environment variables** - prefix with `NEXT_PUBLIC_` for client-side access
-7. **shadcn components** - don't modify files in `src/components/ui/` directly; extend them instead
-8. **Icons** - NEVER import icons directly from `@tabler/icons-react` or any other icon package. All icons must be registered in `src/components/icons.tsx` and imported as `import { Icons } from '@/components/icons'`. To add a new icon: add the tabler import to `icons.tsx`, add a semantic key to the `Icons` object, then use `Icons.keyName` in your component.
+7. **shadcn components** - don't modify files in `client/src/components/ui/` directly; extend them instead
+8. **Icons** - NEVER import icons directly from `@tabler/icons-react` or any other icon package. All icons must be registered in `client/src/components/icons.tsx` and imported as `import { Icons } from '@/components/icons'`. To add a new icon: add the tabler import to `icons.tsx`, add a semantic key to the `Icons` object, then use `Icons.keyName` in your component.
 9. **Page headers** - Always use `PageContainer` props (`pageTitle`, `pageDescription`, `pageHeaderAction`) for page headers. Never import `<Heading>` manually in pages — `PageContainer` handles that internally.
 10. **Forms** - Use `useAppForm` from `@/lib/form` with `form.AppField` rendering the shared field components (`field.TextField`, `field.SelectField`, …) from `@/components/forms/fields`. Each component follows the official shadcn TanStack Form anatomy; drop down to raw `form.Field` render props for one-off custom fields. Never use `useState` inside a render prop — extract stateful controls into components.
 11. **Button loading** - Use `<Button isLoading={isPending}>` for loading states. Uses CSS Grid overlap trick for zero layout shift. When `isLoading` is not passed, button behaves as default shadcn. `SubmitButton` in forms handles this automatically via form `isSubmitting` state.
