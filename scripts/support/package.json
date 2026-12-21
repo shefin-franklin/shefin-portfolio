@@ -1,0 +1,11 @@
+{
+  "name": "portfolio-intent-training",
+  "private": true,
+  "scripts": {
+    "train": "node train.mjs"
+  },
+  "devDependencies": {
+    "@tensorflow/tfjs-core": "4.22.0",
+    "@tensorflow/tfjs-backend-cpu": "4.22.0"
+  }
+}

@@ -14,9 +14,17 @@ import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 const Panel = dynamic(() => import('./panel'), { ssr: false });
 
 type Settings = Portfolio['support'];
-export function Support({ path, settings }: { path: string; settings?: Settings }) {
+export function Support({
+  path,
+  settings
+}: {
+  path: string;
+  settings?: Settings & { revision: number };
+}) {
   if (!settings) return <StandaloneSupport path={path} />;
-  return settings.enabled ? <Widget path={path} ai={settings.ai} /> : null;
+  return settings.enabled ? (
+    <Widget path={path} ai={settings.ai} revision={settings.revision} />
+  ) : null;
 }
 
 // Account pages and the API guide don't have a portfolio snapshot. Subscribe
@@ -52,12 +60,12 @@ function StandaloneSupport({ path }: { path: string }) {
   return (
     <>
       <LivePortfolio revision={settings.revision} onRevision={refresh} />
-      {settings.enabled && <Widget path={path} ai={settings.ai} />}
+      {settings.enabled && <Widget path={path} ai={settings.ai} revision={settings.revision} />}
     </>
   );
 }
 
-function Widget({ path, ai }: { path: string; ai: boolean }) {
+function Widget({ path, ai, revision }: { path: string; ai: boolean; revision: number }) {
   const [opened, setOpened] = useState(false);
   const [open, setOpen] = useState(false);
   return (
@@ -78,7 +86,9 @@ function Widget({ path, ai }: { path: string; ai: boolean }) {
         <Icons.chat className='size-5' aria-hidden />
         <span className='hidden sm:inline'>Support</span>
       </DialogTrigger>
-      {opened && <Panel ai={ai} path={path} open={open} close={() => setOpen(false)} />}
+      {opened && (
+        <Panel revision={revision} ai={ai} path={path} open={open} close={() => setOpen(false)} />
+      )}
     </Dialog>
   );
 }

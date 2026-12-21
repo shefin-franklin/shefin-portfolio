@@ -32,19 +32,20 @@ export default function PrivacyPolicy() {
       </p>
       <h2>Support chat</h2>
       <p>
-        Choosing a topic or using the send arrow matches questions to help in your browser. Chat
-        keeps up to 20 recent questions and answers in memory on the current page. Closing the chat
-        keeps them available until you clear the conversation or reload the page. Choosing Message
-        support opens the contact form. Only the details you submit in that form go to the inbox. We
-        don’t attach the conversation. Please leave out passwords, access codes, API keys and
-        private links.
+        Opening chat loads a public list of profile details, projects and posts from this site. A
+        small model in your browser matches questions to that list and the support guides. Local
+        questions stay on your device and aren’t used for training. Chat keeps up to 20 recent
+        questions and answers in memory on the current page. Closing the chat keeps them available
+        until you clear the conversation or reload the page. Choosing Message support opens the
+        contact form. Only the details you submit in that form go to the inbox. We don’t attach the
+        conversation. Please leave out passwords, access codes, API keys and private links.
       </p>
       <p>
-        When enabled, Ask AI sends only the question you choose to submit and a topic label through
-        our API to a configured model server. This may be a third-party provider with its own data
-        retention policy. We don’t save AI conversations in the portfolio database. AI replies can
-        be inaccurate. Never include personal details or secrets. You can always use local help
-        without submitting a question to AI.
+        When enabled, Ask AI may send only the question you choose to submit and a topic label
+        through our API to a configured model server. This may be a third-party provider with its
+        own data retention policy. We don’t save AI conversations in the portfolio database. AI
+        replies can be inaccurate. Never include personal details or secrets. You can always use
+        local help without submitting a question to AI.
       </p>
       <h2>Short links</h2>
       <p>

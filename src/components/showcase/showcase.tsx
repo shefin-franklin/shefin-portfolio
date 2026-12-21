@@ -57,7 +57,11 @@ export function Showcase({
   support,
   iconClassName,
   github
-}: { children: ReactNode; support?: Portfolio['support']; iconClassName?: string } & (
+}: {
+  children: ReactNode;
+  support?: Portfolio['support'] & { revision: number };
+  iconClassName?: string;
+} & (
   | { auth: true; name?: never; github?: never }
   | ({ auth?: false } & Pick<Portfolio, 'name' | 'github'>)
 )) {

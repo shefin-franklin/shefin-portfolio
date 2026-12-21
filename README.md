@@ -90,13 +90,27 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 
 Open **Support** in the bottom-right corner of the portfolio, QR tools, URL shortener or main account pages. On small screens, tap the chat icon. Select a topic, press Enter or use the send arrow for immediate local help. The chat loads on demand and keeps up to 20 exchanges in page memory. Clear the conversation or reload to start over.
 
+The portfolio assistant answers questions about Shefin’s public bio, education and profiles. It ranks projects and blog posts by title, tags and summary, then links to the published pages. Ask “Which projects use MongoDB?” or “Find blog posts about design”, then “What about React?” or “Show more”. The tech stack reflects project tags. The assistant uses the same public discovery index as the site, excluding drafts and scheduled entries until publication. A portfolio revision refreshes the index in an open chat.
+
 Owners and admins can open **Admin → Edit portfolio → Support chatbot** at `/admin`. The first switch shows or hides the widget across open pages. Turning it off also turns off **AI replies**. Turning it back on starts with local help. Neither switch publishes unsaved profile edits. Existing installations start with chat on and AI off.
 
-- **Ask AI** is available only when configured and enabled. Type a question and choose this button to send just that question and one previous topic label to the model through the API. Each request is optional. The model also receives the [public help guide](server/src/shared/support.ts). Links come from the guide. Sensitive topics such as password resets always use the approved wording.
+- **Ask AI** is available only when configured and enabled. Recognized portfolio lookups stay local. For other help, type a question and choose this button to send just that question and one previous topic label to the model through the API. Each request is optional. The model also receives the [public help guide](server/src/shared/support.ts). Links come from the guide. Sensitive topics such as password resets always use the approved wording.
 - **Message support** opens the same enquiry form as **Get in touch**. Only the submitted name, email and message go to `POST /api/contact`. Owners and admins can reply from **Site settings → Inbox** using the existing mail configuration. Chat history is never attached.
-- **Local help** uses [topic rules](src/features/support/answers.ts) and needs no model or API key. It also handles cancelled, failed and rate-limited AI requests. Update the rules alongside the guide and run `node --test tests/support.test.mjs`.
+- **Local help** combines the built-in classifier with [topic rules](src/features/support/answers.ts) and needs no external service or API key. It also handles cancelled, failed and rate-limited AI requests. Update the rules alongside the guide and run `node --test tests/support.test.mjs`.
 
-### Choosing a model
+### Local intent model
+
+The browser uses a small classifier trained with Google’s open-source TensorFlow.js. No Google account, hosted inference service or API key is needed for local chat. The classifier selects the type of answer. It does not generate biographical details. New portfolio content is picked up automatically without retraining.
+
+To change the question examples, edit [the training script](scripts/support/train.mjs). The CPU trainer runs separately from the application. Only the [learned weights](src/features/support/intent.json) ship with the chat panel. Examples are hand-written and training never reads visitor messages.
+
+```sh
+npm --prefix scripts/support ci
+npm --prefix scripts/support run train
+node --test tests/support.test.mjs
+```
+
+### Choosing an optional hosted model
 
 The API uses the OpenAI-compatible Chat Completions protocol with JSON object output. These are deployment options based on model size and instruction tuning. Check latency, answer quality and licensing for your deployment. The table does not report benchmark results.
 

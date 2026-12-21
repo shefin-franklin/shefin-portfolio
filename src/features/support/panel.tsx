@@ -15,10 +15,26 @@ import {
   suggestions,
   type Topic
 } from './answers';
+import { labels, portfolioQuery, type Search, type Subject } from './portfolio';
+import { PortfolioReply, useDirectory } from './portfolio-reply';
 import s from './support.module.css';
 
-type Turn = { id: number; question: string; topic: Topic; aiAnswer?: string; notice?: string };
-const shortcuts = { qr: Icons.qrCode, links: Icons.link, account: Icons.user, api: Icons.code };
+type Turn = {
+  search?: Search;
+  id: number;
+  question: string;
+  topic: Topic;
+  aiAnswer?: string;
+  notice?: string;
+};
+const portfolioShortcuts = {
+  about: Icons.user,
+  projects: Icons.workspace,
+  blog: Icons.post,
+  skills: Icons.galleryVerticalEnd
+};
+const subjects: Subject[] = ['about', 'education', 'skills', 'projects', 'blog', 'profiles'];
+const shortcuts = { qr: Icons.qrCode, links: Icons.link, account: Icons.account, api: Icons.code };
 
 function Reply({ turn, close, path }: { turn: Turn; close: () => void; path: string }) {
   const { answer, label, href } = guide(turn.topic);
@@ -42,11 +58,13 @@ function Reply({ turn, close, path }: { turn: Turn; close: () => void; path: str
 
 export default function Panel({
   path,
+  revision,
   ai,
   open,
   close
 }: {
   path: string;
+  revision: number;
   ai: boolean;
   open: boolean;
   close: () => void;
@@ -56,6 +74,9 @@ export default function Panel({
   const [contact, setContact] = useState(false);
   const { form, pending } = useContactForm('support');
   const latest = history.at(-1);
+  const directory = useDirectory(open, revision);
+  const portfolio = latest?.search;
+  const toolPage = initialTopic(path) !== 'hello';
   const context =
     history.findLast(({ topic }) => topic !== 'unknown' && topic !== 'hello')?.topic ??
     initialTopic(path);
@@ -65,7 +86,7 @@ export default function Panel({
   const sequence = useRef(0);
   const active = useRef<AbortController | null>(null);
   const [waiting, setWaiting] = useState(false);
-  const options = latest && !waiting ? suggestions(latest.topic) : [];
+  const options = latest && !waiting && !portfolio ? suggestions(latest.topic) : [];
   const privateText = ai && sensitiveQuestion(draft);
   useEffect(() => {
     if (!ai || !open) active.current?.abort();
@@ -73,17 +94,34 @@ export default function Panel({
   }, [ai, open]);
 
   // Shortcuts and Enter always use the local guide. AI is opt-in per question.
-  function ask(question: string, topic: Topic) {
+  function ask(question: string, topic: Topic, search?: Search) {
     if (!question.trim() || active.current) return;
-    const turn = { id: ++sequence.current, question: question.trim(), topic };
+    const turn = { id: ++sequence.current, question: question.trim(), topic, search };
     setHistory((previous) => [...previous.slice(-19), turn]);
     setDraft('');
     if (window.matchMedia('(pointer: fine)').matches) input.current?.focus();
   }
+  function browse(search: Search) {
+    ask(
+      search.offset ? 'Show more' : labels[search.subject],
+      search.subject === 'blog' ? 'blog' : 'projects',
+      search
+    );
+  }
+  function submitQuestion() {
+    const topic = matchQuestion(draft, context);
+    const search = portfolioQuery(draft, topic, latest?.search, directory.data);
+    if (search === 'contact') ask(draft, 'contact');
+    else if (search) ask(draft, search.subject === 'blog' ? 'blog' : 'projects', search);
+    else ask(draft, topic);
+    return search;
+  }
   async function askAI() {
     const question = draft.trim();
     if (!ai || !question || active.current || privateText) return;
-    ask(question, matchQuestion(question, context));
+    // Published profile and project answers already have a verified source.
+    // Keep these questions local even if the optional remote model is on.
+    if (submitQuestion()) return;
     const id = sequence.current;
     const request = new AbortController();
     active.current = request;
@@ -164,7 +202,7 @@ export default function Panel({
             {contact ? 'Message support' : 'Support'}
           </DialogTitle>
           <DialogDescription className='text-xs'>
-            {contact ? 'Get a reply by email' : 'Automated assistant'}
+            {contact ? 'Get a reply by email' : 'Portfolio assistant'}
           </DialogDescription>
         </div>
         {!contact && latest && (
@@ -211,17 +249,32 @@ export default function Panel({
           >
             <div className={s.welcome}>
               <h3>How can I help?</h3>
-              <p>Pick a topic or ask a question about this site.</p>
+              <p>
+                {toolPage
+                  ? 'Get help with the tools or explore Shefin’s work.'
+                  : 'Explore Shefin’s work or get help with a tool.'}
+              </p>
               {!latest && (
-                <div className={s.topics}>
+                <div className={s.topics} data-portfolio={!toolPage}>
+                  {(toolPage ? [] : (['about', 'projects', 'blog', 'skills'] as const)).map(
+                    (subject) => {
+                      const Icon = portfolioShortcuts[subject];
+                      return (
+                        <button key={subject} type='button' onClick={() => browse({ subject })}>
+                          <Icon size={18} aria-hidden />
+                          <span>{labels[subject]}</span>
+                        </button>
+                      );
+                    }
+                  )}
                   {shortcutsFor(path).map((topic) => {
                     const Icon = shortcuts[topic];
                     const { title } = guide(topic);
                     return (
                       <button key={topic} type='button' onClick={() => ask(title, topic)}>
                         <Icon size={19} aria-hidden />
-                        <span>{title}</span>
-                        <Icons.chevronRight size={16} aria-hidden />
+                        <span>{!toolPage && topic === 'account' ? 'Account' : title}</span>
+                        {toolPage && <Icons.chevronRight size={16} aria-hidden />}
                       </button>
                     );
                   })}
@@ -237,8 +290,26 @@ export default function Panel({
                   <div className={s.reply} role='status'>
                     Preparing an AI reply…
                   </div>
+                ) : turn.search ? (
+                  <PortfolioReply
+                    search={turn.search}
+                    directory={directory}
+                    close={close}
+                    more={turn === latest ? browse : undefined}
+                  />
                 ) : (
                   <Reply turn={turn} close={close} path={path} />
+                )}
+                {latest === turn && portfolio && !waiting && (
+                  <div className={s.follow}>
+                    {subjects
+                      .filter((subject) => subject !== turn.search?.subject)
+                      .map((subject) => (
+                        <button key={subject} type='button' onClick={() => browse({ subject })}>
+                          {labels[subject]}
+                        </button>
+                      ))}
+                  </div>
                 )}
                 {latest === turn && options.length > 0 && (
                   <div className={s.follow}>
@@ -246,7 +317,11 @@ export default function Panel({
                       <button
                         key={topic}
                         type='button'
-                        onClick={() => ask(guide(topic).title, topic)}
+                        onClick={() =>
+                          topic === 'projects' || topic === 'blog'
+                            ? browse({ subject: topic })
+                            : ask(guide(topic).title, topic)
+                        }
                       >
                         {guide(topic).title}
                       </button>
@@ -290,7 +365,7 @@ export default function Panel({
               className={s.composer}
               onSubmit={(event) => {
                 event.preventDefault();
-                ask(draft, matchQuestion(draft, context));
+                submitQuestion();
               }}
             >
               <Input
@@ -315,7 +390,7 @@ export default function Panel({
               <p id='ai-disclosure' aria-live='polite'>
                 {privateText
                   ? 'Remove links, addresses and private details to use AI.'
-                  : 'Enter for local help. Ask AI sends this question and topic to the model server. Leave out private details.'}
+                  : 'Enter for local help. Ask AI may send this question and topic to the model server. Leave out private details.'}
               </p>
             ) : (
               <p>Chat stays in this tab. Don’t share passwords or keys.</p>

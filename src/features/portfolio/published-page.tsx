@@ -71,7 +71,7 @@ function Content({ page, origin }: { page: VisiblePage; origin: string }) {
   const profiles = site.links;
   return (
     <Showcase
-      support={site.support}
+      support={{ ...site.support, revision: page.revision }}
       name={site.name}
       github={site.github}
       iconClassName={site.christmas?.enabled ? christmas.hat : undefined}
