@@ -145,7 +145,7 @@ export async function ToolPage({
           <MaintenanceState />
         </main>
       ) : (
-        <Showcase github={site.github} name={site.name}>
+        <Showcase support={site.support} github={site.github} name={site.name}>
           <script
             type='application/ld+json'
             dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}

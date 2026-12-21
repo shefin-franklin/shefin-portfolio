@@ -54,9 +54,10 @@ export function Showcase({
   children,
   auth,
   name,
+  support,
   iconClassName,
   github
-}: { children: ReactNode; iconClassName?: string } & (
+}: { children: ReactNode; support?: Portfolio['support']; iconClassName?: string } & (
   | { auth: true; name?: never; github?: never }
   | ({ auth?: false } & Pick<Portfolio, 'name' | 'github'>)
 )) {
@@ -124,7 +125,7 @@ export function Showcase({
       {(!auth ||
         ['/qr/api', '/auth/sign-in', '/auth/sign-up', '/auth/forgot', '/auth/account'].includes(
           path
-        )) && <Support key={path} path={path} />}
+        )) && <Support key={path} path={path} settings={support} />}
     </div>
   );
 }

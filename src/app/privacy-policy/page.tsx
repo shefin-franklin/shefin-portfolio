@@ -32,12 +32,19 @@ export default function PrivacyPolicy() {
       </p>
       <h2>Support chat</h2>
       <p>
-        The automated assistant matches your questions to help topics in your browser. It keeps up
-        to 20 recent questions and answers in memory on the current page. Closing the chat keeps
-        them available until you clear the conversation or reload the page. Choosing Message support
-        opens the contact form. Only the details you submit in that form go to the inbox. We don’t
-        attach the conversation. Please leave out passwords, access codes, API keys and private
-        links.
+        Choosing a topic or using the send arrow matches questions to help in your browser. Chat
+        keeps up to 20 recent questions and answers in memory on the current page. Closing the chat
+        keeps them available until you clear the conversation or reload the page. Choosing Message
+        support opens the contact form. Only the details you submit in that form go to the inbox. We
+        don’t attach the conversation. Please leave out passwords, access codes, API keys and
+        private links.
+      </p>
+      <p>
+        When enabled, Ask AI sends only the question you choose to submit and a topic label through
+        our API to a configured model server. This may be a third-party provider with its own data
+        retention policy. We don’t save AI conversations in the portfolio database. AI replies can
+        be inaccurate. Never include personal details or secrets. You can always use local help
+        without submitting a question to AI.
       </p>
       <h2>Short links</h2>
       <p>

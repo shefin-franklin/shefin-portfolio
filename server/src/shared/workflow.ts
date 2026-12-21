@@ -59,10 +59,11 @@ export function changedEntries(before: Portfolio['blog'], after: Portfolio['blog
 
 export function mergeArea(live: Portfolio, proposal: Portfolio, area: Area): Portfolio {
   if (area === 'profile')
-    // Content edits and old reviews must preserve both live display switches.
+    // Content edits and old reviews must preserve live settings.
     return {
       ...proposal,
       maintenance: live.maintenance,
+      support: live.support,
       christmas: live.christmas,
       blog: live.blog,
       projects: live.projects,

@@ -91,3 +91,20 @@ test('unrecognised input offers help and never becomes an action or a link', () 
     }
   }
 });
+
+test('AI requests filter common secrets and accept only defined topics', async () => {
+  const { isTopic, sensitiveQuestion } = await import('#shared/support');
+  for (const value of [
+    'https://example.org',
+    'person@example.org',
+    'OTP: 123456',
+    'password = private',
+    'Bearer abc',
+    '/qr/open/private',
+    'qr_' + 'a'.repeat(48)
+  ])
+    assert.equal(sensitiveQuestion(value), true, value);
+  assert.equal(sensitiveQuestion('How do I create an API key?'), false);
+  assert.equal(isTopic('constructor'), false);
+  assert.equal(isTopic('qr'), true);
+});

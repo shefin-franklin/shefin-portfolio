@@ -88,13 +88,49 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 
 ## Support chat
 
-Open **Support** in the bottom-right corner of the portfolio, QR tools, URL shortener or main account pages. On small screens, tap the chat icon. Type a question or select a topic. The assistant uses the current page and recent questions to interpret follow-ups such as “Can I pause it?”
+Open **Support** in the bottom-right corner of the portfolio, QR tools, URL shortener or main account pages. On small screens, tap the chat icon. Select a topic, press Enter or use the send arrow for immediate local help. The chat loads on demand and keeps up to 20 exchanges in page memory. Clear the conversation or reload to start over.
 
-The chat loads on demand and matches questions to [local answers](src/features/support/answers.ts). No model, API key or external chat service is required. The last 20 exchanges stay in page memory. **Clear conversation** or reload to start over.
+Owners and admins can open **Admin → Edit portfolio → Support chatbot** at `/admin`. The first switch shows or hides the widget across open pages. Turning it off also turns off **AI replies**. Turning it back on starts with local help. Neither switch publishes unsaved profile edits. Existing installations start with chat on and AI off.
 
-**Message support** opens the same enquiry form as **Get in touch**. Only the submitted name, email and message go to `POST /api/contact`. Owners and admins can reply from **Site settings → Inbox** using the existing mail configuration. Chat history is never attached.
+- **Ask AI** is available only when configured and enabled. Type a question and choose this button to send just that question and one previous topic label to the model through the API. Each request is optional. The model also receives the [public help guide](server/src/shared/support.ts). Links come from the guide. Sensitive topics such as password resets always use the approved wording.
+- **Message support** opens the same enquiry form as **Get in touch**. Only the submitted name, email and message go to `POST /api/contact`. Owners and admins can reply from **Site settings → Inbox** using the existing mail configuration. Chat history is never attached.
+- **Local help** uses [topic rules](src/features/support/answers.ts) and needs no model or API key. It also handles cancelled, failed and rate-limited AI requests. Update the rules alongside the guide and run `node --test tests/support.test.mjs`.
 
-Update the answers and topic rules together and check them with `node --test tests/support.test.mjs`.
+### Choosing a model
+
+The API uses the OpenAI-compatible Chat Completions protocol with JSON object output. These are deployment options based on model size and instruction tuning. Check latency, answer quality and licensing for your deployment. The table does not report benchmark results.
+
+| Open-weight model | Ollama tag | When to choose it |
+| --- | --- | --- |
+| [Qwen2.5 7B Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | `qwen2.5:7b` | Default for multilingual support and following a structured response format. Start here if the server has enough memory. |
+| [Qwen2.5 1.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | `qwen2.5:1.5b` | Smaller download and lower memory demand. Check questions with ambiguous follow-ups carefully. |
+| [Mistral 7B Instruct v0.3](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3) | `mistral:7b` | An alternative for an existing Mistral installation. Test JSON output with your serving runtime. |
+
+### Optional local AI setup
+
+From the project root, run the optional Ollama service on the same host as the Express API. Downloading a model requires disk space and network access. Normal development does not start this service.
+
+```sh
+docker compose --profile support-ai up -d ollama
+docker compose exec ollama ollama pull qwen2.5:7b
+```
+
+Add these settings to the root `.env.local` for `npm run dev`, or to `server/.env` for the standalone API. Restart Express after changing settings.
+
+```dotenv
+SUPPORT_AI_URL=http://127.0.0.1:11434/v1/chat/completions
+SUPPORT_AI_MODEL=qwen2.5:7b
+```
+
+1. Open **Admin → Edit portfolio → Support chatbot → Test connection**. This sends a fixed QR download question and checks the response format and topic. No visitor data is used. If a cold start times out, warm the model and retry or choose a smaller model.
+2. Turn on **AI replies**. In a visitor tab, enter “How do I save my QR image?” and select **Ask AI**. Confirm a labelled response and check the answer. Try a follow-up, an unrelated question and a password reset.
+3. Turn off **AI replies** to return to local answers at any time. To stop the local model server, run `docker compose --profile support-ai stop ollama`.
+
+### Hosted API and privacy
+
+For a separately hosted API such as Render, loopback points to the API host. Deploy a model service reachable from that host or use a provider serving the chosen open model. Set `SUPPORT_AI_URL` to the full HTTPS chat completions endpoint, `SUPPORT_AI_MODEL` to its model ID and `SUPPORT_AI_KEY` to its bearer token if required. Keep all three on the API server. Never expose an unauthenticated Ollama port to the internet. Check the provider’s data retention and spending limits before enabling visitor access.
+
+The portfolio database does not store AI conversations. Basic filters catch common secrets and links, but visitors should never include sensitive information. Public AI requests are limited to 500 characters, eight attempts per minute per IP and four concurrent model calls per API process. Inference times out after 12 seconds. The application sends no browser cookies, previous messages or inbox records to the model. The service has no tools for changing accounts or performing actions.
 
 ## My account
 

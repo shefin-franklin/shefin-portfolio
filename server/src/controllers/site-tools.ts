@@ -130,6 +130,8 @@ function describe(event: string, status: number) {
     if (event.endsWith('return')) return 'Changes requested';
     if (event.endsWith('withdraw')) return 'Submission discarded';
   }
+  if (event.includes('/portfolio/support/test')) return 'Support model tested';
+  if (event.includes('/portfolio/support')) return 'Support chatbot updated';
   if (event.includes('/portfolio/christmas')) return 'Christmas decorations updated';
   if (event.includes('/maintenance') || event.includes('/schedule'))
     return 'Maintenance settings updated';
@@ -504,6 +506,7 @@ export const snapshot: RequestHandler = async (req, res) => {
       ...old,
       revision,
       maintenance: state.approved.maintenance,
+      support: state.approved.support,
       christmas: state.approved.christmas
     };
   if (

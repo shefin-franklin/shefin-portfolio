@@ -167,3 +167,11 @@
     gap: 0.375rem;
   }
 }
+.aiLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  margin-bottom: 0.375rem;
+  color: var(--muted-foreground);
+}

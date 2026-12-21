@@ -1,3 +1,4 @@
+import { answerQuestion, supportStatus } from './controllers/support.ts';
 import { sharedLimit } from './middleware/shared-limit.ts';
 import { announceChanges, watchScreens } from './services/live.ts';
 import { audit } from './services/activity.ts';
@@ -90,6 +91,19 @@ app.use('/api/qr', qrRoutes);
 app.use('/api/auth', callbacks, authRoutes);
 app.use('/api/apps/:appId/auth', resolveApplication, authRoutes);
 app.get('/api/apps/:appId', resolveApplication, (req, res) => res.json(req.application));
+app.get('/api/support', supportStatus);
+app.post(
+  '/api/support',
+  rateLimit({
+    ...sharedLimit('support-ai'),
+    windowMs: 60000,
+    limit: 8,
+    legacyHeaders: false,
+    standardHeaders: 'draft-8',
+    message: { error: 'Please wait a minute before asking AI again.' }
+  }),
+  answerQuestion
+);
 app.get('/api/portfolio/updates', watchPortfolio);
 app.get('/api/portfolio', publishedPortfolio);
 app.get('/api/screens/updates', watchScreens);

@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
-import { christmasSchema, portfolioSchema } from '../shared/portfolio-schema.ts';
+import { modelConfig } from '../services/support.ts';
+import { supportSchema, christmasSchema, portfolioSchema } from '../shared/portfolio-schema.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { areas, mergeArea, type ReviewData } from '../shared/workflow.ts';
@@ -9,9 +10,27 @@ import { editorView, fitsPortfolio } from '../services/portfolio-workflow.ts';
 
 /** This controller handles private editing. Public reads live in public-portfolio.ts. */
 export const readPortfolio: RequestHandler = async (_req, res) => {
-  res.json(editorView(await load()));
+  res.json({ ...editorView(await load()), supportModel: modelConfig()?.model ?? null });
 };
 const stale = { error: 'This request has changed. Refresh before continuing.' };
+// Settings have their own write path so a stale profile or a backup cannot turn AI on.
+export const setSupport: RequestHandler = async (req, res) => {
+  const { revision, support } = z
+    .strictObject({ revision: z.int().nonnegative(), support: supportSchema })
+    .parse(req.body);
+  const state = await load();
+  if (revision !== state.approved.revision) return res.status(409).json(stale);
+  if (support.ai && (!support.enabled || !modelConfig()))
+    return res
+      .status(400)
+      .json({ error: 'Enable support and configure a model server before turning on AI.' });
+  if (!isDeepStrictEqual(state.approved.support, support)) {
+    state.approved.support = support;
+    if (!(await commit(state))) return res.status(409).json(stale);
+  }
+  res.json(editorView(state));
+};
+
 // Change only decoration settings. The same revision check and notification path
 // used by the editor protect concurrent saves and wake already-open pages.
 export const setChristmas: RequestHandler = async (req, res) => {
