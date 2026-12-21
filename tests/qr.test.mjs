@@ -227,6 +227,8 @@ test('monitoring omits QR credentials in requests and breadcrumbs', () => {
   assert.equal(excludeQrLinks({ request: { url: origin + '/qr/open/token' } }), null);
   assert.equal(excludeQrLinks({ breadcrumbs: [{ data: { from: '/qr/links/token' } }] }), null);
   assert.equal(excludeQrLinks({ message: 'Bearer qr_' + 'a'.repeat(64) }), null);
+  assert.equal(excludeQrLinks({ url: '/api/qr?=demo' }), null);
+  assert.equal(excludeQrLinks({ url: encodeURIComponent('/api/qr/?text=demo') }), null);
   assert.equal(excludeQrLinks({ url: '/api/qr/keys' }), null);
   assert.equal(excludeQrLinks({ url: encodeURIComponent('/api/v1/qr/codes') }), null);
   assert.equal(excludeQrLinks({ extra: encodeURIComponent('/qr/open/token') }), null);

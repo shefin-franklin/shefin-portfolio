@@ -30,6 +30,26 @@ function renderer(handler: RequestHandler): RequestHandler {
   };
 }
 
+// Accept one named or unnamed value. Express has already URL-decoded it.
+// Preserve whitespace and literal plus signs in the original decoded text.
+export const publicTextImage = renderer(async (req, res) => {
+  const query = req.query;
+  const text = query.text ?? query[''];
+  if (
+    Object.keys(query).length !== 1 ||
+    typeof text !== 'string' ||
+    !text.trim() ||
+    Buffer.byteLength(text) > 512
+  ) {
+    return res.status(400).json({
+      code: 'INVALID_TEXT',
+      error: 'Send one non-empty value of at most 512 UTF-8 bytes, e.g. ?text=Hello%20world.'
+    });
+  }
+  const image = await renderImage(text, { size: 512, format: 'png' });
+  res.set('Content-Disposition', 'inline; filename="qr.png"').type(image.type).send(image.buffer);
+});
+
 export const directImage = renderer(async (req, res) => {
   const input = imageInput.parse(req.body);
   const image = await renderImage(encodeContent(input.content, false), input);

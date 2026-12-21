@@ -173,6 +173,8 @@ The [editor](src/features/qr) and API share [QR validation, encryption and artwo
 
 ### QR REST API
 
+Open [`/api/qr?=Hello%20world`](https://www.shefin.dev/api/qr?=Hello%20world) or `/api/qr?text=Hello%20world` for a public 512 px PNG without an API key. URL-encode the value. Use only public text because URLs may appear in browser history and hosting logs.
+
 From **My account → Security → QR API keys**, create an expiring key for your server. Choose **Images only** for `POST /api/v1/qr/images` or **Manage codes** to also create, list, rename, pause and revoke online codes under `/api/v1/qr/codes`. Keys are shown once and can be revoked independently.
 
 The API receives your content and optional password over HTTPS, then encrypts online content before storage. Direct images are returned without a library entry. The browser studio continues to generate and encrypt locally.

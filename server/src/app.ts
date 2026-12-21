@@ -11,6 +11,7 @@ import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
 import { shortLinks } from './routes/short-links.ts';
 import { qrRoutes } from './routes/qr.ts';
+import { publicTextImage } from './controllers/qr-api.ts';
 import { qrApi } from './routes/qr-api.ts';
 import { authRoutes, callbacks } from './routes/auth.ts';
 import { dashboard } from './routes/dashboard.ts';
@@ -26,6 +27,17 @@ app.use(requestContext, observeFailures);
 // probes independent of API traffic and allow extra room for shared proxies.
 app.use('/api', trafficLimit(900));
 app.use(audit, announceChanges);
+// Share the public quota across all spellings. Only simple GET images skip
+// authentication, and no cookies or integration credentials are needed.
+app.get(
+  ['/api/qr', '/api/v1/qr', '/api/v1/qr/images'],
+  (_req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  },
+  trafficLimit(30),
+  publicTextImage
+);
 app.use('/api/v1/qr', qrApi);
 app.get(['/health', '/api/health'], async (_req, res) => {
   try {

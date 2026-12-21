@@ -4,7 +4,7 @@ The server directory is a standalone Node.js service. The browser uses the Next.
 
 ## QR REST API
 
-[Endpoint reference and examples](../docs/qr-api.md) cover the bearer-authenticated `/api/v1/qr` routes. Deploy the server first so the API key index exists before users see key management. Keep `APP_ORIGIN` set to the public frontend that serves `/qr/open`. Preserve Authorization headers, disable caching under `/api/*` and exclude request bodies and credentials from logging. No global QR secret is required. Install the platform-specific optional dependencies for Sharp when building the server.
+[Endpoint reference and examples](../docs/qr-api.md) cover the public text generator at `GET /api/qr?=Hello` and the versioned `/api/v1/qr` routes. Preserve empty query parameter names through reverse proxies. Deploy the server first so the API key index exists before users see key management. Keep `APP_ORIGIN` set to the public frontend that serves `/qr/open`. Preserve Authorization headers, disable caching under `/api/*` and exclude request bodies and credentials from logging. No global QR secret is required. Install the platform-specific optional dependencies for Sharp when building the server.
 
 ## Deploy
 

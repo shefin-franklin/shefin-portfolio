@@ -47,6 +47,46 @@ test('QR REST API', async (t) => {
     assert.match(response.headers.get('cache-control'), /no-store/);
     return response;
   };
+  await t.test('public links return an inline PNG without a key or stored record', async () => {
+    const text = '  Hello + 50% & #1 = മലയാളം 🚀  ';
+    for (const path of ['qr?=', 'v1/qr?text=', 'v1/qr/images?text=']) {
+      const response = await request(path + encodeURIComponent(text), 200);
+      assert.equal(response.headers.get('content-type'), 'image/png');
+      assert.match(response.headers.get('content-disposition'), /^inline/);
+      assert.match(response.headers.get('x-robots-tag'), /noindex/);
+      assert.equal(await decode(Buffer.from(await response.arrayBuffer())), text);
+    }
+    const spaced = await request('qr?text=Hello+world', 200);
+    assert.equal(await decode(Buffer.from(await spaced.arrayBuffer())), 'Hello world');
+    assert.equal(await db.collection('qr_codes').countDocuments(), 0);
+  });
+  await t.test(
+    'public images reject ambiguous or oversized requests and share one IP limit',
+    async () => {
+      for (const query of [
+        '',
+        '?=',
+        '?text=++',
+        '?text=a&text=b',
+        '?=a&text=b',
+        '?text=a&logo=1',
+        '?key=demo',
+        '?=' + encodeURIComponent('é'.repeat(257))
+      ]) {
+        assert.equal((await (await request('qr' + query, 400)).json()).code, 'INVALID_TEXT');
+      }
+      const boundary = await request('qr?=' + 'x'.repeat(512), 200);
+      assert.equal(await decode(Buffer.from(await boundary.arrayBuffer())), 'x'.repeat(512));
+      // The response includes both the site-wide quota and the smaller image quota.
+      const limits = [...boundary.headers.get('ratelimit').matchAll(/r=(\d+)/g)].map((m) =>
+        Number(m[1])
+      );
+      const remaining = Math.min(...limits);
+      assert.ok(remaining > 0 && remaining < 30);
+      for (let i = 0; i < remaining; i++) await request('v1/qr/images?text=', 400);
+      assert.ok((await request('qr?=Hello', 429)).headers.get('retry-after'));
+    }
+  );
   const password = randomUUID();
   const auth = await credentials(password);
   async function member(email) {
@@ -88,6 +128,7 @@ test('QR REST API', async (t) => {
     const spec = await (await api(null, 'openapi.json', 200)).json();
     assert.ok(spec.paths['/codes/{id}'].patch);
     assert.ok(spec.paths['/images'].post.requestBody);
+    assert.deepEqual(spec.paths['/images'].get.security, []);
     await request('qr/keys', 401);
     await request('qr/keys', 403, 'POST', { ...user.input, password: randomUUID() }, user.headers);
     await request(

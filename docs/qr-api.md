@@ -2,7 +2,17 @@
 
 Use the [API guide](https://www.shefin.dev/qr/api) or import the [OpenAPI 3.1 document](https://www.shefin.dev/api/v1/qr/openapi.json) into your API client. The base URL is `https://www.shefin.dev/api/v1/qr`. For a local installation, use your frontend origin with the same path.
 
-## Get a key
+## Generate a public text PNG without a key
+
+Open [https://www.shefin.dev/api/qr?=Hello%20world](https://www.shefin.dev/api/qr?=Hello%20world) in a browser or use the named parameter in a script.
+
+```js
+const url = 'https://www.shefin.dev/api/qr?text=' + encodeURIComponent('A + B & C #1');
+```
+
+`GET /api/qr`, `GET /api/v1/qr` and `GET /api/v1/qr/images` accept one non-blank value using either `?=...` or `?text=...`. Each returns an inline 512 × 512 PNG with the exact decoded text and creates no library entry. Encode a literal plus sign as `%2B` and a space as `%20`. All three routes share a limit of 30 requests per minute per IP. Text is limited to 512 UTF-8 bytes. Keep secrets out of URLs because browsers and proxies can log them.
+
+## Get a key for other requests
 
 1. Sign into a verified portfolio account. Open **My account → Security → QR API keys → Create API key**. A social-only account needs to set a password first.
 2. Name your integration and choose a lifetime of 7, 30 or 90 days. Select **Images only** for direct files. **Manage codes** also grants access to every online code in your account, including those created in the studio.

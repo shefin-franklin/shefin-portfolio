@@ -12,6 +12,7 @@ export const metadata = {
 };
 
 const routes = [
+  ['GET', '/images?text=Hello', 'View a 512 px PNG of public text without a key.'],
   [
     'POST',
     '/images',
@@ -37,7 +38,9 @@ const routes = [
 ];
 
 export default async function Reference() {
-  const base = (await siteOrigin()) + '/api/v1/qr';
+  const origin = await siteOrigin();
+  const base = origin + '/api/v1/qr';
+  const example = origin + '/api/qr?=Hello%20world';
   const curl =
     'curl --fail --silent --show-error ' +
     base +
@@ -69,7 +72,24 @@ export default async function Reference() {
             OpenAPI 3.1 JSON
           </a>
         </div>
-        <h2>Generate a PNG</h2>
+        <h2>Quick text QR</h2>
+        <p>Open this link to view a 512 × 512 PNG. No API key is required.</p>
+        <a
+          href={example}
+          className='my-3 block break-all font-mono text-sm underline underline-offset-4'
+        >
+          {example}
+        </a>
+        <p>
+          Use <code>?=</code> or <code>?text=</code> followed by URL-encoded text. In JavaScript,
+          use <code>encodeURIComponent(text)</code>. Keep private details out of URLs because they
+          can appear in logs and browser history.
+        </p>
+        <p>
+          Each IP can request 30 images per minute. Each text value can contain up to 512 UTF-8
+          bytes.
+        </p>
+        <h2>Generate a custom image</h2>
         <p>
           Under My account → Security → QR API keys, create an <strong>Images only</strong> key.
           Store it as <code>QR_API_KEY</code> on your server. Keep keys out of browser code, URLs

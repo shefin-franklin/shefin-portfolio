@@ -60,6 +60,10 @@ export default function PrivacyPolicy() {
         limit.
       </p>
       <p>
+        The public QR image link includes your text in the URL. Browser history and hosting logs may
+        contain that text, so only use this link for public information.
+      </p>
+      <p>
         Anyone with the scan link can open the code unless you set a password. Links may appear in
         browser history or hosting logs. Share the password separately. The QR service does not keep
         a list of people who opened a code.

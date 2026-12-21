@@ -34,11 +34,27 @@ const errors = {
   )
 };
 const file = { schema: { type: 'string', format: 'binary' } };
+const publicImage = {
+  summary: 'Generate an inline 512 px PNG from public text',
+  description:
+    'No key required. Supply one URL-encoded text value up to 512 UTF-8 bytes. ?=Hello is also accepted. URLs may appear in logs and history. Limit of 30 requests per minute per IP across aliases.',
+  security: [],
+  parameters: [
+    {
+      name: 'text',
+      in: 'query',
+      required: true,
+      schema: { type: 'string', minLength: 1, maxLength: 512 },
+      example: 'Hello world'
+    }
+  ],
+  responses: { 200: { description: 'Direct QR image', content: { 'image/png': file } }, ...errors }
+};
 export const qrSpec = {
   openapi: '3.1.0',
   info: {
     title: 'Shefin QR API',
-    version: '1.0.0',
+    version: '1.1.0',
     description:
       'Use a key from My account → Security. Only manage keys can access /codes. Keep submitted content, keys and scan URLs private.'
   },
@@ -46,7 +62,9 @@ export const qrSpec = {
   security: [{ qrKey: [] }],
   components: { securitySchemes: { qrKey: { type: 'http', scheme: 'bearer' } } },
   paths: {
+    '/': { get: publicImage },
     '/images': {
+      get: publicImage,
       post: {
         summary: 'Generate a direct QR image',
         requestBody: body(imageInput),
