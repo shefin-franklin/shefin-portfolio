@@ -75,7 +75,6 @@ export const createManaged = renderer(async (req, res) => {
   if (input.password && input.password.trim().length < 12)
     throw new InvalidQr('Use at least 12 characters for the password.');
   const message = encodeContent(input.content, true);
-  if (Buffer.byteLength(message) > 12260) throw new InvalidQr('Shorten your QR content.');
   const { secret, proof, ciphertext } = await seal(message, input.password ?? '');
   const id = token().slice(0, 32);
   const url = (origin || 'http://localhost:3000') + '/qr/open/' + id + '-' + secret;

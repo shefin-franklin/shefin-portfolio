@@ -1,5 +1,5 @@
 import { contrast, defaults, renderSvg } from '../shared/qr-graphics.ts';
-import { onlineContent, payload, type Kind } from '../shared/qr-payload.ts';
+import { serializeOnline, payload, type Kind } from '../shared/qr-payload.ts';
 import type { CodeInput } from '../schemas/qr-api.ts';
 
 const kinds = {
@@ -28,8 +28,7 @@ export function encodeContent(content: CodeInput['content'], managed: boolean) {
   }
   try {
     if (!managed) return payload(kind, fields);
-    const validated = onlineContent(kind, fields, links);
-    return JSON.stringify({ kind, fields: validated.fields, links: validated.links });
+    return serializeOnline(kind, fields, links);
   } catch (err) {
     // These validators emit fixed messages without reflecting the input.
     throw new InvalidQr(

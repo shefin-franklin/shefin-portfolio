@@ -1,3 +1,5 @@
+import { maxOnlineBytes } from './qr-payload.ts';
+
 // Treat the scan URL as a bearer credential. A separate proof lets the API
 // enforce limits without storing the URL secret or the password.
 const utf8 = new TextEncoder();
@@ -49,7 +51,7 @@ export async function seal(message: string, password: string) {
   if (password && (password.trim().length < 12 || password.length > 256))
     throw Error('Use 12 to 256 characters for the password.');
   const plain = utf8.encode(message);
-  if (plain.length > 12260) throw Error('Shorten your QR content.');
+  if (plain.length > maxOnlineBytes) throw Error('Shorten your QR content.');
   const secret = base64(crypto.getRandomValues(new Uint8Array(32)));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const { key, proof } = await credentialsFor(secret, password);

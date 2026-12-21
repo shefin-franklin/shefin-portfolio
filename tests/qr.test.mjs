@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   onlineContent,
+  serializeOnline,
+  maxOnlineBytes,
   readContent,
   payload,
   readLinks,
@@ -11,6 +13,7 @@ import {
   website
 } from '#shared/qr-payload';
 import { seal, unseal, splitToken, credentialsFor } from '#shared/qr-secure';
+import { mergeStatus } from '../src/features/qr/issued-status.ts';
 import { excludeQrLinks } from '../src/lib/monitoring-privacy.ts';
 import sharp from 'sharp';
 import jsQR from 'jsqr';
@@ -72,6 +75,34 @@ test('phone, SMS, mail and vCard use the selected fields and escape delimiters',
   assert.throws(() => payload('Contact', {}));
   assert.throws(() => payload('Phone', { phone: 'hello' }));
   assert.throws(() => payload('Email', { email: 'hello' }));
+});
+
+test('late status reads cannot restore scans or undo a pause, resume or revocation', () => {
+  const original = { id: 'a', remaining: 4, paused: false };
+  const paused = mergeStatus([original], { ...original, paused: true });
+  const scanned = mergeStatus(paused, { ...original, remaining: 2 }, original);
+  assert.deepEqual(scanned, [{ ...original, paused: true, remaining: 2 }]);
+  const resumed = mergeStatus(scanned, original);
+  assert.deepEqual(resumed, [{ ...original, remaining: 2 }]);
+  assert.equal(mergeStatus(resumed, paused[0], paused[0]), resumed);
+  const revoked = mergeStatus(resumed, { ...original, remaining: 0 });
+  assert.equal(mergeStatus(revoked, original), revoked);
+  const unlimited = [{ ...original, remaining: null }];
+  assert.equal(mergeStatus(unlimited, unlimited[0]), unlimited);
+  assert.equal(mergeStatus(unlimited, { ...original, remaining: 0 })[0].remaining, 0);
+});
+
+test('studio and API preserve message spacing and enforce the same UTF-8 size boundary', () => {
+  const body = '  hello\nworld!  ';
+  assert.equal(
+    payload('SMS', { phone: '+12025550123', body }),
+    'sms:+12025550123?body=' + encodeURIComponent(body)
+  );
+  const overhead = Buffer.byteLength(serializeOnline('Text', { text: 'a' }, [])) - 1;
+  const exact = '🌎' + 'x'.repeat(maxOnlineBytes - overhead - 4);
+  assert.equal(readContent(serializeOnline('Text', { text: exact }, [])).value, exact);
+  assert.throws(() => serializeOnline('Text', { text: exact + 'a' }, []), /Shorten/);
+  assert.throws(() => serializeOnline('Text', { text: '🌎'.repeat(3100) }, []), /Shorten/);
 });
 
 test('open networks omit previously entered credentials', () => {

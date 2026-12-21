@@ -251,7 +251,13 @@ export function Access({
   );
 }
 
-export function IssuedCode({ code, update }: { code: Issued; update: (code: Issued) => void }) {
+export function IssuedCode({
+  code,
+  update
+}: {
+  code: Issued;
+  update: (code: Issued, snapshot?: Issued) => void;
+}) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const expired = code.remaining === 0;
@@ -270,7 +276,7 @@ export function IssuedCode({ code, update }: { code: Issued; update: (code: Issu
         setNotice('Link copied.');
       }
       if (type === 'status') {
-        update({ ...code, ...(await status(code.id)), paused: false });
+        update({ ...code, ...(await status(code.id)), paused: false }, code);
         setNotice('Status updated.');
       }
       if (type === 'revoke') {
@@ -279,7 +285,8 @@ export function IssuedCode({ code, update }: { code: Issued; update: (code: Issu
       }
     } catch (e) {
       if (e instanceof RequestError && e.status === 410) update({ ...code, remaining: 0 });
-      else if (e instanceof RequestError && e.status === 423) update({ ...code, paused: true });
+      else if (e instanceof RequestError && e.status === 423)
+        update({ ...code, paused: true }, code);
       else
         setNotice(e instanceof RequestError ? e.message : 'Action unavailable. Please try again.');
     } finally {

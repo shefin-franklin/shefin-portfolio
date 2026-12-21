@@ -55,9 +55,10 @@ export async function status(id: string, signal?: AbortSignal) {
   return readJson<Status>(await post('status', { id }, signal));
 }
 
-export async function openCode(id: string, secret: string, password: string) {
+export async function openCode(id: string, secret: string, password: string, signal: AbortSignal) {
   const { key, proof } = await credentialsFor(secret, password);
-  const response = await post('open', { id, proof });
+  signal.throwIfAborted();
+  const response = await post('open', { id, proof }, signal);
   const { ciphertext, expires } = await readJson<{ ciphertext: string; expires: string | null }>(
     response
   );

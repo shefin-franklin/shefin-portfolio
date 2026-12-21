@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useAppForm } from '@/lib/form';
-import { fetchResponse, requestMessage, responseError } from '@/lib/http';
+import { useExpiry } from '@/features/tools/use-expiry';
+import { fetchResponse, requestMessage, responseError, RequestError } from '@/lib/http';
 import { accountRequest, type Profile } from './api';
 import s from './account.module.css';
 
@@ -26,6 +27,9 @@ export function QrKeys({ profile, factor }: { profile: Profile; factor: boolean 
     retry: false
   });
 
+  // Time-based expiry has no live event. Recheck the server when a slot opens.
+  useExpiry(keys.data, () => void keys.refetch());
+
   const form = useAppForm({
     defaultValues: { name: '', scope: 'images', days: 30, password: '', factor: '' },
     onSubmit: async ({ value }) => {
@@ -43,6 +47,11 @@ export function QrKeys({ profile, factor }: { profile: Profile; factor: boolean 
         form.reset();
         void keys.refetch();
       } catch (e) {
+        if (e instanceof RequestError && e.status === 409) {
+          form.reset();
+          setCreating(false);
+          void keys.refetch();
+        }
         setError(
           requestMessage(e, 'Could not create a key. Check your active keys before retrying.')
         );
@@ -67,7 +76,7 @@ export function QrKeys({ profile, factor }: { profile: Profile; factor: boolean 
         headers: { 'Content-Type': 'application/json' },
         body: '{}'
       });
-      if (!response.ok) throw await responseError(response);
+      if (!response.ok && response.status !== 404) throw await responseError(response);
       await keys.refetch();
     } catch (e) {
       setError(requestMessage(e, 'Could not revoke this key.'));
@@ -234,7 +243,7 @@ export function QrKeys({ profile, factor }: { profile: Profile; factor: boolean 
                       <strong>{key.name}</strong>
                       <p>
                         {key.scope === 'images' ? 'Images only' : 'Manage codes'} · Expires{' '}
-                        {new Date(key.expires).toLocaleDateString()}
+                        {new Date(key.expires).toLocaleString()}
                       </p>
                     </div>
                     <Button

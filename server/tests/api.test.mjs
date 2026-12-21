@@ -1,4 +1,4 @@
-import { credentials } from '../dist/utils/crypto.js';
+import { credentials, digest } from '../dist/utils/crypto.js';
 import { fileURLToPath } from 'node:url';
 import { mailtrapConfig, sendReset } from '../dist/services/mailtrap.js';
 import { test } from 'node:test';
@@ -12,6 +12,18 @@ const setupCode = (message) => message.text.match(/reset#([a-f0-9]{64})/)[1];
 test('accounts, private records, preferences and session revocation', async (t) => {
   const uri = 'mongodb://127.0.0.1:27017/test_' + randomUUID().replaceAll('-', '');
   const client = await new MongoClient(uri, { serverSelectionTimeoutMS: 4000 }).connect();
+  const existing = client.db().collection('accounts');
+  // The test mail provider reports delivery before the API persists the
+  // accepted reset. Wait for that write before simulating a click in the email.
+  async function waitForReset(code) {
+    const reset = digest(code);
+    const until = Date.now() + 5000;
+    while (Date.now() < until) {
+      if (await existing.findOne({ reset }, { projection: { _id: 1 } })) return;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.fail('The delivered reset was not saved');
+  }
   const legacyEmail = 'legacy@example.org';
   const legacyApp = randomUUID();
   const legacyPassword = randomUUID();
@@ -20,7 +32,6 @@ test('accounts, private records, preferences and session revocation', async (t) 
     emailVerifiedAt: new Date(),
     ...(await credentials(legacyPassword))
   };
-  const existing = client.db().collection('accounts');
   await existing.insertMany([
     { ...legacy, _id: legacyEmail, owner: randomUUID() },
     {
@@ -551,6 +562,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
     code: recovery.text.match(/reset#([a-f0-9]{64})/)[1],
     password: randomUUID()
   };
+  await waitForReset(newCredentials.code);
   await request(calendar + '/reset', 'POST', newCredentials, '', 400);
   await request(base + '/reset', 'POST', newCredentials);
   const restored = await request(base + '/login', 'POST', {
@@ -730,6 +742,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
   assert.ok(mail.html.includes('href="' + origin + '/auth/reset#' + code + '"'));
   assert.match(mail.html, /#141414/);
   assert.match(mail.html, /15 minutes/);
+  await waitForReset(code);
   const reset = { code, password: randomUUID() };
   await request('auth/reset', 'POST', reset);
   await request('auth/reset', 'POST', reset, '', 400);
@@ -774,7 +787,6 @@ test('accounts, private records, preferences and session revocation', async (t) 
       await remove(proof, 403, staff);
       await existing.updateOne({ owner }, { $set: { access: 'Admin' } });
       await remove(proof, 403);
-      const { digest } = await import('../dist/utils/crypto.js');
       const recovery = randomUUID();
       await existing.updateOne(
         { owner },

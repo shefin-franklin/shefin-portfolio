@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { z } from 'zod';
 import type { RequestHandler } from 'express';
+import type { Filter, UpdateFilter } from 'mongodb';
 import { accounts, sessions, type Account } from '../config/database.ts';
 import { derive, digest, token } from '../utils/crypto.ts';
 import { sessionCookie } from './identity.ts';
@@ -36,26 +37,38 @@ async function match(account: Account, sealed: string, code: string, setup = fal
   );
   return counter === undefined ? null : { secret, counter };
 }
+// Keep the one-time factor and the operation it authorizes in the same
+// conditional write. A failed operation must leave the factor available.
+export async function factorClaim(
+  account: Account,
+  code: string
+): Promise<{
+  filter: Filter<Account>;
+  update: UpdateFilter<Account>;
+} | null> {
+  const filter = { owner: account.owner, version: account.version };
+  if (!account.factor) return { filter: { ...filter, factor: { $exists: false } }, update: {} };
+  const proof = await match(account, account.factor.secret, code);
+  if (proof) {
+    if (proof.counter <= account.factor.last) return null;
+    return {
+      filter: { ...filter, 'factor.last': { $lt: proof.counter } },
+      update: { $set: { 'factor.last': proof.counter } }
+    };
+  }
+  const hash = digest(code);
+  if (!account.factor.recovery.includes(hash)) return null;
+  return {
+    filter: { ...filter, 'factor.recovery': hash },
+    update: { $pull: { 'factor.recovery': hash } }
+  };
+}
+
 export async function checkFactor(account: Account, code: string) {
   if (!account.factor) return true;
-  const filter = { owner: account.owner, version: account.version };
-  const proof = await match(account, account.factor.secret, code);
-  // Consume either a time step or a recovery code atomically, even across replicas.
-  if (proof)
-    return !!(
-      await accounts.updateOne(
-        { ...filter, 'factor.last': { $lt: proof.counter } },
-        { $set: { 'factor.last': proof.counter } }
-      )
-    ).matchedCount;
-  const hash = digest(code);
-  if (!account.factor.recovery.includes(hash)) return false;
-  return !!(
-    await accounts.updateOne(
-      { ...filter, 'factor.recovery': hash },
-      { $pull: { 'factor.recovery': hash } }
-    )
-  ).matchedCount;
+  const claim = await factorClaim(account, code);
+  if (!claim) return false;
+  return !!(await accounts.updateOne(claim.filter, claim.update)).matchedCount;
 }
 
 export const configureFactor: RequestHandler = async (req, res) => {

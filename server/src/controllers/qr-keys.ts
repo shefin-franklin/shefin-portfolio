@@ -3,7 +3,7 @@ import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { accounts, type QrKey } from '../config/database.ts';
 import { password } from '../schemas/input.ts';
-import { checkFactor } from '../services/security.ts';
+import { factorClaim } from '../services/security.ts';
 import { member } from '../services/tool-session.ts';
 import { signal } from '../services/live.ts';
 import { derive, digest, token } from '../utils/crypto.ts';
@@ -49,7 +49,8 @@ export const issueKey: RequestHandler = async (req, res) => {
     !timingSafeEqual(await derive(input.password, account.salt), Buffer.from(account.hash, 'hex'))
   )
     return res.status(403).json({ error: 'Check your current password.' });
-  if (account.factor && !(await checkFactor(account, input.factor ?? '')))
+  const claim = await factorClaim(account, input.factor ?? '');
+  if (!claim)
     return res.status(403).json({ error: 'Enter a fresh authenticator or recovery code.' });
   const value = 'qr_' + token();
   const created = new Date();
@@ -69,12 +70,20 @@ export const issueKey: RequestHandler = async (req, res) => {
     { $pull: { qrKeys: { $or: [{ expires: { $lte: created } }, { version: { $ne: version } }] } } }
   );
   const change = await accounts.updateOne(
-    { _id, version, 'qrKeys.4': { $exists: false } },
-    { $push: { qrKeys: key } }
+    {
+      ...claim.filter,
+      _id,
+      emailVerifiedAt: { $type: 'date' },
+      suspended: { $ne: true },
+      invited: { $ne: true },
+      socialOnly: { $ne: true },
+      'qrKeys.4': { $exists: false }
+    },
+    { ...claim.update, $push: { qrKeys: key } }
   );
   if (!change.matchedCount)
     return res.status(409).json({
-      error: 'Account changed or five keys already active. Refresh and revoke an unused key.'
+      error: 'Check for five active keys or a changed account. Retry with a fresh code if required.'
     });
   void signal('identity', account.owner);
   res.status(201).json({ ...summary(key), key: value });

@@ -167,7 +167,7 @@ export function payload(kind: Kind, fields: Fields, links: Destination[] = []) {
   const query = (...keys: string[]) =>
     keys
       .filter((key) => get(key))
-      .map((key) => key + '=' + encodeURIComponent(get(key)))
+      .map((key) => key + '=' + encodeURIComponent(fields[key]))
       .join('&');
   switch (kind) {
     case 'Link':
@@ -275,6 +275,16 @@ export function onlineContent(kind: Kind, input: Fields, destinations: Destinati
   if (kind === 'Contact' && fields.url && !website(fields.url).startsWith('https://'))
     throw Error('Use an HTTPS contact website.');
   return { kind, fields, links, value };
+}
+
+// Both clients must measure the serialized UTF-8 payload, including JSON
+// escapes and field names, before attempting to issue an online code.
+export const maxOnlineBytes = 12260;
+export function serializeOnline(kind: Kind, input: Fields, destinations: Destination[]) {
+  const { fields, links } = onlineContent(kind, input, destinations);
+  const message = JSON.stringify({ kind, fields, links });
+  if (utf8.encode(message).length > maxOnlineBytes) throw Error('Shorten your QR content.');
+  return message;
 }
 
 export function readContent(message: string) {

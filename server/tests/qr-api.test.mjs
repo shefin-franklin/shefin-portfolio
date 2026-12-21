@@ -231,6 +231,7 @@ test('QR REST API', async (t) => {
     await api(key, 'codes', 422, 'POST', { ...image, design: { ink: '#ffffff' } });
     await api(key, 'codes', 422, 'POST', { ...image, expires: new Date(0).toISOString() });
     await api(key, 'codes', 400, 'POST', { ...image, limit: 0 });
+    await api(key, 'codes', 422, 'POST', { content: { type: 'text', text: '🌎'.repeat(3100) } });
     await api(key, 'codes', 422, 'POST', { content: { type: 'url', url: 'http://example.org' } });
     await api(key, 'images', 422, 'POST', { content: { type: 'text', text: 'x'.repeat(4000) } });
     await api(key, 'images', 400, 'POST', { content: { type: 'multi-link', links: [] } });
@@ -317,7 +318,20 @@ test('QR REST API', async (t) => {
     await user.issue();
     await user.issue();
     await user.issue();
-    await request('qr/keys', 409, 'POST', user.input, user.headers);
+    const factor = randomUUID();
+    const recovery = [digest(factor)];
+    await accounts.updateOne(
+      { owner: user.owner },
+      { $set: { factor: { secret: 'unavailable', last: 0, recovery } } }
+    );
+    await request('qr/keys', 409, 'POST', { ...user.input, factor }, user.headers);
+    const full = await accounts.findOne({ owner: user.owner });
+    assert.deepEqual(full.factor.recovery, recovery);
+    await accounts.updateOne({ owner: user.owner }, { $set: { 'qrKeys.4.expires': new Date(0) } });
+    await request('qr/keys', 201, 'POST', { ...user.input, factor }, user.headers);
+    const replaced = await accounts.findOne({ owner: user.owner });
+    assert.equal(replaced.qrKeys.length, 5);
+    assert.deepEqual(replaced.factor.recovery, []);
   });
   await t.test('revocation, expiry and account changes invalidate keys', async () => {
     await request('qr/keys/' + id, 404, 'DELETE', {}, other.headers);

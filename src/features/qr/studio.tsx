@@ -15,7 +15,8 @@ import { DesignControls } from './design';
 import { contrast, defaults, graphic } from '#shared/qr-graphics';
 import { Access, defaults as accessDefaults, IssuedCode, requiresLink } from './access';
 import { status, type Issued } from './requests';
-import { onlineContent, payload, type Kind, type Fields } from '#shared/qr-payload';
+import { mergeStatus } from './issued-status';
+import { serializeOnline, payload, type Kind, type Fields } from '#shared/qr-payload';
 import { Preview, type Result } from './preview';
 import s from './studio.module.css';
 
@@ -76,10 +77,7 @@ function Editor({
       void client.invalidateQueries({ queryKey: ['qr-library', account] });
   }, [account, client, codes]);
   const update = useCallback(
-    (code: Issued) =>
-      setCodes((list) =>
-        list.map((item) => (item.id === code.id && item.remaining !== 0 ? code : item))
-      ),
+    (code: Issued, snapshot?: Issued) => setCodes((list) => mergeStatus(list, code, snapshot)),
     []
   );
   useExpiry(codes, (now) => {
@@ -99,11 +97,11 @@ function Editor({
     try {
       const latest = await status(id, signal);
       if (!signal.aborted && (active.paused || active.remaining !== latest.remaining))
-        update({ ...active, ...latest, paused: false });
+        update({ ...active, ...latest, paused: false }, active);
     } catch (error) {
       if (signal.aborted || !(error instanceof RequestError)) return;
       if (error.status === 410) update({ ...active, remaining: 0 });
-      if (error.status === 423 && !active.paused) update({ ...active, paused: true });
+      if (error.status === 423 && !active.paused) update({ ...active, paused: true }, active);
     }
   });
   useEffect(() => {
@@ -115,10 +113,14 @@ function Editor({
       void checkActive(activeId, request.signal);
     };
     window.addEventListener('focus', check);
+    // Changes from another tab apply immediately. Coalesce quick tab
+    // switches when there hasn't been a live event yet.
+    const initial = revision ? undefined : setTimeout(check, 100);
     if (revision) check();
     const timer = setInterval(check, 90000);
     return () => {
       request?.abort();
+      clearTimeout(initial);
       window.removeEventListener('focus', check);
       clearInterval(timer);
     };
@@ -127,8 +129,7 @@ function Editor({
     if (kind === 'Multi-link' && !online) return { error: 'Sign in to create a multi-link code.' };
     try {
       if (!online) return { direct: payload(kind, drafts[kind] || {}, links) };
-      const { fields, links: clean } = onlineContent(kind, drafts[kind] || {}, links);
-      return { message: JSON.stringify({ kind, fields, links: clean }) };
+      return { message: serializeOnline(kind, drafts[kind] || {}, links) };
     } catch (e) {
       return { error: e instanceof Error ? e.message : 'Check your input.' };
     }
@@ -289,7 +290,7 @@ function Editor({
                     if (error instanceof RequestError && error.status === 410)
                       update({ ...active, remaining: 0 });
                     if (error instanceof RequestError && error.status === 423)
-                      update({ ...active, paused: true });
+                      update({ ...active, paused: true }, active);
                     throw error;
                   }
                 }

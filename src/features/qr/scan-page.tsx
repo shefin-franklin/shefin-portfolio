@@ -1,6 +1,6 @@
 'use client';
 import { useExpiry } from '../tools/use-expiry';
-import { useEffect, useState } from 'react';
+import { useEffect, useCallback, useState, useRef } from 'react';
 import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,38 +33,62 @@ function failure(e: unknown): Screen {
   };
 }
 
+async function loadScreen(
+  ref: NonNullable<ReturnType<typeof splitToken>>,
+  signal: AbortSignal
+): Promise<Screen> {
+  const info = await status(ref.id, signal);
+  signal.throwIfAborted();
+  // Limited or locked codes always require an explicit confirmation.
+  if (info.remaining !== null || info.locked) return { stage: 'confirm', info };
+  const { message, expires } = await openCode(ref.id, ref.secret, '', signal);
+  return { stage: 'open', content: readContent(message), expires };
+}
+
 export function ScanPage({ token }: { token: string }) {
-  const [screen, setScreen] = useState<Screen>({ stage: 'loading' });
+  const [ref] = useState(() => splitToken(token));
+  const [screen, setScreen] = useState<Screen>(ref ? { stage: 'loading' } : { stage: 'expired' });
   const [busy, setBusy] = useState(false);
-  const [ref, retry] = useState(() => splitToken(token));
-  useEffect(() => {
-    // A fresh status check is required after returning via the back-forward cache.
-    let active = true;
-    async function check(): Promise<Screen> {
-      if (!ref) return { stage: 'expired' };
-      const info = await status(ref.id);
-      // A preview bot, browser prefetch or page reload cannot consume a limited scan.
-      if (info.remaining !== null || info.locked) return { stage: 'confirm', info };
-      const { message, expires } = await openCode(ref.id, ref.secret, '');
-      return { stage: 'open', content: readContent(message), expires };
-    }
-    void check()
+  const pending = useRef<AbortController | null>(null);
+  // A status check and a confirmed open never run concurrently. Invalidate
+  // pending work before restoring a tab so old results cannot reopen a code.
+  const cancel = useCallback(() => {
+    pending.current?.abort();
+    pending.current = null;
+  }, []);
+  const check = useCallback(() => {
+    if (!ref) return;
+    cancel();
+    const request = new AbortController();
+    pending.current = request;
+    const { signal } = request;
+    void loadScreen(ref, signal)
       .catch(failure)
       .then((next) => {
-        if (active) setScreen(next);
+        if (signal.aborted) return;
+        pending.current = null;
+        setScreen(next);
       });
+  }, [cancel, ref]);
+  const retry = useCallback(() => {
+    if (!ref) return;
+    setBusy(false);
+    setScreen({ stage: 'loading' });
+    check();
+  }, [ref, check]);
+  useEffect(() => {
+    check();
     const restore = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        setScreen({ stage: 'loading' });
-        retry(splitToken(token));
-      }
+      if (event.persisted) retry();
     };
     window.addEventListener('pageshow', restore);
+    window.addEventListener('pagehide', cancel);
     return () => {
-      active = false;
+      cancel();
       window.removeEventListener('pageshow', restore);
+      window.removeEventListener('pagehide', cancel);
     };
-  }, [token, ref]);
+  }, [check, retry, cancel]);
 
   const expires =
     screen.stage === 'confirm'
@@ -72,19 +96,30 @@ export function ScanPage({ token }: { token: string }) {
       : screen.stage === 'open'
         ? screen.expires
         : null;
-  useExpiry(expires, () => setScreen({ stage: 'expired' }));
+  useExpiry(expires, () => {
+    cancel();
+    setBusy(false);
+    setScreen({ stage: 'expired' });
+  });
 
   async function open(password: string) {
-    if (!ref || busy || screen.stage !== 'confirm') return;
+    if (!ref || pending.current || screen.stage !== 'confirm') return;
+    const request = new AbortController();
+    pending.current = request;
     setBusy(true);
     try {
-      const { message, expires } = await openCode(ref.id, ref.secret, password);
-      setScreen({ stage: 'open', content: readContent(message), expires });
+      const { message, expires } = await openCode(ref.id, ref.secret, password, request.signal);
+      if (!request.signal.aborted)
+        setScreen({ stage: 'open', content: readContent(message), expires });
     } catch (e) {
+      if (request.signal.aborted) return;
       if (e instanceof RequestError && e.status === 403) setScreen({ ...screen, error: e.message });
       else setScreen(failure(e));
     } finally {
-      setBusy(false);
+      if (pending.current === request) {
+        pending.current = null;
+        setBusy(false);
+      }
     }
   }
 
@@ -112,14 +147,7 @@ export function ScanPage({ token }: { token: string }) {
           ) : (
             <p role='alert'>{screen.error}</p>
           )}
-          <Button
-            onClick={() => {
-              setScreen({ stage: 'loading' });
-              retry(splitToken(token));
-            }}
-          >
-            Try again
-          </Button>
+          <Button onClick={retry}>Try again</Button>
         </>
       )}
       {screen.stage === 'confirm' && (
