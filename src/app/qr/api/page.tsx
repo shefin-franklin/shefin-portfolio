@@ -40,7 +40,7 @@ const routes = [
 export default async function Reference() {
   const origin = await siteOrigin();
   const base = origin + '/api/v1/qr';
-  const example = origin + '/api/qr?=Hello%20world';
+  const example = origin + '/api/qr?text=Hello%20world';
   const curl =
     'curl --fail --silent --show-error ' +
     base +
@@ -81,7 +81,7 @@ export default async function Reference() {
           {example}
         </a>
         <p>
-          Use <code>?=</code> or <code>?text=</code> followed by URL-encoded text. In JavaScript,
+          Use <code>?text=</code> or <code>?=</code> followed by URL-encoded text. In JavaScript,
           use <code>encodeURIComponent(text)</code>. Keep private details out of URLs because they
           can appear in logs and browser history.
         </p>

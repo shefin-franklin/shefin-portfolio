@@ -30,21 +30,29 @@ function renderer(handler: RequestHandler): RequestHandler {
   };
 }
 
-// Accept one named or unnamed value. Express has already URL-decoded it.
-// Preserve whitespace and literal plus signs in the original decoded text.
+// Link wrappers append campaign identifiers. Never encode these into the QR
+// or reject an otherwise valid link because it was shared through another app.
+const trackingParameter =
+  /^(?:utm_[a-z0-9_]+|gclid|fbclid|msclkid|dclid|gbraid|wbraid|igshid|mc_cid|mc_eid)$/i;
+
 export const publicTextImage = renderer(async (req, res) => {
   const query = req.query;
+  const invalid = (error: string) => res.status(400).json({ code: 'INVALID_TEXT', error });
+  // Express already decoded the value. Keep encoded &, + and # as literal text.
   const text = query.text ?? query[''];
-  if (
-    Object.keys(query).length !== 1 ||
-    typeof text !== 'string' ||
-    !text.trim() ||
-    Buffer.byteLength(text) > 512
-  ) {
-    return res.status(400).json({
-      code: 'INVALID_TEXT',
-      error: 'Send one non-empty value of at most 512 UTF-8 bytes, e.g. ?text=Hello%20world.'
-    });
+  if (Array.isArray(text) || (query.text !== undefined && query[''] !== undefined))
+    return invalid('Send the text once, using either ?text=Hello or ?=Hello.');
+  if (typeof text !== 'string' || !text.trim())
+    return invalid('Add text to the URL, for example /api/qr?text=Hello%20world.');
+  if (Buffer.byteLength(text) > 512)
+    return invalid('Shorten the text to 512 UTF-8 bytes or fewer.');
+  for (const name of Object.keys(query)) {
+    if (name === 'text' || name === '' || trackingParameter.test(name)) continue;
+    // Some rewrites also forward the catch-all route parameter.
+    if (name === 'path' && query.path === req.path.slice('/api/'.length)) continue;
+    return invalid(
+      'Remove extra parameters. Encode & as %26, + as %2B and # as %23 inside the text.'
+    );
   }
   const image = await renderImage(text, { size: 512, format: 'png' });
   res.set('Content-Disposition', 'inline; filename="qr.png"').type(image.type).send(image.buffer);

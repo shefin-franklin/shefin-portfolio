@@ -60,6 +60,17 @@ test('QR REST API', async (t) => {
     assert.equal(await decode(Buffer.from(await spaced.arrayBuffer())), 'Hello world');
     assert.equal(await db.collection('qr_codes').countDocuments(), 0);
   });
+  await t.test('shared QR links ignore attribution without changing encoded content', async () => {
+    const text = 'Shop A & B + 20% #1?utm_source=inside';
+    for (const path of [
+      'qr?=' + encodeURIComponent(text) + '&utm_source=chatgpt.com',
+      'qr?utm_medium=share&text=' + encodeURIComponent(text) + '&fbclid=abc',
+      'v1/qr/images?path=v1%2Fqr%2Fimages&=' + encodeURIComponent(text) + '&gclid=123'
+    ]) {
+      const response = await request(path, 200);
+      assert.equal(await decode(Buffer.from(await response.arrayBuffer())), text);
+    }
+  });
   await t.test(
     'public images reject ambiguous or oversized requests and share one IP limit',
     async () => {
@@ -71,6 +82,10 @@ test('QR REST API', async (t) => {
         '?=a&text=b',
         '?text=a&logo=1',
         '?key=demo',
+        '?utm_source=chatgpt.com',
+        '?text=Hello&path=other',
+        '?text=Hello&=Hello&utm_source=share',
+        '?text=Hello&text=Hello&utm_medium=share',
         '?=' + encodeURIComponent('é'.repeat(257))
       ]) {
         assert.equal((await (await request('qr' + query, 400)).json()).code, 'INVALID_TEXT');

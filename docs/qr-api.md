@@ -4,13 +4,13 @@ Use the [API guide](https://www.shefin.dev/qr/api) or import the [OpenAPI 3.1 do
 
 ## Generate a public text PNG without a key
 
-Open [https://www.shefin.dev/api/qr?=Hello%20world](https://www.shefin.dev/api/qr?=Hello%20world) in a browser or use the named parameter in a script.
+Open [https://www.shefin.dev/api/qr?text=Hello%20world](https://www.shefin.dev/api/qr?text=Hello%20world) in a browser or use the named parameter in a script.
 
 ```js
 const url = 'https://www.shefin.dev/api/qr?text=' + encodeURIComponent('A + B & C #1');
 ```
 
-`GET /api/qr`, `GET /api/v1/qr` and `GET /api/v1/qr/images` accept one non-blank value using either `?=...` or `?text=...`. Each returns an inline 512 × 512 PNG with the exact decoded text and creates no library entry. Encode a literal plus sign as `%2B` and a space as `%20`. All three routes share a limit of 30 requests per minute per IP. Text is limited to 512 UTF-8 bytes. Keep secrets out of URLs because browsers and proxies can log them.
+`GET /api/qr`, `GET /api/v1/qr` and `GET /api/v1/qr/images` accept one non-blank value using either `?=...` or `?text=...`. Each returns an inline 512 × 512 PNG with the exact decoded text and creates no library entry. Use `?text=` when sharing links through services that strip unnamed parameters. Common tracking tags such as `utm_source` and `fbclid` are ignored. Encode the entire value, including any `&` (`%26`), `#` (`%23`), `+` (`%2B`) and spaces (`%20`). All three routes share a limit of 30 requests per minute per IP. Text is limited to 512 UTF-8 bytes. Keep secrets out of URLs because browsers and proxies can log them.
 
 ## Get a key for other requests
 
