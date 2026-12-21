@@ -32,14 +32,12 @@ export function LivePortfolio({
   missing = false,
   view,
   entry,
-  onRevision,
   onPage
 }: {
   revision: number | null;
   missing?: boolean;
   view?: PublicView;
   entry?: string;
-  onRevision?: (revision: number) => void;
   onPage?: (page: PublicPage) => void;
 }) {
   const router = useRouter();
@@ -122,10 +120,6 @@ export function LivePortfolio({
             window.location.reload();
             return;
           }
-          if (onRevision) {
-            onRevision(update.revision);
-            return;
-          }
           router.refresh();
           // A successful render starts a new watcher. Retry if the render stalled.
           timer = setTimeout(watch, 2000);
@@ -163,6 +157,6 @@ export function LivePortfolio({
       window.removeEventListener('offline', resume);
       window.removeEventListener('pageshow', restored);
     };
-  }, [revision, router, missing, view, entry, onPage, onRevision]);
+  }, [revision, router, missing, view, entry, onPage]);
   return null;
 }

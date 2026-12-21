@@ -16,13 +16,11 @@ import {
   readPortfolio,
   savePortfolio,
   setChristmas,
-  setSupport,
   setMaintenance,
   reviews,
   decide
 } from '../controllers/portfolio.ts';
 import { readOverview } from '../controllers/overview.ts';
-import { testModel } from '../controllers/support.ts';
 import { Router } from 'express';
 import { recordController } from '../controllers/records.ts';
 import * as state from '../controllers/state.ts';
@@ -45,8 +43,6 @@ dashboard.use(
     next();
   }
 );
-dashboard.post('/admin/portfolio/support/test', adminLimit, testModel);
-dashboard.patch('/admin/portfolio/support', adminLimit, setSupport);
 dashboard.patch('/admin/portfolio/maintenance', setMaintenance);
 dashboard.patch('/admin/portfolio/christmas', setChristmas);
 dashboard.route('/admin/portfolio').get(readPortfolio).put(savePortfolio);

@@ -1,15 +1,9 @@
 import { shortenerEntry } from './shortener-project.ts';
 import { qrEntry } from './qr-project.ts';
-import {
-  defaultSupport,
-  defaultChristmas,
-  defaultLinkedIn,
-  type Portfolio
-} from './portfolio-schema.ts';
+import { defaultChristmas, defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
 
 // Public content only. Used before the first save and when the API is offline.
 export const initial: Portfolio = {
-  support: { ...defaultSupport },
   christmas: { ...defaultChristmas },
   maintenance: false,
   revision: 0,

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { test } from 'node:test';
 
@@ -234,90 +233,6 @@ test('scoped updates and scheduled wakeups', async (t) => {
         christmas: before.christmas
       });
       assert.deepEqual(off.christmas, before.christmas);
-    }
-  );
-  await t.test(
-    'chat switches are live, admin-only, independent of drafts and enforced on AI requests',
-    async (t) => {
-      delete process.env.SUPPORT_AI_URL;
-      const path = 'admin/portfolio/support';
-      const before = await request('admin/portfolio');
-      const defaultState = { enabled: true, ai: false };
-      assert.deepEqual(before.support, defaultState);
-      const off = { support: { enabled: false, ai: false }, revision: before.revision };
-      const ai = { enabled: true, ai: true };
-      await request(path, 'PATCH', off, 401, '');
-      await request(path, 'PATCH', off, 403, editor);
-      await request(path, 'PATCH', { ...off, maintenance: true }, 400);
-      await request(path, 'PATCH', { ...off, support: ai }, 400);
-      const [live, saved] = await Promise.all([
-        request('portfolio/updates?view=home&since=' + before.revision, 'GET', undefined, 200, ''),
-        request(path, 'PATCH', off, 200, admin)
-      ]);
-      assert.equal(live.page.profile.support.enabled, false);
-      assert.equal((await request('support', 'GET', undefined, 200, '')).enabled, false);
-      await request(path, 'PATCH', off, 409);
-      const legacy = await request('admin/portfolio', 'PUT', { ...saved, support: undefined });
-      assert.deepEqual(legacy.support, off.support);
-
-      const calls = [];
-      const model = createServer(async (req, res) => {
-        let body = '';
-        for await (const chunk of req) body += chunk;
-        const { messages } = JSON.parse(body);
-        const input = JSON.parse(messages.at(-1).content);
-        calls.push({ input, key: req.headers.authorization, cookie: req.headers.cookie });
-        const reply =
-          input.question === 'link'
-            ? { topic: 'qr', answer: 'Go to https://example.org' }
-            : input.question === 'recovery'
-              ? { topic: 'password', answer: 'Unsafe recovery advice' }
-              : { topic: 'qr', answer: 'Choose Download PNG.' };
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }));
-      }).listen(0, '127.0.0.1');
-      await once(model, 'listening');
-      process.env.SUPPORT_AI_URL =
-        'http://127.0.0.1:' + model.address().port + '/v1/chat/completions';
-      process.env.SUPPORT_AI_KEY = 'test-provider-credential';
-      t.after(() => {
-        model.close();
-        delete process.env.SUPPORT_AI_URL;
-        delete process.env.SUPPORT_AI_KEY;
-      });
-      const probe = path + '/test';
-      await request(probe, 'POST', {}, 403, editor);
-      await request(probe, 'POST', { question: 'custom' }, 400);
-      assert.equal((await request(probe, 'POST', {}, 200, admin)).ok, true);
-      assert.equal(calls.pop().input.question, 'How do I download a QR code as a PNG?');
-      const ask = (question, status = 200, extra = {}) =>
-        request('support', 'POST', { question, context: 'qr', ...extra }, status, '');
-      await ask('test', 403);
-      const on = await request(path, 'PATCH', { revision: legacy.revision, support: ai });
-      assert.equal((await request('support')).ai, true);
-      await ask('password: private', 400);
-      await ask('test', 400, { context: 'constructor' });
-      await ask('test', 400, { messages: [] });
-      assert.equal(calls.length, 0);
-      assert.deepEqual(await ask('How do I save it?'), {
-        topic: 'qr',
-        answer: 'Choose Download PNG.'
-      });
-      assert.deepEqual(calls, [
-        {
-          input: { question: 'How do I save it?', previousTopic: 'qr' },
-          key: 'Bearer test-provider-credential',
-          cookie: undefined
-        }
-      ]);
-      const recovery = await ask('recovery');
-      assert.match(recovery.answer, /reset page/);
-      const failed = await ask('link', 503);
-      assert.ok(!JSON.stringify(failed).includes('example.org'));
-      await request(path, 'PATCH', { revision: on.revision, support: defaultState });
-      await ask('disabled', 403);
-      await ask('quota', 429);
-      assert.equal(calls.length, 3);
     }
   );
   await t.test('public snapshots exclude hidden content and match the saved revision', async () => {

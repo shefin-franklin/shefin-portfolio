@@ -13,7 +13,6 @@ export function publicPage(site: Portfolio, view: PublicView, slug?: string, mod
   const { revision, name, github, bio, college, degree, contact, contactUrl } = site;
   if (site.maintenance) return { kind: 'maintenance' as const, revision };
   const profile = {
-    support: site.support,
     christmas: site.christmas,
     name,
     github,

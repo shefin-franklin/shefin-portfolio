@@ -2,7 +2,6 @@
 import { useSelector } from '@tanstack/react-form';
 import { useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
-import { SupportSettings } from './support-settings';
 import { ChristmasSettings } from './christmas-settings';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import Link from 'next/link';
@@ -26,13 +25,12 @@ const schema = portfolioSchema
   .omit({
     maintenance: true,
     christmas: true,
-    support: true,
     revision: true,
     projects: true,
     blog: true
   })
   .required({ linkedin: true, socialLinks: true });
-export function PortfolioEditor({ initial, model }: { initial: Portfolio; model?: string | null }) {
+export function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const { site, mutation, setSite } = usePortfolio(initial);
   const form = useAppForm({
     defaultValues: schema.parse(initial),
@@ -68,8 +66,6 @@ export function PortfolioEditor({ initial, model }: { initial: Portfolio; model?
     }
   }, [initial, newer, conflict, form, dirty, saving, setSite]);
   const toggling = mutation.variables && !('blog' in mutation.variables);
-  const updatingSupport = toggling && 'support' in mutation.variables;
-  const updatingMaintenance = toggling && 'maintenance' in mutation.variables;
   const updatingChristmas = toggling && 'christmas' in mutation.variables;
 
   return (
@@ -134,7 +130,7 @@ export function PortfolioEditor({ initial, model }: { initial: Portfolio; model?
                 Maintenance mode
               </label>
               <span role='status' className='bg-muted rounded-full px-2 py-1 text-xs'>
-                {saving && updatingMaintenance
+                {saving && toggling && !updatingChristmas
                   ? 'Updating…'
                   : maintenanceActive
                     ? 'Maintenance active'
@@ -146,7 +142,7 @@ export function PortfolioEditor({ initial, model }: { initial: Portfolio; model?
                 ? 'Visitors see a maintenance notice. Switch off to reopen their pages automatically.'
                 : 'Replace the homepage, blog and projects with a maintenance notice. Admin access stays available.'}
             </p>
-            {updatingMaintenance && mutation.error && (
+            {toggling && !updatingChristmas && mutation.error && (
               <p role='alert' className='text-destructive text-sm'>
                 {mutation.error.message}
               </p>
@@ -165,14 +161,6 @@ export function PortfolioEditor({ initial, model }: { initial: Portfolio; model?
           />
         </CardContent>
       </Card>
-      <SupportSettings
-        model={model}
-        value={current.support}
-        disabled={saving || conflict}
-        saving={saving && !!updatingSupport}
-        error={updatingSupport ? mutation.error?.message : undefined}
-        onChange={(support) => mutation.mutate({ revision: current.revision, support })}
-      />
       <ChristmasSettings
         value={current.christmas}
         saving={saving && !!updatingChristmas}

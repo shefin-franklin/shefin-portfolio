@@ -142,12 +142,9 @@ const entries = z
     return items;
   });
 // Older documents keep the regular site until an administrator opts in.
-export const supportSchema = z.strictObject({ enabled: z.boolean(), ai: z.boolean() });
-export const defaultSupport = { enabled: true, ai: false };
 export const christmasSchema = z.strictObject({ enabled: z.boolean(), snow: z.boolean() });
 export const defaultChristmas = { enabled: false, snow: true };
 export const portfolioSchema = z.object({
-  support: supportSchema.default(defaultSupport),
   christmas: christmasSchema.default(defaultChristmas),
   maintenance: z.boolean().default(false),
   revision: z.int().nonnegative(),

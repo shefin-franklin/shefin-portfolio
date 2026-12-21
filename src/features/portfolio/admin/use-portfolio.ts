@@ -10,18 +10,10 @@ import type { WorkingCopy } from '#shared/workflow';
 type Save =
   | (WorkingCopy & { supersede?: string })
   | Pick<WorkingCopy, 'revision' | 'maintenance'>
-  | Pick<WorkingCopy, 'revision' | 'support'>
   | Pick<WorkingCopy, 'revision' | 'christmas'>;
 class RevisionConflict extends Error {}
 async function save(site: Save): Promise<WorkingCopy> {
-  const path =
-    'blog' in site
-      ? ''
-      : 'maintenance' in site
-        ? '/maintenance'
-        : 'support' in site
-          ? '/support'
-          : '/christmas';
+  const path = 'blog' in site ? '' : 'maintenance' in site ? '/maintenance' : '/christmas';
   const response = await fetchResponse('/api/admin/portfolio' + path, {
     method: path ? 'PATCH' : 'PUT',
     headers: { ...applicationHeaders(), 'Content-Type': 'application/json' },
