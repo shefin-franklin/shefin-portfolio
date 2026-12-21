@@ -1,7 +1,7 @@
 'use client';
 import { Message } from '@/features/qr/message';
 import { useFragment } from '@/features/qr/fragment';
-import { readText } from '@/features/qr/payload';
+import { readText } from '#shared/qr-payload';
 
 export default function TextPage() {
   const hash = useFragment();

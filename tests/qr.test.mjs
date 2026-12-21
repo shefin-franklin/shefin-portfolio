@@ -9,12 +9,12 @@ import {
   protectLinks,
   unlockLinks,
   website
-} from '../src/features/qr/payload.ts';
-import { seal, unseal, splitToken, credentialsFor } from '../src/features/qr/secure.ts';
+} from '#shared/qr-payload';
+import { seal, unseal, splitToken, credentialsFor } from '#shared/qr-secure';
 import { excludeQrLinks } from '../src/lib/monitoring-privacy.ts';
 import sharp from 'sharp';
 import jsQR from 'jsqr';
-import { graphic, defaults, contrast, patterns, corners } from '../src/features/qr/graphics.ts';
+import { graphic, defaults, contrast, patterns, corners } from '#shared/qr-graphics';
 
 const origin = 'https://example.org';
 
@@ -226,6 +226,9 @@ test('monitoring omits QR credentials in requests and breadcrumbs', () => {
   assert.equal(excludeQrLinks(event), event);
   assert.equal(excludeQrLinks({ request: { url: origin + '/qr/open/token' } }), null);
   assert.equal(excludeQrLinks({ breadcrumbs: [{ data: { from: '/qr/links/token' } }] }), null);
+  assert.equal(excludeQrLinks({ message: 'Bearer qr_' + 'a'.repeat(64) }), null);
+  assert.equal(excludeQrLinks({ url: '/api/qr/keys' }), null);
+  assert.equal(excludeQrLinks({ url: encodeURIComponent('/api/v1/qr/codes') }), null);
   assert.equal(excludeQrLinks({ extra: encodeURIComponent('/qr/open/token') }), null);
 });
 

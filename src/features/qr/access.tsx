@@ -5,7 +5,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Icons } from '@/components/icons';
 import { RequestError } from '@/lib/http';
 import { issue, revoke, status, type Issued } from './requests';
-import type { Kind } from './payload';
+import type { Kind } from '#shared/qr-payload';
 import s from './studio.module.css';
 
 export const defaults = {

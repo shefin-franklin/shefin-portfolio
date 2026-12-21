@@ -1,5 +1,5 @@
 import { fetchResponse, readJson, responseError } from '@/lib/http';
-import { credentialsFor, seal, unseal } from './secure';
+import { credentialsFor, seal, unseal } from '#shared/qr-secure';
 
 export type Status = { locked: boolean; remaining: number | null; expires: string | null };
 export type Issued = Status & { id: string; url: string; paused: boolean };

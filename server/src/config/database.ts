@@ -1,5 +1,16 @@
 import { MongoClient, type Document } from 'mongodb';
+export type QrKey = {
+  id: string;
+  name: string;
+  scope: 'images' | 'manage';
+  hash: string;
+  version: string;
+  created: Date;
+  expires: Date;
+};
+
 export interface Account {
+  qrKeys?: QrKey[];
   providers?: Partial<Record<'google' | 'github', string>>;
   socialOnly?: boolean;
   newsletter?: boolean;
@@ -118,6 +129,7 @@ export async function connect() {
     sessions.createIndex({ version: 1, expires: 1 }),
     verifications.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
     sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
+    accounts.createIndex({ 'qrKeys.hash': 1 }, { sparse: true, unique: true }),
     accounts.createIndex({ reset: 1 }, { sparse: true }),
     ...['products', 'users'].flatMap((name) => [
       db.collection(name).createIndex({ owner: 1, id: 1 }, { unique: true }),

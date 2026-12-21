@@ -2,6 +2,10 @@
 
 The server directory is a standalone Node.js service. The browser uses the Next.js site for all requests, including /api. Next.js forwards those requests to Express over HTTPS. This keeps session cookies on the frontend domain.
 
+## QR REST API
+
+[Endpoint reference and examples](../docs/qr-api.md) cover the bearer-authenticated `/api/v1/qr` routes. Deploy the server first so the API key index exists before users see key management. Keep `APP_ORIGIN` set to the public frontend that serves `/qr/open`. Preserve Authorization headers, disable caching under `/api/*` and exclude request bodies and credentials from logging. No global QR secret is required. Install the platform-specific optional dependencies for Sharp when building the server.
+
 ## Deploy
 
 1. Create a MongoDB Atlas database user with readWrite access to the dashboard database. Get the driver connection string and include the database name before the query string. URL-encode special characters in credentials.

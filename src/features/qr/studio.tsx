@@ -12,10 +12,10 @@ import { RequestError } from '@/lib/http';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Content } from './content';
 import { DesignControls } from './design';
-import { contrast, defaults, graphic } from './graphics';
+import { contrast, defaults, graphic } from '#shared/qr-graphics';
 import { Access, defaults as accessDefaults, IssuedCode, requiresLink } from './access';
 import { status, type Issued } from './requests';
-import { onlineContent, payload, type Kind, type Fields } from './payload';
+import { onlineContent, payload, type Kind, type Fields } from '#shared/qr-payload';
 import { Preview, type Result } from './preview';
 import s from './studio.module.css';
 
@@ -312,7 +312,10 @@ function Editor({
           and export SVG or high-resolution PNG files when signed in. Basic PNG codes are free to
           create without an account.
         </p>
-        {projectHref && <Link href={projectHref}>About this project</Link>}
+        <div className='flex flex-wrap gap-x-5'>
+          <Link href='/qr/api'>REST API</Link>
+          {projectHref && <Link href={projectHref}>About this project</Link>}
+        </div>
       </div>
     </main>
   );

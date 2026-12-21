@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-import { networks, type Kind, type Destination, type Fields } from './payload';
+import { networks, type Kind, type Destination, type Fields } from '#shared/qr-payload';
 import s from './studio.module.css';
 
 const icons = {

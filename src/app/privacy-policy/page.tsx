@@ -44,13 +44,20 @@ export default function PrivacyPolicy() {
       </p>
       <h2>QR codes</h2>
       <p>
-        Direct codes contain the information you enter. Anyone who scans one can read it. For online
-        codes, your browser encrypts the content before sending it to our server. We store the
+        Direct codes contain the information you enter. Anyone who scans one can read it. In the QR
+        studio, your browser encrypts online content before sending it to our server. We store the
         encrypted content, verification hashes, account identifier, creation date, access settings
         and aggregate open counts. Your code name is stored in plain text. Choose a name without
         personal details. We remove content on revocation, account deletion or the last allowed
         open. Timed codes stop opening at expiry and are deleted during database cleanup. Pausing a
         code keeps the data and its original expiry.
+      </p>
+      <p>
+        If you use the QR API, our server processes your content, logo and any code password over
+        HTTPS. It returns direct images without saving the content and encrypts online content
+        before storing it. We store API key hashes, names, permissions and dates with your account.
+        Revoking a key ends its access. Online codes keep working until you revoke them or reach a
+        limit.
       </p>
       <p>
         Anyone with the scan link can open the code unless you set a password. Links may appear in

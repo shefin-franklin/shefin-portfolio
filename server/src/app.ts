@@ -11,6 +11,7 @@ import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
 import { shortLinks } from './routes/short-links.ts';
 import { qrRoutes } from './routes/qr.ts';
+import { qrApi } from './routes/qr-api.ts';
 import { authRoutes, callbacks } from './routes/auth.ts';
 import { dashboard } from './routes/dashboard.ts';
 import { origin } from './config/env.ts';
@@ -25,6 +26,7 @@ app.use(requestContext, observeFailures);
 // probes independent of API traffic and allow extra room for shared proxies.
 app.use('/api', trafficLimit(900));
 app.use(audit, announceChanges);
+app.use('/api/v1/qr', qrApi);
 app.get(['/health', '/api/health'], async (_req, res) => {
   try {
     await ping();

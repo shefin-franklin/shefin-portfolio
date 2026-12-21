@@ -1,37 +1,16 @@
 import { member } from '../services/tool-session.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import { signal, countChanged } from '../services/live.ts';
-import { db } from '../config/database.ts';
+import { countChanged } from '../services/live.ts';
+import { active, codes, saveCode, library, removeCode, updateCode } from '../services/qr-codes.ts';
 import { digest, token } from '../utils/crypto.ts';
+import { identifier, label, scanLimit } from '../schemas/qr-api.ts';
 
-// New codes belong to the creating portfolio account. Older anonymous codes
-// remain scannable, but cannot be claimed by an account using the scan link.
-type Code = {
-  _id: string;
-  proofHash: string;
-  creator?: string;
-  label?: string;
-  created?: Date;
-  opens?: number;
-  paused?: boolean;
-  ownerHash?: string;
-  ciphertext: string;
-  locked: boolean;
-  remaining: number | null;
-  expires: Date | null;
-};
-const codes = db.collection<Code>('qr_codes');
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
-const lookup = z.strictObject({ id: z.string().regex(/^[a-f0-9]{32}$/) });
+const lookup = z.strictObject({ id: identifier });
 const create = z.strictObject({
   member: secret,
-  label: z
-    .string()
-    .trim()
-    .max(60)
-    .regex(/^[^\p{Cc}\p{Bidi_Control}]*$/u)
-    .default(''),
+  label: label.default(''),
   proof: secret,
   ciphertext: z
     .string()
@@ -39,7 +18,7 @@ const create = z.strictObject({
     .max(16384)
     .regex(/^[A-Za-z0-9_-]+$/),
   locked: z.boolean(),
-  limit: z.number().int().min(1).max(1000000).nullable(),
+  limit: scanLimit.nullable(),
   expires: z.iso.datetime().nullable()
 });
 const expired = { error: 'QR code expired', code: 'QR_EXPIRED' };
@@ -52,31 +31,9 @@ export const createCode: RequestHandler = async (req, res) => {
     return res.status(400).json({ error: 'Choose a future expiry time.' });
   // Only the server assigns IDs. An expired URL can never be re-registered.
   const id = token().slice(0, 32);
-  await codes.insertOne({
-    _id: id,
-    proofHash: digest(input.proof),
-    creator: req.account.owner,
-    created: new Date(),
-    opens: 0,
-    label: input.label,
-    paused: false,
-    ciphertext: input.ciphertext,
-    locked: input.locked,
-    remaining: input.limit,
-    expires
-  });
-  void signal('qr', req.account.owner);
+  await saveCode(id, req.account.owner, { ...input, expires });
   res.status(201).json({ id });
 };
-
-// TTL cleanup runs asynchronously. Check validity on every request using
-// database time, including when multiple API instances handle the final scan.
-function active() {
-  return {
-    $or: [{ remaining: null }, { remaining: { $gt: 0 } }],
-    $expr: { $or: [{ $eq: ['$expires', null] }, { $gt: ['$expires', '$$NOW'] }] }
-  };
-}
 
 export const statusCode: RequestHandler = async (req, res) => {
   const { id } = lookup.parse(req.body);
@@ -132,52 +89,21 @@ export const listCodes: RequestHandler = async (req, res) => {
   const input = listing.parse(req.body);
   if (input.member !== member(req))
     return res.status(409).json({ error: 'Account changed. Reload the editor.' });
-  const rows = await codes
-    .find(
-      { ...active(), creator: req.account.owner },
-      {
-        projection: {
-          label: 1,
-          created: 1,
-          remaining: 1,
-          expires: 1,
-          locked: 1,
-          paused: 1,
-          opens: 1
-        }
-      }
-    )
-    .sort({ created: -1, _id: -1 })
-    .skip(input.page * 10)
-    .limit(11)
-    .toArray();
-  res.json({
-    items: rows.slice(0, 10).map(({ _id, ...row }) => ({ ...row, id: _id })),
-    more: rows.length > 10
-  });
+  res.json(await library(req.account.owner, input.page));
 };
 
 const change = lookup.extend({ paused: z.boolean() });
 export const pauseCode: RequestHandler = async (req, res) => {
   const { id, paused } = change.parse(req.body);
-  const result = await codes.updateOne(
-    { ...active(), _id: id, creator: req.account.owner },
-    { $set: { paused } }
-  );
-  if (!result.matchedCount) return res.status(404).json({ error: 'Code unavailable.' });
-  void signal('qr', req.account.owner);
+  if (!(await updateCode(req.account.owner, id, { paused })))
+    return res.status(404).json({ error: 'Code unavailable.' });
   res.status(204).end();
 };
 
 const revoke = lookup.extend({ owner: secret.optional() });
 export const revokeCode: RequestHandler = async (req, res) => {
   const { id, owner } = revoke.parse(req.body);
-  // Accept a legacy management key only for a record predating account ownership.
-  const scope = owner
-    ? { creator: { $exists: false }, ownerHash: digest(owner) }
-    : { creator: req.account.owner };
-  const result = await codes.deleteOne({ _id: id, ...scope });
-  if (!result.deletedCount) return res.status(404).json({ error: 'Code unavailable.' });
-  void signal('qr', req.account.owner);
+  if (!(await removeCode(req.account.owner, id, owner)))
+    return res.status(404).json({ error: 'Code unavailable.' });
   res.status(204).end();
 };

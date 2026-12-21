@@ -44,7 +44,13 @@ function classify(err: unknown) {
   if (err instanceof Error && 'type' in err) {
     switch (err.type) {
       case 'entity.too.large':
-        return failure(413, 'BODY_TOO_LARGE', 'Request exceeds the 1 MB limit.');
+        return failure(
+          413,
+          'BODY_TOO_LARGE',
+          'limit' in err && err.limit === 160 * 1024
+            ? 'Request exceeds the 160 KB limit.'
+            : 'Request exceeds the 1 MB limit.'
+        );
       case 'entity.parse.failed':
         return failure(400, 'INVALID_JSON', 'Send a valid JSON object or array.');
       case 'charset.unsupported':

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
-import { readLinks, unlockLinks, type Destination } from './payload';
+import { readLinks, unlockLinks, type Destination } from '#shared/qr-payload';
 
 export function LinkList({ token }: { token: string }) {
   if (/^p1-[\w-]{60,2934}$/.test(token)) return <LockedList token={token} />;

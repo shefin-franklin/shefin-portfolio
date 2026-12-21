@@ -10,7 +10,7 @@ import {
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { corners, patterns, type Design } from './graphics';
+import { corners, patterns, type Design } from '#shared/qr-graphics';
 import { Locked } from './locked';
 import { readLogo } from './images';
 import s from './studio.module.css';

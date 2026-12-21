@@ -3,6 +3,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { requestMessage, RequestError } from '@/lib/http';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { authPaths, type Application } from '@/lib/applications';
@@ -129,7 +130,10 @@ function Workspace({
   changing: boolean;
 }) {
   const { api, base } = authPaths(application);
-  const [panel, setPanel] = useState<(typeof panels)[number]>(application ? 'Profile' : 'Overview');
+  const query = useSearchParams();
+  const [panel, setPanel] = useState<(typeof panels)[number]>(
+    application ? 'Profile' : query.get('panel') === 'security' ? 'Security' : 'Overview'
+  );
   const [draft, setDraft] = useState<Profile>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');

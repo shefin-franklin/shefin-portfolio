@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { FactorActions, FactorForm, type FactorMode } from './factor-form';
 import { requestMessage } from '@/lib/http';
 import { authPaths, type Application } from '@/lib/applications';
+import { QrKeys } from './qr-keys';
 import { Connections } from './connections';
 import { AuthForm } from '../auth-form';
 import { accountRequest, type DeviceList, type Profile } from './api';
@@ -162,6 +163,9 @@ export function Security({
           refresh={refresh}
           factor={data.enabled}
         />
+      )}
+      {panel === 'Security' && !application && !editing && data && (
+        <QrKeys profile={profile} factor={data.enabled} />
       )}
       {panel === 'Security' && !editing && !profile.socialOnly && (
         <div className={s.password}>

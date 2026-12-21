@@ -75,7 +75,7 @@ The frontend blocks framing and disables camera, microphone and location permiss
 
 Owners and admins can open **Site settings → System health** to see the last ten API failures, request IDs and rate-limit counts for the current server process. Planned maintenance is excluded. Restarting clears this snapshot. For longer investigations use the activity log and private server logs. Never include credentials or request bodies in diagnostics.
 
-The API limits each source IP to 900 requests per minute before body parsing. Smaller independent limits cover sign-in, email, recovery, QR and short-link actions. Respect the `Retry-After` header on HTTP 429. Clients should send uncompressed JSON up to 1 MB. Keep health probes on `/health`.
+The API limits each source IP to 900 requests per minute before body parsing. Smaller independent limits cover sign-in, email, recovery, QR and short-link actions. Respect the `Retry-After` header on HTTP 429. Clients should send uncompressed JSON up to 1 MB, or 160 KiB for the QR REST API. Keep health probes on `/health`.
 
 In production, MongoDB shares per-account authentication limits, OAuth stage limits, demo, contact and admin action quotas, link creation and edits, and QR creation, pause and revocation limits. Counters expire automatically and contain hashed keys. Protected actions fail closed if the counter store is unavailable. Set `SHARED_RATE_LIMITS=true` to exercise this locally. General IP limits and public read limits remain per process to keep normal page loads independent of quota writes. Check how your hosting proxy forwards client addresses. If several visitors share one proxy address, they can share a quota. Apply additional per-client limits at Cloudflare for multi-instance deployments and restrict direct origin access. Only trust verified proxy hops.
 
@@ -169,7 +169,15 @@ The browser encrypts content with AES-256-GCM using a random secret and, if supp
 
 Deploy the API and MongoDB indexes before the frontend. Use HTTPS and keep the configured site origin and viewer routes available. The older `/qr/text` and `/qr/links` formats remain readable. To add limits to old or offline codes, generate and distribute a new image.
 
-The editor and artwork renderer live in [src/features/qr](src/features/qr). Run `npm run test:qr` for payloads, encryption and artwork decoding. Run `npm run test:api` with local MongoDB for access checks and concurrent opens.
+The [editor](src/features/qr) and API share [QR validation, encryption and artwork rendering](server/src/shared). Run `npm run test:qr` for payloads, encryption and artwork decoding. Run `npm run test:api` with local MongoDB for access checks and concurrent opens.
+
+### QR REST API
+
+From **My account → Security → QR API keys**, create an expiring key for your server. Choose **Images only** for `POST /api/v1/qr/images` or **Manage codes** to also create, list, rename, pause and revoke online codes under `/api/v1/qr/codes`. Keys are shown once and can be revoked independently.
+
+The API receives your content and optional password over HTTPS, then encrypts online content before storage. Direct images are returned without a library entry. The browser studio continues to generate and encrypt locally.
+
+See the [request examples and limits](docs/qr-api.md), [web guide](https://www.shefin.dev/qr/api) and [OpenAPI specification](https://www.shefin.dev/api/v1/qr/openapi.json).
 
 ## Managing the portfolio
 

@@ -1,3 +1,5 @@
+import { listKeys, issueKey, revokeKey } from '../controllers/qr-keys.ts';
+import { throttle as accountThrottle } from '../middleware/limits.ts';
 import { sharedLimit } from '../middleware/shared-limit.ts';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -37,6 +39,9 @@ qrRoutes.get(
   },
   toolSession
 );
+qrRoutes.get('/keys', requireAccount, listKeys);
+qrRoutes.post('/keys', requireAccount, accountThrottle, issueKey);
+qrRoutes.delete('/keys/:keyId', throttle(20, 'qr-key-revoke'), requireAccount, revokeKey);
 qrRoutes.post('/create', throttle(20, 'qr-create'), requireAccount, createCode);
 qrRoutes.post('/mine', throttle(90), requireAccount, listCodes);
 qrRoutes.post('/pause', throttle(40, 'qr-pause'), requireAccount, pauseCode);

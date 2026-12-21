@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
-import { graphic, defaults } from '../qr/graphics';
+import { graphic, defaults } from '#shared/qr-graphics';
 import { png, save } from '../qr/images';
 import s from './shortener.module.css';
 

@@ -39,7 +39,7 @@ const rect = (x: number, y: number, width: number, rx: number, fill: string) =>
   `<rect x="${x}" y="${y}" width="${width}" height="${width}" rx="${rx}" fill="${fill}"/>`;
 
 // Draw the finder rings separately. Leave timing and alignment modules square.
-export function graphic(value: string, design: Design) {
+export function renderSvg(value: string, design: Design, pixels = 1024) {
   const { ink, paper, pattern, corner, margin, logo, logoSize } = design;
   if (
     ![ink, paper].every((color) => /^#[\da-f]{6}$/i.test(color)) ||
@@ -102,6 +102,11 @@ export function graphic(value: string, design: Design) {
     ? rect(start - 1, start - 1, width + 2, 1, paper) +
       `<image x="${start}" y="${start}" width="${width}" height="${width}" xlink:href="${logo}"/>`
     : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="-${margin} -${margin} ${side} ${side}">${rect(-margin, -margin, side, 0, paper)}<path d="${path.join('')}" fill="${ink}"/>${eyes}${badge}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${pixels}" height="${pixels}" viewBox="-${margin} -${margin} ${side} ${side}">${rect(-margin, -margin, side, 0, paper)}<path d="${path.join('')}" fill="${ink}"/>${eyes}${badge}</svg>`;
+  return { svg, side };
+}
+
+export function graphic(value: string, design: Design) {
+  const { svg } = renderSvg(value, design);
   return { svg, src: 'data:image/svg+xml;base64,' + btoa(svg) };
 }

@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogTrigger, DialogTitle, DialogContent } from '@/components/ui/dialog';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { png, raster, save } from './images';
-import type { graphic } from './graphics';
+import type { graphic } from '#shared/qr-graphics';
 import s from './studio.module.css';
 
 export type Result =
