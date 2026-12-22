@@ -78,7 +78,25 @@
   overflow: hidden;
 }
 .banner {
+  position: relative;
   margin: 0 -1rem;
+}
+.banner .editBanner {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  border-radius: 50%;
+  color: white;
+  border-color: #fff4;
+  background: #101321a8;
+  backdrop-filter: blur(6px);
+}
+.banner .editBanner:hover {
+  background: #101321e6;
+}
+.banner .editBanner:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
 }
 .handle {
   font-size: 0.91rem;

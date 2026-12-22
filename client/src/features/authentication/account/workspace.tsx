@@ -155,6 +155,7 @@ function Workspace({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const client = useQueryClient();
+  const bannerOptions = useRef<HTMLDivElement>(null);
   const fields = draft ?? profile;
   const leaving = useRef(false);
   const conflict = !!draft && draft.revision !== profile.revision;
@@ -241,6 +242,24 @@ function Workspace({
           <div className={s.identity + ' ' + palette.palette}>
             <div className={s.banner}>
               <Banner banner={fields.banner} background={fields.background} />
+              {panel === 'Profile' && (
+                <Button
+                  type='button'
+                  size='icon'
+                  variant='outline'
+                  disabled={blocked}
+                  className={s.editBanner}
+                  aria-label='Edit banner'
+                  title='Edit banner'
+                  onClick={() => {
+                    const options = bannerOptions.current;
+                    options?.scrollIntoView({ block: 'center' });
+                    options?.focus({ preventScroll: true });
+                  }}
+                >
+                  <Icons.edit />
+                </Button>
+              )}
             </div>
             <ProfileAvatar person={fields} className={s.avatar} />
             <h2>{fields.name.trim() || profile.name}</h2>
@@ -338,13 +357,18 @@ function Workspace({
                 <div>
                   <h2>Profile details</h2>
                   <p>
-                    Your account details are private. Your logo also appears in your signed-in
-                    header.
+                    Changes here only affect your account. Your public link page is edited
+                    separately.
                   </p>
                 </div>
                 <fieldset disabled={busy} className={s.form}>
                   <div className={palette.palette}>
-                    <ArtworkControls value={fields} update={edit} setBusy={setBusy} />
+                    <ArtworkControls
+                      bannerRef={bannerOptions}
+                      value={fields}
+                      update={edit}
+                      setBusy={setBusy}
+                    />
                   </div>
                   <div className={s.names}>
                     <label htmlFor='account-name'>

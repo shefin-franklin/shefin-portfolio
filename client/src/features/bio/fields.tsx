@@ -1,6 +1,6 @@
 import { UsernameField, type useUsername } from './username';
 import { ArtworkControls } from '../artwork/controls';
-import { defaultLogo, type Logo } from '#shared/profile-art';
+import { accountBackground, defaultLogo, type Logo } from '#shared/profile-art';
 import { accountRequest, type Profile as Account } from '../authentication/account/api';
 import { Icons } from '@/components/icons';
 import { Input } from '@/components/ui/input';
@@ -34,7 +34,7 @@ export function Profile({
     return {
       photo: account.photo,
       logo: account.logo ?? defaultLogo(account.name),
-      background: account.background ?? 'orbit',
+      background: account.background ?? accountBackground,
       banner: account.banner ?? ''
     };
   }

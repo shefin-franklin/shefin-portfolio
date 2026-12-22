@@ -5,7 +5,6 @@ import { Icons } from '@/components/icons';
 import QueryProvider from '@/components/layout/query-provider';
 import { useToolMember } from '@/features/tools/member';
 import { SymbolArt } from '@/features/artwork/symbol';
-import { ProfileAvatar } from '@/features/artwork/avatar';
 import styles from './showcase.module.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -160,8 +159,15 @@ function AccountLinks({ section }: { section: string }) {
       </div>
     );
   return (
-    <Link href='/auth/account' prefetch={false} title={member.name} aria-label='My account'>
-      <ProfileAvatar person={member} />
-    </Link>
+    <div className={styles.access}>
+      <Link
+        href='/auth/account'
+        prefetch={false}
+        aria-label='My account'
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      >
+        Account
+      </Link>
+    </div>
   );
 }

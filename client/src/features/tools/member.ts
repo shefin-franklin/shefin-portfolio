@@ -6,7 +6,6 @@ import { fetchResponse, readJson, responseError } from '@/lib/http';
 export type Member = {
   id: string;
   name: string;
-  photo?: string;
   logo?: Logo;
   bookmarks?: string[];
 };

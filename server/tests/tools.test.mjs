@@ -216,6 +216,7 @@ test('site tools and access controls', async (t) => {
   await t.test('user profile edits are private, validated and conflict-safe', async () => {
     const account = (session) => request('auth/me', 'GET', undefined, 200, session);
     const current = await account(editor);
+    assert.equal(current.background, 'twilight');
     const patch = {
       revision: current.revision,
       name: 'Updated member',
@@ -243,12 +244,14 @@ test('site tools and access controls', async (t) => {
       banner:
         'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
     };
-    await request('auth/me', 'PATCH', { ...patch, ...art }, 200, editor);
+    await request('auth/me', 'PATCH', { ...patch, ...art, photo: art.banner }, 200, editor);
     const member = await request('auth/tool-session', 'GET', undefined, 200, editor);
     assert.equal(member.logo, art.logo);
     assert.equal(member.banner, undefined);
+    assert.equal(member.photo, undefined);
     await request('auth/me', 'PATCH', patch, 409, editor);
     const saved = await account(editor);
+    assert.equal(saved.photo, art.banner);
     assert.equal(saved.newsletter, false);
     const optedIn = await request(
       'auth/login',

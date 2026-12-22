@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 export const logos = ['brand', 'bloom', 'prism', 'initials'] as const;
-export const backgrounds = ['orbit', 'landscape', 'gradient', 'plain'] as const;
+export const accountBackground = 'twilight';
+export const backgrounds = [accountBackground, 'orbit', 'landscape', 'gradient', 'plain'] as const;
 const letterPattern = /^[\p{L}\p{Nd}]$/u;
 const letter = z.string().regex(letterPattern).brand<'LogoLetter'>();
 const logoSchema = z.union([z.enum(logos), letter]);

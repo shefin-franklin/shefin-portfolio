@@ -40,6 +40,14 @@ async function artwork(value: string | undefined, width: number, height: number)
   }
 }
 
+// Render the bundled illustration once per worker. Uploaded images always win.
+let twilight: Promise<string> | undefined;
+async function twilightBanner() {
+  const svg = await readFile(join(process.cwd(), 'public/profile-twilight.svg'));
+  const png = await sharp(svg, { density: 144 }).resize(1200, 400).png().toBuffer();
+  return 'url(data:image/png;base64,' + png.toString('base64') + ')';
+}
+
 export async function GET(_request: Request, { params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
   const builder = handle === 'builder';
@@ -67,12 +75,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
     0
   );
   const titleSize = Math.min(88, Math.floor(594 / units));
-  const [photo, banner, typefaces] = await Promise.all([
+  const [photo, uploaded, typefaces] = await Promise.all([
     artwork(page?.photo, 196, 196),
     artwork(page?.banner, 1200, 400),
     (fonts ??= loadFonts())
   ]);
   const background = page?.background ?? 'orbit';
+  const banner =
+    uploaded ?? (background === 'twilight' ? await (twilight ??= twilightBanner()) : undefined);
   const ink = '#121417';
   const host = new URL(origin).hostname.replace(/^www\./, '');
   // Centre the logo, title and handle so they survive a square thumbnail crop.

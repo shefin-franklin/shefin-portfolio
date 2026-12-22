@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { useState, useRef } from 'react';
+import { useState, useRef, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import {
@@ -22,6 +22,7 @@ const labels = {
   bloom: 'Bloom',
   prism: 'Prism',
   initials: 'Initials',
+  twilight: 'Twilight lake',
   orbit: 'Orbit',
   landscape: 'Landscape',
   gradient: 'Gradient',
@@ -29,7 +30,7 @@ const labels = {
 };
 const accept = 'image/jpeg,image/png,image/webp';
 
-// Crop before upload so the header never downloads a full camera image.
+// Crop in the browser so the server only receives a compact image.
 // Re-encoding also removes EXIF location data and any animation.
 async function crop(file: File, part: Part) {
   if (file.size > 2 * 1024 * 1024 || !accept.split(',').includes(file.type)) throw Error();
@@ -72,9 +73,17 @@ type Props = {
   update: (changes: Partial<Artwork>) => void;
   setBusy: (busy: boolean) => void;
   accountMark?: Logo;
+  bannerRef?: Ref<HTMLDivElement>;
   importArtwork?: () => Promise<Artwork>;
 };
-export function ArtworkControls({ value, update, setBusy, importArtwork, accountMark }: Props) {
+export function ArtworkControls({
+  value,
+  update,
+  setBusy,
+  importArtwork,
+  accountMark,
+  bannerRef
+}: Props) {
   const initial = defaultLogo(value.name);
   const selected = value.logo ?? initial;
   // Keep a saved mark selectable when the display name or account name differs.
@@ -186,7 +195,13 @@ export function ArtworkControls({ value, update, setBusy, importArtwork, account
           </strong>
           {upload('banner')}
         </div>
-        <div className={s.choices + ' ' + s.banners} role='group' aria-label='Banner style'>
+        <div
+          ref={bannerRef}
+          tabIndex={-1}
+          className={s.choices + ' ' + s.banners}
+          role='group'
+          aria-label='Banner style'
+        >
           {backgrounds.map((background) => (
             <button
               key={background}
