@@ -233,7 +233,7 @@ export function AuthForm({
             : tool
               ? tool
               : result.admin
-                ? '/admin'
+                ? '/admin/overview'
                 : base + '/account'
         );
     } catch (error) {

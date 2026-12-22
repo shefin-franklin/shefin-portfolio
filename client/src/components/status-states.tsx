@@ -9,7 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // The copy and actions for each full-page state, shared by the route files
-// (not-found.tsx, error.tsx, maintenance), access fallbacks and the Elements showcase.
+// (not-found.tsx, error.tsx, maintenance) and access fallbacks.
 
 const homeLink = (
   <Link href='/' className={cn(buttonVariants())}>

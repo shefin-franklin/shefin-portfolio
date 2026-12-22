@@ -1,6 +1,11 @@
-# Exclude cleanup/reference files from Vercel build
-__CLEANUP__
+.agents
+.claude
+skills-lock.json
+.env*
+**/.env*
 client/.next
 client/node_modules
+client/tests
+server/tests
 server/dist
 server/node_modules

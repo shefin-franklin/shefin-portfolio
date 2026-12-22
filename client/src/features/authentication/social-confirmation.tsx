@@ -41,7 +41,11 @@ export default function SocialConfirmation() {
         ...Object.fromEntries(new FormData(form)),
         confirmation: data.confirmation
       });
-      if (!['/admin', data.base + '/account'].includes(next) && !signInReturn(next)) throw Error();
+      if (
+        !['/admin/overview', '/admin', data.base + '/account'].includes(next) &&
+        !signInReturn(next)
+      )
+        throw Error();
       window.location.replace(next);
     } catch (e) {
       if (e instanceof RequestError && [401, 409].includes(e.status)) setExpired(true);

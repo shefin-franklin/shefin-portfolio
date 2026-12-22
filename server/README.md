@@ -58,8 +58,8 @@ Follow a request from [routes](src/routes) through [middleware](src/middleware) 
 [`tests/structure.test.mjs`](tests/structure.test.mjs) checks the dependency direction. Lower layers must remain usable without importing routes or controllers.
 
 - POST /api/auth/signup, login, logout, forgot, reset and password. GET /api/auth/me returns the signed-in account.
-- GET /api/overview returns private counts for products, users and tasks.
+- GET /api/overview returns private counts for products, users and tasks. Only the Portfolio workspace also receives publishing totals, new enquiry count and maintenance status.
 - GET and POST /api/products and /api/users. GET, PUT and DELETE individual records by appending /:id.
-- GET and PUT /api/state/:key for chat, kanban, notifications, profile, account and preferences.
+- GET and PUT /api/state/:key for kanban, notifications, profile, account and preferences. Legacy chat records remain accessible through authenticated GET /api/state/chat in their original workspace. New chat writes are disabled.
 
 JWTs use HS256 and expire after seven days. A session digest and account version in MongoDB enforce revocation. Changing JWT_SECRET signs everyone out. Existing passwords and records are retained, but legacy cookies require a fresh login. Development generates an ephemeral key if omitted.

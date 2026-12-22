@@ -1,11 +1,5 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
-import {
-  createProduct,
-  deleteProduct,
-  getProductById,
-  getProducts,
-  updateProduct
-} from './service';
+import { createProduct, deleteProduct, getProducts, updateProduct } from './service';
 import type { Product, ProductFilters, ProductMutationPayload } from './types';
 
 export type { Product };
@@ -19,11 +13,6 @@ export const productQueries = {
     queryOptions({
       queryKey: [...productQueries.all(), 'list', filters] as const,
       queryFn: () => getProducts(filters)
-    }),
-  detail: (id: number) =>
-    queryOptions({
-      queryKey: [...productQueries.all(), 'detail', id] as const,
-      queryFn: () => getProductById(id)
     })
 };
 

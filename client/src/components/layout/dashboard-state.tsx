@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
 import { useTaskStore } from '@/features/kanban/utils/store';
-import { useChatStore } from '@/features/chat/utils/store';
 import { useNotificationStore } from '@/features/notifications/utils/store';
 import { saveSettings } from '@/features/settings/utils/settings-data';
 
@@ -75,26 +74,18 @@ function connect<T extends object, K extends keyof T>(
 type Saved<T extends { getState: () => object }> = Partial<ReturnType<T['getState']>> | null;
 export function DashboardState({
   board,
-  chat,
   notifications
 }: {
   board: Saved<typeof useTaskStore>;
-  chat: Saved<typeof useChatStore>;
   notifications: Saved<typeof useNotificationStore>;
 }) {
   // The layout is keyed by application. Subsequent server refreshes must not
   // reinitialize the stores while a local write is in flight.
-  const seed = useRef({ board, chat, notifications });
+  const seed = useRef({ board, notifications });
   useEffect(() => {
-    const { board, chat, notifications } = seed.current;
+    const { board, notifications } = seed.current;
     const stop = [
       connect(useTaskStore, 'kanban', ['columns'], board),
-      connect(
-        useChatStore,
-        'chat',
-        ['conversations', 'selectedConversationId', 'replyCursor'],
-        chat
-      ),
       connect(useNotificationStore, 'notifications', ['notifications'], notifications)
     ];
     return () => stop.forEach((fn) => fn());

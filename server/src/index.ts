@@ -6,6 +6,12 @@ import { connect, client } from './config/database.ts';
 import { watchVersions } from './services/live.ts';
 import { watchChanges } from './services/portfolio-store.ts';
 import { startScheduler } from './services/schedule.ts';
+const local = process.argv.includes('--local');
+const configuredPort = (local ? process.env.API_PORT : process.env.PORT) || '4000';
+const port = Number(configuredPort);
+if (!/^\d+$/.test(configuredPort) || port < 1 || port > 65535) {
+  throw new Error('Expected a TCP port between 1 and 65535 for ' + (local ? 'API_PORT' : 'PORT'));
+}
 await connect();
 await seedQrProject().catch(() =>
   console.warn('QR project seed deferred. Check stored portfolio data.')
@@ -16,11 +22,11 @@ await seedShortener().catch(() =>
 const cleanup = () =>
   void clearGuestLinks().catch(() => console.warn('Guest link cleanup deferred.'));
 cleanup();
-setInterval(cleanup, 3600000).unref();
+const guestTimer = setInterval(cleanup, 3600000).unref();
 const retryRemovals = () =>
   void finishRemovals().catch(() => console.warn('Account cleanup will retry.'));
 retryRemovals();
-setInterval(retryRemovals, 60000).unref();
+const removalTimer = setInterval(retryRemovals, 60000).unref();
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
 async function monitor(watch: () => Promise<void>) {
@@ -37,8 +43,6 @@ async function monitor(watch: () => Promise<void>) {
 }
 void monitor(watchChanges);
 void monitor(watchVersions);
-const local = process.argv.includes('--local');
-const port = Number((local ? process.env.API_PORT : process.env.PORT) || 4000);
 const server = app.listen(port, local ? '127.0.0.1' : '0.0.0.0', () =>
   process.stdout.write('Shefin API ready\n')
 );
@@ -47,6 +51,8 @@ server.headersTimeout = 15000;
 server.requestTimeout = 30000;
 function drain() {
   if (shutdown.signal.aborted) return;
+  clearInterval(guestTimer);
+  clearInterval(removalTimer);
   stopScheduler();
   shutdown.abort();
   const deadline = setTimeout(() => server.closeAllConnections(), 25000);

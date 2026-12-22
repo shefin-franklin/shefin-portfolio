@@ -1,3 +1,4 @@
+import { profileWebsite } from '../shared/profile-website.ts';
 import { z } from 'zod';
 const text = z.string();
 const task = z.object({
@@ -7,26 +8,6 @@ const task = z.object({
   description: text.optional(),
   assignee: text.optional(),
   dueDate: text.optional()
-});
-const attachment = z.object({ id: text, name: text, size: z.number(), type: text });
-const message = z.object({
-  id: text,
-  author: text,
-  sender: z.enum(['user', 'contact']),
-  timestamp: text,
-  text,
-  attachments: z.array(attachment).optional()
-});
-const conversation = z.object({
-  id: text,
-  name: text,
-  title: text,
-  status: z.enum(['online', 'offline']),
-  unread: z.number(),
-  initials: text,
-  messages: z.array(message),
-  quickReplies: z.array(text),
-  autoReplies: z.array(text)
 });
 const notification = z.object({
   id: text,
@@ -39,11 +20,6 @@ const notification = z.object({
     .optional()
 });
 export const schemas = {
-  chat: z.object({
-    conversations: z.array(conversation),
-    selectedConversationId: text,
-    replyCursor: z.record(text, z.number())
-  }),
   kanban: z.object({
     columns: z.object({ backlog: z.array(task), inProgress: z.array(task), done: z.array(task) })
   }),
@@ -58,7 +34,7 @@ export const schemas = {
       .regex(/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/)
       .optional(),
     bio: text.max(160),
-    website: z.union([z.literal(''), z.url()])
+    website: profileWebsite
   }),
   account: z.object({ language: text, timezone: text, dateFormat: text }),
   preferences: z.object({

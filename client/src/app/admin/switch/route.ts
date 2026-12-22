@@ -15,9 +15,7 @@ export async function POST(request: NextRequest) {
   const destination =
     path === '/admin/authentication' || path === '/admin/users' || path === '/admin/product'
       ? path
-      : id === 'portfolio'
-        ? '/admin'
-        : '/admin/overview';
+      : '/admin/overview';
   const response = new NextResponse(null, { status: 303, headers: { Location: destination } });
   response.cookies.set(applicationCookie, id, {
     path: '/admin',

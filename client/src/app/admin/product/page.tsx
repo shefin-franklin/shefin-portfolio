@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { Icons } from '@/components/icons';
 import Link from 'next/link';
 import { SearchParams } from 'nuqs/server';
-import { productInfoContent } from '@/config/infoconfig';
+import { productInfoContent } from '@/features/products/info-content';
 
 export const metadata = {
   title: 'Dashboard: Products'
@@ -23,7 +23,7 @@ export default async function Page(props: pageProps) {
   return (
     <PageContainer
       pageTitle='Products'
-      pageDescription='Manage products (React Query + nuqs table pattern.)'
+      pageDescription='Manage the product catalog for this workspace.'
       infoContent={productInfoContent}
       pageHeaderAction={
         <Link href='/admin/product/new' className={cn(buttonVariants(), 'text-xs md:text-sm')}>

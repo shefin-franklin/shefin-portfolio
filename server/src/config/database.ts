@@ -23,6 +23,7 @@ export async function connect() {
     db.collection('activity').createIndex({ at: -1 }),
     db.collection('activity').createIndex({ app: 1, at: -1 }),
     db.collection('inbox').createIndex({ at: -1, _id: -1 }),
+    db.collection('inbox').createIndex({ status: 1, expires: 1 }),
     db.collection('visits').createIndex({ day: 1 }),
     db.collection('rate_limits').createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
 

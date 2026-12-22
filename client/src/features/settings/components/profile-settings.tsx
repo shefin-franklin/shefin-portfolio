@@ -9,8 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { useAppForm } from '@/lib/form';
 import {
-  TAKEN_USERNAMES,
-  defaultProfile,
+  type ProfileSettings as WorkspaceProfile,
   profileSchema,
   saveSettings
 } from '../utils/settings-data';
@@ -30,7 +29,7 @@ function initials(name: string) {
   );
 }
 
-export function ProfileSettings({ initial }: { initial: typeof defaultProfile }) {
+export function ProfileSettings({ initial }: { initial: WorkspaceProfile }) {
   const [photo, setPhoto] = useState(initial.photo);
   const form = useAppForm({
     defaultValues: initial,
@@ -47,7 +46,10 @@ export function ProfileSettings({ initial }: { initial: typeof defaultProfile })
   });
 
   return (
-    <SettingsSection title='Profile' description='This is how others will see you on the site.'>
+    <SettingsSection
+      title='Profile'
+      description='These settings apply to this workspace. Edit your public details in the portfolio editor.'
+    >
       <form.Subscribe selector={(state) => state.values.name}>
         {(name) => <AvatarPicker name={name} preview={photo} setPreview={setPhoto} />}
       </form.Subscribe>
@@ -66,21 +68,12 @@ export function ProfileSettings({ initial }: { initial: typeof defaultProfile })
           />
           <form.AppField
             name='username'
-            validators={{
-              onChangeAsyncDebounceMs: 400,
-              onChangeAsync: async ({ value }) => {
-                await new Promise((resolve) => setTimeout(resolve, 300));
-                return TAKEN_USERNAMES.includes(value.trim().toLowerCase())
-                  ? { message: 'That username is taken.' }
-                  : undefined;
-              }
-            }}
             children={(field) => (
               <field.TextField
                 label='Username'
                 required
                 autoComplete='username'
-                description={`Your public handle. Try “${TAKEN_USERNAMES[0]}” to see a taken name.`}
+                description='Use lowercase letters, numbers and underscores.'
               />
             )}
           />

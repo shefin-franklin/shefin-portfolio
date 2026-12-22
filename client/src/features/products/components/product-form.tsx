@@ -6,7 +6,7 @@ import { LoadingButton } from '@/components/ui/loading-button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FieldGroup } from '@/components/ui/field';
 import { useAppForm } from '@/lib/form';
-import { categoryOptions } from '@/features/products/constants/product-options';
+import { categoryOptions, productCategory } from '#shared/product-categories';
 import { productSchema, type ProductFormValues } from '@/features/products/schemas/product';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -24,6 +24,12 @@ export default function ProductForm({
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEdit = !!initialData;
+  const category = initialData?.category ?? '';
+  const option = productCategory(category);
+  const categories =
+    category && !option
+      ? [...categoryOptions, { value: category, label: category }]
+      : categoryOptions;
 
   const createMutation = useMutation({
     ...productMutations.create(),
@@ -53,7 +59,7 @@ export default function ProductForm({
     defaultValues: {
       image: undefined,
       name: initialData?.name ?? '',
-      category: initialData?.category ?? '',
+      category: option?.value ?? category,
       price: initialData?.price,
       description: initialData?.description ?? ''
     } as ProductFormValues,
@@ -70,12 +76,13 @@ export default function ProductForm({
           return;
         }
       }
+      const input = productSchema.parse(value);
       const payload = {
         photo_url,
-        name: value.name,
-        category: value.category,
-        price: value.price!,
-        description: value.description
+        name: input.name,
+        category: input.category,
+        price: input.price,
+        description: input.description
       };
 
       if (isEdit) {
@@ -128,7 +135,7 @@ export default function ProductForm({
                   <field.SelectField
                     label='Category'
                     required
-                    options={categoryOptions}
+                    options={categories}
                     placeholder='Select category'
                   />
                 )}
@@ -156,7 +163,7 @@ export default function ProductForm({
                   label='Description'
                   required
                   placeholder='Enter product description'
-                  maxLength={500}
+                  maxLength={5000}
                   rows={4}
                 />
               )}
@@ -167,9 +174,13 @@ export default function ProductForm({
             <Button type='button' variant='outline' onClick={() => router.back()}>
               Cancel
             </Button>
-            <LoadingButton loading={isPending} type='submit'>
-              {isEdit ? 'Update Product' : 'Add Product'}
-            </LoadingButton>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(submitting) => (
+                <LoadingButton loading={submitting || isPending} type='submit'>
+                  {isEdit ? 'Update Product' : 'Add Product'}
+                </LoadingButton>
+              )}
+            </form.Subscribe>
           </div>
         </form>
       </CardContent>

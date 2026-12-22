@@ -51,14 +51,15 @@ export function DashboardLive({ appId, children }: { appId: string; children: Re
         }
       });
       const overview =
-        path === '/admin/overview' && ['products', 'users', 'kanban'].some((t) => topics.has(t));
+        path === '/admin/overview' &&
+        ['products', 'users', 'kanban', 'inbox', 'portfolio'].some((t) => topics.has(t));
       const accounts =
         path === '/admin/authentication' && (topics.has('accounts') || topics.has('registration'));
       const settings =
         path.startsWith('/admin/settings/') &&
         topics.has(path.endsWith('/notifications') ? 'preferences' : (path.split('/').pop() ?? ''));
       if (overview || accounts || settings || topics.has('applications')) router.refresh();
-      for (const topic of ['kanban', 'chat', 'notifications']) {
+      for (const topic of ['kanban', 'notifications']) {
         if (topics.has(topic)) window.dispatchEvent(new Event('dashboard:sync:' + topic));
       }
     },

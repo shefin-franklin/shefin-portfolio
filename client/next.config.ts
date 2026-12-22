@@ -1,3 +1,4 @@
+import { monitoringEnabled } from './src/lib/monitoring-config.ts';
 import path from 'node:path';
 import { apiOrigin } from './src/lib/api-origin.ts';
 import type { NextConfig } from 'next';
@@ -58,16 +59,6 @@ const baseConfig: NextConfig = {
     ];
   },
   output: process.env.BUILD_STANDALONE === 'true' ? 'standalone' : undefined,
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'api.slingacademy.com',
-        port: ''
-      }
-    ]
-  },
-  transpilePackages: ['geist'],
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production'
   }
@@ -76,7 +67,7 @@ const baseConfig: NextConfig = {
 let configWithPlugins = baseConfig;
 
 // Conditionally enable Sentry configuration
-if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
+if (monitoringEnabled) {
   configWithPlugins = withSentryConfig(configWithPlugins, {
     org: process.env.NEXT_PUBLIC_SENTRY_ORG,
     project: process.env.NEXT_PUBLIC_SENTRY_PROJECT,
@@ -104,7 +95,10 @@ if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
 
     // Disable source map upload when org/project are not configured
     sourcemaps: {
-      disable: !process.env.NEXT_PUBLIC_SENTRY_ORG || !process.env.NEXT_PUBLIC_SENTRY_PROJECT
+      disable:
+        !process.env.SENTRY_AUTH_TOKEN ||
+        !process.env.NEXT_PUBLIC_SENTRY_ORG ||
+        !process.env.NEXT_PUBLIC_SENTRY_PROJECT
     }
   });
 }

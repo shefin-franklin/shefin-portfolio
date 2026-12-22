@@ -20,7 +20,7 @@ const stepCookie = cookie + '-step';
 const timeout = 5 * 60000;
 const base = (appId?: string) => (appId ? '/apps/' + appId : '/auth');
 const destination = (a: Account, next: string) =>
-  next || (isAdmin(teamRole(a)) ? '/admin' : base(a.appId) + '/account');
+  next || (isAdmin(teamRole(a)) ? '/admin/overview' : base(a.appId) + '/account');
 const valid = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const expired = { error: 'This sign-in has expired. Start again.' };

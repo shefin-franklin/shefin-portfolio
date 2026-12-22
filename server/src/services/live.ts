@@ -16,7 +16,6 @@ export const siteTopics = [
 export const workspaceTopics = [
   'products',
   'users',
-  'chat',
   'kanban',
   'notifications',
   'profile',

@@ -1,11 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { NavItem, NavGroup } from '@/types';
-
-export function useFilteredNavItems(items: NavItem[]) {
-  return items;
-}
+import type { NavGroup } from '@/types';
 
 export function useFilteredNavGroups(groups: NavGroup[], portfolio = true) {
   return useMemo(

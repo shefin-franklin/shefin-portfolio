@@ -3,13 +3,16 @@ import { z } from 'zod';
 import type { Request, RequestHandler } from 'express';
 import { state } from '../models/records.ts';
 import { schemas as states } from '../schemas/state.ts';
-const stateKeys = z.enum(['chat', 'kanban', 'notifications', 'profile', 'account', 'preferences']);
+const stateKeys = z.enum(['kanban', 'notifications', 'profile', 'account', 'preferences']);
 function stateId(req: Request) {
-  return req.dataOwner + ':' + stateKeys.parse(req.params.key);
+  // Previously stored demo conversations remain readable only by their owner.
+  const key =
+    req.params.key === 'chat' && req.method === 'GET' ? 'chat' : stateKeys.parse(req.params.key);
+  return req.dataOwner + ':' + key;
 }
-// Load only the signed-in user's three shared dashboard stores.
+// Keep legacy conversations out of the shared layout payload.
 export const readDashboardState: RequestHandler = async (req, res) => {
-  const keys = ['kanban', 'chat', 'notifications'];
+  const keys = ['kanban', 'notifications'];
   const ids = keys.map((key) => req.dataOwner + ':' + key);
   const docs = await state.find({ _id: { $in: ids } }).toArray();
   const values = new Map(docs.map(({ _id, value }) => [_id, value]));
