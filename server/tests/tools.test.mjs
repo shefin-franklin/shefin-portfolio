@@ -228,11 +228,25 @@ test('site tools and access controls', async (t) => {
       { email: 'owner@example.org' },
       { website: 'javascript:alert(1)' },
       { photo: 'https://example.org/a.png' },
+      { banner: 'https://example.org/a.png' },
+      { banner: 'data:image/svg+xml;base64,SGVsbG8=' },
+      { banner: 'data:image/webp;base64,UklGR' + 'A'.repeat(180000) },
+      { logo: 'invalid' },
+      { background: 'invalid' },
       { bio: 'x'.repeat(161) }
     ]) {
       await request('auth/me', 'PATCH', { ...patch, ...invalid }, 400, editor);
     }
-    await request('auth/me', 'PATCH', patch, 200, editor);
+    const art = {
+      logo: 'prism',
+      background: 'gradient',
+      banner:
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
+    };
+    await request('auth/me', 'PATCH', { ...patch, ...art }, 200, editor);
+    const member = await request('auth/tool-session', 'GET', undefined, 200, editor);
+    assert.equal(member.logo, art.logo);
+    assert.equal(member.banner, undefined);
     await request('auth/me', 'PATCH', patch, 409, editor);
     const saved = await account(editor);
     assert.equal(saved.newsletter, false);
@@ -260,6 +274,10 @@ test('site tools and access controls', async (t) => {
       editor
     );
     assert.equal((await account(optedIn)).newsletter, false);
+    const retained = await account(editor);
+    assert.equal(retained.banner, art.banner);
+    assert.equal(retained.background, art.background);
+    assert.equal(retained.logo, art.logo);
     await request('auth/logout', 'POST', {}, 200, optedIn);
     assert.equal(saved.bio, patch.bio);
     assert.equal(saved.website, 'https://example.org/');

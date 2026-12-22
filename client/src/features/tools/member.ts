@@ -1,8 +1,15 @@
+import type { Logo } from '#shared/profile-art';
 import { useEffect, useReducer } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { fetchResponse, readJson, responseError } from '@/lib/http';
-export type Member = { id: string; name: string; photo?: string; bookmarks?: string[] };
+export type Member = {
+  id: string;
+  name: string;
+  photo?: string;
+  logo?: Logo;
+  bookmarks?: string[];
+};
 export async function session(signal?: AbortSignal) {
   const response = await fetchResponse('/api/auth/tool-session', { cache: 'no-store', signal });
   if (response.status === 401) return null;

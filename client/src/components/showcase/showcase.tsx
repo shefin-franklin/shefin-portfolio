@@ -4,7 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import QueryProvider from '@/components/layout/query-provider';
 import { useToolMember } from '@/features/tools/member';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { ProfileAvatar } from '@/features/artwork/avatar';
 import styles from './showcase.module.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -162,21 +162,9 @@ function AccountLinks({ section }: { section: string }) {
         </Link>
       </div>
     );
-  const initials = member.name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0])
-    .join('')
-    .toUpperCase();
   return (
     <Link href='/auth/account' prefetch={false} title={member.name} aria-label='My account'>
-      <Avatar>
-        {member.photo && <AvatarImage src={member.photo} alt='' />}
-        <AvatarFallback className='bg-primary text-primary-foreground text-xs'>
-          {initials || '?'}
-        </AvatarFallback>
-      </Avatar>
+      <ProfileAvatar person={member} />
     </Link>
   );
 }

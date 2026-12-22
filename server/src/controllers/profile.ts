@@ -1,3 +1,4 @@
+import { artworkFields } from '../shared/profile-art.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { accounts, type Account } from '../models/account.ts';
@@ -27,10 +28,7 @@ const details = z.strictObject({
     .trim()
     .max(512)
     .refine((value) => !value || !!normalizeDestination(value)),
-  photo: z
-    .string()
-    .max(100000)
-    .regex(/^(?:data:image\/(?:webp;base64,UklGR|png;base64,iVBORw0KGgo)[a-zA-Z0-9+/]+=*)?$/)
+  ...artworkFields
 });
 // Keep older name-only clients working. Never accept email, role or verification
 // flags from a profile form. Those belong to the account administration flow.
@@ -57,7 +55,10 @@ export const me: RequestHandler = (req, res) => {
     revision: revision(a),
     bio: a.personal?.bio ?? '',
     website: a.personal?.website ?? '',
-    photo: a.personal?.photo ?? ''
+    photo: a.personal?.photo ?? '',
+    logo: a.personal?.logo ?? undefined,
+    background: a.personal?.background ?? 'orbit',
+    banner: a.personal?.banner ?? ''
   });
 };
 export const profile: RequestHandler = async (req, res) => {
@@ -76,7 +77,11 @@ export const profile: RequestHandler = async (req, res) => {
           personal: {
             bio: data.bio,
             website: normalizeDestination(data.website) ?? '',
-            photo: data.photo
+            photo: data.photo,
+            // Older clients only send a photo. Preserve the other design choices.
+            logo: data.logo ?? account.personal?.logo,
+            background: data.background ?? account.personal?.background ?? 'orbit',
+            banner: data.banner ?? account.personal?.banner ?? ''
           }
         }
       : {};

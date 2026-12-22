@@ -108,22 +108,6 @@
   gap: 1.2rem;
   min-width: 0;
 }
-.smallPhoto {
-  display: grid;
-  place-items: center;
-  background: var(--muted);
-  border-radius: 50%;
-  width: 3.9rem;
-  height: 3.9rem;
-  overflow: hidden;
-  color: var(--sub);
-  margin-right: 0.35rem;
-}
-.smallPhoto img {
-  object-fit: cover;
-  width: 100%;
-  height: 100%;
-}
 .stage {
   position: sticky;
   top: 5.5rem;
@@ -208,7 +192,7 @@
 .swatches button[aria-pressed='true'] span {
   outline: 2px solid var(--ink);
 }
-[data-color='sunset'].card,
+[data-color='sunset']:is(.card, .panel),
 .swatches [data-color='sunset'] {
   --sky: #ffbd94;
   --sun: #fff0b9;
@@ -218,7 +202,7 @@
   --paper: #fff6ee;
   --tile: #ffe7d6;
 }
-[data-color='forest'].card,
+[data-color='forest']:is(.card, .panel),
 .swatches [data-color='forest'] {
   --sky: #b4d8be;
   --sun: #fdf2be;
@@ -228,7 +212,7 @@
   --paper: #f5f8ed;
   --tile: #e0eedc;
 }
-[data-color='tide'].card,
+[data-color='tide']:is(.card, .panel),
 .swatches [data-color='tide'] {
   --sky: #9edbea;
   --sun: #fff6dc;
@@ -238,7 +222,7 @@
   --paper: #f1f9ff;
   --tile: #dceef8;
 }
-[data-color='orchid'].card,
+[data-color='orchid']:is(.card, .panel),
 .swatches [data-color='orchid'] {
   --sky: #d5c5fb;
   --sun: #ffe9fd;
@@ -248,7 +232,7 @@
   --paper: #faf4ff;
   --tile: #efe2fe;
 }
-[data-color='ink'].card,
+[data-color='ink']:is(.card, .panel),
 .swatches [data-color='ink'] {
   --sky: #c9c9c9;
   --sun: white;
@@ -304,21 +288,6 @@
 .card[data-font='mono'] {
   font-family: var(--font-mono), monospace;
 }
-.cover {
-  width: 100%;
-  aspect-ratio: 2.85;
-  background: var(--sky);
-}
-.art {
-  width: 100%;
-  height: 100%;
-}
-.cover[data-bg='gradient'] {
-  background: linear-gradient(120deg, var(--hill), var(--sky) 62%, var(--sun));
-}
-.cover[data-bg='plain'] {
-  background: var(--paper);
-}
 .identity {
   padding: 0 1.3rem;
 }
@@ -335,7 +304,7 @@
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: 32%;
   overflow: hidden;
 }
 .portrait img {

@@ -13,6 +13,7 @@ import { nextChange, validateBio, visibleLink, type BioWorkspace, type BioPage }
 import { useToolMember } from '../tools/member';
 import { Profile, Appearance, Links } from './fields';
 import { BioCard } from './card';
+import { previewPath } from './preview-url';
 import { Sharing } from './sharing';
 import s from './bio.module.css';
 
@@ -23,7 +24,7 @@ const fresh: BioPage = {
   intro: '',
   photo: '',
   font: 'sans',
-  background: 'landscape',
+  background: 'orbit',
   palette: 'sunset',
   indexed: false,
   links: []
@@ -217,21 +218,9 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
           setMessage('');
           field.handleChange({ ...page, ...patch });
         };
-        async function upload(work: Promise<string>) {
-          setUploading(true);
-          try {
-            const photo = await work;
-            if (photo.length > 100000) throw Error();
-            update({ photo });
-          } catch {
-            setMessage('Choose a valid JPG, PNG or WebP up to 2 MB.');
-          } finally {
-            setUploading(false);
-          }
-        }
         return (
           <div className={s.layout}>
-            <div className={s.panel} id='bio-editor' tabIndex={-1}>
+            <div className={s.panel} data-color={page.palette} id='bio-editor' tabIndex={-1}>
               <div className={s.tabs} role='group' aria-label='Edit page'>
                 {tabs.map(([title, Icon]) => (
                   <button
@@ -261,7 +250,8 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                     update={update}
                     check={check}
                     host={new URL(origin).host}
-                    upload={upload}
+                    member={member}
+                    setBusy={setUploading}
                   />
                 ) : tab === 'Links' ? (
                   <Links page={page} update={update} clicks={data.clicks} />
@@ -339,6 +329,15 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                       {url} ↗
                     </a>
                     <Sharing url={url} revision={data.revision} />
+                    {data.handle && (
+                      <a
+                        target='_blank'
+                        rel='noreferrer'
+                        href={previewPath(data.handle, data.revision)}
+                      >
+                        Preview published WhatsApp card ↗
+                      </a>
+                    )}
                     <PageCode url={url} />
                   </>
                 )}

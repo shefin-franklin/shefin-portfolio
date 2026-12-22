@@ -5,6 +5,7 @@ import { MaintenanceState } from '@/components/status-states';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { getSite } from '@/features/portfolio/public-site';
 import { getBio } from '@/features/bio/public';
+import { previewPath } from '@/features/bio/preview-url';
 import { Reader } from '@/features/bio/reader';
 
 type Props = { params: Promise<{ handle: string }> };
@@ -32,7 +33,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       : 'Public links shared by ' + page.name + '.');
   const images = [
     {
-      url: origin + '/share/bio/' + page.handle + '?v=' + page.revision,
+      url: origin + previewPath(page.handle, page.revision),
       type: 'image/png',
       width: 1200,
       height: 630,

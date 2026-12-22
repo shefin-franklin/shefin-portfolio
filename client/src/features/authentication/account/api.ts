@@ -1,6 +1,7 @@
+import type { Artwork } from '#shared/profile-art';
 import { fetchResponse, readJson, responseError } from '@/lib/http';
 
-export type Profile = {
+export type Profile = Artwork & {
   member: string;
   canDelete: boolean;
   providers?: string[];
@@ -13,7 +14,6 @@ export type Profile = {
   createdAt?: string;
   teamRole: string;
   admin: boolean;
-  photo: string;
   bio: string;
   website: string;
 };

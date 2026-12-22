@@ -1,0 +1,230 @@
+import Image from 'next/image';
+import { useState, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Icons } from '@/components/icons';
+import {
+  logos,
+  defaultLogo,
+  backgrounds,
+  photoLimit,
+  bannerLimit,
+  type Artwork
+} from '#shared/profile-art';
+import { Banner } from './banner';
+import { SymbolArt } from './symbol';
+import s from './artwork.module.css';
+
+type Part = 'banner' | 'photo';
+const labels = {
+  brand: 'S mark',
+  bloom: 'Bloom',
+  prism: 'Prism',
+  initials: 'Initials',
+  orbit: 'Orbit',
+  landscape: 'Landscape',
+  gradient: 'Gradient',
+  plain: 'Plain'
+};
+const accept = 'image/jpeg,image/png,image/webp';
+
+// Crop before upload so the header never downloads a full camera image.
+// Re-encoding also removes EXIF location data and any animation.
+async function crop(file: File, part: Part) {
+  if (file.size > 2 * 1024 * 1024 || !accept.split(',').includes(file.type)) throw Error();
+  const bitmap = await createImageBitmap(file);
+  try {
+    const ratio = part === 'banner' ? 3 : 1;
+    const width = Math.min(bitmap.width, bitmap.height * ratio);
+    const height = width / ratio;
+    const canvas = document.createElement('canvas');
+    const limit = part === 'banner' ? bannerLimit : photoLimit;
+    for (const size of part === 'banner' ? [960, 768, 540, 360, 240] : [240, 192, 128]) {
+      canvas.width = Math.max(1, Math.min(size, width));
+      canvas.height = Math.max(1, Math.round(canvas.width / ratio));
+      const context = canvas.getContext('2d');
+      if (!context) throw Error();
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(
+        bitmap,
+        (bitmap.width - width) / 2,
+        (bitmap.height - height) / 2,
+        width,
+        height,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+      const encoded = canvas.toDataURL('image/webp', 0.86);
+      if (encoded.length <= limit && /^data:image\/(webp|png);base64,/.test(encoded))
+        return encoded;
+    }
+    throw Error();
+  } finally {
+    bitmap.close();
+  }
+}
+
+type Props = {
+  value: Artwork & { name: string };
+  update: (changes: Partial<Artwork>) => void;
+  setBusy: (busy: boolean) => void;
+  importArtwork?: () => Promise<Artwork>;
+};
+export function ArtworkControls({ value, update, setBusy, importArtwork }: Props) {
+  const [error, fail] = useState('');
+  const [notice, inform] = useState('');
+  const photo = useRef<HTMLInputElement>(null);
+  const banner = useRef<HTMLInputElement>(null);
+  function choose(changes: Partial<Artwork>) {
+    fail('');
+    inform('');
+    update(changes);
+  }
+  async function processImage(part: Part, file: File) {
+    setBusy(true);
+    fail('');
+    inform('Preparing image…');
+    try {
+      const data = await crop(file, part);
+      choose({ [part]: data });
+    } catch {
+      inform('');
+      fail('Choose a valid JPEG, PNG or WebP up to 2 MB.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  function upload(part: Part) {
+    const input = part === 'banner' ? banner : photo;
+    const title = part === 'banner' ? 'banner' : 'logo';
+    return (
+      <div className={s.line}>
+        <input
+          type='file'
+          hidden
+          ref={input}
+          accept={accept}
+          aria-label={part === 'banner' ? 'Banner image' : 'Profile photo'}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file) void processImage(part, file);
+          }}
+        />
+        {value[part] && (
+          <Button type='button' size='sm' variant='ghost' onClick={() => choose({ [part]: '' })}>
+            Remove {title}
+          </Button>
+        )}
+        <Button type='button' size='sm' variant='outline' onClick={() => input.current?.click()}>
+          <Icons.upload />
+          {value[part] ? 'Replace' : 'Upload'} {title}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className={s.editor}>
+      <div className={s.group}>
+        <div className={s.line}>
+          <strong>
+            {value.photo && (
+              <Image
+                className={s.thumbnail}
+                unoptimized
+                width={42}
+                height={42}
+                src={value.photo}
+                alt='Selected logo'
+              />
+            )}
+            Profile logo
+          </strong>
+          {upload('photo')}
+        </div>
+        <div className={s.choices} role='group' aria-label='Logo style'>
+          {logos.map((logo) => (
+            <button
+              key={logo}
+              type='button'
+              className={s.previewLogo}
+              title={labels[logo]}
+              aria-label={labels[logo]}
+              aria-pressed={!value.photo && logo === (value.logo ?? defaultLogo(value.name))}
+              onClick={() => choose({ logo, photo: '' })}
+            >
+              <SymbolArt logo={logo} name={value.name} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={s.group}>
+        <div className={s.line}>
+          <strong>
+            {value.banner && (
+              <Image
+                className={s.thumbnail}
+                unoptimized
+                width={126}
+                height={42}
+                src={value.banner}
+                alt='Selected banner'
+              />
+            )}
+            Banner
+          </strong>
+          {upload('banner')}
+        </div>
+        <div className={s.choices + ' ' + s.banners} role='group' aria-label='Banner style'>
+          {backgrounds.map((background) => (
+            <button
+              key={background}
+              type='button'
+              title={labels[background]}
+              aria-label={labels[background]}
+              aria-pressed={!value.banner && background === (value.background ?? 'orbit')}
+              onClick={() => choose({ background, banner: '' })}
+            >
+              <Banner background={background} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <span className={s.hint}>
+        JPEG, PNG or WebP up to 2 MB. Photos are cropped to a square and banners to 3:1.
+      </span>
+      {importArtwork && (
+        <Button
+          variant='outline'
+          type='button'
+          onClick={async () => {
+            inform('');
+            fail('');
+            setBusy(true);
+            try {
+              choose(await importArtwork());
+              inform('Account artwork copied. Publish to share it.');
+            } catch {
+              fail('Could not load your artwork. Check your account and try again.');
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Copy my account logo and banner
+        </Button>
+      )}
+      {error && (
+        <span className={s.error} role='alert'>
+          {error}
+        </span>
+      )}
+      {notice && (
+        <span className={s.hint} role='status'>
+          {notice}
+        </span>
+      )}
+    </div>
+  );
+}

@@ -18,6 +18,7 @@ export const toolSession: RequestHandler = (req, res) => {
     id: member(req),
     name: req.account.name,
     ...(req.account.bookmarks?.length && { bookmarks: req.account.bookmarks }),
+    ...(req.account.personal?.logo && { logo: req.account.personal.logo }),
     ...(req.account.personal?.photo && { photo: req.account.personal.photo })
   });
 };

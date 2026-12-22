@@ -1,3 +1,4 @@
+import type { Artwork } from '../shared/profile-art.ts';
 import { db } from '../lib/mongo.ts';
 
 export type QrKey = {
@@ -16,7 +17,7 @@ export interface Account {
   providers?: Partial<Record<'google' | 'github', string>>;
   socialOnly?: boolean;
   newsletter?: boolean;
-  personal?: { bio: string; website: string; photo: string };
+  personal?: Artwork & { bio: string; website: string };
   profileVersion?: number;
   factor?: { secret: string; last: number; recovery: string[] };
   firstName?: string;

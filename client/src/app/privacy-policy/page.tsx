@@ -18,9 +18,9 @@ export default function PrivacyPolicy() {
       <h2>Link pages</h2>
       <p>
         The <Link href='/link-in-bio'>link page builder</Link> stores a draft in your account.
-        Publishing shares your chosen name, username, photo, bio and visible links. Search indexing
-        is optional. People can still share a public URL, and search engines and messaging apps may
-        keep copies of earlier versions. Unpublish to take your page offline.
+        Publishing shares your chosen name, username, logo or photo, banner, bio and visible links.
+        Search indexing is optional. People can still share a public URL, and search engines and
+        messaging apps may keep copies of earlier versions. Unpublish to take your page offline.
       </p>
       <p>
         The builder shows total views and link clicks, including repeat visits. These counters store
@@ -29,7 +29,8 @@ export default function PrivacyPolicy() {
         Deleting your account removes your page, draft, reports and counts. After first publication,
         earlier usernames redirect to your current page while it is public. We keep reserved
         usernames after account deletion so another account cannot take over links or QR codes.
-        Messaging apps may cache your public photo, name and username in link previews.
+        Messaging apps may cache your public logo or photo, banner, name and username in link
+        previews.
       </p>
       <h2>Saved posts and projects</h2>
       <p>
@@ -104,16 +105,18 @@ export default function PrivacyPolicy() {
         minutes. You can disconnect a provider under Security after setting a password.
       </p>
       <p>
-        Each application keeps its own accounts. Optional profile photos, bios and websites stay in
-        the account where you save them. Your browser resizes your photo before uploading it. You
-        can remove these details in My account. The service stores your name, email address, a
-        salted password hash, verification status, role and session information. Authorised staff
-        can manage access and send account messages. Mailtrap processes the recipient address and
-        message to deliver invitations, codes and other account emails. We store the browser
-        description for active sessions and retain activity records including account email, action
-        and time for 90 days. Authenticator keys are encrypted and recovery codes are hashed. You
-        can check how many codes remain in Security. Replacing them invalidates the previous set and
-        signs you out on every device.
+        Each application keeps its own accounts. Profile logos, photos, banners, bios and websites
+        are private to the account where you save them. Your browser crops and resizes images before
+        upload. You can remove them in My account. You can also copy your logo and banner into a
+        link page draft and publish them. Editing or removing the account originals leaves the
+        published copies unchanged. The service stores your name, email address, a salted password
+        hash, verification status, role and session information. Authorised staff can manage access
+        and send account messages. Mailtrap processes the recipient address and message to deliver
+        invitations, codes and other account emails. We store the browser description for active
+        sessions and retain activity records including account email, action and time for 90 days.
+        Authenticator keys are encrypted and recovery codes are hashed. You can check how many codes
+        remain in Security. Replacing them invalidates the previous set and signs you out on every
+        device.
       </p>
       <p>
         We save your newsletter preference only if you opt in. You can unsubscribe by clearing the

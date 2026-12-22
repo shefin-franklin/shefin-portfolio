@@ -1,20 +1,13 @@
 import { UsernameField, type useUsername } from './username';
-import Image from 'next/image';
-import { useRef } from 'react';
+import { ArtworkControls } from '../artwork/controls';
+import { defaultLogo } from '#shared/profile-art';
+import { accountRequest, type Profile as Account } from '../authentication/account/api';
 import { Icons } from '@/components/icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { thumbnail } from '@/lib/thumbnail';
-import {
-  palettes,
-  backgrounds,
-  typefaces,
-  maxLinks,
-  type BioPage,
-  type BioLink
-} from '#shared/bio';
+import { palettes, typefaces, maxLinks, type BioPage, type BioLink } from '#shared/bio';
 import s from './bio.module.css';
 
 type Fields = { page: BioPage; update: (patch: Partial<BioPage>) => void };
@@ -24,51 +17,33 @@ export function Profile({
   update,
   host,
   check,
-  upload
+  member,
+  setBusy
 }: Fields & {
   host: string;
   check: ReturnType<typeof useUsername>;
-  upload: (work: Promise<string>) => void;
+  member?: string;
+  setBusy: (value: boolean) => void;
 }) {
-  const input = useRef<HTMLInputElement>(null);
+  async function copyArtwork() {
+    const account = await accountRequest<Account>('/api/auth/me');
+    if (account.member !== member) throw Error();
+    // Only copy the selected media. Private account text stays out of the draft.
+    return {
+      photo: account.photo,
+      logo: account.logo ?? defaultLogo(account.name),
+      background: account.background ?? 'orbit',
+      banner: account.banner ?? ''
+    };
+  }
   return (
     <>
-      <div className={s.row}>
-        <div className={s.smallPhoto}>
-          {page.photo ? (
-            <Image unoptimized width={64} height={64} src={page.photo} alt='Profile' />
-          ) : (
-            <Icons.user size={27} />
-          )}
-        </div>
-        <input
-          ref={input}
-          hidden
-          type='file'
-          aria-label='Profile photo'
-          accept='image/jpeg,image/png,image/webp'
-          onChange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            e.currentTarget.value = '';
-            if (file)
-              upload(
-                file.size <= 2_097_152 &&
-                  ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
-                  ? thumbnail(file, 200)
-                  : Promise.reject()
-              );
-          }}
-        />
-        <Button type='button' variant='outline' onClick={() => input.current?.click()}>
-          <Icons.upload />
-          {page.photo ? 'Change photo' : 'Upload photo'}
-        </Button>
-        {page.photo && (
-          <Button type='button' variant='ghost' onClick={() => update({ photo: '' })}>
-            Remove
-          </Button>
-        )}
-      </div>
+      <ArtworkControls
+        value={page}
+        update={update}
+        setBusy={setBusy}
+        importArtwork={member ? copyArtwork : undefined}
+      />
       <UsernameField
         value={page.handle}
         change={(handle) => update({ handle })}
@@ -133,19 +108,6 @@ export function Appearance({ page, update }: Fields) {
           ))}
         </div>
       </fieldset>
-      <label>
-        Cover
-        <NativeSelect
-          value={page.background}
-          onChange={(e) => update({ background: e.target.value as BioPage['background'] })}
-        >
-          {backgrounds.map((b) => (
-            <NativeSelectOption key={b} value={b}>
-              {b[0].toUpperCase() + b.slice(1)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </label>
       <label>
         Font
         <NativeSelect

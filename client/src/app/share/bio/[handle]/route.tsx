@@ -1,23 +1,40 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { Landscape } from '@/features/bio/landscape';
+import { Orbit } from '@/features/artwork/orbit';
+import { SymbolArt } from '@/features/artwork/symbol';
 import { getBio } from '@/features/bio/public';
 import { getSite } from '@/features/portfolio/public-site';
 import { siteOrigin } from '@/lib/site-origin';
 
 export const dynamic = 'force-dynamic';
 
-// Only decode the small, published thumbnail. The image renderer accepts PNG
-// but not every browser's WebP output. A bad upload falls back to initials.
-async function portrait(photo?: string) {
-  if (!photo) return;
+// Read locally once per worker. No external font requests during a crawler visit.
+let fonts: ReturnType<typeof loadFonts> | undefined;
+async function loadFonts() {
+  const [medium, bold] = await Promise.all([
+    readFile(join(process.cwd(), 'public/fonts/outfit/outfit-500.woff')),
+    readFile(join(process.cwd(), 'public/fonts/outfit/outfit-700.woff'))
+  ]);
+  return [
+    { name: 'Outfit', data: medium, weight: 500 as const },
+    { name: 'Outfit', data: bold, weight: 700 as const }
+  ];
+}
+
+// Only process the published data URLs. Convert browser WebP to PNG for
+// next/og and fall back to a preset if a thumbnail is malformed.
+async function artwork(value: string | undefined, width: number, height: number) {
+  if (!value) return;
   try {
-    const data = Buffer.from(photo.split(',')[1], 'base64');
-    const avatar = await sharp(data, { limitInputPixels: 512 * 512 })
-      .resize(200, 200, { fit: 'cover' })
+    const data = Buffer.from(value.split(',')[1], 'base64');
+    const png = await sharp(data, { limitInputPixels: 1024 * 512 })
+      .resize(width, height, { fit: 'cover' })
       .png()
       .toBuffer();
-    return 'url(data:image/png;base64,' + avatar.toString('base64') + ')';
+    return 'url(data:image/png;base64,' + png.toString('base64') + ')';
   } catch {
     return;
   }
@@ -38,54 +55,81 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
     tide: ['#9edbea', '#fff6dc', '#68adc6', '#3a769b', '#163550', '#f1f9ff'],
     orchid: ['#d5c5fb', '#ffe9fd', '#b999e6', '#9170c2', '#422756', '#faf4ff'],
     ink: ['#c9c9c9', '#ffffff', '#aaaaaa', '#666666', '#252525', '#f8f8f8']
-  }[page?.palette ?? 'sunset'];
+  }[page?.palette ?? 'tide'];
+  const colors = { sky, sun, ridge, hill, land };
   const name = page?.name ?? 'Link in bio';
   const chars = Array.from(name);
-  const title = chars.length > 26 ? chars.slice(0, 25).join('') + '…' : name;
-  const photo = await portrait(page?.photo);
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join('')
-    .toUpperCase();
-  // Keep the avatar and main text centred for square chat thumbnails.
-  return new ImageResponse(
+  const title = chars.length > 28 ? chars.slice(0, 27).join('').trimEnd() + '…' : name;
+  // Estimate the occupied width so a long name stays readable at thumbnail size.
+  const units = Array.from(title).reduce(
+    (width, char) =>
+      width + (/[ilI .,']/u.test(char) ? 0.32 : /[a-z0-9]/u.test(char) ? 0.58 : 0.94),
+    0
+  );
+  const titleSize = Math.min(88, Math.floor(594 / units));
+  const [photo, banner, typefaces] = await Promise.all([
+    artwork(page?.photo, 196, 196),
+    artwork(page?.banner, 1200, 400),
+    (fonts ??= loadFonts())
+  ]);
+  const background = page?.background ?? 'orbit';
+  const ink = '#121417';
+  const host = new URL(origin).hostname.replace(/^www\./, '');
+  // Centre the logo, title and handle so they survive a square thumbnail crop.
+  const preview = new ImageResponse(
     <div
       style={{
+        display: 'flex',
+        alignItems: 'center',
+        flexDirection: 'column',
+        position: 'relative',
         width: '100%',
         height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        position: 'relative',
         backgroundColor: paper,
-        color: land
+        color: ink,
+        fontFamily: 'Outfit',
+        fontWeight: 500
       }}
     >
       <div
         style={{
           display: 'flex',
+          position: 'absolute',
+          top: 0,
+          left: 0,
           width: 1200,
-          height: 290,
-          overflow: 'hidden',
-          position: 'relative'
+          height: 400,
+          backgroundColor: background === 'plain' && !banner ? paper : sky,
+          ...(banner
+            ? { backgroundImage: banner, backgroundSize: '1200px 400px' }
+            : background === 'gradient'
+              ? {
+                  backgroundImage: 'linear-gradient(120deg, ' + hill + ', ' + sky + ', ' + sun + ')'
+                }
+              : {})
         }}
       >
-        <div style={{ display: 'flex', position: 'absolute', top: -56, left: 0 }}>
-          <Landscape colors={{ sky, sun, ridge, hill, land }} />
-        </div>
+        {!banner && background === 'orbit' && <Orbit colors={colors} />}
+        {!banner && background === 'landscape' && <Landscape colors={colors} />}
       </div>
+      <svg
+        width='1200'
+        height='160'
+        viewBox='0 0 1200 160'
+        style={{ position: 'absolute', left: 0, top: 245 }}
+      >
+        <path fill={paper} d='M0 135Q148 135 320 73C528 0 672 0 880 73Q1052 135 1200 135V160H0Z' />
+      </svg>
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: 210,
-          height: 210,
-          marginTop: -118,
-          backgroundColor: paper,
-          borderRadius: 105
+          width: 216,
+          height: 216,
+          marginTop: 143,
+          borderRadius: 69,
+          backgroundColor: paper
         }}
       >
         <div
@@ -93,39 +137,81 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: 188,
-            height: 188,
-            borderRadius: 94,
-            ...(photo && { backgroundImage: photo }),
-            backgroundSize: '188px 188px',
-            backgroundColor: land,
+            width: 196,
+            height: 196,
+            borderRadius: 60,
+            overflow: 'hidden',
+            ...(photo && { backgroundImage: photo, backgroundSize: '196px 196px' }),
+            backgroundColor: ink,
             color: paper,
-            fontSize: 78,
+            fontSize: 80,
             fontWeight: 700
           }}
         >
-          {photo ? '' : initials}
+          {photo ? null : (
+            <SymbolArt name={name} logo={page ? page.logo : 'brand'} ink={paper} size={128} />
+          )}
         </div>
       </div>
       <div
         style={{
-          fontSize: Math.min(76, Math.floor(1000 / Math.min(26, chars.length))),
-          marginTop: 10,
-          letterSpacing: -2,
-          fontWeight: 700
+          display: 'flex',
+          height: 112,
+          alignItems: 'center',
+          fontWeight: 700,
+          letterSpacing: -titleSize * 0.025,
+          fontSize: titleSize
         }}
       >
         {title}
       </div>
-      <div style={{ fontSize: page && page.handle.length > 22 ? 34 : 42, marginTop: 8 }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: land,
+          fontSize: page && page.handle.length > 22 ? 33 : 43,
+          letterSpacing: -0.7
+        }}
+      >
         {page ? '@' + page.handle : 'One page for all your links'}
       </div>
       <div
-        style={{ display: 'flex', position: 'absolute', bottom: 24, fontSize: 26, opacity: 0.78 }}
+        style={{
+          position: 'absolute',
+          display: 'flex',
+          alignItems: 'center',
+          bottom: 31,
+          fontSize: 27,
+          color: land,
+          opacity: 0.85
+        }}
       >
-        {new URL(origin).hostname.replace(/^www\./, '')}
+        <svg
+          width='26'
+          height='26'
+          viewBox='0 0 24 24'
+          fill='none'
+          stroke={land}
+          strokeWidth='2'
+          strokeLinecap='round'
+          style={{ marginRight: 10 }}
+        >
+          <path d='M10 14l4-4M9 6l2-2a6 6 0 0 1 9 9l-2 2M15 18l-2 2a6 6 0 0 1-9-9l2-2' />
+        </svg>
+        {host}
       </div>
     </div>,
-    { width: 1200, height: 630, headers: { 'Cache-Control': 'private, no-store' } }
+    { width: 1200, height: 630, fonts: typefaces }
   );
+  // Recompress photo-heavy cards for messaging clients with thumbnail byte limits.
+  const data = await preview.arrayBuffer();
+  const body =
+    data.byteLength > 280000
+      ? new Uint8Array(await sharp(data).png({ palette: true, quality: 85 }).toBuffer())
+      : data;
+  return new Response(body, {
+    headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, no-store' }
+  });
 }

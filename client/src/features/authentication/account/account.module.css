@@ -79,18 +79,6 @@
 }
 .banner {
   margin: 0 -1rem;
-  --sky: var(--primary);
-  --sun: color-mix(in srgb, var(--primary) 18%, white);
-  --ridge: color-mix(in srgb, var(--primary-foreground) 28%, var(--primary));
-  --hill: color-mix(in srgb, var(--primary-foreground) 54%, var(--primary));
-  --land: color-mix(in srgb, var(--primary-foreground) 88%, var(--primary));
-}
-.banner svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3;
-  max-height: 12rem;
 }
 .handle {
   font-size: 0.91rem;

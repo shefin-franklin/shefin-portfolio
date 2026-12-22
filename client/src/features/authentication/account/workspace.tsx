@@ -10,16 +10,17 @@ import { authPaths, type Application } from '@/lib/applications';
 import { Showcase } from '@/components/showcase/showcase';
 import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ProfileAvatar } from '@/features/artwork/avatar';
+import { ArtworkControls } from '@/features/artwork/controls';
+import { Banner } from '@/features/artwork/banner';
+import palette from '@/features/artwork/account-palette.module.css';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { thumbnail } from '@/lib/thumbnail';
 import { normalizeDestination } from '#shared/short-links';
 import { accountRequest, type Profile } from './api';
 import dynamic from 'next/dynamic';
 import { readUsername } from '@/features/bio/username';
 import { AccountUsername } from './username';
-import { Landscape } from '@/features/bio/landscape';
 import { Overview } from './overview';
 const Security = dynamic(() => import('./security').then((m) => m.Security));
 import s from './account.module.css';
@@ -153,20 +154,13 @@ function Workspace({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const file = useRef<HTMLInputElement>(null);
+  const client = useQueryClient();
   const fields = draft ?? profile;
-  const initials = fields.name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0])
-    .join('')
-    .toUpperCase();
   const leaving = useRef(false);
   const conflict = !!draft && draft.revision !== profile.revision;
-  const changed = (['name', 'bio', 'photo', 'website', 'newsletter'] as const).some(
-    (key) => fields[key] !== profile[key]
-  );
+  const changed = (
+    ['name', 'bio', 'photo', 'logo', 'banner', 'background', 'website', 'newsletter'] as const
+  ).some((key) => fields[key] !== profile[key]);
   const invalidSite = !!fields.website.trim() && !normalizeDestination(fields.website);
   const blocked = busy || changing;
   useEffect(() => {
@@ -191,40 +185,26 @@ function Workspace({
     setMessage('');
     setError('');
   }
-  async function upload(image: File) {
-    setMessage('');
-    setError('');
-    if (
-      image.size > 2 * 1024 * 1024 ||
-      !['image/jpeg', 'image/png', 'image/webp'].includes(image.type)
-    )
-      return setError('Choose a JPEG, PNG or WebP image up to 2 MB.');
-    setBusy(true);
-    try {
-      const photo = await thumbnail(image, 160);
-      if (photo.length > 100000) throw Error();
-      edit({ photo });
-    } catch {
-      setError('Could not read that image. Try another photo.');
-    } finally {
-      setBusy(false);
-    }
-  }
   async function save() {
     if (blocked || invalidSite || conflict || !changed) return;
     setBusy(true);
     setError('');
     setMessage('');
-    const { name, bio, website, photo, revision, newsletter } = fields;
+    const { name, bio, website, photo, logo, banner, background, revision, newsletter } = fields;
     try {
-      await accountRequest(api + '/me', 'PATCH', {
+      const saved = await accountRequest<{ revision: string; name: string }>(api + '/me', 'PATCH', {
         name,
         bio,
         website,
         photo,
+        logo,
+        banner,
+        background,
         revision,
         newsletter
       });
+      client.setQueryData(['account', api, 'me'], { ...fields, ...saved });
+      if (!application) void client.invalidateQueries({ queryKey: ['tool-session'] });
       setDraft(undefined);
       setMessage('Profile saved.');
       refresh();
@@ -258,16 +238,11 @@ function Workspace({
       </div>
       <div className={s.layout}>
         <aside className={s.sidebar}>
-          <div className={s.identity}>
-            <div className={s.banner} aria-hidden='true'>
-              <Landscape />
+          <div className={s.identity + ' ' + palette.palette}>
+            <div className={s.banner}>
+              <Banner banner={fields.banner} background={fields.background} />
             </div>
-            <Avatar className={s.avatar}>
-              {fields.photo && <AvatarImage src={fields.photo} alt='Profile photo' />}
-              <AvatarFallback className='bg-primary text-primary-foreground text-2xl'>
-                {initials || '?'}
-              </AvatarFallback>
-            </Avatar>
+            <ProfileAvatar person={fields} className={s.avatar} />
             <h2>{fields.name.trim() || profile.name}</h2>
             {username.data?.handle && <div className={s.handle}>@{username.data.handle}</div>}
             <p>{profile.email}</p>
@@ -362,34 +337,14 @@ function Workspace({
               >
                 <div>
                   <h2>Profile details</h2>
-                  <p>Your photo, bio and website are only visible to you.</p>
+                  <p>
+                    Your account details are private. Your logo also appears in your signed-in
+                    header.
+                  </p>
                 </div>
                 <fieldset disabled={busy} className={s.form}>
-                  <div>
-                    <div className={s.row}>
-                      <input
-                        ref={file}
-                        type='file'
-                        accept='image/png,image/jpeg,image/webp'
-                        aria-label='Profile photo'
-                        hidden
-                        onChange={(e) => {
-                          const selected = e.target.files?.[0];
-                          e.target.value = '';
-                          if (selected) void upload(selected);
-                        }}
-                      />
-                      <Button type='button' variant='outline' onClick={() => file.current?.click()}>
-                        <Icons.userPen />
-                        {fields.photo ? 'Change photo' : 'Upload photo'}
-                      </Button>
-                      {fields.photo && (
-                        <Button type='button' variant='ghost' onClick={() => edit({ photo: '' })}>
-                          Remove photo
-                        </Button>
-                      )}
-                    </div>
-                    <p>JPEG, PNG or WebP up to 2 MB</p>
+                  <div className={palette.palette}>
+                    <ArtworkControls value={fields} update={edit} setBusy={setBusy} />
                   </div>
                   <div className={s.names}>
                     <label htmlFor='account-name'>

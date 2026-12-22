@@ -1,9 +1,9 @@
+import { artworkFields, backgrounds } from './profile-art.ts';
 import { z } from 'zod';
 import { normalizeDestination } from './short-links.ts';
 
 export const palettes = ['sunset', 'tide', 'orchid', 'forest', 'ink'] as const;
 export const typefaces = ['sans', 'serif', 'mono'] as const;
-export const backgrounds = ['landscape', 'gradient', 'plain'] as const;
 export const reasons = ['Impersonation', 'Unsafe link', 'Spam', 'Harassment', 'Other'] as const;
 export const handlePattern = /^(?=.{3,32}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const maxLinks = 16;
@@ -40,10 +40,7 @@ export const bioSchema = z.strictObject({
     .trim()
     .max(180)
     .regex(/^[^\p{Bidi_Control}]*$/u),
-  photo: z
-    .string()
-    .max(100000)
-    .regex(/^(?:data:image\/(?:webp;base64,UklGR|png;base64,iVBORw0KGgo)[a-zA-Z0-9+/]+=*)?$/),
+  ...artworkFields,
   palette: z.enum(palettes),
   font: z.enum(typefaces),
   background: z.enum(backgrounds),

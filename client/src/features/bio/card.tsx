@@ -4,7 +4,8 @@ import { normalizeDestination } from '#shared/short-links';
 import type { BioPage, PublishedBio } from '#shared/bio';
 import s from './bio.module.css';
 
-import { Landscape } from './landscape';
+import { SymbolArt } from '../artwork/symbol';
+import { Banner } from '../artwork/banner';
 
 function Brand({ host }: { host: string }) {
   const Icon =
@@ -32,23 +33,13 @@ export function BioCard({
   const Heading = preview ? 'h2' : 'h1';
   return (
     <div className={s.card} data-color={page.palette} data-font={page.font}>
-      <div className={s.cover} data-bg={page.background}>
-        {page.background === 'landscape' && <Landscape className={s.art} />}
-      </div>
+      <Banner banner={page.banner} background={page.background} />
       <div className={s.identity}>
         <div className={s.portrait}>
           {page.photo ? (
             <Image unoptimized src={page.photo} width={88} height={88} alt='' />
-          ) : page.name.trim() ? (
-            page.name
-              .trim()
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((word) => Array.from(word)[0])
-              .join('')
-              .toUpperCase()
           ) : (
-            <Icons.user size={32} />
+            <SymbolArt logo={page.logo} name={page.name} />
           )}
         </div>
         <Heading>{page.name || 'Your name'}</Heading>

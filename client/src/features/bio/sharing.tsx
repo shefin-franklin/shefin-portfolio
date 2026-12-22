@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import { WhatsApp } from '@/components/whatsapp';
+import { versionedShareUrl } from './preview-url';
 import s from './bio.module.css';
 
 export function Sharing({ url, revision }: { url: string; revision?: number }) {
@@ -20,7 +21,7 @@ export function Sharing({ url, revision }: { url: string; revision?: number }) {
         <Icons.copy />
         Copy link
       </Button>
-      <WhatsApp url={revision ? url + '?v=' + revision : url} />
+      <WhatsApp url={versionedShareUrl(url, revision)} />
       <span role='status'>{message}</span>
     </div>
   );
