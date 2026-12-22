@@ -96,6 +96,14 @@ Use the bookmark icon on a blog or project card, or **Save** on a detail page. G
 
 [Saved posts](https://www.shefin.dev/blog?saved=1) and [Saved projects](https://www.shefin.dev/projects?saved=1) show only currently published entries. Each portfolio account can store up to 250 paths. Unpublished entries stay hidden until their paths are published again. Remove individual items using their bookmark buttons or use **My account → Overview → Clear saved items** to remove the list, including hidden paths. New saves sync through the existing account updates connection.
 
+### Finding saved links and QR codes
+
+Open **My links** or **My codes** while signed in. Search across all pages by private label, short-link slug, destination URL or QR code ID. You can combine search with a filter and sort by newest, oldest or most clicks or scans. **Clear filters** restores the newest items first.
+
+Both libraries can show active items, paused items or items expiring within seven days. The link library also distinguishes expired links from those that reached their click limit. The code library has a password-protected filter and omits expired or exhausted codes.
+
+Use **Rename** or **Add label** to give an item a private name of up to 60 characters. Save an empty label to remove it. Labels appear in your library and account overview. They are stored as plain text, so keep passwords and sensitive information out of them. Changing a label preserves shared addresses, printed QR codes, usage counters and access limits. If another device changes the label first, cancel the edit and reopen it to see the latest value.
+
 ### Account shortcuts
 
 Bookmark [My codes](https://www.shefin.dev/qr?library=1) or [My links](https://www.shefin.dev/url-shortener?library=1) to reopen your library when signed in. Account tabs also have direct URLs, including [Security](https://www.shefin.dev/auth/account?panel=security) and [Devices](https://www.shefin.dev/auth/account?panel=devices).
@@ -145,7 +153,7 @@ Open [the shortener](https://www.shefin.dev/url-shortener) or choose **Open shor
 - **Guests** get random names that expire in seven days. Copy the link, download a QR code or remove the link before leaving the result screen.
 - **Signed-in users** can choose a unique name of 3–48 letters, digits and single hyphens between words. Names are lowercased. Leave the field empty to use a random name. Set a local expiry date, a duration or a limit of 1–1,000,000 clicks. By default an account link has no expiry or click limit.
 - **Redirect immediately** is the default for new and existing links. Signed-in creators can instead choose **Redirect after 5 seconds** or **Wait for confirmation**. The countdown pauses when the tab is hidden. Recipients can pause it, resume it or continue manually. The explicit `/preview` address always waits for confirmation.
-- **My links** lets you search by slug, view counts, edit a destination or redirect setting, pause, resume or permanently delete your links. Edits keep the original address, QR code and counters. Deleted names remain reserved.
+- **My links** lets you search by slug, private label or destination, view counts, edit a destination or redirect setting, pause, resume or permanently delete your links. Edits keep the original address, QR code and counters. Deleted names remain reserved.
 - **Recipients** can append `/preview` to review the address before opening it. If the owner edits the link before they continue, the updated destination appears for review. A regular redirect counts once, including repeat visits and bots that follow links. Preview pages, HEAD requests and detected prefetches use no clicks.
 
 **WhatsApp previews** are available for short links, posts and projects. The share button opens WhatsApp with the URL and lets you choose the recipient. Recognized WhatsApp and social preview requests receive Open Graph metadata and a 1200 × 630 PNG for active short links without spending a click. The card shows the destination hostname and short name. It omits the destination path, query and fragment. The server never downloads the destination. Chat services can cache old previews or disable them entirely. Test changes with a fresh link on a public HTTPS deployment.

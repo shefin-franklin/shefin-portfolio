@@ -8,6 +8,7 @@ import { toolSession } from '../controllers/workspace.ts';
 import { sessionCookie } from '../services/identity.ts';
 import {
   pauseCode,
+  renameCode,
   listCodes,
   createCode,
   statusCode,
@@ -44,6 +45,7 @@ qrRoutes.post('/keys', requireAccount, accountThrottle, issueKey);
 qrRoutes.delete('/keys/:keyId', throttle(20, 'qr-key-revoke'), requireAccount, revokeKey);
 qrRoutes.post('/create', throttle(20, 'qr-create'), requireAccount, createCode);
 qrRoutes.post('/mine', throttle(90), requireAccount, listCodes);
+qrRoutes.post('/label', throttle(40, 'qr-label'), requireAccount, renameCode);
 qrRoutes.post('/pause', throttle(40, 'qr-pause'), requireAccount, pauseCode);
 qrRoutes.post('/status', throttle(180), statusCode);
 qrRoutes.post('/open', throttle(90), openCode);

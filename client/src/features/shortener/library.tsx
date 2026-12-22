@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useExpiry } from '../tools/use-expiry';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { LabelEditor, useLibrary } from '../tools/library';
+import { useQueryClient } from '@tanstack/react-query';
 import { WhatsApp } from '@/components/whatsapp';
 import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -83,11 +83,13 @@ export function Actions({ url, disabled }: { url: string; disabled: boolean }) {
 
 type Change = (slug: string, link?: ShortLink) => void;
 function Item({
+  member,
   link,
   prefix,
   onChange,
   refresh
 }: {
+  member: string;
   link: ShortLink;
   prefix: string;
   onChange: Change;
@@ -134,7 +136,8 @@ function Item({
   return (
     <div className={s.item}>
       <div className={s.details}>
-        <strong>{url}</strong>
+        {link.label && <h3 className='mb-1 font-semibold wrap-anywhere'>{link.label}</h3>}
+        <strong className='wrap-anywhere'>{url}</strong>
         <p dir='ltr'>{link.destination}</p>
         <p>
           {state} · {redirectLabels[link.redirect ?? 'instant']} · {link.clicks}
@@ -145,6 +148,12 @@ function Item({
       </div>
       <div className={s.actions}>
         <Actions url={url} disabled={!active || busy} />
+        <LabelEditor
+          label={link.label}
+          disabled={busy || !!draft}
+          refresh={refresh}
+          save={(previous, label) => request('label', { member, slug: link.slug, previous, label })}
+        />
         <DownloadCode url={url} disabled={!active || busy} compact />
         {editable && (
           <>
@@ -246,89 +255,35 @@ export function Library({
   prefix: string;
   onChange: Change;
 }) {
-  const [page, setPage] = useState(0);
-  const [term, setTerm] = useState('');
-  const [search, setSearch] = useState('');
-  useEffect(() => {
-    if (term === search) return;
-    const timer = setTimeout(
-      () => {
-        setPage(0);
-        setSearch(term);
-      },
-      term ? 220 : 0
-    );
-    return () => clearTimeout(timer);
-  }, [term, search]);
   const client = useQueryClient();
   useEffect(() => {
     document.getElementById('my-links')?.scrollIntoView({ block: 'nearest' });
   }, []);
-  const list = useQuery({
-    queryKey: ['short-links', member, page, search],
-    enabled: term === search,
-    queryFn: ({ signal }) => loadLinks(member, page, search, false, signal),
-    gcTime: 0,
-    staleTime: 0,
-    refetchInterval: 90000,
-    retry: false
-  });
-  const [, refreshTime] = useState(0);
-  useExpiry(list.data?.items, refreshTime);
+  const list = useLibrary('short-links', member, (page, options, signal) =>
+    loadLinks(member, page, options, signal)
+  );
   const refresh = () => void client.invalidateQueries({ queryKey: ['short-links', member] });
   return (
-    <div id='my-links' className={s.library}>
+    <div role='region' aria-label='My links' id='my-links' className={s.library}>
       <div className={s.row}>
         <h2>My links</h2>
-        <Input
-          type='search'
-          aria-label='Search by slug'
-          placeholder='Search by slug'
-          maxLength={48}
-          value={term}
-          onChange={(e) => {
-            setTerm(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-          }}
-        />
-        <Button
-          size='sm'
-          variant='outline'
-          disabled={list.isFetching || term !== search}
-          onClick={refresh}
-        >
-          <Icons.refresh />
-          Refresh
+        <Button size='sm' variant='outline' disabled={list.loading} onClick={refresh}>
+          <Icons.refresh /> Refresh
         </Button>
       </div>
-      {term !== search ? (
-        <p role='status'>Searching…</p>
-      ) : list.isError ? (
-        <p role='alert'>{requestMessage(list.error, 'Could not load your links.')}</p>
-      ) : !list.data ? (
-        <p>Loading links…</p>
-      ) : !list.data.items.length ? (
-        <p>No links found.</p>
-      ) : (
-        list.data.items.map((link) => (
-          <Item key={link.slug} link={link} prefix={prefix} onChange={onChange} refresh={refresh} />
-        ))
-      )}
-      {term === search && (page > 0 || list.data?.more) && (
-        <div className={s.actions}>
-          <Button variant='outline' size='sm' disabled={!page} onClick={() => setPage(page - 1)}>
-            Previous
-          </Button>
-          <span>Page {page + 1}</span>
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={!list.data?.more}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </Button>
-        </div>
-      )}
+      <div className='mb-4'>{list.controls}</div>
+      {list.status}
+      {list.items.map((link) => (
+        <Item
+          key={link.slug}
+          member={member}
+          link={link}
+          prefix={prefix}
+          onChange={onChange}
+          refresh={refresh}
+        />
+      ))}
+      {list.pagination}
     </div>
   );
 }

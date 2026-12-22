@@ -17,7 +17,7 @@ import {
   slugHint,
   linkState
 } from '#shared/short-links';
-import { request, loadLinks, type Created } from './api';
+import { request, loadReceipt, type Created } from './api';
 import { RedirectSelect, redirectLabels } from './redirect-select';
 import { useQueryOption } from '@/hooks/use-query-option';
 import type { RedirectMode } from '#shared/short-links';
@@ -75,6 +75,7 @@ function Editor({
 }) {
   const client = useQueryClient();
   const [destination, setDestination] = useState('');
+  const [label, setLabel] = useState('');
   const [slug, setSlug] = useState('');
   const [redirect, setRedirect] = useState<RedirectMode>('instant');
   const [duration, setDuration] = useState('');
@@ -129,6 +130,7 @@ function Editor({
   function reset() {
     setDestination('');
     setSlug('');
+    setLabel('');
     check('');
     setLimit('');
     setUntil('');
@@ -159,6 +161,7 @@ function Editor({
               member,
               redirect,
               slug: slug || undefined,
+              label: label.trim() || undefined,
               expires: end ? new Date(end).toISOString() : null,
               limit: limit ? Number(limit) : null
             }
@@ -179,9 +182,7 @@ function Editor({
   const current = useQuery({
     queryKey: currentKey,
     queryFn: async ({ signal }) =>
-      member && created
-        ? ((await loadLinks(member, 0, created.link.slug, true, signal)).items[0] ?? null)
-        : null,
+      member && created ? loadReceipt(member, created.link.slug, signal) : null,
     enabled: !!member && !!created,
     gcTime: 0,
     staleTime: 0,
@@ -275,6 +276,17 @@ function Editor({
                       />
                     </div>
                     {slugStatus && <p role='status'>{slugStatus}</p>}
+                    <label className='mt-4' htmlFor='private-label'>
+                      Private label <span className={s.optional}>Optional</span>
+                      <Input
+                        id='private-label'
+                        maxLength={60}
+                        value={label}
+                        autoComplete='off'
+                        placeholder='e.g. Portfolio résumé'
+                        onChange={(e) => setLabel(e.target.value)}
+                      />
+                    </label>
                   </div>
                 ) : (
                   <div>
@@ -398,6 +410,7 @@ function Editor({
                     </>
                   )}
                 </p>
+                {receipt.label && <p className='wrap-anywhere'>Private label · {receipt.label}</p>}
                 <p>{redirectLabels[receipt.redirect ?? 'instant']}</p>
                 {current.isError && (
                   <p role='alert'>

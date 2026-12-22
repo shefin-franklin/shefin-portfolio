@@ -175,6 +175,21 @@ test('site tools and access controls', async (t) => {
       for (const summary of [update.links, update.qr]) {
         assert.ok(summary.refreshAfterMs > 0 && summary.refreshAfterMs <= 30000);
       }
+      await links.insertOne({
+        ...base,
+        created: new Date(Date.now() + 10),
+        _id: 'campaign',
+        label: 'Summer launch',
+        clicks: 2,
+        limit: 2
+      });
+      const limited = await overview(member, 200);
+      assert.deepEqual(limited.links.recent[0], {
+        label: 'Summer launch',
+        state: 'Limit reached',
+        count: 2
+      });
+      assert.equal(limited.links.active, 3);
       await codes.deleteMany({});
       await links.deleteMany({});
     }

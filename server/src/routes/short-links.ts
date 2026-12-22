@@ -5,6 +5,7 @@ import { requireAccount } from '../middleware/auth.ts';
 import {
   createLink,
   listLinks,
+  renameLink,
   updateLink,
   available,
   removeGuest,
@@ -29,6 +30,7 @@ shortLinks.post('/remove-guest', throttle(20), removeGuest);
 shortLinks.post('/create', requireAccount, throttle(30, 'link-create'), createLink);
 shortLinks.get('/available', requireAccount, throttle(90), available);
 shortLinks.post('/mine', requireAccount, throttle(90), listLinks);
+shortLinks.post('/label', requireAccount, throttle(40, 'link-label'), renameLink);
 shortLinks.post('/update', requireAccount, throttle(60, 'link-update'), updateLink);
 shortLinks.get('/preview/:slug', throttle(180), resolveLink(false));
 shortLinks.get('/go/:slug', throttle(180), resolveLink(true));

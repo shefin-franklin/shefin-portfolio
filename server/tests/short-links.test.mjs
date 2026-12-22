@@ -216,4 +216,103 @@ test('URL shortener', async (t) => {
       assert.deepEqual(await mine(), { items: [], more: false });
     }
   );
+
+  await t.test(
+    'private labels and search do not change public previews or redirect versions',
+    async () => {
+      const slug = 'search-demo';
+      const label = 'Launch [v2]';
+      const payload = {
+        ...create,
+        slug,
+        label,
+        limit: 1,
+        expires: new Date(Date.now() + 600000).toISOString()
+      };
+      assert.equal((await post('guest', { destination, label })).status, 400);
+      const created = await post('create', payload, cookie);
+      assert.equal(created.status, 201);
+      assert.equal((await created.json()).link.label, label);
+      const edit = { member, slug, previous: label, label: 'Mobile + desktop' };
+      assert.equal((await post('label', edit)).status, 401);
+      assert.equal((await post('label', edit, other.cookie)).status, 409);
+      assert.equal(
+        (await post('label', { ...edit, member: other.member }, other.cookie)).status,
+        409
+      );
+      assert.equal((await post('label', edit, cookie)).status, 204);
+      assert.equal((await post('label', edit, cookie)).status, 409);
+      const list = async (query) => {
+        const response = await post('mine', { member, page: 0, scope: 'all', ...query }, cookie);
+        assert.equal(response.status, 200);
+        return (await response.json()).items;
+      };
+      const results = await list({ search: 'MOBILE +', filter: 'expiring', order: 'popular' });
+      assert.equal(results.length, 1);
+      assert.equal(results[0].label, edit.label);
+      assert.equal(results[0].version, 1);
+      assert.deepEqual(await list({ search: 'mobile', exact: true }), []);
+      assert.ok(
+        (await list({ search: '?section=one#setup', filter: 'active' })).some(
+          (r) => r.slug === slug
+        )
+      );
+      assert.deepEqual(await list({ search: '.*' }), []);
+      assert.deepEqual(await list({ search: slug, filter: 'paused' }), []);
+      assert.equal(
+        (await post('mine', { member, page: 0, order: 'destination' }, cookie)).status,
+        400
+      );
+      assert.deepEqual(await (await get('preview/' + slug)).json(), { destination, version: 1 });
+      assert.equal((await get('go/' + slug + '?version=1')).status, 200);
+      assert.equal((await list({ search: slug, filter: 'exhausted' }))[0].clicks, 1);
+      await links.updateOne({ _id: slug }, { $set: { expires: new Date(0) } });
+      assert.equal((await list({ search: slug, filter: 'expired' }))[0].slug, slug);
+      assert.deepEqual(await list({ search: slug, filter: 'exhausted' }), []);
+    }
+  );
+  await t.test('library filters and ordering run before pagination', async () => {
+    const { creator } = await links.findOne({ _id: 'search-demo' });
+    await links.insertMany(
+      Array.from({ length: 13 }, (_, i) => ({
+        _id: 'library-' + i,
+        creator,
+        destination,
+        paused: i === 12,
+        clicks: i,
+        created: new Date(100 + i),
+        expires: null,
+        limit: null,
+        version: 1
+      }))
+    );
+    const browse = async (page, order) =>
+      (
+        await post(
+          'mine',
+          {
+            member,
+            page,
+            order,
+            search: 'library-',
+            filter: 'active'
+          },
+          cookie
+        )
+      ).json();
+    const first = await browse(0, 'popular');
+    assert.equal(first.more, true);
+    assert.equal(first.items[0].clicks, 11);
+    assert.deepEqual(
+      (await browse(1, 'popular')).items.map((r) => r.clicks),
+      [1, 0]
+    );
+    assert.equal((await browse(0, 'oldest')).items[0].clicks, 0);
+    const rename = await post(
+      'label',
+      { member, slug: 'library-0', previous: '', label: 'Older record' },
+      cookie
+    );
+    assert.equal(rename.status, 204);
+  });
 });

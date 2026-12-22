@@ -101,7 +101,7 @@ test('QR projects, access checks and atomic scan limits', async (t) => {
     locked: true,
     expires: null
   };
-  for (const action of ['mine', 'create', 'pause', 'revoke']) {
+  for (const action of ['mine', 'create', 'pause', 'label', 'revoke']) {
     assert.equal((await post(action, initial)).status, 401);
   }
   assert.equal((await post('create', initial, other.cookie)).status, 409);
@@ -144,6 +144,34 @@ test('QR projects, access checks and atomic scan limits', async (t) => {
   assert.equal(row.label, 'Conference');
   assert.equal(row.paused, true);
   assert.equal(row.opens, 0);
+  await t.test('private QR labels, filtered searches and concurrent renames', async () => {
+    const edit = { member, id, previous: 'Conference', label: 'New [QR] + Expo' };
+    assert.equal((await post('label', edit, other.cookie)).status, 409);
+    assert.equal(
+      (await post('label', { ...edit, member: other.member }, other.cookie)).status,
+      409
+    );
+    assert.equal((await post('label', { ...edit, label: 'x'.repeat(61) }, cookie)).status, 400);
+    assert.equal((await post('label', edit, cookie)).status, 204);
+    assert.equal((await post('label', { ...edit, label: 'Old tab' }, cookie)).status, 409);
+    const listed = async (query) => {
+      const result = await post('mine', { member, page: 0, ...query }, cookie);
+      assert.equal(result.status, 200);
+      return (await result.json()).items;
+    };
+    const result = await listed({ search: '[qr] +', filter: 'paused', order: 'popular' });
+    assert.deepEqual(result, [{ ...row, label: edit.label }]);
+    assert.equal((await listed({ search: id.slice(0, 8), filter: 'locked' }))[0].id, id);
+    assert.deepEqual(await listed({ filter: 'expiring' }), []);
+    assert.deepEqual(await listed({ filter: 'active' }), []);
+    assert.deepEqual(await listed({ search: '.*' }), []);
+    assert.equal((await post('mine', { member, page: 0, filter: 'expired' }, cookie)).status, 400);
+    assert.equal(
+      (await post('label', { ...edit, previous: edit.label, label: '' }, cookie)).status,
+      204
+    );
+    assert.equal((await mine()).items[0].label, '');
+  });
   assert.equal((await post('pause', { id, paused: false }, cookie)).status, 204);
   const owner = randomBytes(32).toString('hex');
   assert.equal((await post('revoke', { id, owner: proof }, cookie)).status, 404);

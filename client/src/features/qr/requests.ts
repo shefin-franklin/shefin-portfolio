@@ -1,3 +1,4 @@
+import type { LibraryOptions } from '#shared/tool-library';
 import { fetchResponse, readJson, responseError } from '@/lib/http';
 import { credentialsFor, seal, unseal } from '#shared/qr-secure';
 
@@ -67,5 +68,14 @@ export async function openCode(id: string, secret: string, password: string, sig
 
 export const revoke = ({ id }: { id: string }) => post('revoke', { id });
 export const pause = (id: string, paused: boolean) => post('pause', { id, paused });
-export const library = async (member: string, page: number, signal?: AbortSignal) =>
-  readJson<{ items: RecordSummary[]; more: boolean }>(await post('mine', { member, page }, signal));
+export const renameCode = (member: string, id: string, previous: string, label: string) =>
+  post('label', { member, id, previous, label });
+export const library = async (
+  member: string,
+  page: number,
+  options: LibraryOptions,
+  signal: AbortSignal
+) =>
+  readJson<{ items: RecordSummary[]; more: boolean }>(
+    await post('mine', { member, page, ...options }, signal)
+  );

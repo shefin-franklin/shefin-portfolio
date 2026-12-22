@@ -1,3 +1,4 @@
+import { label } from './tool-library.ts';
 import { z } from 'zod';
 import { patterns, corners } from '../shared/qr-graphics.ts';
 import { networks } from '../shared/qr-payload.ts';
@@ -67,11 +68,7 @@ export const imageInput = z.strictObject({
   size: z.literal([512, 1024, 2048]).default(1024),
   format: z.enum(['png', 'svg']).default('png')
 });
-export const label = z
-  .string()
-  .trim()
-  .max(60)
-  .regex(/^[^\p{Cc}\p{Bidi_Control}]*$/u);
+export { label };
 export const scanLimit = z.number().int().min(1).max(1000000);
 export const codeInput = imageInput.extend({
   content: z.discriminatedUnion('type', [...direct, multi]),

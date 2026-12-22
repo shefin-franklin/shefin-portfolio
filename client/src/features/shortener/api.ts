@@ -1,3 +1,4 @@
+import type { LibraryOptions } from '#shared/tool-library';
 import { fetchResponse, readJson, responseError } from '@/lib/http';
 import type { ShortLink } from '#shared/short-links';
 
@@ -13,11 +14,19 @@ export async function request<T>(action: string, body?: object, signal?: AbortSi
   if (!response.ok) throw await responseError(response);
   return response.status === 204 ? (undefined as T) : readJson<T>(response);
 }
+type LinkPage = { items: ShortLink[]; more: boolean };
 export const loadLinks = (
   member: string,
   page: number,
-  search: string,
-  exact = false,
-  signal?: AbortSignal
-) =>
-  request<{ items: ShortLink[]; more: boolean }>('mine', { member, page, search, exact }, signal);
+  options: LibraryOptions,
+  signal: AbortSignal
+) => request<LinkPage>('mine', { member, page, ...options, scope: 'all' }, signal);
+
+export async function loadReceipt(member: string, slug: string, signal: AbortSignal) {
+  const result = await request<LinkPage>(
+    'mine',
+    { member, page: 0, search: slug, exact: true },
+    signal
+  );
+  return result.items[0] ?? null;
+}

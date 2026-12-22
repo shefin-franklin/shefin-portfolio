@@ -1,3 +1,4 @@
+import { inTime, hasClicks } from './tool-library.ts';
 import { db } from '../lib/mongo.ts';
 
 // Restrict by the session owner before grouping. Never return destinations,
@@ -5,7 +6,9 @@ import { db } from '../lib/mongo.ts';
 export async function summary(creator: string, qr: boolean) {
   const available = qr
     ? { $or: [{ $eq: ['$remaining', null] }, { $gt: ['$remaining', 0] }] }
-    : { $or: [{ $eq: ['$limit', null] }, { $lt: ['$clicks', '$limit'] }] };
+    : hasClicks;
+  const liveState = { $cond: ['$paused', 'Paused', 'Active'] };
+  const usageState = { $cond: [available, liveState, qr ? 'Expired' : 'Limit reached'] };
   const [result] = await db
     .collection(qr ? 'qr_codes' : 'short_links')
     .aggregate(
@@ -15,21 +18,12 @@ export async function summary(creator: string, qr: boolean) {
         {
           $project: {
             _id: 0,
-            label: qr ? { $ifNull: ['$label', 'QR code'] } : '$_id',
+            label: qr
+              ? { $ifNull: ['$label', 'QR code'] }
+              : { $cond: [{ $gt: ['$label', ''] }, '$label', '$_id'] },
             expires: 1,
             count: { $ifNull: [qr ? '$opens' : '$clicks', 0] },
-            state: {
-              $cond: [
-                {
-                  $and: [
-                    available,
-                    { $or: [{ $eq: ['$expires', null] }, { $gt: ['$expires', '$$NOW'] }] }
-                  ]
-                },
-                { $cond: ['$paused', 'Paused', 'Active'] },
-                'Expired'
-              ]
-            }
+            state: { $cond: [inTime, usageState, 'Expired'] }
           }
         },
         ...(qr ? [{ $match: { state: { $ne: 'Expired' } } }] : []),

@@ -1,3 +1,5 @@
+import { defaultOptions, type LibraryOptions } from '../shared/tool-library.ts';
+import { expiresSoon, inTime, librarySort, literalSearch } from './tool-library.ts';
 import { codes } from '../models/qr-codes.ts';
 import { digest } from '../utils/crypto.ts';
 import { signal } from './live.ts';
@@ -7,7 +9,7 @@ import { signal } from './live.ts';
 export function active() {
   return {
     $or: [{ remaining: null }, { remaining: { $gt: 0 } }],
-    $expr: { $or: [{ $eq: ['$expires', null] }, { $gt: ['$expires', '$$NOW'] }] }
+    $expr: inTime
   };
 }
 
@@ -54,10 +56,28 @@ const projection = {
   paused: 1,
   opens: 1
 };
-export async function library(creator: string, page: number) {
+export async function library(
+  creator: string,
+  page: number,
+  options: LibraryOptions = defaultOptions
+) {
+  const { search, filter, order } = options;
+  const text = literalSearch(search);
   const rows = await codes
-    .find({ ...active(), creator }, { projection })
-    .sort({ created: -1, _id: -1 })
+    .find(
+      {
+        creator,
+        $and: [
+          active(),
+          ...(search ? [{ $or: [{ label: text }, { _id: text }] }] : []),
+          ...(filter === 'expiring' ? [{ $expr: expiresSoon }] : [])
+        ],
+        ...(filter === 'paused' && { paused: true }),
+        ...(filter === 'active' && { paused: { $ne: true } }),
+        ...(filter === 'locked' && { locked: true })
+      },
+      { projection, maxTimeMS: 3500, sort: librarySort(order, 'opens') }
+    )
     .skip(page * 10)
     .limit(11)
     .toArray();

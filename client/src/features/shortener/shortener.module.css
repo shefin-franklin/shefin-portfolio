@@ -232,10 +232,6 @@
 .library .row {
   margin-bottom: 1.25rem;
 }
-.library .row input {
-  width: min(15rem, 100%);
-  margin-left: auto;
-}
 .item {
   border-top: 1px solid var(--line);
   padding: 1.2rem 0;
@@ -269,11 +265,6 @@
   }
 }
 @media (max-width: 550px) {
-  .library .row input {
-    order: 3;
-    width: 100%;
-    margin-top: 0.4rem;
-  }
   .guestSlug,
   .prefix span {
     font-size: 0.8rem;

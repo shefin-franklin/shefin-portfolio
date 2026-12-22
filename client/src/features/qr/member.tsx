@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useExpiry } from '../tools/use-expiry';
-import { useQuery } from '@tanstack/react-query';
+import { LabelEditor, useLibrary } from '../tools/library';
+import { Icons } from '@/components/icons';
 import { requestMessage } from '@/lib/http';
 import { Button } from '@/components/ui/button';
-import { library, pause, revoke, type Issued } from './requests';
+import { library, renameCode, pause, revoke, type Issued } from './requests';
 import s from './studio.module.css';
 
 export function CodeLibrary({
@@ -15,27 +15,14 @@ export function CodeLibrary({
   codes: Issued[];
   update: (code: Issued) => void;
 }) {
-  const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const {
-    data,
-    refetch,
-    error: loadError
-  } = useQuery({
-    queryKey: ['qr-library', member, page],
-    queryFn: ({ signal }) => library(member, page, signal),
-    staleTime: 0,
-    gcTime: 0,
-    refetchInterval: 90000,
-    retry: false
-  });
-  useExpiry(data?.items, () => {
-    void refetch();
-  });
+  const list = useLibrary('qr-library', member, (page, options, signal) =>
+    library(member, page, options, signal)
+  );
   const reload = () => {
     setError('');
-    void refetch();
+    void list.refetch();
   };
   async function change(id: string, paused?: boolean) {
     if (
@@ -58,15 +45,12 @@ export function CodeLibrary({
       setBusy(false);
     }
   }
-  function move(next: number) {
-    setPage(next);
-  }
   return (
     <div role='region' className={s.history} aria-label='My codes'>
       <div className='flex items-center justify-between gap-2'>
         <h2 className='text-lg font-medium'>My codes</h2>
-        <Button size='sm' variant='outline' disabled={busy} onClick={reload}>
-          Refresh
+        <Button size='sm' variant='outline' disabled={busy || list.loading} onClick={reload}>
+          <Icons.refresh /> Refresh
         </Button>
       </div>
       <span className='text-muted-foreground'>
@@ -74,78 +58,71 @@ export function CodeLibrary({
         session can copy the original URL.
       </span>
       {error && <div role='status'>{error}</div>}
-      {loadError && <div role='alert'>{requestMessage(loadError, 'Unable to load codes.')}</div>}
-      {!data && !error && !loadError && <span role='status'>Loading codes…</span>}
-      {data?.items.length === 0 && <span>{page ? 'No more codes.' : 'No active codes yet.'}</span>}
-      {!loadError &&
-        data?.items.map((code) => {
-          const local = codes.find((c) => c.id === code.id);
-          return (
-            <div
-              key={code.id}
-              className='flex flex-wrap items-center justify-between gap-3 border-t pt-3'
-            >
-              <div className='min-w-0 wrap-anywhere'>
-                <strong>{code.label || 'QR code'}</strong> · {code.paused ? 'Paused' : 'Active'}
-                {code.locked ? ' · Password protected' : ''}
-                <div className='text-muted-foreground'>
-                  Created {new Date(code.created).toLocaleString()} · {code.id.slice(0, 8)}
-                </div>
-                <div>
-                  {code.opens} {code.opens === 1 ? 'open' : 'opens'} ·{' '}
-                  {code.remaining === null ? 'Unlimited' : code.remaining + ' remaining'} ·{' '}
-                  {code.expires
-                    ? 'Expires ' + new Date(code.expires).toLocaleString()
-                    : 'No expiry'}
-                </div>
+      {list.controls}
+      {list.status}
+      {list.items.map((code) => {
+        const local = codes.find((c) => c.id === code.id);
+        return (
+          <div
+            key={code.id}
+            className='flex flex-wrap items-center justify-between gap-3 border-t pt-3'
+          >
+            <div className='min-w-0 wrap-anywhere'>
+              <strong>{code.label || 'QR code'}</strong> · {code.paused ? 'Paused' : 'Active'}
+              {code.locked ? ' · Password protected' : ''}
+              <div className='text-muted-foreground'>
+                Created {new Date(code.created).toLocaleString()} · {code.id.slice(0, 8)}
               </div>
-              <div className='flex flex-wrap gap-2'>
-                {local && !code.paused && (
-                  <Button
-                    size='sm'
-                    variant='outline'
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(local.url);
-                        setError('Link copied.');
-                      } catch {
-                        setError('Clipboard unavailable.');
-                      }
-                    }}
-                  >
-                    Copy URL
-                  </Button>
-                )}
+              <div>
+                {code.opens} {code.opens === 1 ? 'open' : 'opens'} ·{' '}
+                {code.remaining === null ? 'Unlimited' : code.remaining + ' remaining'} ·{' '}
+                {code.expires ? 'Expires ' + new Date(code.expires).toLocaleString() : 'No expiry'}
+              </div>
+            </div>
+            <div className='flex min-w-0 flex-wrap gap-2'>
+              <LabelEditor
+                label={code.label}
+                disabled={busy}
+                refresh={reload}
+                save={(previous, label) => renameCode(member, code.id, previous, label)}
+              />
+              {local && !code.paused && (
                 <Button
                   size='sm'
                   variant='outline'
-                  disabled={busy}
-                  onClick={() => void change(code.id, !code.paused)}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(local.url);
+                      setError('Link copied.');
+                    } catch {
+                      setError('Clipboard unavailable.');
+                    }
+                  }}
                 >
-                  {code.paused ? 'Resume' : 'Pause'}
+                  Copy URL
                 </Button>
-                <Button
-                  size='sm'
-                  variant='ghost'
-                  disabled={busy}
-                  onClick={() => void change(code.id)}
-                >
-                  Revoke
-                </Button>
-              </div>
+              )}
+              <Button
+                size='sm'
+                variant='outline'
+                disabled={busy}
+                onClick={() => void change(code.id, !code.paused)}
+              >
+                {code.paused ? 'Resume' : 'Pause'}
+              </Button>
+              <Button
+                size='sm'
+                variant='ghost'
+                disabled={busy}
+                onClick={() => void change(code.id)}
+              >
+                Revoke
+              </Button>
             </div>
-          );
-        })}
-      {data && (page > 0 || data.more) && (
-        <div className='flex gap-2'>
-          <Button variant='outline' disabled={busy || !page} onClick={() => move(page - 1)}>
-            Previous
-          </Button>
-          <Button variant='outline' disabled={busy || !data.more} onClick={() => move(page + 1)}>
-            Next
-          </Button>
-        </div>
-      )}
+          </div>
+        );
+      })}
+      {list.pagination}
     </div>
   );
 }

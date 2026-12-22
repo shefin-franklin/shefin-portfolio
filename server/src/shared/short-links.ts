@@ -41,6 +41,7 @@ export type RedirectMode = (typeof redirectModes)[number];
 export type ShortLink = {
   redirect?: RedirectMode;
   slug: string;
+  label?: string;
   destination: string;
   created: string;
   expires: string | null;

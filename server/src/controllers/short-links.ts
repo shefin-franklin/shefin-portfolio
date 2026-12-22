@@ -1,9 +1,17 @@
+import {
+  expiresSoon,
+  inTime,
+  hasClicks,
+  librarySort,
+  literalSearch,
+  previousLabel
+} from '../services/tool-library.ts';
 import type { RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { signal, countChanged } from '../services/live.ts';
 import { links, tombstone, type RecordData } from '../models/short-links.ts';
-import { slug, member, guest, custom, listing, change } from '../schemas/short-links.ts';
+import { slug, member, guest, custom, listing, rename, change } from '../schemas/short-links.ts';
 import { origin } from '../config/env.ts';
 import { member as currentMember } from '../services/tool-session.ts';
 import { digest, token } from '../utils/crypto.ts';
@@ -16,6 +24,7 @@ const changed = { error: 'Account changed. Reload the page.' };
 function summary(row: RecordData): ShortLink {
   return {
     slug: row['_id'],
+    ...(row.label && { label: row.label }),
     redirect: row.redirect ?? 'instant',
     destination: row.destination,
     created: row.created.toISOString(),
@@ -47,6 +56,7 @@ export const createLink: RequestHandler = async (req, res) => {
     const row: RecordData = {
       _id: options?.slug ?? token().slice(0, 12),
       destination: url,
+      ...(options?.label && { label: options.label }),
       redirect: options?.redirect ?? 'instant',
       created,
       expires,
@@ -72,18 +82,41 @@ export const available: RequestHandler = async (req, res) => {
   res.json({ available: !(await links.findOne({ _id: name }, { projection: { _id: 1 } })) });
 };
 export const listLinks: RequestHandler = async (req, res) => {
-  const { page, search, member, exact } = listing.parse(req.body);
+  const { page, search, member, exact, filter, order, scope } = listing.parse(req.body);
   if (member !== currentMember(req)) return res.status(409).json(changed);
+  const text = literalSearch(search);
+  // The receipt lookup always matches the exact slug, even when another link
+  // has that slug in its private label or destination.
+  const match = exact
+    ? { _id: search }
+    : !search
+      ? {}
+      : scope === 'slug'
+        ? { _id: text }
+        : { $or: [{ _id: text }, { destination: text }, { label: text }] };
   const rows = await links
-    .find({
-      creator: req.account.owner,
-      ...(search && { _id: exact ? search : { $regex: search } })
-    })
-    .sort({ created: -1, _id: -1 })
+    .find(
+      { creator: req.account.owner, ...match, ...linkFilter(filter) },
+      { maxTimeMS: 3500, sort: librarySort(order, 'clicks') }
+    )
     .skip(page * 10)
     .limit(11)
     .toArray();
   res.json({ items: rows.slice(0, 10).map(summary), more: rows.length > 10 });
+};
+
+// Changing a private label must not invalidate a visitor's versioned redirect.
+export const renameLink: RequestHandler = async (req, res) => {
+  const input = rename.parse(req.body);
+  if (input.member !== currentMember(req)) return res.status(409).json(changed);
+  const result = await links.updateOne(
+    { creator: req.account.owner, _id: input.slug, ...previousLabel(input.previous) },
+    { $set: { label: input.label } }
+  );
+  if (!result.matchedCount)
+    return res.status(409).json({ error: 'Link changed or unavailable. Refresh your library.' });
+  if (result.modifiedCount) void signal('links', req.account.owner);
+  res.status(204).end();
 };
 
 export const updateLink: RequestHandler = async (req, res) => {
@@ -118,14 +151,24 @@ export const removeGuest: RequestHandler = async (req, res) => {
   if (!result.matchedCount) return res.status(404).json({ error: 'Link unavailable.' });
   res.status(204).end();
 };
-const withinLimits = {
-  $expr: {
-    $and: [
-      { $or: [{ $eq: ['$expires', null] }, { $gt: ['$expires', '$$NOW'] }] },
-      { $or: [{ $eq: ['$limit', null] }, { $lt: ['$clicks', '$limit'] }] }
-    ]
+const withinLimits = { $expr: { $and: [inTime, hasClicks] } };
+
+// Keep the same precedence as linkState, including paused links that expire.
+function linkFilter(filter: z.infer<typeof listing>['filter']) {
+  switch (filter) {
+    case 'active':
+    case 'paused':
+      return { ...withinLimits, paused: filter === 'paused' };
+    case 'expired':
+      return { $expr: { $not: [inTime] } };
+    case 'exhausted':
+      return { $expr: { $and: [inTime, { $not: [hasClicks] }] } };
+    case 'expiring':
+      return { $expr: { $and: [inTime, hasClicks, expiresSoon] } };
+    default:
+      return {};
   }
-};
+}
 // Preview requests and HEAD checks never claim a click. Each redirect is
 // authorized and counted in one write, including the final available click.
 export function resolveLink(count: boolean): RequestHandler {

@@ -1,7 +1,10 @@
 import { member } from '../services/tool-session.ts';
 import type { RequestHandler } from 'express';
+import { codeFilters } from '../shared/tool-library.ts';
+import { libraryFields, renameFields } from '../schemas/tool-library.ts';
+import { previousLabel } from '../services/tool-library.ts';
 import { z } from 'zod';
-import { countChanged } from '../services/live.ts';
+import { countChanged, signal } from '../services/live.ts';
 import { codes } from '../models/qr-codes.ts';
 import { active, saveCode, library, removeCode, updateCode } from '../services/qr-codes.ts';
 import { digest, token } from '../utils/crypto.ts';
@@ -85,12 +88,27 @@ export const openCode: RequestHandler = async (req, res) => {
 
 // Project only management metadata. The scan URL, proof and ciphertext are
 // not recoverable through the library, even by the owner.
-const listing = z.strictObject({ member: secret, page: z.number().int().min(0).max(100000) });
+const listing = z.strictObject({ ...libraryFields, filter: z.enum(codeFilters).default('all') });
 export const listCodes: RequestHandler = async (req, res) => {
   const input = listing.parse(req.body);
   if (input.member !== member(req))
     return res.status(409).json({ error: 'Account changed. Reload the editor.' });
-  res.json(await library(req.account.owner, input.page));
+  res.json(await library(req.account.owner, input.page, input));
+};
+
+const rename = lookup.extend(renameFields);
+export const renameCode: RequestHandler = async (req, res) => {
+  const input = rename.parse(req.body);
+  if (input.member !== member(req))
+    return res.status(409).json({ error: 'Account changed. Reload the editor.' });
+  const result = await codes.updateOne(
+    { ...active(), creator: req.account.owner, _id: input.id, ...previousLabel(input.previous) },
+    { $set: { label: input.label } }
+  );
+  if (!result.matchedCount)
+    return res.status(409).json({ error: 'Code changed or unavailable. Refresh your library.' });
+  if (result.modifiedCount) void signal('qr', req.account.owner);
+  res.status(204).end();
 };
 
 const change = lookup.extend({ paused: z.boolean() });
