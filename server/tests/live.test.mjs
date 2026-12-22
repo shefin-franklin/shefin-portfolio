@@ -197,9 +197,6 @@ test('scoped updates and scheduled wakeups', async (t) => {
     ]);
     assert.notEqual(event.cursor, initial.cursor);
     assert.doesNotMatch(JSON.stringify(event), /Guest|Private text|example.org/);
-    const overview = await request('overview');
-    assert.equal(overview.portfolio.unread, 1);
-    assert.doesNotMatch(JSON.stringify(overview), /Guest|Private text|example.org/);
     const other = await current(admin);
     const feed = await tools('notices');
     await tools('notices', 'PATCH', { ids: feed.map((n) => n.id) });
@@ -329,8 +326,6 @@ test('scoped updates and scheduled wakeups', async (t) => {
       })
     ]);
     const { id: member } = await request('auth/tool-session');
-    const summary = (await request('overview')).portfolio;
-    assert.deepEqual(summary.blog, { live: 2, drafts: 1, scheduled: 1 });
     for (const slug of ['hidden', 'future']) {
       await request('auth/bookmarks', 'PATCH', { member, saved: true, path: '/blog/' + slug }, 404);
     }

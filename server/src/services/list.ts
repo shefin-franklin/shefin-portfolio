@@ -1,4 +1,3 @@
-import { categoryAliases } from '../shared/product-categories.ts';
 import { z } from 'zod';
 import type { Document, Filter } from 'mongodb';
 import { schemas } from '../schemas/input.ts';
@@ -29,9 +28,7 @@ export async function listRecords(name: keyof typeof schemas, owner: string, que
     ?.split(/[.,]/)
     .map((value) => value.trim())
     .filter(Boolean);
-  if (values?.length) {
-    filter[field] = { $in: name === 'products' ? values.flatMap(categoryAliases) : values };
-  }
+  if (values?.length) filter[field] = { $in: values };
   const order: Record<string, 1 | -1> = {};
   if (sort) {
     let parsed;

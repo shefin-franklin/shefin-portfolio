@@ -1,5 +1,5 @@
 import { backend } from '@/lib/backend';
-import { profileSchema } from '@/features/settings/utils/settings-data';
+import { defaultProfile, profileSchema } from '@/features/settings/utils/settings-data';
 import { ProfileSettings } from '@/features/settings/components/profile-settings';
 
 export const metadata = {
@@ -11,18 +11,10 @@ export default async function Page() {
     backend('/state/profile'),
     backend<{ name: string; email: string }>('/auth/me')
   ]);
-  // Show legacy addresses as editable text. Enforce the new website rules on save.
-  const parsed = profileSchema.omit({ website: true }).safeParse(profile);
-  const website =
-    profile &&
-    typeof profile === 'object' &&
-    'website' in profile &&
-    typeof profile.website === 'string'
-      ? profile.website
-      : '';
+  const parsed = profileSchema.safeParse(profile);
+  const values = parsed.success ? parsed.data : defaultProfile;
   const initial = {
-    ...(parsed.success ? parsed.data : { name: me.name, bio: '', username: 'member' }),
-    website,
+    ...(parsed.success ? values : { name: me.name, bio: '', website: '', username: 'member' }),
     email: me.email
   };
   return <ProfileSettings initial={initial} />;

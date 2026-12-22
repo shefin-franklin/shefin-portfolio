@@ -1,14 +1,4 @@
-export type User = {
-  id: number;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone: string;
-  status: string;
-  role: string;
-  created_at: string;
-  updated_at: string;
-};
+export type { User } from '@/constants/mock-api-users';
 
 export type UserFilters = {
   page?: number;
@@ -25,7 +15,7 @@ export type UsersResponse = {
   total_users: number;
   offset: number;
   limit: number;
-  users: User[];
+  users: import('@/constants/mock-api-users').User[];
 };
 
 export type UserMutationPayload = {

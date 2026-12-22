@@ -6,16 +6,16 @@ This file provides essential information for AI coding agents working on this pr
 
 ## Project Overview
 
-**Shefin Portfolio** includes a public portfolio, QR generator, URL shortener and admin dashboard. It uses the following stack.
+**Next.js Admin Dashboard Starter** is a production-ready admin dashboard template built with:
 
 - **Framework**: Next.js 16 (App Router)
-- **Language**: TypeScript
+- **Language**: TypeScript 7
 - **Styling**: Tailwind CSS v4
 - **UI Components**: shadcn/ui (base-nova style, Base UI primitives)
 - **Error Tracking**: Sentry
 - **Charts**: Recharts
 - **Containerization**: Docker (Node.js & Bun Dockerfiles)
-- **Package Manager**: Bun for the web app, npm for the API
+- **Package Manager**: Bun (preferred) or npm
 
 The project follows a feature-based folder structure designed for scalability in SaaS applications, internal tools, and admin panels.
 
@@ -56,13 +56,14 @@ The project follows a feature-based folder structure designed for scalability in
 - TanStack React Query for data fetching and mutations
 - Recharts for analytics/charts
 - API layer per feature (`api/types.ts`, `api/data.ts` on the server, `api/service.ts` in the browser, `api/queries.ts`)
-- Next.js rewrites browser requests under `/api/*` to Express. The API uses MongoDB.
+- Route handlers at `client/src/app/api/` are the browser's API; they call the feature's `data.ts`
+- Mock data in `client/src/constants/mock-api*.ts` (default, used only by `data.ts`)
 - API client utility in `client/src/lib/api-client.ts` (browser `fetch` wrapper for `/api/*`)
 
 ### Development Tools
 
-- Oxlint for static analysis
-- Oxfmt for formatting
+- ESLint 8.x with Next.js core-web-vitals config
+- Prettier 3.x with prettier-plugin-tailwindcss
 - Husky for git hooks
 - lint-staged for pre-commit formatting
 
@@ -105,7 +106,8 @@ The project follows a feature-based folder structure designed for scalability in
 │   └── themes.md          # Theme customization guide
 
 /scripts                   # Dev tooling
-    └── web.cjs            # Load local environment and start Next.js in client/
+    ├── cleanup.js         # Feature removal, run via `bun run cleanup` (templates in cleanup-templates/, typechecked)
+    └── cleanup-templates/ # Replacement files cleanup.js copies into the repo
 
 Dockerfile                 # Node.js production Dockerfile
 Dockerfile.bun             # Bun production Dockerfile
@@ -326,9 +328,15 @@ void queryClient
   .catch(noop);
 ```
 
-#### API connection
+#### Connecting a backend (edit `data.ts` only)
 
-The browser uses the same-origin API and the HttpOnly session cookie. Server reads use `backend` from `client/src/lib/backend.ts`, which forwards the selected application and session to Express. Keep private credentials on the server.
+| Backend                                      | `data.ts` body                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Mock** (default)                           | Calls the in-memory stores in `client/src/constants/mock-api*.ts`                                             |
+| **ORM** (Prisma/Drizzle/Supabase)            | `return db.query.products.findMany({ ... })`                                                           |
+| **External API with a token** (Laravel/Go/…) | `fetch` your backend with an `Authorization: Bearer <token>` header (example in the `data.ts` header comment) |
+
+**Auth tokens:** the browser only talks to this app, so Clerk's session cookie authenticates `/api/*` (same-origin requests need no token code, per [Clerk's docs](https://clerk.com/docs/guides/development/making-requests)). `data.ts` attaches the backend token on the server: with Clerk, `const { getToken } = await auth(); const token = await getToken();`. With your own backend's login, keep its token in an HttpOnly cookie and read it in `data.ts` with `(await cookies()).get('<name>')`, so browser JavaScript never sees it. Either way, browser code never handles tokens.
 
 **Don't use Server Actions as a `queryFn`.** TanStack advises against it (Next runs a client's actions one at a time, always as POST). They're fine as a `mutationFn`.
 
@@ -523,7 +531,41 @@ Both use `output: 'standalone'` in `client/next.config.ts`. Pass `NEXT_PUBLIC_*`
 ### Build Considerations
 
 - Output: `standalone` (optimized for Docker/self-hosting)
-- Sentry source maps require an enabled DSN, project, organization and build token
+- Sentry source maps uploaded automatically in CI
+
+---
+
+## Feature Cleanup System
+
+A single `scripts/cleanup.js` file handles removal of optional features:
+
+```bash
+# Interactive mode — prompts for each feature
+node scripts/cleanup.js --interactive
+
+# Remove specific features
+node scripts/cleanup.js kanban          # Remove kanban board
+node scripts/cleanup.js chat            # Remove messaging UI
+node scripts/cleanup.js ai-chat         # Remove AI chat demo
+node scripts/cleanup.js notifications   # Remove notification center
+node scripts/cleanup.js themes          # Keep one theme, remove rest
+node scripts/cleanup.js sentry          # Remove error tracking
+
+# Remove multiple at once
+node scripts/cleanup.js kanban chat notifications
+
+# Preview without changing files
+node scripts/cleanup.js --dry-run kanban
+
+# List all features
+node scripts/cleanup.js --list
+```
+
+**Safety**: Script requires git repository with at least one commit. Use `--force` to skip.
+
+Replacement files live in `scripts/cleanup-templates/` as real `.ts`/`.tsx` files typechecked by `tsc` and `next build`, so template rot fails loudly instead of shipping broken code.
+
+After cleanup, delete `scripts/cleanup.js` and `scripts/cleanup-templates/` — the dev server message auto-cleans on next start.
 
 ---
 
@@ -576,6 +618,10 @@ export const Icons = {
 | Theme           | `sun`, `moon`, `brightness`, `laptop`, `palette`                              |
 | Text formatting | `bold`, `italic`, `underline`, `text`                                         |
 | Data / Charts   | `trendingUp`, `trendingDown`, `eyeOff`, `adjustments`                         |
+
+### Icon Showcase Page
+
+Browse all available icons at `/dashboard/elements/icons` — a searchable grid of every icon in the registry.
 
 ### Why This Pattern?
 
@@ -658,4 +704,4 @@ See "Theming System" section above or `docs/themes.md`.
 10. **Forms** - Use `useAppForm` from `@/lib/form` with `form.AppField` rendering the shared field components (`field.TextField`, `field.SelectField`, …) from `@/components/forms/fields`. Each component follows the official shadcn TanStack Form anatomy; drop down to raw `form.Field` render props for one-off custom fields. Never use `useState` inside a render prop — extract stateful controls into components.
 11. **Button loading** - Use `<Button isLoading={isPending}>` for loading states. Uses CSS Grid overlap trick for zero layout shift. When `isLoading` is not passed, button behaves as default shadcn. `SubmitButton` in forms handles this automatically via form `isSubmitting` state.
 12. **Link buttons** - Style a `Link` as a button with `cn(buttonVariants({ variant }))`. Raw `buttonVariants()` keeps both `border-transparent` and the variant's border class, so outline links lose their border.
-13. **Data layer** - Browser code goes `queries.ts` → `service.ts` → `/api/<name>` Express route handlers; server prefetches call `data.ts` directly with the same query key. Components import types from `types.ts` and query/mutation options from `queries.ts`; mutation components own invalidation in `onSettled`.
+13. **Data layer** - Browser code goes `queries.ts` → `service.ts` → `/api/<name>` route handlers → `data.ts`; server prefetches call `data.ts` directly with the same query key. Components import types from `types.ts` and query/mutation options from `queries.ts`; mutation components own invalidation in `onSettled`. Only `data.ts` imports from `@/constants/mock-api*`.

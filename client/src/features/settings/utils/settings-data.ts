@@ -1,4 +1,3 @@
-import { profileWebsite } from '#shared/profile-website';
 import { apiClient } from '@/lib/api-client';
 import * as z from 'zod';
 
@@ -17,10 +16,21 @@ export const profileSchema = z.object({
     .regex(/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/)
     .optional(),
   bio: z.string().max(160, 'Bio must be at most 160 characters.'),
-  website: profileWebsite
+  website: z.union([z.literal(''), z.url('Enter a full URL, starting with https://')])
 });
 
 export type ProfileSettings = z.infer<typeof profileSchema>;
+
+export const defaultProfile: ProfileSettings = {
+  name: 'Demo User',
+  username: 'demo_user',
+  email: 'demo@example.com',
+  bio: 'Building dashboards with Next.js, shadcn/ui and TanStack.',
+  website: 'https://example.com'
+};
+
+// Usernames the demo treats as taken, to show an async field validator
+export const TAKEN_USERNAMES = ['admin', 'root', 'support'];
 
 export const accountSchema = z.object({
   language: z.string().min(1, 'Select a language.'),

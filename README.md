@@ -61,7 +61,7 @@ npm test
 npm run build
 ```
 
-The [production checks workflow](.github/workflows/check.yml) runs on pull requests and pushes to main against an isolated MongoDB 8 service. Run `npm run check` locally to run strict lint and deprecation checks, both TypeScript checks, both test suites and the production web build. Run `npm run dev:web` or `npm run dev:api` to restart just one process. All commands run from the repository root and the local processes share the root `.env.local`.
+Run `npm run check` to run strict lint and deprecation checks, both TypeScript checks, both test suites and the production web build. Run `npm run dev:web` or `npm run dev:api` to restart just one process. All commands run from the repository root and the local processes share the root `.env.local`.
 
 Run `npm run test:web` for the frontend and project structure checks without MongoDB. Use `npm run test:api` for the API suite alone. Both commands discover new `*.test.mjs` files in their respective test directories.
 
@@ -197,7 +197,6 @@ See the [request examples and limits](docs/qr-api.md), [web guide](https://www.s
 
 | Dashboard page | What you can do |
 | --- | --- |
-| `/admin/overview` | View live portfolio and workspace totals |
 | `/admin` | Edit the profile, education and contact links or toggle maintenance |
 | `/admin/blog` and `/admin/projects` | Search, filter, preview and edit entries or change publication status in bulk |
 | `/admin/authentication` | Manage logins, invitations, team access and demo codes |
@@ -331,9 +330,7 @@ MongoDB replica sets and Atlas propagate portfolio changes between API instances
 
 Open the application menu at the top of the admin sidebar. Choose **Create application** to start a separate workspace. Use the same menu to switch or rename the active application. The browser remembers your selection. Switching from Users or Product keeps you on that list and clears filters.
 
-After admin sign-in, the dashboard shows workspace totals. The Portfolio overview also shows live, scheduled and draft content counts, new enquiries and maintenance status. Select Edit portfolio to change the public site.
-
-Portfolio retains the existing records and is the only workspace with the public site editor. Each additional application belongs to the admin who created it and has its own directory, products, Kanban board, notifications and settings. Directory entries are managed records. Adding one does not create a login or grant access. Connecting a separate service to sync its users requires an integration with that service.
+Portfolio retains the existing records and is the only workspace with the public site editor. Each additional application belongs to the admin who created it and has its own directory, products, Kanban board, chat, notifications and settings. Directory entries are managed records. Adding one does not create a login or grant access. Connecting a separate service to sync its users requires an integration with that service.
 
 ## Application authentication
 
@@ -534,12 +531,8 @@ Use `@/` for frontend modules and `#shared/` for shared code, for example `impor
 
 Keep browser imports from the API limited to shared types, schemas, defaults and pure rules. Database access and session handling belong on the server. When a layout changes, refresh both static screenshots and their dimensions in [`previews.ts`](client/src/features/portfolio/seo/previews.ts). Individual entry previews use the dynamic route under `client/src/app/share`.
 
-## Optional error monitoring
-
-Set `NEXT_PUBLIC_SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DISABLED=false` before the frontend build to enable Sentry. Leave the DSN unset or set the flag to `true` to disable monitoring. Production samples 10% of performance traces. Source map uploads require the project, organization and a private build token. Keep `SENTRY_AUTH_TOKEN` in your deployment secret store.
-
 ## Maintenance and license
 
-The dashboard is based on [Kiranism’s Next.js dashboard starter](https://github.com/Kiranism/next-shadcn-dashboard-starter).
+The dashboard is based on [Kiranism’s Next.js dashboard starter](https://github.com/Kiranism/next-shadcn-dashboard-starter). Its original cleanup script can remove code used by this portfolio. Avoid running it on this fork.
 
 Released under the [MIT License](LICENSE).

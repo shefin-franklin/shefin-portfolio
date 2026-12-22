@@ -1,9 +1,18 @@
 // Browser requests use the same-origin Express API.
 import { apiClient, toSearchParams } from '@/lib/api-client';
-import type { ProductFilters, ProductsResponse, ProductMutationPayload } from './types';
+import type {
+  ProductFilters,
+  ProductsResponse,
+  ProductByIdResponse,
+  ProductMutationPayload
+} from './types';
 
 export async function getProducts(filters: ProductFilters): Promise<ProductsResponse> {
   return apiClient<ProductsResponse>(`/products?${toSearchParams(filters)}`);
+}
+
+export async function getProductById(id: number): Promise<ProductByIdResponse> {
+  return apiClient<ProductByIdResponse>(`/products/${id}`);
 }
 
 export async function createProduct(data: ProductMutationPayload) {

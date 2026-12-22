@@ -468,15 +468,6 @@ test('accounts, private records, preferences and session revocation', async (t) 
       session.cookie
     );
     assert.equal(filtered.body[resource][0].id, id);
-    if (resource === 'products') {
-      const byKey = await request(
-        'products?categories=electronics',
-        'GET',
-        undefined,
-        session.cookie
-      );
-      assert.equal(byKey.body.products[0].id, id);
-    }
     const empty = await request(
       resource + '?roles=Unknown&categories=Unknown',
       'GET',
@@ -706,10 +697,10 @@ test('accounts, private records, preferences and session revocation', async (t) 
     await request('users/' + created.id, 'PUT', directoryUser, alice.cookie, 404, id);
     await request('users/' + created.id, 'DELETE', undefined, alice.cookie, 404, id);
   }
-  const otherSummary = (await request('overview', 'GET', undefined, session.cookie, 200, app.id))
-    .body;
-  assert.equal(otherSummary.users, 1);
-  assert.equal('portfolio' in otherSummary, false);
+  assert.equal(
+    (await request('overview', 'GET', undefined, session.cookie, 200, app.id)).body.users,
+    1
+  );
   assert.equal(
     (await request('users', 'GET', undefined, session.cookie, 200, app.id)).body.users[0].id,
     created.id
@@ -717,18 +708,6 @@ test('accounts, private records, preferences and session revocation', async (t) 
   const state = {
     columns: { backlog: [{ title: 'Test', id: '1', priority: 'low' }], inProgress: [], done: [] }
   };
-  await request('state/chat', 'PUT', {}, alice.cookie, 400);
-  assert.equal((await request('state/chat', 'GET', undefined, alice.cookie)).body, null);
-  const profile = { name: 'Alice', username: 'alice', email: 'alice@example.org', bio: '' };
-  for (const website of ['javascript:alert(1)', 'https://user:secret@example.org']) {
-    await request('state/profile', 'PUT', { ...profile, website }, alice.cookie, 400);
-  }
-  const website = 'https://example.org/profile';
-  await request('state/profile', 'PUT', { ...profile, website }, alice.cookie);
-  assert.equal(
-    (await request('state/profile', 'GET', undefined, session.cookie)).body.website,
-    website
-  );
   await request('state/kanban', 'PUT', state, alice.cookie);
   assert.equal(
     (await request('state', 'GET', undefined, alice.cookie, 200, app.id)).body.kanban,
@@ -741,10 +720,12 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await request('state', 'GET', undefined, '', 401);
   assert.deepEqual((await request('state', 'GET', undefined, session.cookie)).body, {
     kanban: state,
+    chat: null,
     notifications: null
   });
   assert.deepEqual((await request('state', 'GET', undefined, other.cookie)).body, {
     kanban: null,
+    chat: null,
     notifications: null
   });
   assert.deepEqual((await request('state/kanban', 'GET', undefined, session.cookie)).body, state);

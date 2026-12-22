@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { repo } from '@/config/repository';
 import { Icons } from '@/components/icons';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -21,12 +20,12 @@ const defaultData = {
   title: 'Documentation',
   sections: [
     {
-      title: 'Portfolio and workspaces',
-      description: 'Learn how to manage the public site and switch between private workspaces.',
+      title: 'Getting Started',
+      description: 'Learn how to get started with this application.',
       links: [
         {
-          title: 'Dashboard guide',
-          url: repo + '#managing-the-portfolio'
+          title: 'Installation Guide',
+          url: '#'
         }
       ]
     }

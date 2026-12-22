@@ -15,7 +15,7 @@ import { cookies } from 'next/headers';
 
 export const metadata: Metadata = {
   title: 'Shefin Dashboard',
-  description: 'Manage your portfolio, accounts and workspace.',
+  description: 'Basic dashboard with Next.js and Shadcn',
   robots: {
     index: false,
     follow: false
@@ -23,11 +23,14 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [{ apps, current }, { kanban: board, notifications }, cookieStore] = await Promise.all([
-    getApplications(),
-    backend<Record<'kanban' | 'notifications', Record<string, unknown> | null>>('/state'),
-    cookies()
-  ]);
+  const [{ apps, current }, { kanban: board, chat, notifications }, cookieStore] =
+    await Promise.all([
+      getApplications(),
+      backend<Record<'kanban' | 'chat' | 'notifications', Record<string, unknown> | null>>(
+        '/state'
+      ),
+      cookies()
+    ]);
   // Persisting the sidebar state in the cookie.
   const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
   return (
@@ -49,7 +52,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
           >
             Skip to content
           </a>
-          <DashboardState key={current.id} board={board} notifications={notifications} />
+          <DashboardState
+            key={current.id}
+            board={board}
+            chat={chat}
+            notifications={notifications}
+          />
           <AppSidebar apps={apps} current={current} />
           <SidebarInset
             id='main-content'

@@ -76,10 +76,9 @@ Thumbs.db
 .claude
 AGENTS.md
 
-.agents/
-skills-lock.json
+# Cleanup guide
+__CLEANUP__/
 
 server/node_modules/
-**/.env*
-.env*
+server/.env
 server/dist/

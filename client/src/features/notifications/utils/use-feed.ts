@@ -8,6 +8,7 @@ const actionRoutes: Record<string, string> = {
   'view-product': '/admin/product',
   billing: '/admin/overview',
   open: '/admin/kanban',
+  'open-chat': '/admin/chat',
   reviews: '/admin/reviews',
   activity: '/admin/tools?tab=activity',
   inbox: '/admin/tools?tab=inbox'

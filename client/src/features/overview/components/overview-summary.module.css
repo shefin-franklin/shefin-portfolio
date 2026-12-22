@@ -1,0 +1,62 @@
+.summary {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.summary > * {
+  min-width: 0;
+}
+.revenue {
+  position: relative;
+}
+@media (min-width: 680px) {
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .revenue {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 1200px) {
+  .summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .revenue {
+    grid-row: span 2;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .summary > * {
+    animation: rise 600ms cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
+  }
+  .summary > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .summary > :nth-child(3) {
+    animation-delay: 150ms;
+  }
+  .summary > :nth-child(4) {
+    animation-delay: 220ms;
+  }
+  .summary > :nth-child(5) {
+    animation-delay: 290ms;
+  }
+  @supports (animation-timeline: view()) {
+    .summary > * {
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+      animation-duration: auto;
+      animation-delay: 0s;
+    }
+  }
+}

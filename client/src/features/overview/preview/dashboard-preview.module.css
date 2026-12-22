@@ -1,0 +1,409 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+}
+/* One continuous halo behind the moving frame, including its faded lower edge. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: -42% -12px 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 49% 35% at 50% 35%,
+      color-mix(in srgb, var(--primary) 19%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 50% 24% at 50% 76%,
+      color-mix(in srgb, var(--primary) 14%, transparent),
+      transparent
+    );
+}
+.frame {
+  border: 1px solid var(--border);
+  border-radius: min(16px, calc(var(--radius) * 2));
+  overflow: hidden;
+  background: var(--sidebar);
+  mask-image: linear-gradient(
+    black 60%,
+    rgb(0 0 0 / 85%) 68%,
+    rgb(0 0 0 / 48%) 81%,
+    rgb(0 0 0 / 7%) 95%,
+    transparent
+  );
+  height: 640px;
+}
+.browser {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  height: 40px;
+  border-bottom: 1px solid var(--border);
+}
+.browser > span {
+  position: absolute;
+  left: 16px;
+  display: flex;
+  gap: 6px;
+  color: color-mix(in srgb, var(--foreground) 23%, transparent);
+  font-size: 12px;
+}
+.browser a,
+.sidebar a,
+.toolbar,
+.brand,
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.browser a {
+  padding: 2px 14px;
+  color: var(--muted-foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12px;
+}
+.browser a:hover {
+  color: var(--foreground);
+}
+.window {
+  display: grid;
+  grid-template-columns: 17.5% minmax(0, 1fr);
+  zoom: 0.78;
+  font-size: 14px;
+}
+.sidebar {
+  padding: 16px;
+  color: var(--sidebar-foreground);
+}
+.brand {
+  font-weight: 600;
+  margin: 0 0 22px;
+}
+.brand svg:first-child {
+  padding: 7px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--radius);
+}
+.caption {
+  font-size: 12px;
+  padding: 8px;
+  color: var(--muted-foreground);
+}
+.sidebar a {
+  padding: 0 9px;
+  border-radius: var(--radius);
+}
+.sidebar a[aria-current],
+.sidebar a:hover {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+.canvas {
+  margin: 7px 7px 0 0;
+  background: var(--background);
+  border-radius: calc(var(--radius) + 4px);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.toolbar {
+  height: 56px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 22px;
+}
+.toolbar span,
+.subtitle {
+  color: var(--muted-foreground);
+}
+.theme {
+  width: 164px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 5px 12px;
+}
+.body {
+  padding: 24px;
+}
+.welcome {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.subtitle {
+  margin-bottom: 20px;
+}
+.charts {
+  min-height: 360px;
+}
+.charts > div:first-child,
+.lower {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.charts > div:first-child > :first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.charts > div:first-child > * {
+  animation: none;
+}
+.lower {
+  margin-top: 16px;
+}
+
+.browser a {
+  max-width: 90%;
+  min-width: 0;
+}
+.browser a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewport {
+  container-type: inline-size;
+  height: calc(100% - 40px);
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+@media (max-width: 1099px) {
+  /* Keep the desktop grid intact and let touch users pan to the remaining tiles. */
+  .window {
+    min-width: 1440px;
+    zoom: 0.65;
+  }
+  .frame {
+    height: clamp(280px, calc(15px + 79vw), 640px);
+  }
+}
+@media (max-width: 679px) {
+  .window {
+    zoom: 0.425;
+  }
+  .browser > span {
+    display: none;
+  }
+}
+@media (max-width: 449px) {
+  .window {
+    zoom: 0.34;
+  }
+}
+@supports (zoom: calc(1px / 1px)) {
+  @media (max-width: 1099px) {
+    .window {
+      zoom: clamp(0.28, calc(100cqw / 1070px), 0.78);
+    }
+  }
+}
+@keyframes enterFrame {
+  from {
+    transform: translateY(22px) scale(0.93);
+  }
+}
+@keyframes fadeFrame {
+  from {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .frame {
+    transform-origin: top center;
+    animation:
+      enterFrame 900ms cubic-bezier(0.25, 0.6, 0.3, 1) backwards,
+      fadeFrame 560ms cubic-bezier(0.25, 0.45, 0.35, 1) backwards;
+  }
+  .stage[data-entered='false']:not(:focus-within) .frame {
+    animation-play-state: paused;
+  }
+}
+@keyframes revealCharts {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .charts[data-visible='true'] {
+    transform-origin: top center;
+    animation: revealCharts 560ms cubic-bezier(0.25, 0.6, 0.3, 1);
+  }
+}
+
+.browser i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.window[data-collapsed='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.brand {
+  line-height: 16px;
+  gap: 8px;
+}
+.brand small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+.brand svg:last-child,
+.theme svg:last-child,
+.sidebar summary svg:last-child,
+.search kbd {
+  margin-left: auto;
+}
+.sidebar a,
+.sidebar summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 2px;
+  cursor: pointer;
+}
+.sidebar summary {
+  padding-inline: 9px;
+}
+.sidebar details:not([open]) summary svg:last-child {
+  transform: rotate(-90deg);
+}
+.sidebar details div {
+  margin-left: 16px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.sidebar details a {
+  height: 28px;
+}
+.sidebar a + .caption {
+  margin-top: 20px;
+}
+.sidebar svg:not(.brand svg) {
+  color: var(--muted-foreground);
+}
+.toolbar {
+  gap: 16px;
+}
+.toolbar button {
+  cursor: pointer;
+}
+.toolbar button:hover,
+.toolbar a:hover,
+.sidebar summary:hover {
+  color: var(--primary);
+}
+.toolbar > button:first-child {
+  padding-right: 16px;
+  border-right: 1px solid var(--border);
+}
+.search,
+.theme {
+  height: 32px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--background));
+  border-radius: var(--radius);
+  padding: 0 10px;
+}
+.search {
+  margin-left: auto;
+  width: 208px;
+  color: var(--muted-foreground);
+}
+.search kbd {
+  background: var(--muted);
+  padding: 0 4px;
+  border-radius: 4px;
+  font: inherit;
+}
+.bell {
+  position: relative;
+}
+.bell b {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  background: #ed4040;
+  color: white;
+  border-radius: 50%;
+  font-size: 11px;
+  width: 16px;
+  text-align: center;
+  line-height: 16px;
+}
+.results {
+  margin: auto;
+  width: min(420px, 90vw);
+  max-height: 70dvh;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  font-size: 15px;
+}
+.results::backdrop {
+  background: #0008;
+}
+.results div {
+  display: flex;
+  padding: 8px;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.results input {
+  flex: 1;
+  min-width: 0;
+}
+.results a,
+.results p {
+  display: block;
+  padding: 7px 10px;
+}
+.results a:hover {
+  background: var(--accent);
+}
+
+.pro {
+  margin-top: 22px;
+}
+.viewAll {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.viewAll:hover {
+  text-decoration: underline;
+}
+.salesDialog {
+  margin: auto;
+  width: min(430px, 92vw);
+  max-height: 80dvh;
+  overflow: auto;
+  padding: 22px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.salesDialog::backdrop {
+  background: #0008;
+}
+.frame:has(.sidebar :focus-visible) {
+  mask-image: none;
+}

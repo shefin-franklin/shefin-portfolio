@@ -1,33 +1,35 @@
-import { notFound } from 'next/navigation';
-import PageContainer from '@/components/layout/page-container';
+import { HydrationBoundary, dehydrate, noop } from '@tanstack/react-query';
+import { getQueryClient } from '@/lib/query-client';
 import { getProductById } from '@/features/products/api/data';
-import ProductForm from '@/features/products/components/product-form';
+import { productQueries } from '@/features/products/api/queries';
+import PageContainer from '@/components/layout/page-container';
+import ProductViewPage from '@/features/products/components/product-view-page';
 
-export const metadata = { title: 'Product' };
+export const metadata = {
+  title: 'Dashboard : Product View'
+};
 
 type PageProps = { params: Promise<{ productId: string }> };
 
-async function loadProduct(productId: string) {
-  if (productId === 'new') return null;
-  const id = Number(productId);
-  if (!/^[1-9]\d*$/.test(productId) || !Number.isSafeInteger(id)) notFound();
+export default async function Page(props: PageProps) {
+  const params = await props.params;
+  const queryClient = getQueryClient();
 
-  // Load the current workspace's record once. Only a missing record should render a 404.
-  const result = await getProductById(id);
-  if (!result.success) notFound();
-  return result.product;
-}
+  if (params.productId !== 'new') {
+    const id = Number(params.productId);
+    // Same query key as the browser, read from the server data layer directly
+    void queryClient
+      .query({ ...productQueries.detail(id), queryFn: () => getProductById(id) })
+      .catch(noop);
+  }
 
-export default async function Page({ params }: PageProps) {
-  const { productId } = await params;
-  const product = await loadProduct(productId);
   return (
     <PageContainer>
-      <ProductForm
-        key={productId}
-        initialData={product}
-        pageTitle={product ? 'Edit Product' : 'Create New Product'}
-      />
+      <div className='flex-1 space-y-4'>
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <ProductViewPage productId={params.productId} />
+        </HydrationBoundary>
+      </div>
     </PageContainer>
   );
 }

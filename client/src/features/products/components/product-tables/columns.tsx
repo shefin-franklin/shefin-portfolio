@@ -7,7 +7,7 @@ import type { DataTableFeatures } from '@/lib/data-table/features';
 import { Icons } from '@/components/icons';
 import Image from 'next/image';
 import { CellAction } from './cell-action';
-import { categoryOptions, productCategory } from '#shared/product-categories';
+import { CATEGORY_OPTIONS } from './options';
 
 export const columns: ColumnDef<DataTableFeatures, Product>[] = [
   {
@@ -46,14 +46,21 @@ export const columns: ColumnDef<DataTableFeatures, Product>[] = [
     enableSorting: false,
     header: ({ column }) => <DataTableColumnHeader column={column} label='Category' />,
     cell: ({ cell }) => {
-      const category = cell.getValue<Product['category']>();
-      return <Badge variant='outline'>{productCategory(category)?.label ?? category}</Badge>;
+      const status = cell.getValue<Product['category']>();
+      const Icon = status === 'active' ? Icons.circleCheck : Icons.xCircle;
+
+      return (
+        <Badge variant='outline' className='capitalize'>
+          <Icon />
+          {status}
+        </Badge>
+      );
     },
     enableColumnFilter: true,
     meta: {
-      label: 'Categories',
+      label: 'categories',
       variant: 'multiSelect',
-      options: categoryOptions
+      options: CATEGORY_OPTIONS
     }
   },
   {
