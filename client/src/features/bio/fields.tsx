@@ -1,6 +1,6 @@
 import { UsernameField, type useUsername } from './username';
 import { ArtworkControls } from '../artwork/controls';
-import { defaultLogo } from '#shared/profile-art';
+import { defaultLogo, type Logo } from '#shared/profile-art';
 import { accountRequest, type Profile as Account } from '../authentication/account/api';
 import { Icons } from '@/components/icons';
 import { Input } from '@/components/ui/input';
@@ -18,11 +18,13 @@ export function Profile({
   host,
   check,
   member,
+  accountMark,
   setBusy
 }: Fields & {
   host: string;
   check: ReturnType<typeof useUsername>;
   member?: string;
+  accountMark?: Logo;
   setBusy: (value: boolean) => void;
 }) {
   async function copyArtwork() {
@@ -40,6 +42,7 @@ export function Profile({
     <>
       <ArtworkControls
         value={page}
+        accountMark={accountMark}
         update={update}
         setBusy={setBusy}
         importArtwork={member ? copyArtwork : undefined}

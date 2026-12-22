@@ -4,7 +4,7 @@ import { requestReset, resetPassword } from '../services/recovery.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { timingSafeEqual } from 'node:crypto';
-import { accounts, accessSettings } from '../models/account.ts';
+import { accounts, newProfile, accessSettings } from '../models/account.ts';
 import { mailtrapConfig } from '../services/mailtrap.ts';
 import { accountKey, sessionCookie } from '../services/identity.ts';
 import { signIn, options, endSession } from '../services/session.ts';
@@ -55,6 +55,7 @@ export const signup: RequestHandler = async (req, res) => {
     createdAt: new Date(),
     ...(req.application && { appId: req.application.id }),
     name: input.name,
+    personal: newProfile(input.name),
     emailVerifiedAt: new Date(),
     owner: token(),
     ...(await credentials(input.password))

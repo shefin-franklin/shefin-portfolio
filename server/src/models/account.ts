@@ -1,4 +1,4 @@
-import type { Artwork } from '../shared/profile-art.ts';
+import { defaultLogo, type Artwork } from '../shared/profile-art.ts';
 import { db } from '../lib/mongo.ts';
 
 export type QrKey = {
@@ -45,6 +45,11 @@ export interface Account {
   resetRequest?: string;
   reset?: string;
   until?: Date;
+}
+
+// All signup routes start with the same compact logo, without a media upload.
+export function newProfile(name: string): NonNullable<Account['personal']> {
+  return { bio: '', website: '', photo: '', logo: defaultLogo(name) };
 }
 
 export const accounts = db.collection<Account>('accounts');

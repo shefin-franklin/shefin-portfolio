@@ -2,7 +2,7 @@ import type { RequestHandler, Request, Response } from 'express';
 import { removeAccount } from '../services/account-removal.ts';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
-import { accounts, type Account } from '../models/account.ts';
+import { accounts, newProfile, type Account } from '../models/account.ts';
 import { assignableRoles, canManageAccount } from '../shared/workflow.ts';
 import {
   accountScope,
@@ -73,6 +73,7 @@ export const createAccount: RequestHandler = async (req, res) => {
       _id: token(),
       owner,
       ...input,
+      personal: newProfile(input.name),
       ...grant(req, access),
       ...(req.application && { appId: req.application.id }),
       createdAt: new Date(),

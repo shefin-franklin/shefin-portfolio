@@ -1,4 +1,4 @@
-import { artworkFields } from '../shared/profile-art.ts';
+import { artworkFields, defaultLogo } from '../shared/profile-art.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { accounts, type Account } from '../models/account.ts';
@@ -56,7 +56,7 @@ export const me: RequestHandler = (req, res) => {
     bio: a.personal?.bio ?? '',
     website: a.personal?.website ?? '',
     photo: a.personal?.photo ?? '',
-    logo: a.personal?.logo ?? undefined,
+    logo: a.personal?.logo ?? defaultLogo(a.name),
     background: a.personal?.background ?? 'orbit',
     banner: a.personal?.banner ?? ''
   });

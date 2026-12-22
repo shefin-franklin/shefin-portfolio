@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import {
   logos,
+  isLetter,
+  type Logo,
   defaultLogo,
   backgrounds,
   photoLimit,
@@ -69,9 +71,14 @@ type Props = {
   value: Artwork & { name: string };
   update: (changes: Partial<Artwork>) => void;
   setBusy: (busy: boolean) => void;
+  accountMark?: Logo;
   importArtwork?: () => Promise<Artwork>;
 };
-export function ArtworkControls({ value, update, setBusy, importArtwork }: Props) {
+export function ArtworkControls({ value, update, setBusy, importArtwork, accountMark }: Props) {
+  const initial = defaultLogo(value.name);
+  const selected = value.logo ?? initial;
+  // Keep a saved mark selectable when the display name or account name differs.
+  const choices = new Set([accountMark ?? initial, initial, ...logos, selected]);
   const [error, fail] = useState('');
   const [notice, inform] = useState('');
   const photo = useRef<HTMLInputElement>(null);
@@ -144,19 +151,22 @@ export function ArtworkControls({ value, update, setBusy, importArtwork }: Props
           {upload('photo')}
         </div>
         <div className={s.choices} role='group' aria-label='Logo style'>
-          {logos.map((logo) => (
-            <button
-              key={logo}
-              type='button'
-              className={s.previewLogo}
-              title={labels[logo]}
-              aria-label={labels[logo]}
-              aria-pressed={!value.photo && logo === (value.logo ?? defaultLogo(value.name))}
-              onClick={() => choose({ logo, photo: '' })}
-            >
-              <SymbolArt logo={logo} name={value.name} />
-            </button>
-          ))}
+          {Array.from(choices, (logo) => {
+            const label = isLetter(logo) ? logo + ' mark' : labels[logo];
+            return (
+              <button
+                key={logo}
+                type='button'
+                className={s.previewLogo}
+                title={label}
+                aria-label={label}
+                aria-pressed={!value.photo && logo === selected}
+                onClick={() => choose({ logo, photo: '' })}
+              >
+                <SymbolArt logo={logo} name={value.name} />
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className={s.group}>

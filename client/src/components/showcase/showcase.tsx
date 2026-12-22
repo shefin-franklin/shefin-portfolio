@@ -4,6 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import QueryProvider from '@/components/layout/query-provider';
 import { useToolMember } from '@/features/tools/member';
+import { SymbolArt } from '@/features/artwork/symbol';
 import { ProfileAvatar } from '@/features/artwork/avatar';
 import styles from './showcase.module.css';
 import Link from 'next/link';
@@ -13,11 +14,7 @@ import { type ReactNode } from 'react';
 
 import type { Portfolio } from '#shared/portfolio-schema';
 export function BrandMark() {
-  return (
-    <svg width='24' height='24' aria-hidden='true' viewBox='0 0 24 24' fill='currentColor'>
-      <path d='M22 2H8L2 8v2l4 4h10l-4 4H6l-4 4h14l6-6v-2l-4-4H8l4-4h6Z' />
-    </svg>
-  );
+  return <SymbolArt logo='brand' name='' size={24} />;
 }
 export function Brand({ name, iconClassName }: { name: string; iconClassName?: string }) {
   return (

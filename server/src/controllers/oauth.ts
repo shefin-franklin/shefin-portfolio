@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
-import { accounts, accessSettings, type Account } from '../models/account.ts';
+import { accounts, newProfile, accessSettings, type Account } from '../models/account.ts';
 import { flows } from '../models/oauth.ts';
 import { production } from '../config/env.ts';
 import { password } from '../schemas/input.ts';
@@ -111,11 +111,13 @@ export const callback: RequestHandler = async (req, res) => {
       ?.replace(/[\p{Cc}\p{Bidi_Control}]/gu, '')
       .trim()
       .slice(0, 50);
+    const displayName = name && name.length >= 2 ? name : 'Member';
     const created: Account = {
       _id: token(),
       owner: token(),
       email: identity.email,
-      name: name && name.length >= 2 ? name : 'Member',
+      name: displayName,
+      personal: newProfile(displayName),
       createdAt: new Date(),
       emailVerifiedAt: new Date(),
       ...(flow.appId && { appId: flow.appId }),

@@ -13,6 +13,23 @@ Object.assign(process.env, {
 });
 const { app } = await import('../dist/app.js');
 const { db, connect, client } = await import('../dist/config/database.js');
+test('generated marks follow the site alphabet and never include the full name', async () => {
+  const { defaultLogo, artworkFields } = await import('../dist/shared/profile-art.js');
+  for (const [name, expected] of [
+    ['Shefin Franklin', 'brand'],
+    ['  ✨ éva', 'E'],
+    ['Mira Lee', 'M'],
+    ['7th Street', '7'],
+    ['李明', '李'],
+    ['🌕', 'bloom']
+  ]) {
+    assert.equal(defaultLogo(name), expected);
+    assert.equal(artworkFields.logo.parse(expected), expected);
+  }
+  for (const invalid of ['Alex', 'AA', '<svg>', ' ', '💡'])
+    assert.equal(artworkFields.logo.safeParse(invalid).success, false);
+});
+
 test('Link page lifecycle', async (t) => {
   await connect();
   const server = app.listen(0, '127.0.0.1');
@@ -74,7 +91,7 @@ test('Link page lifecycle', async (t) => {
     palette: 'tide',
     font: 'sans',
     background: 'orbit',
-    logo: 'prism',
+    logo: 'M',
     photo: '',
     indexed: false,
     links: [
@@ -159,7 +176,7 @@ test('Link page lifecycle', async (t) => {
     assert.equal((await user.save(2, 'draft', draft)).status, 200);
     const live = await (await read()).json();
     assert.equal(live.name, 'Mira');
-    assert.equal(live.logo, 'prism');
+    assert.equal(live.logo, 'M');
     assert.equal(live.background, 'orbit');
     assert.equal(live.revision, 2);
     assert.deepEqual(live.links, [{ id: link.id, label: link.label, url: 'https://example.org/' }]);

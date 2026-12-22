@@ -111,6 +111,7 @@ test('social sign-in uses verified identities, scoped state and normal account s
   const me = await (await request('auth/me', cookie(signed, 'dashboard'))).json();
   assert.deepEqual(me.providers, ['google']);
   assert.equal(me.socialOnly, true);
+  assert.equal(me.logo, 'G');
   assert.equal(me.verified, true);
   assert.equal(me.newsletter, true);
   assert.equal(

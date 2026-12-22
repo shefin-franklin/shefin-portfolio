@@ -148,6 +148,9 @@ test('accounts, private records, preferences and session revocation', async (t) 
   const wrong = first === '000000' ? '111111' : '000000';
   await request('auth/signup', 'POST', { ...one, code: wrong }, '', 400);
   const alice = await request('auth/signup', 'POST', { ...one, code: first });
+  assert.equal((await existing.findOne({ email: one.email })).personal.logo, 'A');
+  assert.equal((await request('auth/me', 'GET', undefined, alice.cookie)).body.logo, 'A');
+  assert.equal((await request('auth/tool-session', 'GET', undefined, alice.cookie)).body.logo, 'A');
   assert.ok(
     (await client.db().collection('accounts').findOne({ email: one.email })).emailVerifiedAt
   );

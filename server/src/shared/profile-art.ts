@@ -2,10 +2,26 @@ import { z } from 'zod';
 
 export const logos = ['brand', 'bloom', 'prism', 'initials'] as const;
 export const backgrounds = ['orbit', 'landscape', 'gradient', 'plain'] as const;
-export type Logo = (typeof logos)[number];
+const letterPattern = /^[\p{L}\p{Nd}]$/u;
+const letter = z.string().regex(letterPattern).brand<'LogoLetter'>();
+const logoSchema = z.union([z.enum(logos), letter]);
+export type Logo = z.infer<typeof logoSchema>;
+export function isLetter(logo: Logo): logo is z.infer<typeof letter> {
+  return letterPattern.test(logo);
+}
 export type Background = (typeof backgrounds)[number];
 export type Artwork = { logo?: Logo; background?: Background; banner?: string; photo: string };
-export const defaultLogo = (name: string): Logo => (/^s/i.test(name.trim()) ? 'brand' : 'bloom');
+// Store the mark, never the account name, in the public link-page draft.
+// Fold accented Latin letters into the logo alphabet and skip leading decoration.
+export function defaultLogo(name: string): Logo {
+  const first = name
+    .normalize('NFKC')
+    .toUpperCase()
+    .match(/[\p{L}\p{Nd}]/u)?.[0];
+  if (!first) return 'bloom';
+  const glyph = first.normalize('NFD').match(/^[A-Z]/)?.[0] ?? first;
+  return glyph === 'S' ? 'brand' : letter.parse(glyph);
+}
 export function initials(name: string) {
   return (
     name
@@ -28,6 +44,6 @@ const raster = z
 export const artworkFields = {
   photo: raster.max(photoLimit),
   banner: raster.max(bannerLimit).optional(),
-  logo: z.enum(logos).optional(),
+  logo: logoSchema.optional(),
   background: z.enum(backgrounds).optional()
 };

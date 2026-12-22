@@ -10,6 +10,7 @@ import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { fetchResponse, readJson, responseError, requestMessage } from '@/lib/http';
 import { nextChange, validateBio, visibleLink, type BioWorkspace, type BioPage } from '#shared/bio';
+import { defaultLogo, isLetter, type Logo } from '#shared/profile-art';
 import { useToolMember } from '../tools/member';
 import { Profile, Appearance, Links } from './fields';
 import { BioCard } from './card';
@@ -29,8 +30,9 @@ const fresh: BioPage = {
   indexed: false,
   links: []
 };
-function editablePage(data: BioWorkspace) {
-  return data.draft ?? { ...fresh, handle: data.handle ?? '' };
+function editablePage(data: BioWorkspace, mark?: Logo) {
+  // Seed new pages once. Never replace existing artwork during a session refresh.
+  return data.draft ?? { ...fresh, logo: mark, handle: data.handle ?? '' };
 }
 const sample: BioPage = {
   ...fresh,
@@ -68,6 +70,13 @@ async function workspace(path: string, init: RequestInit) {
 export function BioBuilder({ origin, projectHref }: { origin: string; projectHref?: string }) {
   const { member, failed, refresh } = useToolMember('bio');
   const id = member?.id;
+  // Only the generated mark is automatic. Uploads and other profile details
+  // still require the explicit copy action in the editor.
+  const accountMark =
+    member &&
+    (member.logo && (isLetter(member.logo) || member.logo === 'brand')
+      ? member.logo
+      : defaultLogo(member.name));
   const query = useQuery({
     queryKey: ['bio', id],
     queryFn: ({ signal }) => workspace('?member=' + id, { signal }),
@@ -117,7 +126,13 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
       {/* Keep local edits mounted during a transient refresh failure. A new account gets a fresh editor. */}
       {data && (
         <div hidden={unavailable}>
-          <Editor key={id ?? 'demo'} member={id} origin={origin} data={data} />
+          <Editor
+            key={id ?? 'demo'}
+            member={id}
+            origin={origin}
+            data={data}
+            accountMark={accountMark ?? undefined}
+          />
         </div>
       )}
       {projectHref && (
@@ -137,10 +152,20 @@ const tabs = [
   ['Design', Icons.palette]
 ] as const;
 type Action = 'draft' | 'publish' | 'unpublish';
-function Editor({ origin, member, data }: { origin: string; member?: string; data: BioWorkspace }) {
+function Editor({
+  origin,
+  member,
+  data,
+  accountMark
+}: {
+  origin: string;
+  member?: string;
+  data: BioWorkspace;
+  accountMark?: Logo;
+}) {
   const client = useQueryClient();
   const [tab, setTab] = useState('Profile');
-  const [initial, setInitial] = useState(() => ({ page: editablePage(data) }));
+  const [initial, setInitial] = useState(() => ({ page: editablePage(data, accountMark) }));
   const [version, setVersion] = useState(data.version);
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -251,6 +276,7 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                     check={check}
                     host={new URL(origin).host}
                     member={member}
+                    accountMark={accountMark}
                     setBusy={setUploading}
                   />
                 ) : tab === 'Links' ? (
@@ -274,8 +300,9 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                         <Button
                           variant='outline'
                           onClick={() => {
-                            setInitial({ page: editablePage(data) });
-                            form.reset({ page: editablePage(data) });
+                            const latest = { page: editablePage(data, accountMark) };
+                            setInitial(latest);
+                            form.reset(latest);
                             setVersion(data.version);
                             setMessage('');
                           }}
