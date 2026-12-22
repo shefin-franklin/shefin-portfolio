@@ -368,7 +368,11 @@ export function AuthForm({
                 ? 'Sign in to save posts and projects across your devices.'
                 : tool && login
                   ? 'Sign in to continue to the ' +
-                    (tool === '/qr' ? 'QR code generator.' : 'URL shortener.')
+                    (tool === '/link-in-bio'
+                      ? 'link in bio builder.'
+                      : tool === '/qr'
+                        ? 'QR code generator.'
+                        : 'URL shortener.')
                   : application && (register || login)
                     ? login
                       ? 'Sign in to continue.'

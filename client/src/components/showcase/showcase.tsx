@@ -82,7 +82,10 @@ export function Showcase({
               <Link
                 href='/projects'
                 aria-current={
-                  section === 'projects' || section === 'qr' || section === 'url-shortener'
+                  section === 'projects' ||
+                  section === 'qr' ||
+                  section === 'url-shortener' ||
+                  section === 'link-in-bio'
                     ? 'location'
                     : undefined
                 }
@@ -124,7 +127,7 @@ export function Showcase({
 }
 
 function AccountLinks({ section }: { section: string }) {
-  const tool = section === 'qr' || section === 'url-shortener';
+  const tool = section === 'qr' || section === 'url-shortener' || section === 'link-in-bio';
   const { member, failed, refresh } = useToolMember(tool ? 'mirror' : 'header');
   const suffix = tool ? '?next=/' + section : '';
   if (failed)

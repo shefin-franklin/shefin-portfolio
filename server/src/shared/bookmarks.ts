@@ -9,9 +9,14 @@ export function isEntryPath(path: string) {
 // All sign-in methods share this allowlist, including the OAuth confirmation step.
 export function signInReturn(value: unknown): string {
   if (typeof value !== 'string') return '';
-  return ['/auth/account', '/qr', '/url-shortener', '/blog?saved=1', '/projects?saved=1'].includes(
-    value
-  ) || isEntryPath(value)
+  return [
+    '/auth/account',
+    '/link-in-bio',
+    '/qr',
+    '/url-shortener',
+    '/blog?saved=1',
+    '/projects?saved=1'
+  ].includes(value) || isEntryPath(value)
     ? value
     : '';
 }

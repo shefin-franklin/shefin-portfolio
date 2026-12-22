@@ -271,6 +271,11 @@ function Workspace({
           {!application && (
             <div className={s.tools}>
               <h2>My tools</h2>
+              <Link onClick={leave} href='/link-in-bio'>
+                <Icons.user />
+                My link page
+                <Icons.arrowRight />
+              </Link>
               <Link onClick={leave} href='/url-shortener?library=1'>
                 <Icons.link />
                 My links

@@ -96,6 +96,19 @@ Use the bookmark icon on a blog or project card, or **Save** on a detail page. G
 
 [Saved posts](https://www.shefin.dev/blog?saved=1) and [Saved projects](https://www.shefin.dev/projects?saved=1) show only currently published entries. Each portfolio account can store up to 250 paths. Unpublished entries stay hidden until their paths are published again. Remove individual items using their bookmark buttons or use **My account → Overview → Clear saved items** to remove the list, including hidden paths. New saves sync through the existing account updates connection.
 
+### Link in bio
+
+Open **/link-in-bio** to try the example, or sign in to create one page per portfolio account. The project is seeded once alongside the QR generator and URL shortener. The builder uses the existing API, sessions and MongoDB connection.
+
+1. Choose a public name and a 3–32 character username. Add an optional photo and bio. Search indexing starts off.
+2. Add up to 16 public HTTPS destinations. Drag to reorder or use the arrow buttons. Optional start and end times use the editor’s local time zone and are saved in UTC.
+3. Choose a palette, cover and font. **Save draft** keeps the live version unchanged. **Publish page** reserves the username permanently at `/u/<username>`. A conflict asks you to reload before overwriting another edit.
+4. Copy the URL, share it on WhatsApp or download the QR code. Total views and clicks include repeat visits. **Unpublish** keeps the draft and reserves the address.
+
+Visitors can report a page. Portfolio administrators can review reports, find a username, hide a page or restore it under **Site settings → Link pages**. Account deletion removes content and counters while keeping published addresses unavailable for reuse.
+
+Keep `/api/bio/*`, `/u/*` and `/share/bio/*` out of CDN page caches. The API filters scheduled links before rendering. Social networks may keep independent preview caches. The public and private APIs must share the existing site origin.
+
 ### Finding saved links and QR codes
 
 Open **My links** or **My codes** while signed in. Search across all pages by private label, short-link slug, destination URL or QR code ID. You can combine search with a filter and sort by newest, oldest or most clicks or scans. **Clear filters** restores the newest items first.

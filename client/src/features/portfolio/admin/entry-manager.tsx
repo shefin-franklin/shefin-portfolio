@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { isScheduled, type Entry, type Section } from '../entries';
 import type { WorkingCopy } from '#shared/workflow';
 import { isShortener, shortenerProject } from '#shared/shortener-project';
+import { bioProject, isBioProject } from '#shared/bio-project';
 import { isQrProject, qrProject } from '#shared/qr-project';
 import { initial as samples } from '#shared/portfolio-defaults';
 import { usePortfolio } from './use-portfolio';
@@ -61,6 +62,7 @@ export function EntryManager({
             (section === 'projects' &&
               sample.slug === shortenerProject.slug &&
               isShortener(item)) ||
+            (section === 'projects' && sample.slug === bioProject.slug && isBioProject(item)) ||
             (section === 'projects' && sample.slug === qrProject.slug && isQrProject(item))
         )
     )

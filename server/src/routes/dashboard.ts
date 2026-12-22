@@ -1,3 +1,4 @@
+import { reviewBios, moderateBio } from '../controllers/bio.ts';
 import { watchDashboard } from '../controllers/live.ts';
 import { inspect, searchReport, checkLink } from '../controllers/search.ts';
 import { selectApplication } from '../middleware/application.ts';
@@ -59,6 +60,7 @@ dashboard.get('/admin/tools/search', searchReport);
 dashboard.post('/admin/tools/check', adminLimit, checkLink);
 dashboard.post('/admin/tools/inspect', adminLimit, inspect);
 dashboard.get('/admin/tools/screens', readScreens);
+dashboard.route('/admin/tools/bios').get(reviewBios).post(adminLimit, moderateBio);
 dashboard.get('/admin/tools/:tab', report);
 dashboard.put('/admin/tools/screens', writeScreens);
 dashboard.post('/admin/tools/inbox', mailAction);

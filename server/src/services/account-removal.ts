@@ -1,6 +1,7 @@
 import { accounts, sessions, type Account } from '../models/account.ts';
 import { db } from '../lib/mongo.ts';
 import { token } from '../utils/crypto.ts';
+import { removeBio } from './bio.ts';
 import { removeAccountLinks } from '../models/short-links.ts';
 
 type Removal = {
@@ -18,7 +19,11 @@ async function clean({ accountId, owner, portfolio }: Removal) {
     sessions.deleteMany({ email: accountId, $or: [{ owner }, { owner: { $exists: false } }] }),
     db.collection('oauth_flows').deleteMany({ owner }),
     ...(portfolio
-      ? [db.collection('qr_codes').deleteMany({ creator: owner }), removeAccountLinks(owner)]
+      ? [
+          db.collection('qr_codes').deleteMany({ creator: owner }),
+          removeAccountLinks(owner),
+          removeBio(owner)
+        ]
       : [])
   ]);
 }

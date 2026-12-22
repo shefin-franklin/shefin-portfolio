@@ -8,7 +8,9 @@ import { Versions, Bin } from './recovery';
 import { Health, Activity, Inbox, Search, Analytics } from './reports';
 import { Schedule, Screens } from './settings';
 
+import { Bios } from './bios';
 const panels = {
+  bios: Bios,
   health: Health,
   activity: Activity,
   inbox: Inbox,

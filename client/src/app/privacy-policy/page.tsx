@@ -12,8 +12,22 @@ export default function PrivacyPolicy() {
     <LegalPage title={metadata.title}>
       <p>
         You can read Shefin Franklin’s projects and blog without an account. This policy also covers
-        the publishing dashboard, short links, QR codes and application accounts hosted here. See{' '}
-        <Link href='#account-deletion'>how to delete your account</Link>.
+        the publishing dashboard, link pages, short links, QR codes and application accounts hosted
+        here. See <Link href='#account-deletion'>how to delete your account</Link>.
+      </p>
+      <h2>Link pages</h2>
+      <p>
+        The <Link href='/link-in-bio'>link page builder</Link> stores a draft in your account.
+        Publishing shares your chosen name, username, photo, bio and visible links. Search indexing
+        is optional. People can still share a public URL, and search engines and messaging apps may
+        keep copies of earlier versions. Unpublish to take your page offline.
+      </p>
+      <p>
+        The builder shows total views and link clicks, including repeat visits. These counters store
+        no visitor identifiers. The page skips counting when Do Not Track or Global Privacy Control
+        is enabled. Administrators can see report counts and the latest reason and hide a page.
+        Deleting your account removes your page, draft, reports and counts. We reserve the published
+        username so another account cannot take over old links and printed QR codes.
       </p>
       <h2>Saved posts and projects</h2>
       <p>

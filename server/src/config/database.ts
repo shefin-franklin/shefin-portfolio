@@ -15,6 +15,8 @@ export async function connect() {
     ...['portfolio_backups', 'activity', 'visits', 'inbox', 'live_versions', 'qr_codes'].map(
       (name) => db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
     ),
+    db.collection('bio_pages').createIndex({ handle: 1 }, { sparse: true, unique: true }),
+    db.collection('bio_pages').createIndex({ reportedAt: -1 }),
     db.collection('short_links').createIndex({ creator: 1, created: -1, _id: -1 }),
     db
       .collection('short_links')

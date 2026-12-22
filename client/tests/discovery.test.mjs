@@ -92,6 +92,7 @@ test('older compact indexes still list posts and link to the project archive', (
   };
   const guide = renderLlms(origin, legacy);
   assert.ok(guide.includes(origin + '/projects)'));
+  assert.ok(guide.includes(origin + '/link-in-bio)'));
   assert.ok(guide.includes(origin + posts[0].path));
   assert.doesNotMatch(guide, /undefined|\n## Projects/);
 });

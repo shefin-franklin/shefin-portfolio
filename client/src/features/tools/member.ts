@@ -15,7 +15,7 @@ export async function session(signal?: AbortSignal) {
 
 // Keep credentials in the existing HTTP-only cookie. Recheck on session events,
 // on returning to a tab and before exporting advanced artwork.
-export function useToolMember(tool: 'links' | 'qr' | 'header' | 'mirror') {
+export function useToolMember(tool: 'bio' | 'links' | 'qr' | 'header' | 'mirror') {
   const client = useQueryClient();
   const [revision, changed] = useReducer((value) => value + 1, 0);
   const {
@@ -47,7 +47,10 @@ export function useToolMember(tool: 'links' | 'qr' | 'header' | 'mirror') {
       if (member && topics.has(tool)) {
         if (tool === 'qr') changed();
         void client.invalidateQueries({
-          queryKey: [tool === 'links' ? 'short-links' : 'qr-library', member.id]
+          queryKey: [
+            tool === 'bio' ? 'bio' : tool === 'links' ? 'short-links' : 'qr-library',
+            member.id
+          ]
         });
       }
     },

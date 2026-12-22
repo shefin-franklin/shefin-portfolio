@@ -27,6 +27,13 @@ export default function Terms() {
         out on shared devices and report unexpected activity to your application administrator.
         Access to one application does not grant permission to manage another.
       </p>
+      <h2>Public link pages</h2>
+      <p>
+        Publish only content you have permission to share. Do not impersonate others, send spam or
+        link to deceptive or harmful destinations. Users choose their own links. Check the displayed
+        domain before following one. Use Report page to flag abuse for review. Administrators may
+        hide pages. Your username is fixed after first publication, even if you unpublish.
+      </p>
       <h2>Deleting your account</h2>
       <p>
         To close a user account, open <Link href='/auth/account'>My account</Link> in the portfolio

@@ -10,6 +10,7 @@ export const siteSettings = [
     'Inbox',
     'Read and reply to the latest 200 visitor enquiries. Conversations expire after 180 days.'
   ],
+  ['bios', 'Link pages', 'Review reported and hidden pages or look up a published username.'],
   ['schedule', 'Schedule', 'Maintenance and publication times use your device’s local time zone.'],
   ['analytics', 'Analytics', 'Most viewed pages in the past 30 days.'],
   ['seo', 'SEO', 'Review page titles, descriptions and links. Length warnings are guidelines.'],

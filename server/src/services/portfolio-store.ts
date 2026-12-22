@@ -15,6 +15,7 @@ export type Snapshot = { _id: number; at: Date; expires: Date; site: Portfolio }
 export const backups = db.collection<Snapshot>('portfolio_backups');
 type Stored = Portfolio & {
   _id: string;
+  bioSeeded?: boolean;
   shortenerSeeded?: boolean;
   qrSeeded?: boolean;
   window?: Window;
@@ -39,6 +40,7 @@ export async function load() {
   return {
     // New portfolios include both tools. Keep migration markers outside
     // editable data and backups so deletion or restoration never reseeds it.
+    bioSeeded: !doc || !!doc.bioSeeded,
     shortenerSeeded: !doc || !!doc.shortenerSeeded,
     qrSeeded: !doc || !!doc.qrSeeded,
     window: doc?.window,
@@ -199,6 +201,7 @@ export async function commit(state: State) {
       { _id: 'site', revision },
       {
         ...state.approved,
+        bioSeeded: state.bioSeeded,
         shortenerSeeded: state.shortenerSeeded,
         qrSeeded: state.qrSeeded,
         modified,

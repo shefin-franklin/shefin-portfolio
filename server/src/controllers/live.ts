@@ -1,3 +1,4 @@
+import { handleSchema } from '../shared/bio.ts';
 import { createHash } from 'node:crypto';
 import type { Request, RequestHandler } from 'express';
 import { subscribe, siteTopics, workspaceTopics, type Subscription } from '../services/live.ts';
@@ -61,6 +62,7 @@ export const watchDashboard = watch((req) => {
   }
   return topics;
 });
+export const watchBio = watch((req) => ({ bioPublic: handleSchema.parse(req.params.handle) }));
 export const watchScreens = watch(() => ({ screens: 'portfolio' }));
 export const watchRegistration = watch((req) => ({
   registration: req.application?.id ?? 'portfolio'
@@ -71,7 +73,8 @@ export const watchIdentity = watch((req) => {
   const scope: Subscription = { identity: req.account.owner };
   const tool = req.query.tool;
   if (!req.application && (!tool || tool === 'overview')) scope.bookmarks = req.account.owner;
-  if (!req.application && (tool === 'links' || tool === 'qr')) scope[tool] = req.account.owner;
+  if (!req.application && (tool === 'bio' || tool === 'links' || tool === 'qr'))
+    scope[tool] = req.account.owner;
   if (!req.application && tool === 'overview') {
     scope.links = req.account.owner;
     scope.qr = req.account.owner;

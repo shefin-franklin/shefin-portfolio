@@ -18,6 +18,9 @@ import {
   IconBold,
   IconBox,
   IconBrandGithub,
+  IconBrandInstagram,
+  IconBrandLinkedin,
+  IconBrandYoutube,
   IconBrandGoogle,
   IconEye,
   IconBrandTwitter,
@@ -181,6 +184,9 @@ export const Icons = {
 
   // Brand
   github: IconBrandGithub,
+  instagram: IconBrandInstagram,
+  linkedin: IconBrandLinkedin,
+  youtube: IconBrandYoutube,
   google: IconBrandGoogle,
   eye: IconEye,
   twitter: IconBrandTwitter,

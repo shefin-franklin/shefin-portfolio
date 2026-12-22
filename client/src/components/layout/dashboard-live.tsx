@@ -7,6 +7,7 @@ import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { toast } from 'sonner';
 const reports: Record<string, string[]> = {
   portfolio: ['history', 'bin', 'schedule', 'search'],
+  bioReports: ['bios'],
   inbox: ['inbox', 'notices'],
   activity: ['activity'],
   appActivity: ['activity'],

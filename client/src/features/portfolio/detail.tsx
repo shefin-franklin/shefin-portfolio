@@ -1,3 +1,4 @@
+import { bioProject } from '#shared/bio-project';
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { buttonVariants } from '@/components/ui/button';
@@ -27,8 +28,15 @@ export function Detail({
   const blog = section === 'blog';
   const generator =
     !blog &&
-    [qrProject, shortenerProject].find((project) => item.demo?.replace(/\/$/, '') === project.demo);
-  const toolLabel = generator === shortenerProject ? 'Open shortener' : 'Open generator';
+    [bioProject, qrProject, shortenerProject].find(
+      (project) => item.demo?.replace(/\/$/, '') === project.demo
+    );
+  const toolLabel =
+    generator === bioProject
+      ? 'Open builder'
+      : generator === shortenerProject
+        ? 'Open shortener'
+        : 'Open generator';
   // Reading time and artwork share a single pass through the article.
   const card = summarize(item);
   const { topics, date, minutes } = card;

@@ -1,3 +1,4 @@
+import { bioProject, isBioProject } from '#shared/bio-project';
 import type { Metadata } from 'next';
 import { Showcase } from '@/components/showcase/showcase';
 import { siteOrigin } from '@/lib/site-origin';
@@ -6,10 +7,17 @@ import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { MaintenanceState } from '@/components/status-states';
 import { qrProject, isQrProject } from '#shared/qr-project';
 import { shortenerProject, isShortener } from '#shared/shortener-project';
-type Tool = 'qr' | 'shortener';
-const configs = { qr: qrProject, shortener: shortenerProject };
+type Tool = 'bio' | 'qr' | 'shortener';
+const configs = { bio: bioProject, qr: qrProject, shortener: shortenerProject };
 
 function describe(origin: string, name: string, tool: Tool) {
+  if (tool === 'bio')
+    return {
+      url: origin + bioProject.app,
+      title: 'Link in bio builder | ' + name,
+      description: bioProject.summary,
+      image: origin + bioProject.image
+    };
   if (tool === 'shortener')
     return {
       url: origin + shortenerProject.app,
@@ -64,7 +72,9 @@ export async function ToolPage({
   const { title, description, url, image } = describe(origin, site.name, tool);
   const config = configs[tool];
   const appUrl = origin + config.app;
-  const project = site.projects.find(tool === 'qr' ? isQrProject : isShortener);
+  const project = site.projects.find(
+    tool === 'bio' ? isBioProject : tool === 'qr' ? isQrProject : isShortener
+  );
   const projectHref = project ? '/projects/' + project.slug : undefined;
   const author = {
     '@type': 'Person',
@@ -77,7 +87,10 @@ export async function ToolPage({
     ['Projects', origin + '/projects'],
     ...(project ? [[project.title, origin + projectHref]] : [])
   ];
-  breadcrumbs.push([tool === 'qr' ? 'Generator' : 'Shortener', appUrl]);
+  breadcrumbs.push([
+    tool === 'bio' ? 'Builder' : tool === 'qr' ? 'Generator' : 'Shortener',
+    appUrl
+  ]);
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -106,24 +119,26 @@ export async function ToolPage({
         screenshot: image,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         featureList:
-          tool === 'shortener'
-            ? [
-                'Custom slugs',
-                'Link previews',
-                'Click limits and expiry',
-                'Destination editing',
-                'QR downloads',
-                'Aggregate click counts'
-              ]
-            : [
-                'Custom QR codes with logos',
-                'PNG and SVG downloads',
-                'Live scan checks',
-                'Password protection for all QR types',
-                'Multi-link lists with HTTPS destinations',
-                'Scan limits, expiration dates and revocation',
-                'Personal QR library with pause, resume and open counts'
-              ]
+          tool === 'bio'
+            ? ['Live preview', 'Scheduled links', 'QR downloads', 'Page views and clicks']
+            : tool === 'shortener'
+              ? [
+                  'Custom slugs',
+                  'Link previews',
+                  'Click limits and expiry',
+                  'Destination editing',
+                  'QR downloads',
+                  'Aggregate click counts'
+                ]
+              : [
+                  'Custom QR codes with logos',
+                  'PNG and SVG downloads',
+                  'Live scan checks',
+                  'Password protection for all QR types',
+                  'Multi-link lists with HTTPS destinations',
+                  'Scan limits, expiration dates and revocation',
+                  'Personal QR library with pause, resume and open counts'
+                ]
       },
       {
         '@type': 'BreadcrumbList',

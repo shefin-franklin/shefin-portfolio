@@ -1,3 +1,4 @@
+import { bioProject } from '#shared/bio-project';
 import { shortenerProject } from '#shared/shortener-project';
 import { qrProject } from '#shared/qr-project';
 import { entryParagraphs, entryTopics } from '#shared/entries';
@@ -44,6 +45,7 @@ export function renderLlms(
     '',
     `- [About ${plain(name)}](${origin}/)`,
     `- [All projects](${origin}/projects)`,
+    `- [Link in bio builder](${origin}${bioProject.app}) — ${bioProject.summary}`,
     `- [URL shortener](${origin}${shortenerProject.app}) — ${shortenerProject.summary}`,
     `- [QR code generator](${origin}${qrProject.app}) — ${qrProject.summary}`,
     `- [All posts](${origin}/blog)`

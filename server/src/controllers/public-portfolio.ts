@@ -1,3 +1,4 @@
+import { isBioProject } from '../shared/bio-project.ts';
 import { isShortener } from '../shared/shortener-project.ts';
 import { isQrProject } from '../shared/qr-project.ts';
 import { pagePath } from '../shared/page-head.ts';
@@ -14,7 +15,7 @@ import {
 export const publishedPortfolio: RequestHandler = async (req, res) => {
   const { view, slug } = req.query;
   const { site, modified } = await readPublicResponse(
-    view === 'qr' || view === 'shortener'
+    view === 'qr' || view === 'shortener' || view === 'bio'
       ? 'projects'
       : view === 'blog' || view === 'projects'
         ? view
@@ -29,8 +30,10 @@ export const publishedPortfolio: RequestHandler = async (req, res) => {
   // full endpoint for existing clients.
   if (view === 'discovery') return res.json(discovery(site, modified));
   // Each tool needs the published project link, never the article bodies.
-  if (view === 'qr' || view === 'shortener') {
-    const project = site.projects.find(view === 'qr' ? isQrProject : isShortener);
+  if (view === 'qr' || view === 'shortener' || view === 'bio') {
+    const project = site.projects.find(
+      view === 'bio' ? isBioProject : view === 'qr' ? isQrProject : isShortener
+    );
     return res.json({ ...site, projects: project ? [{ ...project, content: '' }] : [] });
   }
   if (view === 'home') {

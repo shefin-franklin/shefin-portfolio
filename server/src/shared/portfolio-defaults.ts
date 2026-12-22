@@ -1,3 +1,4 @@
+import { bioEntry } from './bio-project.ts';
 import { shortenerEntry } from './shortener-project.ts';
 import { qrEntry } from './qr-project.ts';
 import { defaultChristmas, defaultLinkedIn, type Portfolio } from './portfolio-schema.ts';
@@ -19,6 +20,7 @@ export const initial: Portfolio = {
   projects: [
     { ...shortenerEntry },
     { ...qrEntry },
+    { ...bioEntry },
     {
       title: 'My portfolio and publishing dashboard',
       slug: 'personal-portfolio',

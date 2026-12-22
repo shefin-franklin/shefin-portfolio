@@ -6,6 +6,7 @@ import { db } from '../lib/mongo.ts';
 type Version = { _id: string; version: string; at: Date; expires: Date };
 const versions = db.collection<Version>('live_versions');
 export const siteTopics = [
+  'bioReports',
   'inbox',
   'analytics',
   'activity',
@@ -31,6 +32,8 @@ type Topic =
   | 'applications'
   | 'devices'
   | 'receipts'
+  | 'bioPublic'
+  | 'bio'
   | 'bookmarks'
   | 'appActivity'
   | 'links'
@@ -140,7 +143,7 @@ export function subscribe(listener: Listener) {
 // Deliver the first scan immediately, then merge bursts so a popular link
 // cannot make the owner's library refetch on every request.
 const counters = new Map<string, boolean>();
-export function countChanged(topic: 'qr' | 'links', creator?: string) {
+export function countChanged(topic: 'qr' | 'links' | 'bio', creator?: string) {
   if (!creator) return;
   const key = topic + ':' + creator;
   if (counters.has(key)) {

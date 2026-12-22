@@ -6,6 +6,7 @@ import { audit } from './middleware/audit.ts';
 import express from 'express';
 import { handleError, requestContext } from './middleware/errors.ts';
 import cookieParser from 'cookie-parser';
+import { bioRoutes } from './routes/bio.ts';
 import { shortLinks } from './routes/short-links.ts';
 import { qrRoutes } from './routes/qr.ts';
 import { publicTextImage } from './controllers/qr-api.ts';
@@ -44,6 +45,7 @@ app.get(['/health', '/api/health'], async (_req, res) => {
 });
 app.use(browserRequests, cookieParser(), express.json({ limit: '1mb', inflate: false }));
 app.use(authentication);
+app.use('/api/bio', bioRoutes);
 app.use('/api/short-links', shortLinks);
 app.use('/api/qr', qrRoutes);
 app.use(publicRoutes);
