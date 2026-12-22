@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { origin } from '../config/env.ts';
@@ -8,7 +8,15 @@ import { member } from '../services/tool-session.ts';
 import { teamRole } from '../services/identity.ts';
 import { signal, countChanged } from '../services/live.ts';
 import { normalizeDestination } from '../shared/short-links.ts';
-import { bioSchema, handleSchema, reasons, validateBio, type BioReport } from '../shared/bio.ts';
+import {
+  maxHandles,
+  type UsernameState,
+  bioSchema,
+  handleSchema,
+  reasons,
+  validateBio,
+  type BioReport
+} from '../shared/bio.ts';
 
 const reserved = new Set([
   'admin',
@@ -16,7 +24,6 @@ const reserved = new Set([
   'official',
   'security',
   'moderator',
-  'builder',
   'help',
   'login',
   'register',
@@ -28,9 +35,45 @@ const reserved = new Set([
   'shefin-franklin',
   'shefinfranklin'
 ]);
+function restriction(req: Request, current: BioRecord | null, handle: string) {
+  if (current?.handle === handle) return 'current';
+  if (handle === 'builder' || (reserved.has(handle) && teamRole(req.account) !== 'Owner'))
+    return 'reserved';
+  if (current?.handles && current.handles.length >= maxHandles && !current.handles.includes(handle))
+    return 'limited';
+  return null;
+}
+
+export const username: RequestHandler = async (req, res) => {
+  if (req.query.member !== member(req))
+    return res.status(409).json({ error: 'Account changed. Refresh the page.' });
+  const owner = req.account.owner;
+  const current = await bios.findOne(
+    { _id: owner },
+    { projection: { handle: 1, handles: 1, version: 1, blocked: 1, 'live.handle': 1 } }
+  );
+  const state: UsernameState = {
+    handle: current?.handle,
+    version: current?.version ?? 0,
+    blocked: !!current?.blocked,
+    published: !!current?.live
+  };
+  if (req.query.handle !== undefined) {
+    const handle = handleSchema.parse(req.query.handle);
+    const status = restriction(req, current, handle);
+    state.status =
+      status ??
+      ((await bios.findOne({ handles: handle, _id: { $ne: owner } }, { projection: { _id: 1 } }))
+        ? 'taken'
+        : 'available');
+  }
+  res.json(state);
+};
+
 const version = z.number().int().nonnegative();
 const identity = { member: z.string().length(64), version };
 const input = z.union([
+  z.strictObject({ ...identity, action: z.literal('rename'), handle: handleSchema }),
   z.strictObject({ ...identity, action: z.enum(['publish', 'draft']), page: bioSchema }),
   z.strictObject({ ...identity, action: z.literal('unpublish') })
 ]);
@@ -53,25 +96,47 @@ export const saveBio: RequestHandler = async (req, res) => {
   if ((current ? current.version : 0) !== data.version) return res.status(409).json(stale);
   const next = data.version + 1;
   const patch: Partial<BioRecord> = { version: next };
-  if (data.action === 'unpublish') {
+  const desired =
+    data.action === 'rename'
+      ? data.handle
+      : data.action === 'unpublish'
+        ? undefined
+        : data.page.handle;
+  if (desired) {
+    const status = restriction(req, current, desired);
+    if (status === 'reserved') return res.status(400).json({ error: 'This username is reserved.' });
+    if (status === 'limited')
+      return res.status(409).json({ error: 'Use one of your previously published usernames.' });
+    if (data.action !== 'draft' && current?.blocked)
+      return res.status(403).json({ error: 'This page is hidden by a moderator.' });
+    if (data.action !== 'draft') {
+      patch.handle = desired;
+      // Only keep aliases once a public page has existed.
+      patch.handles = current?.revision
+        ? [...new Set([...(current.handles ?? []), desired])]
+        : [desired];
+    }
+  }
+  if (data.action === 'rename') {
+    // Never promote draft changes or private account fields while renaming.
+    if (current?.draft) patch.draft = { ...current.draft, handle: data.handle };
+    if (current?.live) {
+      patch.live = { ...current.live, handle: data.handle };
+      patch.revision = next;
+    }
+  } else if (data.action === 'unpublish') {
     if (!current?.live) return res.status(409).json(stale);
   } else {
     const page = data.page;
     const error = validateBio(page, origin);
     if (error) return res.status(400).json({ error });
-    if (current?.handle && current.handle !== page.handle)
-      return res.status(409).json({ error: 'A published username cannot be changed.' });
-    if (
-      page.handle === 'builder' ||
-      (reserved.has(page.handle) && teamRole(req.account) !== 'Owner')
-    )
-      return res.status(400).json({ error: 'This username is reserved.' });
+    if (data.action === 'draft' && current?.handle && current.handle !== page.handle)
+      return res.status(409).json({
+        error: 'Change your username from Profile or publish this page to update the address.'
+      });
     for (const link of page.links) link.url = normalizeDestination(link.url, origin)!;
     patch.draft = page;
     if (data.action === 'publish') {
-      if (current?.blocked)
-        return res.status(403).json({ error: 'This page is hidden by a moderator.' });
-      patch.handle = page.handle;
       patch.live = page;
       patch.revision = next;
     }
@@ -85,13 +150,19 @@ export const saveBio: RequestHandler = async (req, res) => {
     );
     if (!row) return res.status(409).json(stale);
     notifyBio(row, data.action !== 'draft');
+    if (current?.handle && current.handle !== row.handle) {
+      void signal('bioPublic', current.handle);
+      void signal('bioReports');
+    }
     res.json(workspace(row));
   } catch (error) {
     if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
     res
       .status(409)
       .json(
-        error.keyPattern?.handle ? { error: 'Username taken. Choose a different username.' } : stale
+        error.keyPattern?.handle || error.keyPattern?.handles
+          ? { error: 'Username taken. Choose a different username.' }
+          : stale
       );
   }
 };
@@ -149,7 +220,7 @@ export const reviewBios: RequestHandler = async (req, res) => {
       {
         draft: { $exists: true },
         ...(query
-          ? { handle: handleSchema.parse(query) }
+          ? { handles: handleSchema.parse(query) }
           : { $or: [{ reports: { $gt: 0 } }, { blocked: true }] })
       },
       { projection: { handle: 1, 'live.name': 1, version: 1, blocked: 1, reports: 1, reason: 1 } }

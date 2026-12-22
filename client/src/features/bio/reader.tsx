@@ -50,7 +50,7 @@ export function Reader({ page, url }: { page: PublishedBio; url: string }) {
   return (
     <main className={s.public}>
       <BioCard page={page} click={(id) => count(page, id)} />
-      <Sharing url={url} />
+      <Sharing url={url} revision={page.revision} />
       <footer>
         <Link href='/link-in-bio'>
           Create your own link page <Icons.arrowRight size={14} className='inline' aria-hidden />

@@ -4,7 +4,7 @@ import { Icons } from '@/components/icons';
 import { WhatsApp } from '@/components/whatsapp';
 import s from './bio.module.css';
 
-export function Sharing({ url }: { url: string }) {
+export function Sharing({ url, revision }: { url: string; revision?: number }) {
   const [message, setMessage] = useState('');
   async function copy() {
     try {
@@ -20,7 +20,7 @@ export function Sharing({ url }: { url: string }) {
         <Icons.copy />
         Copy link
       </Button>
-      <WhatsApp url={url} />
+      <WhatsApp url={revision ? url + '?v=' + revision : url} />
       <span role='status'>{message}</span>
     </div>
   );

@@ -11,7 +11,14 @@ export async function connect() {
   await accounts.updateMany({ email: { $exists: false } }, [
     { $set: { email: { $arrayElemAt: [{ $split: ['$_id', ':'] }, -1] } } }
   ]);
+  // Backfill existing names, including deleted pages. A single unique multikey
+  // index guards current and previous names against concurrent claims.
+  const pages = db.collection('bio_pages');
+  await pages.updateMany({ handle: { $type: 'string' }, handles: { $exists: false } }, [
+    { $set: { handles: ['$handle'] } }
+  ]);
   await Promise.all([
+    pages.createIndex({ handles: 1 }, { sparse: true, unique: true }),
     ...['portfolio_backups', 'activity', 'visits', 'inbox', 'live_versions', 'qr_codes'].map(
       (name) => db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
     ),

@@ -7,6 +7,16 @@ export const backgrounds = ['landscape', 'gradient', 'plain'] as const;
 export const reasons = ['Impersonation', 'Unsafe link', 'Spam', 'Harassment', 'Other'] as const;
 export const handlePattern = /^(?=.{3,32}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const maxLinks = 16;
+export const maxHandles = 10;
+export const handleHint =
+  'Use 3–32 lowercase letters or numbers with single hyphens between words.';
+export type UsernameState = {
+  handle?: string;
+  version: number;
+  blocked: boolean;
+  published: boolean;
+  status?: 'available' | 'taken' | 'reserved' | 'limited' | 'current';
+};
 export const handleSchema = z.string().regex(handlePattern);
 const text = z
   .string()
@@ -50,6 +60,7 @@ export type PublishedBio = Omit<BioPage, 'links'> & {
 };
 export type BioWorkspace = {
   draft: BioPage | null;
+  revision?: number;
   version: number;
   handle?: string;
   published: boolean;
@@ -85,8 +96,7 @@ export function nextChange(links: BioLink[], now: number) {
 }
 
 export function validateBio(page: BioPage, origin?: string) {
-  if (!handlePattern.test(page.handle))
-    return 'Use 3–32 lowercase letters or numbers with single hyphens between words.';
+  if (!handlePattern.test(page.handle)) return handleHint;
   if (!page.name.trim()) return 'Add a display name.';
   const ids = new Set<string>();
   for (const [index, item] of page.links.entries()) {

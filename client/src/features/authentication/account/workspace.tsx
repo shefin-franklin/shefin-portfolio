@@ -17,12 +17,15 @@ import { thumbnail } from '@/lib/thumbnail';
 import { normalizeDestination } from '#shared/short-links';
 import { accountRequest, type Profile } from './api';
 import dynamic from 'next/dynamic';
+import { readUsername } from '@/features/bio/username';
+import { AccountUsername } from './username';
+import { Landscape } from '@/features/bio/landscape';
 import { Overview } from './overview';
 const Security = dynamic(() => import('./security').then((m) => m.Security));
 import s from './account.module.css';
 
-const panels = ['Overview', 'Profile', 'Security', 'Devices'] as const;
-const symbols = [Icons.dashboard, Icons.user, Icons.lock, Icons.laptop];
+const panels = ['Profile', 'Overview', 'Security', 'Devices'] as const;
+const symbols = [Icons.user, Icons.dashboard, Icons.lock, Icons.laptop];
 
 export function Account({ application }: { application?: Application }) {
   const { api, base } = authPaths(application);
@@ -47,8 +50,10 @@ export function Account({ application }: { application?: Application }) {
   useLiveUpdates(
     suspended || !me.data ? null : api + '/me/updates' + (application ? '' : '?tool=overview'),
     (topics) => {
+      if (topics.has('bio')) void client.invalidateQueries({ queryKey: ['username'] });
       if (topics.has('identity')) refresh();
-      else void client.invalidateQueries({ queryKey: ['account', api, 'overview'] });
+      else if (topics.has('links') || topics.has('qr') || topics.has('bookmarks'))
+        void client.invalidateQueries({ queryKey: ['account', api, 'overview'] });
     },
     undefined,
     refresh
@@ -131,7 +136,15 @@ function Workspace({
 }) {
   const { api, base } = authPaths(application);
   const [requestedPanel, setPanel] = useQueryOption('panel');
-  const defaultPanel = application ? 'Profile' : 'Overview';
+  const defaultPanel = 'Profile';
+  const username = useQuery({
+    queryKey: ['username', profile.member],
+    enabled: !application,
+    queryFn: ({ signal }) => readUsername(profile.member, signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0
+  });
   const panel =
     panels.find(
       (name) => (!application || name !== 'Overview') && name.toLowerCase() === requestedPanel
@@ -247,8 +260,7 @@ function Workspace({
         <aside className={s.sidebar}>
           <div className={s.identity}>
             <div className={s.banner} aria-hidden='true'>
-              <Icons.sparkles size={28} />
-              <Icons.sparkles size={19} />
+              <Landscape />
             </div>
             <Avatar className={s.avatar}>
               {fields.photo && <AvatarImage src={fields.photo} alt='Profile photo' />}
@@ -257,6 +269,7 @@ function Workspace({
               </AvatarFallback>
             </Avatar>
             <h2>{fields.name.trim() || profile.name}</h2>
+            {username.data?.handle && <div className={s.handle}>@{username.data.handle}</div>}
             <p>{profile.email}</p>
             <div className={s.meta}>
               {application?.name ?? profile.teamRole}
@@ -322,126 +335,147 @@ function Workspace({
           {panel === 'Overview' ? (
             <Overview member={profile.member} leave={leave} />
           ) : panel === 'Profile' ? (
-            <form
-              className={s.profile}
-              onSubmit={(event) => {
-                event.preventDefault();
-                void save();
-              }}
-            >
-              <div>
-                <h2>Profile details</h2>
-                <p>Your photo, bio and website are only visible to you.</p>
-              </div>
-              <fieldset disabled={busy} className={s.form}>
-                <div>
-                  <div className={s.row}>
-                    <input
-                      ref={file}
-                      type='file'
-                      accept='image/png,image/jpeg,image/webp'
-                      aria-label='Profile photo'
-                      hidden
-                      onChange={(e) => {
-                        const selected = e.target.files?.[0];
-                        e.target.value = '';
-                        if (selected) void upload(selected);
-                      }}
-                    />
-                    <Button type='button' variant='outline' onClick={() => file.current?.click()}>
-                      <Icons.userPen />
-                      {fields.photo ? 'Change photo' : 'Upload photo'}
+            <>
+              {!application &&
+                (username.data ? (
+                  <AccountUsername
+                    member={profile.member}
+                    state={username.data}
+                    disabled={blocked}
+                  />
+                ) : username.isError ? (
+                  <p role='alert'>
+                    Could not load username.{' '}
+                    <Button variant='outline' onClick={() => void username.refetch()}>
+                      Retry
                     </Button>
-                    {fields.photo && (
-                      <Button type='button' variant='ghost' onClick={() => edit({ photo: '' })}>
-                        Remove photo
+                  </p>
+                ) : (
+                  <p role='status'>Loading username…</p>
+                ))}
+              <form
+                className={s.profile}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save();
+                }}
+              >
+                <div>
+                  <h2>Profile details</h2>
+                  <p>Your photo, bio and website are only visible to you.</p>
+                </div>
+                <fieldset disabled={busy} className={s.form}>
+                  <div>
+                    <div className={s.row}>
+                      <input
+                        ref={file}
+                        type='file'
+                        accept='image/png,image/jpeg,image/webp'
+                        aria-label='Profile photo'
+                        hidden
+                        onChange={(e) => {
+                          const selected = e.target.files?.[0];
+                          e.target.value = '';
+                          if (selected) void upload(selected);
+                        }}
+                      />
+                      <Button type='button' variant='outline' onClick={() => file.current?.click()}>
+                        <Icons.userPen />
+                        {fields.photo ? 'Change photo' : 'Upload photo'}
                       </Button>
-                    )}
+                      {fields.photo && (
+                        <Button type='button' variant='ghost' onClick={() => edit({ photo: '' })}>
+                          Remove photo
+                        </Button>
+                      )}
+                    </div>
+                    <p>JPEG, PNG or WebP up to 2 MB</p>
                   </div>
-                  <p>JPEG, PNG or WebP up to 2 MB</p>
-                </div>
-                <div className={s.names}>
-                  <label htmlFor='account-name'>
-                    Full name
-                    <Input
-                      id='account-name'
-                      autoComplete='name'
-                      required
-                      minLength={2}
-                      maxLength={50}
-                      value={fields.name}
-                      onChange={(e) => edit({ name: e.target.value })}
-                    />
-                  </label>
-                  <label htmlFor='account-email'>
+                  <div className={s.names}>
+                    <label htmlFor='account-name'>
+                      Full name
+                      <Input
+                        id='account-name'
+                        autoComplete='name'
+                        required
+                        minLength={2}
+                        maxLength={50}
+                        value={fields.name}
+                        onChange={(e) => edit({ name: e.target.value })}
+                      />
+                    </label>
+                    <label htmlFor='account-email'>
+                      <span>
+                        Email <small>{profile.verified ? 'Verified' : 'Unverified'}</small>
+                      </span>
+                      <Input id='account-email' type='email' readOnly value={profile.email} />
+                    </label>
+                  </div>
+                  <label htmlFor='bio'>
                     <span>
-                      Email <small>{profile.verified ? 'Verified' : 'Unverified'}</small>
+                      Bio <small>{fields.bio.length} / 160</small>
                     </span>
-                    <Input id='account-email' type='email' readOnly value={profile.email} />
-                  </label>
-                </div>
-                <label htmlFor='bio'>
-                  <span>
-                    Bio <small>{fields.bio.length} / 160</small>
-                  </span>
-                  <Textarea
-                    id='bio'
-                    placeholder='A little about you'
-                    rows={3}
-                    maxLength={160}
-                    value={fields.bio}
-                    onChange={(e) => edit({ bio: e.target.value })}
-                  />
-                </label>
-                <label htmlFor='website'>
-                  Website
-                  <Input
-                    id='website'
-                    inputMode='url'
-                    autoCapitalize='none'
-                    autoComplete='url'
-                    placeholder='https://example.com'
-                    maxLength={512}
-                    value={fields.website}
-                    aria-invalid={invalidSite}
-                    onChange={(e) => edit({ website: e.target.value })}
-                  />
-                </label>
-                {invalidSite && (
-                  <p role='alert'>
-                    Enter a public HTTPS website without credentials or a custom port.
-                  </p>
-                )}
-                {!application && (
-                  <div className={s.newsletter}>
-                    <input
-                      id='newsletter'
-                      type='checkbox'
-                      checked={!!fields.newsletter}
-                      onChange={(e) => edit({ newsletter: e.target.checked })}
+                    <Textarea
+                      id='bio'
+                      placeholder='A little about you'
+                      rows={3}
+                      maxLength={160}
+                      value={fields.bio}
+                      onChange={(e) => edit({ bio: e.target.value })}
                     />
-                    <label htmlFor='newsletter'>Email me new posts and projects</label>
+                  </label>
+                  <label htmlFor='website'>
+                    Website
+                    <Input
+                      id='website'
+                      inputMode='url'
+                      autoCapitalize='none'
+                      autoComplete='url'
+                      placeholder='https://example.com'
+                      maxLength={512}
+                      value={fields.website}
+                      aria-invalid={invalidSite}
+                      onChange={(e) => edit({ website: e.target.value })}
+                    />
+                  </label>
+                  {invalidSite && (
+                    <p role='alert'>
+                      Enter a public HTTPS website without credentials or a custom port.
+                    </p>
+                  )}
+                  {!application && (
+                    <div className={s.newsletter}>
+                      <input
+                        id='newsletter'
+                        type='checkbox'
+                        checked={!!fields.newsletter}
+                        onChange={(e) => edit({ newsletter: e.target.checked })}
+                      />
+                      <label htmlFor='newsletter'>Email me new posts and projects</label>
+                    </div>
+                  )}
+                  {conflict && (
+                    <p role='alert'>
+                      Your profile changed elsewhere. Reset to load the latest details.
+                    </p>
+                  )}
+                  <div className={s.row}>
+                    <Button
+                      type='submit'
+                      disabled={
+                        !changed || conflict || invalidSite || fields.name.trim().length < 2
+                      }
+                    >
+                      Save changes
+                    </Button>
+                    <Button variant='outline' type='button' disabled={!draft} onClick={reset}>
+                      Reset
+                    </Button>
+                    <p role='status'>{message || (changed ? 'Unsaved changes' : '')}</p>
                   </div>
-                )}
-                {conflict && (
-                  <p role='alert'>
-                    Your profile changed elsewhere. Reset to load the latest details.
-                  </p>
-                )}
-                <div className={s.row}>
-                  <Button
-                    type='submit'
-                    disabled={!changed || conflict || invalidSite || fields.name.trim().length < 2}
-                  >
-                    Save changes
-                  </Button>
-                  <Button variant='outline' type='button' disabled={!draft} onClick={reset}>
-                    Reset
-                  </Button>
-                  <p role='status'>{message || (changed ? 'Unsaved changes' : '')}</p>
-                </div>
-              </fieldset>
-            </form>
+                </fieldset>
+              </form>
+            </>
           ) : (
             <Security
               key={panel}

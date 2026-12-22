@@ -4,23 +4,7 @@ import { normalizeDestination } from '#shared/short-links';
 import type { BioPage, PublishedBio } from '#shared/bio';
 import s from './bio.module.css';
 
-// Self-contained SVG keeps cover art and colours identical on the phone and public page.
-export function Landscape() {
-  return (
-    <svg className={s.art} viewBox='0 0 420 160' preserveAspectRatio='xMidYMid slice' aria-hidden>
-      <circle cx='291' cy='77' r='51' fill='var(--sun)' />
-      <path
-        d='M0 95 70 54 113 81 162 42 241 99 278 86 316 98 367 56 420 76V160H0Z'
-        fill='var(--ridge)'
-      />
-      <path d='M0 75Q58 84 108 110T208 113Q290 83 331 107L420 65V160H0Z' fill='var(--hill)' />
-      <path d='M0 94Q49 101 115 133T270 126Q357 90 420 106V160H0Z' fill='var(--land)' />
-      <g stroke='var(--land)' strokeWidth='2.2' strokeLinecap='round' fill='none'>
-        <path d='M94 39q7-1 11 5 2-7 9-8M124 25q5-1 8 3 2-5 7-6M143 41q4-1 7 3 2-5 6-5' />
-      </g>
-    </svg>
-  );
-}
+import { Landscape } from './landscape';
 
 function Brand({ host }: { host: string }) {
   const Icon =
@@ -49,7 +33,7 @@ export function BioCard({
   return (
     <div className={s.card} data-color={page.palette} data-font={page.font}>
       <div className={s.cover} data-bg={page.background}>
-        {page.background === 'landscape' && <Landscape />}
+        {page.background === 'landscape' && <Landscape className={s.art} />}
       </div>
       <div className={s.identity}>
         <div className={s.portrait}>

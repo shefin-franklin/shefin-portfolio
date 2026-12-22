@@ -1,11 +1,12 @@
 import { db } from '../lib/mongo.ts';
 import type { BioPage, BioReport } from '../shared/bio.ts';
 
-// The unique handle is assigned on first publication. A draft never reserves a URL.
+// A profile can reserve a name without creating or publishing a page.
 export type BioRecord = {
   _id: string;
   handle?: string;
-  draft: BioPage;
+  handles?: string[];
+  draft?: BioPage;
   live?: BioPage;
   version: number;
   revision?: number;

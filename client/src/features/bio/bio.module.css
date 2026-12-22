@@ -108,25 +108,6 @@
   gap: 1.2rem;
   min-width: 0;
 }
-.address {
-  display: flex;
-  align-items: center;
-  gap: 0.1rem;
-  border: 1px solid var(--line);
-  padding-left: 0.8rem;
-  border-radius: var(--radius);
-  color: var(--sub);
-  font-size: 0.875rem;
-}
-.address input {
-  color: var(--ink);
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  min-width: 3rem;
-  flex: 1;
-  padding-left: 0.15rem;
-}
 .smallPhoto {
   display: grid;
   place-items: center;

@@ -32,7 +32,9 @@ export default function Terms() {
         Publish only content you have permission to share. Do not impersonate others, send spam or
         link to deceptive or harmful destinations. Users choose their own links. Check the displayed
         domain before following one. Use Report page to flag abuse for review. Administrators may
-        hide pages. Your username is fixed after first publication, even if you unpublish.
+        hide pages. You can change your username in Profile. After first publication, old addresses
+        redirect to your current page and stay reserved. You can use up to ten distinct addresses
+        and switch back to any of them.
       </p>
       <h2>Deleting your account</h2>
       <p>

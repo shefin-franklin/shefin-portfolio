@@ -5,6 +5,7 @@ import { signal } from './live.ts';
 
 export function workspace(record: BioRecord | null): BioWorkspace {
   return {
+    revision: record?.revision,
     draft: record?.draft ?? null,
     handle: record?.handle,
     version: record?.version ?? 0,
@@ -18,7 +19,7 @@ export function workspace(record: BioRecord | null): BioWorkspace {
 // Never serialize draft fields, disabled links or a future destination into public HTML.
 export async function publicBio(handle: string): Promise<PublishedBio | null> {
   const row = await bios.findOne(
-    { handle, blocked: { $ne: true }, live: { $exists: true } },
+    { handles: handle, blocked: { $ne: true }, live: { $exists: true } },
     { projection: { live: 1, revision: 1 }, timeoutMS: 3500 }
   );
   if (!row?.live || !row.revision) return null;
@@ -47,8 +48,8 @@ export function notifyBio(record: BioRecord, publish: boolean) {
 // Preserve the address only. Removal retries also cover a concurrent final save.
 export async function removeBio(owner: string) {
   const row = await bios.findOneAndUpdate(
-    { _id: owner, draft: { $exists: true } },
-    [{ $replaceWith: { _id: '$_id', handle: '$handle', removed: true } }],
+    { _id: owner, removed: { $ne: true } },
+    [{ $replaceWith: { _id: '$_id', handle: '$handle', handles: '$handles', removed: true } }],
     { returnDocument: 'before', projection: { handle: 1 } }
   );
   if (row?.handle) void signal('bioPublic', row.handle);

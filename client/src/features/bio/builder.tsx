@@ -1,4 +1,6 @@
 'use client';
+import { useSelector } from '@tanstack/react-form';
+import { useUsername } from './username';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useState, useEffect } from 'react';
@@ -26,6 +28,9 @@ const fresh: BioPage = {
   indexed: false,
   links: []
 };
+function editablePage(data: BioWorkspace) {
+  return data.draft ?? { ...fresh, handle: data.handle ?? '' };
+}
 const sample: BioPage = {
   ...fresh,
   name: 'Mira Lee',
@@ -134,11 +139,14 @@ type Action = 'draft' | 'publish' | 'unpublish';
 function Editor({ origin, member, data }: { origin: string; member?: string; data: BioWorkspace }) {
   const client = useQueryClient();
   const [tab, setTab] = useState('Profile');
-  const [initial, setInitial] = useState(() => ({ page: data.draft ?? fresh }));
+  const [initial, setInitial] = useState(() => ({ page: editablePage(data) }));
   const [version, setVersion] = useState(data.version);
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const form = useAppForm({ defaultValues: initial });
+  const handle = useSelector(form.store, (state) => state.values.page.handle);
+  const check = useUsername(handle, member, data.handle);
+  const renaming = !!data.handle && handle !== data.handle;
   const changed = version !== data.version;
   const save = useMutation({
     retry: false,
@@ -251,7 +259,7 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                   <Profile
                     page={page}
                     update={update}
-                    locked={!!data.handle}
+                    check={check}
                     host={new URL(origin).host}
                     upload={upload}
                   />
@@ -276,8 +284,8 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                         <Button
                           variant='outline'
                           onClick={() => {
-                            setInitial({ page: data.draft ?? fresh });
-                            form.reset({ page: data.draft ?? fresh });
+                            setInitial({ page: editablePage(data) });
+                            form.reset({ page: editablePage(data) });
                             setVersion(data.version);
                             setMessage('');
                           }}
@@ -286,16 +294,22 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                         </Button>
                       </p>
                     )}
+                    {renaming && (
+                      <p className={s.subtle}>
+                        Publishing will change your username. Old public links will redirect to your
+                        new page. To rename without publishing, use My account.
+                      </p>
+                    )}
                     <div className={s.actions}>
                       <Button
-                        disabled={busy || changed}
+                        disabled={busy || changed || renaming}
                         variant='outline'
                         onClick={() => submit('draft')}
                       >
                         Save draft
                       </Button>
                       <Button
-                        disabled={busy || changed || data.blocked}
+                        disabled={busy || changed || data.blocked || !check.ok}
                         onClick={() => submit('publish')}
                       >
                         {data.published ? 'Publish changes' : 'Publish page'}
@@ -324,7 +338,7 @@ function Editor({ origin, member, data }: { origin: string; member?: string; dat
                     <a target='_blank' rel='noreferrer' href={url}>
                       {url} ↗
                     </a>
-                    <Sharing url={url} />
+                    <Sharing url={url} revision={data.revision} />
                     <PageCode url={url} />
                   </>
                 )}

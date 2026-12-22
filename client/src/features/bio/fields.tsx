@@ -1,3 +1,4 @@
+import { UsernameField, type useUsername } from './username';
 import Image from 'next/image';
 import { useRef } from 'react';
 import { Icons } from '@/components/icons';
@@ -22,11 +23,11 @@ export function Profile({
   page,
   update,
   host,
-  locked,
+  check,
   upload
 }: Fields & {
   host: string;
-  locked: boolean;
+  check: ReturnType<typeof useUsername>;
   upload: (work: Promise<string>) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -68,21 +69,12 @@ export function Profile({
           </Button>
         )}
       </div>
-      <label>
-        Username
-        <span className={s.address}>
-          {host}/u/
-          <Input
-            autoCapitalize='none'
-            autoComplete='off'
-            value={page.handle}
-            disabled={locked}
-            placeholder='username'
-            maxLength={32}
-            onChange={(e) => update({ handle: e.target.value.toLowerCase() })}
-          />
-        </span>
-      </label>
+      <UsernameField
+        value={page.handle}
+        change={(handle) => update({ handle })}
+        host={host}
+        check={check}
+      />
       <label htmlFor='bio-name'>
         Display name
         <Input
@@ -115,10 +107,8 @@ export function Profile({
         Allow search engines to index this page
       </label>
       <p className={s.subtle}>
-        Anyone can see a published page. Keep personal details private.{' '}
-        {locked
-          ? 'Your username is fixed.'
-          : 'Your username becomes permanent when you first publish.'}
+        Anyone can see a published page. Keep personal details private. Change your username here
+        when publishing or from My account.
       </p>
     </>
   );

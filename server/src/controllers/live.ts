@@ -76,6 +76,7 @@ export const watchIdentity = watch((req) => {
   if (!req.application && (tool === 'bio' || tool === 'links' || tool === 'qr'))
     scope[tool] = req.account.owner;
   if (!req.application && tool === 'overview') {
+    scope.bio = req.account.owner;
     scope.links = req.account.owner;
     scope.qr = req.account.owner;
   }

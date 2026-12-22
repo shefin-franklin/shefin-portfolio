@@ -3,7 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { requireAccount } from '../middleware/auth.ts';
 import { sharedLimit } from '../middleware/shared-limit.ts';
 import { trafficLimit } from '../middleware/limits.ts';
-import { myBio, saveBio, readBio, countBio, reportBio } from '../controllers/bio.ts';
+import { username, myBio, saveBio, readBio, countBio, reportBio } from '../controllers/bio.ts';
 import { watchBio } from '../controllers/live.ts';
 
 export const bioRoutes = Router();
@@ -20,6 +20,7 @@ const limit = (scope: string, limit: number) =>
     standardHeaders: true,
     message: { error: 'Too many requests. Please try again in a minute.' }
   });
+bioRoutes.get('/username', requireAccount, limit('bio-username', 90), username);
 bioRoutes.get('/me', requireAccount, trafficLimit(90), myBio);
 bioRoutes.put('/me', requireAccount, limit('bio-save', 30), saveBio);
 bioRoutes.get('/page/:handle', readBio);

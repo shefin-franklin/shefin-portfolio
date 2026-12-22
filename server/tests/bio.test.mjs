@@ -83,9 +83,47 @@ test('Link page lifecycle', async (t) => {
       { ...link, id: randomUUID(), end: new Date(0).toISOString() }
     ]
   };
+  const lookup = (actor, handle) =>
+    request('bio/username?member=' + actor.member + '&handle=' + handle, undefined, actor.cookie);
+  const rename = (actor, version, handle) =>
+    request('bio/me', { action: 'rename', member: actor.member, version, handle }, actor.cookie);
   const publicPath = 'bio/page/mira';
   const read = () => request(publicPath);
   const mine = () => request('bio/me?member=' + user.member, undefined, user.cookie);
+  await t.test(
+    'availability is authenticated, scoped, and a name can exist before a page',
+    async () => {
+      assert.equal((await request('bio/username?handle=mira')).status, 401);
+      assert.equal((await lookup(user, 'bad--name')).status, 400);
+      assert.equal((await (await lookup(user, 'admin')).json()).status, 'reserved');
+      assert.equal((await (await lookup(admin, 'builder')).json()).status, 'reserved');
+      assert.equal((await (await lookup(admin, 'shefin')).json()).status, 'available');
+      assert.equal((await rename(admin, 0, 'shefin')).status, 200);
+      assert.equal((await request('bio/page/shefin')).status, 404);
+      assert.equal((await (await lookup(admin, 'shefin')).json()).status, 'current');
+      assert.equal((await rename(user, 0, 'shefin')).status, 400);
+      const one = await login('one@example.org'),
+        two = await login('two@example.org');
+      const results = await Promise.all([
+        rename(one, 0, 'first-name'),
+        rename(two, 0, 'first-name')
+      ]);
+      assert.deepEqual(results.map((r) => r.status).toSorted(), [200, 409]);
+      assert.equal((await (await lookup(user, 'first-name')).json()).status, 'taken');
+    }
+  );
+  await t.test('migration protects legacy names and preserves existing aliases', async () => {
+    const pages = db.collection('bio_pages');
+    await pages.insertMany([
+      { _id: 'former', handle: 'retired', removed: true },
+      { _id: 'another', handle: 'present', handles: ['original', 'present'], version: 3 }
+    ]);
+    await connect();
+    assert.equal((await (await lookup(user, 'retired')).json()).status, 'taken');
+    assert.equal((await (await lookup(user, 'original')).json()).status, 'taken');
+    assert.equal((await rename(user, 0, 'retired')).status, 409);
+    assert.equal((await request('bio/page/retired')).status, 404);
+  });
   await t.test('private drafts and safe links', async () => {
     assert.equal((await request('bio/me')).status, 401);
     assert.equal(
@@ -155,11 +193,32 @@ test('Link page lifecycle', async (t) => {
     assert.equal((await act(3, 1, 'hide')).status, 200);
     assert.equal((await read()).status, 404);
     assert.equal((await user.save(4, 'publish', page)).status, 403);
+    assert.equal((await rename(user, 4, 'new-name')).status, 403);
     assert.equal((await act(4, 0, 'restore')).status, 200);
     assert.equal((await read()).status, 200);
     assert.equal((await user.save(5, 'unpublish')).status, 200);
     assert.equal((await read()).status, 404);
     assert.equal((await user.save(6, 'publish', page)).status, 200);
+  });
+  await t.test('renaming preserves old links, click totals and private changes', async () => {
+    assert.equal((await user.save(7, 'draft', { ...page, name: 'Still private' })).status, 200);
+    assert.equal((await rename(user, 7, 'old-version')).status, 409);
+    assert.equal((await rename(user, 8, 'artist-mira')).status, 200);
+    const old = await (await read()).json();
+    assert.equal(old.handle, 'artist-mira');
+    assert.equal(old.name, 'Mira');
+    assert.equal(old.revision, 9);
+    assert.deepEqual((await (await request('bio/page/artist-mira')).json()).links, old.links);
+    assert.equal((await rename(other, 1, 'mira')).status, 409);
+    const data = await (await mine()).json();
+    assert.equal(data.draft.name, 'Still private');
+    assert.equal(data.draft.handle, 'artist-mira');
+    assert.equal(data.clicks[link.id], 1);
+    assert.equal((await user.save(9, 'unpublish')).status, 200);
+    assert.equal((await read()).status, 404);
+    assert.equal((await request('bio/page/artist-mira')).status, 404);
+    assert.equal((await user.save(10, 'publish', page)).status, 200);
+    assert.equal((await (await request('bio/page/artist-mira')).json()).handle, 'mira');
   });
   await t.test(
     'suspension and account removal disable the URL without allowing reassignment',
@@ -173,8 +232,10 @@ test('Link page lifecycle', async (t) => {
       assert.deepEqual(await db.collection('bio_pages').findOne({ handle: 'mira' }), {
         _id: user.owner,
         handle: 'mira',
+        handles: ['mira', 'artist-mira'],
         removed: true
       });
+      assert.equal((await rename(other, 1, 'artist-mira')).status, 409);
       assert.equal((await other.save(1, 'publish', page)).status, 409);
     }
   );

@@ -26,8 +26,10 @@ export default function PrivacyPolicy() {
         The builder shows total views and link clicks, including repeat visits. These counters store
         no visitor identifiers. The page skips counting when Do Not Track or Global Privacy Control
         is enabled. Administrators can see report counts and the latest reason and hide a page.
-        Deleting your account removes your page, draft, reports and counts. We reserve the published
-        username so another account cannot take over old links and printed QR codes.
+        Deleting your account removes your page, draft, reports and counts. After first publication,
+        earlier usernames redirect to your current page while it is public. We keep reserved
+        usernames after account deletion so another account cannot take over links or QR codes.
+        Messaging apps may cache your public photo, name and username in link previews.
       </p>
       <h2>Saved posts and projects</h2>
       <p>

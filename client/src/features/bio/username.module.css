@@ -1,0 +1,60 @@
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 0.42rem;
+  flex: 1;
+}
+.field label {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.address {
+  display: flex;
+  align-items: center;
+  gap: 0.12rem;
+  border: 1px solid var(--input);
+  background: color-mix(in srgb, var(--input) 30%, transparent);
+  padding: 0 0.8rem;
+  border-radius: var(--radius);
+  color: var(--sub);
+  font-size: 0.9rem;
+}
+.address:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 24%, transparent);
+}
+.address input {
+  min-height: 2.6rem;
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0.12rem;
+}
+.address svg {
+  flex: none;
+  color: var(--ink);
+}
+.hint {
+  font-size: 0.83rem;
+  line-height: 1.4;
+  color: var(--sub);
+}
+.hint button {
+  text-decoration: underline;
+  cursor: pointer;
+}
+.address[data-invalid='true'] {
+  border-color: var(--destructive);
+}
+.address[data-invalid='true'] svg,
+.hint[data-invalid='true'] {
+  color: var(--destructive);
+}
+@media (max-width: 730px) {
+  .address input {
+    font-size: 1rem;
+  }
+}

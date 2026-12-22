@@ -102,8 +102,12 @@ Open **/link-in-bio** to try the example, or sign in to create one page per port
 
 1. Choose a public name and a 3–32 character username. Add an optional photo and bio. Search indexing starts off.
 2. Add up to 16 public HTTPS destinations. Drag to reorder or use the arrow buttons. Optional start and end times use the editor’s local time zone and are saved in UTC.
-3. Choose a palette, cover and font. **Save draft** keeps the live version unchanged. **Publish page** reserves the username permanently at `/u/<username>`. A conflict asks you to reload before overwriting another edit.
+3. Choose a palette, cover and font. **Save draft** keeps the live version unchanged. **Publish page** makes your page available at `/u/<username>`. A conflict asks you to reload before overwriting another edit.
 4. Copy the URL, share it on WhatsApp or download the QR code. Total views and clicks include repeat visits. **Unpublish** keeps the draft and reserves the address.
+
+Choose or change a username under **My account → Profile** without publishing a draft. The editor also accepts a new username when you publish. Signed-in users see availability while typing. A unique MongoDB index protects names during concurrent saves. After the first publication, old addresses redirect to the current page and remain reserved. Each account can keep up to ten distinct addresses and can switch back to one of them. Unpublishing or hiding disables all public addresses.
+
+The WhatsApp button includes the published revision in the shared URL so a new publication can get a fresh preview. Copy link and QR codes use the clean address. The preview uses only the published photo or initials, name and username.
 
 Visitors can report a page. Portfolio administrators can review reports, find a username, hide a page or restore it under **Site settings → Link pages**. Account deletion removes content and counters while keeping published addresses unavailable for reuse.
 
@@ -124,7 +128,7 @@ Bookmark [My codes](https://www.shefin.dev/qr?library=1) or [My links](https://w
 Select your photo or initials in the header to open [My account](https://www.shefin.dev/auth/account). Guests see **Log in** and **Sign up**. Signing in from the QR generator or URL shortener returns you to that tool. Each registered application keeps its accounts and sessions separate.
 
 - **Overview** combines your latest three short links and QR codes with active counts, clicks and scans. Open a library to manage individual items. Totals cover retained links and unexpired managed codes. Static codes generated locally are private to the browser. Tool changes refresh the overview through the existing account update connection. The overview also refreshes at the next expiry, including items outside the three most recent rows.
-- **Profile** lets you update your name, add a private bio and website, and upload or remove a photo. Use a JPEG, PNG or WebP file up to 2 MB. The browser resizes it before upload. A conflicting edit in another tab prompts you to reload the latest details. Email and role are read-only here.
+- **Profile** opens by default. You can reserve your public username, update your name, add a private bio and website, and upload or remove a photo. Use a JPEG, PNG or WebP file up to 2 MB. The browser resizes it before upload. A conflicting edit in another tab prompts you to reload the latest details. Email and role are read-only here.
 - **Security** lets you change your password and set up an authenticator. When two-factor authentication is on, changing your password requires a fresh authenticator code or a single-use recovery code. Keep the server’s `JWT_SECRET` stable so existing authenticator keys remain usable.
 - **Replace recovery codes** is available under Security in both My account and the dashboard’s Site settings. Check how many codes remain and replace lost or exhausted sets with your password and a fresh authenticator code. Enabling an authenticator or replacing codes signs you out everywhere. Save the six new codes privately before leaving the screen. Each works once and previous sets stop working immediately.
 - **Forgot password** sends a link valid for 15 minutes. A failed email request leaves the last active link usable until it expires. A successful password change or change to two-factor settings invalidates outstanding reset links. Resetting a password leaves two-factor authentication enabled.
