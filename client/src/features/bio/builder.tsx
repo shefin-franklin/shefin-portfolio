@@ -10,7 +10,13 @@ import { Icons } from '@/components/icons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { fetchResponse, readJson, responseError, requestMessage } from '@/lib/http';
 import { nextChange, validateBio, visibleLink, type BioWorkspace, type BioPage } from '#shared/bio';
-import { defaultLogo, isLetter, type Logo } from '#shared/profile-art';
+import {
+  accountBackground,
+  defaultPalette,
+  defaultLogo,
+  isLetter,
+  type Logo
+} from '#shared/profile-art';
 import { useToolMember } from '../tools/member';
 import { Profile, Appearance, Links } from './fields';
 import { BioCard } from './card';
@@ -25,8 +31,8 @@ const fresh: BioPage = {
   intro: '',
   photo: '',
   font: 'sans',
-  background: 'orbit',
-  palette: 'sunset',
+  background: accountBackground,
+  palette: defaultPalette,
   indexed: false,
   links: []
 };
@@ -245,7 +251,7 @@ function Editor({
         };
         return (
           <div className={s.layout}>
-            <div className={s.panel} data-color={page.palette} id='bio-editor' tabIndex={-1}>
+            <div className={s.panel} id='bio-editor' tabIndex={-1}>
               <div className={s.tabs} role='group' aria-label='Edit page'>
                 {tabs.map(([title, Icon]) => (
                   <button

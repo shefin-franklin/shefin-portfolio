@@ -1,8 +1,7 @@
-import { artworkFields, backgrounds } from './profile-art.ts';
+import { artworkFields, backgrounds, palettes } from './profile-art.ts';
 import { z } from 'zod';
 import { normalizeDestination } from './short-links.ts';
 
-export const palettes = ['sunset', 'tide', 'orchid', 'forest', 'ink'] as const;
 export const typefaces = ['sans', 'serif', 'mono'] as const;
 export const reasons = ['Impersonation', 'Unsafe link', 'Spam', 'Harassment', 'Other'] as const;
 export const handlePattern = /^(?=.{3,32}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;

@@ -217,6 +217,8 @@ test('site tools and access controls', async (t) => {
     const account = (session) => request('auth/me', 'GET', undefined, 200, session);
     const current = await account(editor);
     assert.equal(current.background, 'twilight');
+    assert.equal(current.palette, 'twilight');
+    assert.equal(current.logoColor, '');
     const patch = {
       revision: current.revision,
       name: 'Updated member',
@@ -233,6 +235,9 @@ test('site tools and access controls', async (t) => {
       { banner: 'data:image/svg+xml;base64,SGVsbG8=' },
       { banner: 'data:image/webp;base64,UklGR' + 'A'.repeat(180000) },
       { logo: 'invalid' },
+      { logoColor: 'url(https://example.org)' },
+      { logoColor: '#fefefe00' },
+      { palette: 'invalid' },
       { background: 'invalid' },
       { bio: 'x'.repeat(161) }
     ]) {
@@ -240,6 +245,8 @@ test('site tools and access controls', async (t) => {
     }
     const art = {
       logo: 'prism',
+      palette: 'forest',
+      logoColor: '#aabbcc',
       background: 'gradient',
       banner:
         'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
@@ -281,6 +288,16 @@ test('site tools and access controls', async (t) => {
     assert.equal(retained.banner, art.banner);
     assert.equal(retained.background, art.background);
     assert.equal(retained.logo, art.logo);
+    assert.equal(retained.palette, art.palette);
+    assert.equal(retained.logoColor, art.logoColor);
+    await request(
+      'auth/me',
+      'PATCH',
+      { ...patch, revision: retained.revision, logoColor: '' },
+      200,
+      optedIn
+    );
+    assert.equal((await account(optedIn)).logoColor, '');
     await request('auth/logout', 'POST', {}, 200, optedIn);
     assert.equal(saved.bio, patch.bio);
     assert.equal(saved.website, 'https://example.org/');

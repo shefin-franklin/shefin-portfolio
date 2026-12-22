@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import {
   logos,
+  accountBackground,
   isLetter,
   type Logo,
   defaultLogo,
@@ -12,6 +13,7 @@ import {
   bannerLimit,
   type Artwork
 } from '#shared/profile-art';
+import { logoStyle } from './colours';
 import { Banner } from './banner';
 import { SymbolArt } from './symbol';
 import s from './artwork.module.css';
@@ -85,6 +87,7 @@ export function ArtworkControls({
   bannerRef
 }: Props) {
   const initial = defaultLogo(value.name);
+  const style = logoStyle(value);
   const selected = value.logo ?? initial;
   // Keep a saved mark selectable when the display name or account name differs.
   const choices = new Set([accountMark ?? initial, initial, ...logos, selected]);
@@ -167,6 +170,7 @@ export function ArtworkControls({
                 key={logo}
                 type='button'
                 className={s.previewLogo}
+                style={style}
                 title={label}
                 aria-label={label}
                 aria-pressed={!value.photo && logo === selected}
@@ -176,6 +180,29 @@ export function ArtworkControls({
               </button>
             );
           })}
+        </div>
+        <div className={s.line}>
+          <strong>Logo background</strong>
+          <div className={s.line}>
+            <label className={s.colour}>
+              <input
+                type='color'
+                aria-label='Logo background colour'
+                value={style.backgroundColor}
+                onChange={(e) => choose({ logoColor: e.target.value })}
+              />
+              {style.backgroundColor.toUpperCase()}
+            </label>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              aria-pressed={!value.logoColor}
+              onClick={() => choose({ logoColor: '' })}
+            >
+              {value.logoColor ? 'Match theme' : 'Auto'}
+            </Button>
+          </div>
         </div>
       </div>
       <div className={s.group}>
@@ -208,10 +235,10 @@ export function ArtworkControls({
               type='button'
               title={labels[background]}
               aria-label={labels[background]}
-              aria-pressed={!value.banner && background === (value.background ?? 'orbit')}
+              aria-pressed={!value.banner && background === (value.background ?? accountBackground)}
               onClick={() => choose({ background, banner: '' })}
             >
-              <Banner background={background} />
+              <Banner palette={value.palette} background={background} />
             </button>
           ))}
         </div>

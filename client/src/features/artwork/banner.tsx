@@ -1,16 +1,24 @@
 import Image from 'next/image';
-import type { Artwork } from '#shared/profile-art';
+import { useId } from 'react';
+import { paletteStyle } from './colours';
+import { Twilight } from './twilight';
+import { accountBackground, type Artwork } from '#shared/profile-art';
 import { Landscape } from '../bio/landscape';
 import { Orbit } from './orbit';
 import s from './artwork.module.css';
 
-export function Banner({ banner, background = 'orbit' }: Pick<Artwork, 'banner' | 'background'>) {
+export function Banner({
+  banner,
+  background = accountBackground,
+  palette
+}: Pick<Artwork, 'banner' | 'background' | 'palette'>) {
+  const id = useId();
   return (
-    <div className={s.cover} aria-hidden data-style={background}>
+    <div className={s.cover} style={paletteStyle(palette)} aria-hidden data-style={background}>
       {banner ? (
         <Image src={banner} width={960} height={320} unoptimized alt='' />
       ) : background === 'twilight' ? (
-        <Image src='/profile-twilight.svg' width={720} height={240} unoptimized alt='' />
+        <Twilight id={id} palette={palette} />
       ) : background === 'orbit' ? (
         <Orbit />
       ) : background === 'landscape' ? (

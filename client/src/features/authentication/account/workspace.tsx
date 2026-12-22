@@ -13,7 +13,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { ProfileAvatar } from '@/features/artwork/avatar';
 import { ArtworkControls } from '@/features/artwork/controls';
 import { Banner } from '@/features/artwork/banner';
-import palette from '@/features/artwork/account-palette.module.css';
+import { PalettePicker } from '@/features/artwork/palette-picker';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { normalizeDestination } from '#shared/short-links';
@@ -160,7 +160,18 @@ function Workspace({
   const leaving = useRef(false);
   const conflict = !!draft && draft.revision !== profile.revision;
   const changed = (
-    ['name', 'bio', 'photo', 'logo', 'banner', 'background', 'website', 'newsletter'] as const
+    [
+      'name',
+      'bio',
+      'photo',
+      'logo',
+      'logoColor',
+      'palette',
+      'banner',
+      'background',
+      'website',
+      'newsletter'
+    ] as const
   ).some((key) => fields[key] !== profile[key]);
   const invalidSite = !!fields.website.trim() && !normalizeDestination(fields.website);
   const blocked = busy || changing;
@@ -191,7 +202,19 @@ function Workspace({
     setBusy(true);
     setError('');
     setMessage('');
-    const { name, bio, website, photo, logo, banner, background, revision, newsletter } = fields;
+    const {
+      name,
+      bio,
+      website,
+      photo,
+      logo,
+      logoColor,
+      palette,
+      banner,
+      background,
+      revision,
+      newsletter
+    } = fields;
     try {
       const saved = await accountRequest<{ revision: string; name: string }>(api + '/me', 'PATCH', {
         name,
@@ -199,6 +222,8 @@ function Workspace({
         website,
         photo,
         logo,
+        logoColor,
+        palette,
         banner,
         background,
         revision,
@@ -239,9 +264,13 @@ function Workspace({
       </div>
       <div className={s.layout}>
         <aside className={s.sidebar}>
-          <div className={s.identity + ' ' + palette.palette}>
+          <div className={s.identity}>
             <div className={s.banner}>
-              <Banner banner={fields.banner} background={fields.background} />
+              <Banner
+                palette={fields.palette}
+                banner={fields.banner}
+                background={fields.background}
+              />
               {panel === 'Profile' && (
                 <Button
                   type='button'
@@ -362,14 +391,13 @@ function Workspace({
                   </p>
                 </div>
                 <fieldset disabled={busy} className={s.form}>
-                  <div className={palette.palette}>
-                    <ArtworkControls
-                      bannerRef={bannerOptions}
-                      value={fields}
-                      update={edit}
-                      setBusy={setBusy}
-                    />
-                  </div>
+                  <PalettePicker value={fields.palette} onChange={(palette) => edit({ palette })} />
+                  <ArtworkControls
+                    bannerRef={bannerOptions}
+                    value={fields}
+                    update={edit}
+                    setBusy={setBusy}
+                  />
                   <div className={s.names}>
                     <label htmlFor='account-name'>
                       Full name

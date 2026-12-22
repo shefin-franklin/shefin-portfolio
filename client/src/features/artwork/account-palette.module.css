@@ -1,8 +1,0 @@
-.palette {
-  --sky: color-mix(in srgb, #a5dfd9 82%, var(--primary));
-  --sun: color-mix(in srgb, #fff2ba 88%, var(--primary));
-  --ridge: color-mix(in srgb, #fa9e74 87%, var(--primary));
-  --hill: color-mix(in srgb, #4d8691 84%, var(--primary));
-  --land: color-mix(in srgb, #102439 92%, var(--primary));
-  --paper: var(--primary);
-}

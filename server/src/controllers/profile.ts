@@ -1,4 +1,9 @@
-import { accountBackground, artworkFields, defaultLogo } from '../shared/profile-art.ts';
+import {
+  accountBackground,
+  artworkFields,
+  defaultLogo,
+  defaultPalette
+} from '../shared/profile-art.ts';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { accounts, type Account } from '../models/account.ts';
@@ -57,6 +62,8 @@ export const me: RequestHandler = (req, res) => {
     website: a.personal?.website ?? '',
     photo: a.personal?.photo ?? '',
     logo: a.personal?.logo ?? defaultLogo(a.name),
+    palette: a.personal?.palette ?? defaultPalette,
+    logoColor: a.personal?.logoColor ?? '',
     background: a.personal?.background ?? accountBackground,
     banner: a.personal?.banner ?? ''
   });
@@ -80,6 +87,8 @@ export const profile: RequestHandler = async (req, res) => {
             photo: data.photo,
             // Older clients only send a photo. Preserve the other design choices.
             logo: data.logo ?? account.personal?.logo,
+            palette: data.palette ?? account.personal?.palette ?? defaultPalette,
+            logoColor: data.logoColor ?? account.personal?.logoColor ?? '',
             background: data.background ?? account.personal?.background ?? accountBackground,
             banner: data.banner ?? account.personal?.banner ?? ''
           }

@@ -3,6 +3,9 @@ import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { Landscape } from '@/features/bio/landscape';
+import { Twilight } from '@/features/artwork/twilight';
+import { colours, logoStyle } from '@/features/artwork/colours';
+import { accountBackground } from '#shared/profile-art';
 import { Orbit } from '@/features/artwork/orbit';
 import { SymbolArt } from '@/features/artwork/symbol';
 import { getBio } from '@/features/bio/public';
@@ -40,14 +43,6 @@ async function artwork(value: string | undefined, width: number, height: number)
   }
 }
 
-// Render the bundled illustration once per worker. Uploaded images always win.
-let twilight: Promise<string> | undefined;
-async function twilightBanner() {
-  const svg = await readFile(join(process.cwd(), 'public/profile-twilight.svg'));
-  const png = await sharp(svg, { density: 144 }).resize(1200, 400).png().toBuffer();
-  return 'url(data:image/png;base64,' + png.toString('base64') + ')';
-}
-
 export async function GET(_request: Request, { params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
   const builder = handle === 'builder';
@@ -57,14 +52,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
     siteOrigin()
   ]);
   if ((!page && !builder) || site.maintenance) return new Response(null, { status: 404 });
-  const [sky, sun, ridge, hill, land, paper] = {
-    sunset: ['#ffbd94', '#fff0b9', '#ee9067', '#c5584b', '#6d3239', '#fff6ee'],
-    forest: ['#b4d8be', '#fdf2be', '#8bb39a', '#46816b', '#1c453b', '#f5f8ed'],
-    tide: ['#9edbea', '#fff6dc', '#68adc6', '#3a769b', '#163550', '#f1f9ff'],
-    orchid: ['#d5c5fb', '#ffe9fd', '#b999e6', '#9170c2', '#422756', '#faf4ff'],
-    ink: ['#c9c9c9', '#ffffff', '#aaaaaa', '#666666', '#252525', '#f8f8f8']
-  }[page?.palette ?? 'tide'];
-  const colors = { sky, sun, ridge, hill, land };
+  const colors = colours(page?.palette);
+  const { sky, sun, hill, land, paper } = colors;
+  const logo = logoStyle(page ?? {});
   const name = page?.name ?? 'Link in bio';
   const chars = Array.from(name);
   const title = chars.length > 28 ? chars.slice(0, 27).join('').trimEnd() + '…' : name;
@@ -75,14 +65,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
     0
   );
   const titleSize = Math.min(88, Math.floor(594 / units));
-  const [photo, uploaded, typefaces] = await Promise.all([
+  const [photo, banner, typefaces] = await Promise.all([
     artwork(page?.photo, 196, 196),
     artwork(page?.banner, 1200, 400),
     (fonts ??= loadFonts())
   ]);
-  const background = page?.background ?? 'orbit';
-  const banner =
-    uploaded ?? (background === 'twilight' ? await (twilight ??= twilightBanner()) : undefined);
+  const background = page?.background ?? accountBackground;
   const ink = '#121417';
   const host = new URL(origin).hostname.replace(/^www\./, '');
   // Centre the logo, title and handle so they survive a square thumbnail crop.
@@ -119,6 +107,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
               : {})
         }}
       >
+        {!banner && background === 'twilight' && (
+          <Twilight id='preview' palette={page?.palette} share />
+        )}
         {!banner && background === 'orbit' && <Orbit colors={colors} />}
         {!banner && background === 'landscape' && <Landscape colors={colors} />}
       </div>
@@ -152,14 +143,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
             borderRadius: 60,
             overflow: 'hidden',
             ...(photo && { backgroundImage: photo, backgroundSize: '196px 196px' }),
-            backgroundColor: ink,
-            color: paper,
+            ...logo,
             fontSize: 80,
             fontWeight: 700
           }}
         >
           {photo ? null : (
-            <SymbolArt name={name} logo={page ? page.logo : 'brand'} ink={paper} size={128} />
+            <SymbolArt name={name} logo={page ? page.logo : 'brand'} ink={logo.color} size={128} />
           )}
         </div>
       </div>

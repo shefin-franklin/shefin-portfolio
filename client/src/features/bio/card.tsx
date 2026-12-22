@@ -4,6 +4,7 @@ import { normalizeDestination } from '#shared/short-links';
 import type { BioPage, PublishedBio } from '#shared/bio';
 import s from './bio.module.css';
 
+import { logoStyle, paletteStyle } from '../artwork/colours';
 import { SymbolArt } from '../artwork/symbol';
 import { Banner } from '../artwork/banner';
 
@@ -32,10 +33,10 @@ export function BioCard({
 }) {
   const Heading = preview ? 'h2' : 'h1';
   return (
-    <div className={s.card} data-color={page.palette} data-font={page.font}>
-      <Banner banner={page.banner} background={page.background} />
+    <div className={s.card} style={paletteStyle(page.palette)} data-font={page.font}>
+      <Banner palette={page.palette} banner={page.banner} background={page.background} />
       <div className={s.identity}>
-        <div className={s.portrait}>
+        <div className={s.portrait} style={logoStyle(page)}>
           {page.photo ? (
             <Image unoptimized src={page.photo} width={88} height={88} alt='' />
           ) : (

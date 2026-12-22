@@ -168,80 +168,6 @@
   padding: 0.25rem;
   color: var(--sub);
 }
-.swatches {
-  display: flex;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-  margin-top: 0.7rem;
-}
-.swatches button {
-  cursor: pointer;
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.3rem;
-  justify-items: center;
-  font-size: 0.825rem;
-}
-.swatches span {
-  height: 2.75rem;
-  width: 2.75rem;
-  border-radius: 50%;
-  background: linear-gradient(140deg, var(--sky) 40%, var(--hill) 41% 65%, var(--land) 66%);
-  outline-offset: 3px;
-}
-.swatches button[aria-pressed='true'] span {
-  outline: 2px solid var(--ink);
-}
-[data-color='sunset']:is(.card, .panel),
-.swatches [data-color='sunset'] {
-  --sky: #ffbd94;
-  --sun: #fff0b9;
-  --ridge: #ee9067;
-  --hill: #c5584b;
-  --land: #6d3239;
-  --paper: #fff6ee;
-  --tile: #ffe7d6;
-}
-[data-color='forest']:is(.card, .panel),
-.swatches [data-color='forest'] {
-  --sky: #b4d8be;
-  --sun: #fdf2be;
-  --ridge: #8bb39a;
-  --hill: #46816b;
-  --land: #1c453b;
-  --paper: #f5f8ed;
-  --tile: #e0eedc;
-}
-[data-color='tide']:is(.card, .panel),
-.swatches [data-color='tide'] {
-  --sky: #9edbea;
-  --sun: #fff6dc;
-  --ridge: #68adc6;
-  --hill: #3a769b;
-  --land: #163550;
-  --paper: #f1f9ff;
-  --tile: #dceef8;
-}
-[data-color='orchid']:is(.card, .panel),
-.swatches [data-color='orchid'] {
-  --sky: #d5c5fb;
-  --sun: #ffe9fd;
-  --ridge: #b999e6;
-  --hill: #9170c2;
-  --land: #422756;
-  --paper: #faf4ff;
-  --tile: #efe2fe;
-}
-[data-color='ink']:is(.card, .panel),
-.swatches [data-color='ink'] {
-  --sky: #c9c9c9;
-  --sun: white;
-  --ridge: #aaa;
-  --hill: #666;
-  --land: #252525;
-  --paper: #f8f8f8;
-  --tile: #e8e8e8;
-}
 .public {
   min-height: 100dvh;
   background: var(--background);
@@ -296,8 +222,6 @@
   margin: calc(var(--diameter) / -2) auto 0.7rem;
   position: relative;
   border: 4px solid var(--paper);
-  background: var(--land);
-  color: var(--paper);
   font-size: 1.6rem;
   font-weight: 600;
   width: var(--diameter);
@@ -443,19 +367,5 @@
   }
   .tabs {
     gap: clamp(0.55rem, 3vw, 1rem);
-  }
-  .swatches {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.25rem;
-  }
-  .swatches button {
-    padding: 0.35rem 0;
-    font-size: 0.76rem;
-  }
-  .swatches span {
-    width: clamp(2rem, 10vw, 2.7rem);
-    height: auto;
-    aspect-ratio: 1;
   }
 }

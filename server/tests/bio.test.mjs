@@ -92,6 +92,7 @@ test('Link page lifecycle', async (t) => {
     font: 'sans',
     background: 'orbit',
     logo: 'M',
+    logoColor: '#225544',
     photo: '',
     indexed: false,
     links: [
@@ -172,11 +173,18 @@ test('Link page lifecycle', async (t) => {
     assert.equal((await user.save(1, 'publish', page)).status, 200);
     assert.equal((await other.save(1, 'publish', page)).status, 409);
     assert.equal((await user.save(2, 'draft', { ...page, handle: 'different' })).status, 409);
-    const draft = { ...page, name: 'Draft name', logo: 'bloom', background: 'gradient' };
+    const draft = {
+      ...page,
+      name: 'Draft name',
+      logoColor: '#ffeedd',
+      logo: 'bloom',
+      background: 'gradient'
+    };
     assert.equal((await user.save(2, 'draft', draft)).status, 200);
     const live = await (await read()).json();
     assert.equal(live.name, 'Mira');
     assert.equal(live.logo, 'M');
+    assert.equal(live.logoColor, '#225544');
     assert.equal(live.background, 'orbit');
     assert.equal(live.revision, 2);
     assert.deepEqual(live.links, [{ id: link.id, label: link.label, url: 'https://example.org/' }]);

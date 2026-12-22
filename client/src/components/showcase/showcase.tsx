@@ -164,9 +164,10 @@ function AccountLinks({ section }: { section: string }) {
         href='/auth/account'
         prefetch={false}
         aria-label='My account'
-        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        title='My account'
+        className={buttonVariants({ variant: 'outline', size: 'icon' })}
       >
-        Account
+        <Icons.account aria-hidden className='size-5' />
       </Link>
     </div>
   );

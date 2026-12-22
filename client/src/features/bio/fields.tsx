@@ -1,13 +1,14 @@
 import { UsernameField, type useUsername } from './username';
+import { PalettePicker } from '../artwork/palette-picker';
 import { ArtworkControls } from '../artwork/controls';
-import { accountBackground, defaultLogo, type Logo } from '#shared/profile-art';
+import { accountBackground, defaultPalette, defaultLogo, type Logo } from '#shared/profile-art';
 import { accountRequest, type Profile as Account } from '../authentication/account/api';
 import { Icons } from '@/components/icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { palettes, typefaces, maxLinks, type BioPage, type BioLink } from '#shared/bio';
+import { typefaces, maxLinks, type BioPage, type BioLink } from '#shared/bio';
 import s from './bio.module.css';
 
 type Fields = { page: BioPage; update: (patch: Partial<BioPage>) => void };
@@ -33,6 +34,8 @@ export function Profile({
     // Only copy the selected media. Private account text stays out of the draft.
     return {
       photo: account.photo,
+      palette: account.palette ?? defaultPalette,
+      logoColor: account.logoColor ?? '',
       logo: account.logo ?? defaultLogo(account.name),
       background: account.background ?? accountBackground,
       banner: account.banner ?? ''
@@ -95,22 +98,7 @@ export function Profile({
 export function Appearance({ page, update }: Fields) {
   return (
     <>
-      <fieldset>
-        <legend>Colour palette</legend>
-        <div className={s.swatches}>
-          {palettes.map((p) => (
-            <button
-              type='button'
-              key={p}
-              aria-pressed={page.palette === p}
-              onClick={() => update({ palette: p })}
-            >
-              <span data-color={p} />
-              {p}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <PalettePicker value={page.palette} onChange={(palette) => update({ palette })} />
       <label>
         Font
         <NativeSelect
