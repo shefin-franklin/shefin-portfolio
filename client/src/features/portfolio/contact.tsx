@@ -2,7 +2,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
-import { LoadingRing } from '@/components/loading-ring';
 
 const loadDialog = () => import('./contact-dialog');
 function warmDialog() {
@@ -41,7 +40,7 @@ export function Contact() {
         onPointerEnter={warmDialog}
         onClick={show}
       >
-        {open && !Dialog ? <LoadingRing /> : <Icons.send />} Send a message
+        <Icons.send /> {open && !Dialog ? 'Loading form…' : 'Send a message'}
       </Button>
       {failed && <p role='alert'>Could not load the contact form. Please try again.</p>}
       {/* Keep the editor mounted once opened so closing it preserves the draft. */}

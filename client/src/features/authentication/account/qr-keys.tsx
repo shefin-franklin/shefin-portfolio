@@ -1,4 +1,3 @@
-import { LoadingStatus } from '@/components/loading-ring';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -235,7 +234,7 @@ export function QrKeys({ profile, factor }: { profile: Profile; factor: boolean 
                 </Button>
               </div>
             ) : !keys.data ? (
-              <LoadingStatus>Loading keys…</LoadingStatus>
+              <p role='status'>Loading keys…</p>
             ) : (
               <>
                 {keys.data.map((key) => (

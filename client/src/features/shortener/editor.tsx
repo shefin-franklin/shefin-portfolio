@@ -1,5 +1,4 @@
 'use client';
-import { LoadingRing } from '@/components/loading-ring';
 import { useExpiry } from '../tools/use-expiry';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
@@ -280,11 +279,7 @@ function Editor({
                         onChange={(e) => setSlug(e.target.value.toLowerCase().trim())}
                       />
                     </div>
-                    {slugStatus && (
-                      <p role='status'>
-                        {checkingSlug && <LoadingRing />} {slugStatus}
-                      </p>
-                    )}
+                    {slugStatus && <p role='status'>{slugStatus}</p>}
                     <label className='mt-4' htmlFor='private-label'>
                       Private label <span className={s.optional}>Optional</span>
                       <Input
@@ -378,8 +373,7 @@ function Editor({
                   </label>
                 )}
                 <Button type='submit' size='lg' disabled={blocked}>
-                  {busy ? 'Shortening…' : 'Shorten URL'}{' '}
-                  {busy ? <LoadingRing /> : <Icons.arrowRight />}
+                  {busy ? 'Shortening…' : 'Shorten URL'} <Icons.arrowRight />
                 </Button>
                 {!member && (
                   <p>

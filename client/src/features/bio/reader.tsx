@@ -5,7 +5,6 @@ import { Icons } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { LoadingStatus } from '@/components/loading-ring';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import type { PublishedBio } from '#shared/bio';
 import { BioCard } from './card';
@@ -13,7 +12,7 @@ import { Sharing } from './sharing';
 import s from './bio.module.css';
 
 const Report = dynamic(() => import('./report'), {
-  loading: () => <LoadingStatus>Loading report form…</LoadingStatus>
+  loading: () => <p role='status'>Loading report form…</p>
 });
 
 function count(page: PublishedBio, link?: string) {

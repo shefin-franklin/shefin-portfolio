@@ -1,4 +1,3 @@
-import { LoadingStatus } from '@/components/loading-ring';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { RequestError } from '@/lib/http';
@@ -47,7 +46,7 @@ export function Report<T>({
         </Button>
       </div>
     );
-  if (!query.data) return <LoadingStatus>Loading…</LoadingStatus>;
+  if (!query.data) return <p role='status'>Loading…</p>;
   if (!showEmpty && Array.isArray(query.data) && !query.data.length)
     return <p className='text-muted-foreground'>Nothing to show yet.</p>;
   return (

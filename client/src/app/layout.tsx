@@ -59,14 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           fontVariables
         )}
       >
-        {/* NProgress uses the hidden bar for timing and removes the status when navigation ends. */}
-        <NextTopLoader
-          height={0}
-          shadow={false}
-          showSpinner={false}
-          showForHashAnchor={false}
-          template='<div class="bar" role="bar" aria-hidden="true"></div><div class="route-loading" role="status" aria-label="Loading page"><span class="loading-ring" aria-hidden="true"></span></div>'
-        />
+        <NextTopLoader color='var(--primary)' showSpinner={false} showForHashAnchor={false} />
         <NuqsAdapter>
           <ThemeProvider
             attribute='class'

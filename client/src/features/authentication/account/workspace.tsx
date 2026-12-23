@@ -1,6 +1,5 @@
 'use client';
 
-import { LoadingRing, LoadingStatus } from '@/components/loading-ring';
 import { useImperativeHandle, useRef, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -26,7 +25,7 @@ import { Overview } from './overview';
 import s from './account.module.css';
 
 const Security = dynamic(() => import('./security').then((m) => m.Security), {
-  loading: () => <LoadingStatus>Loading security settings…</LoadingStatus>
+  loading: () => <p role='status'>Loading security settings…</p>
 });
 
 const panels = ['Profile', 'Overview', 'Security', 'Devices'] as const;
@@ -111,7 +110,7 @@ export function Account({ application }: { application?: Application }) {
             <Button onClick={signIn}>I saved my codes. Sign in</Button>
           </div>
         ) : redirecting ? (
-          <LoadingStatus>Redirecting to sign in…</LoadingStatus>
+          <p role='status'>Redirecting to sign in…</p>
         ) : me.data ? (
           <Workspace
             guard={guard}
@@ -128,7 +127,7 @@ export function Account({ application }: { application?: Application }) {
             changing={changing}
           />
         ) : me.isPending ? (
-          <LoadingStatus>Loading account…</LoadingStatus>
+          <p role='status'>Loading account…</p>
         ) : null}
         {!suspended && !redirecting && me.isError && (
           <p role='alert'>
@@ -281,7 +280,7 @@ function Workspace({
       <div className={s.heading}>
         <h1>My account</h1>
         <Button variant='outline' disabled={blocked} onClick={logout}>
-          {operation === 'logout' ? <LoadingRing /> : <Icons.logout />} Sign out
+          <Icons.logout /> {operation === 'logout' ? 'Signing out…' : 'Sign out'}
         </Button>
       </div>
       <div className={s.layout}>
@@ -396,7 +395,7 @@ function Workspace({
                     </Button>
                   </p>
                 ) : (
-                  <LoadingStatus>Loading username…</LoadingStatus>
+                  <p role='status'>Loading username…</p>
                 ))}
               <form
                 className={s.profile}
@@ -495,7 +494,7 @@ function Workspace({
                         !changed || conflict || invalidSite || fields.name.trim().length < 2
                       }
                     >
-                      {operation === 'save' && <LoadingRing />} Save changes
+                      Save changes
                     </Button>
                     <Button variant='outline' type='button' disabled={!changed} onClick={reset}>
                       Reset

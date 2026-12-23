@@ -1,5 +1,4 @@
 'use client';
-import { LoadingRing, LoadingStatus } from '@/components/loading-ring';
 import { signInReturn } from '#shared/bookmarks';
 import { fetchResponse, requestMessage } from '@/lib/http';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
@@ -252,7 +251,7 @@ export function AuthForm({
               <BrandMark />
             </div>
             {resetLink === 'checking' ? (
-              <LoadingStatus>Checking your link…</LoadingStatus>
+              <p role='status'>Checking your link…</p>
             ) : (
               <>
                 <h1>Reset link unavailable</h1>
@@ -495,7 +494,6 @@ export function AuthForm({
         className={buttonVariants({ size: 'lg', className: styles.submit })}
         disabled={busy || (verifying && code.length !== 6)}
       >
-        {busy && <LoadingRing />}{' '}
         {busy ? 'Please wait…' : verifying ? 'Verify and create account' : action}
       </button>
       {(login || register) && (

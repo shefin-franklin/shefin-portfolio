@@ -1,4 +1,3 @@
-import { LoadingRing } from '@/components/loading-ring';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -243,7 +242,7 @@ export function Access({
           {invalid && <p role='status'>{invalid}</p>}
           {error && <p role='alert'>{error}</p>}
           <Button disabled={busy || !!invalid || !message} onClick={generate}>
-            {busy ? <LoadingRing /> : <Icons.lock />}
+            <Icons.lock />
             {busy ? 'Creating…' : 'Create secure QR code'}
           </Button>
         </div>

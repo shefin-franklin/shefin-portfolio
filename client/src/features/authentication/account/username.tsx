@@ -1,4 +1,3 @@
-import { LoadingRing } from '@/components/loading-ring';
 import { useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -98,7 +97,7 @@ export function AccountUsername({
           </Button>
         ) : (
           <Button variant='outline' type='submit' disabled={!canSave}>
-            {pending && <LoadingRing />} Save username
+            {pending ? 'Saving…' : 'Save username'}
           </Button>
         )}
       </fieldset>

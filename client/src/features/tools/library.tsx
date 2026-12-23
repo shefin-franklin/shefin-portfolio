@@ -1,4 +1,3 @@
-import { LoadingRing } from '@/components/loading-ring';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -167,11 +166,7 @@ export function useLibrary<T extends { expires: string | null }>(
     query.isError && !searching ? (
       <p role='alert'>{requestMessage(query.error, 'Could not load your ' + noun + '.')}</p>
     ) : (
-      message && (
-        <p role='status'>
-          {(searching || !data) && <LoadingRing />} {message}
-        </p>
-      )
+      message && <p role='status'>{message}</p>
     );
   return {
     controls,

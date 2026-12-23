@@ -1,5 +1,4 @@
 'use client';
-import { LoadingRing, LoadingStatus } from '@/components/loading-ring';
 import { useSelector } from '@tanstack/react-form';
 import { useUsername } from './username';
 import Link from 'next/link';
@@ -130,7 +129,7 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
           <Button onClick={() => void (failed ? refresh() : query.refetch())}>Retry</Button>
         </div>
       )}
-      {!data && !unavailable && <LoadingStatus>Loading your page…</LoadingStatus>}
+      {!data && !unavailable && <p role='status'>Loading your page…</p>}
       {/* Keep local edits mounted during a transient refresh failure. A new account gets a fresh editor. */}
       {data && (
         <div hidden={unavailable}>
@@ -362,13 +361,7 @@ function Editor({
                   </>
                 )}
                 <p role='status' hidden={!save.isPending && !message}>
-                  {save.isPending ? (
-                    <>
-                      <LoadingRing /> {progress[save.variables]}
-                    </>
-                  ) : (
-                    message
-                  )}
+                  {save.isPending ? progress[save.variables] : message}
                 </p>
                 {data.published && !data.blocked && (
                   <>

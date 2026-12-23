@@ -1,4 +1,3 @@
-import { LoadingRing } from '@/components/loading-ring';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -70,7 +69,7 @@ export function Overview({
   if (!report.data)
     return (
       <p role='status' className='py-6'>
-        <LoadingRing /> Loading your tools…
+        Loading your tools…
       </p>
     );
   const paths = report.data.bookmarks ?? [];
