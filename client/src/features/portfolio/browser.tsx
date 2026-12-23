@@ -48,6 +48,14 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
               ? 'Field notes on building, testing and publishing for the web.'
               : 'A closer look at the interfaces and services I build, with links to the code.'}
           </p>
+          {!blog && (
+            <Link
+              className='mt-3 inline-flex items-center gap-2 font-medium underline underline-offset-4'
+              href='/tools'
+            >
+              Explore document and photo tools <Icons.arrowRight size={16} />
+            </Link>
+          )}
         </div>
         {items.length > 0 && (
           <div className='relative w-full sm:w-64'>

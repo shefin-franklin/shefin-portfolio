@@ -13,6 +13,7 @@ export function signInReturn(value: unknown): string {
     '/auth/account',
     '/link-in-bio',
     '/qr',
+    '/tools/certificates',
     '/url-shortener',
     '/blog?saved=1',
     '/projects?saved=1'

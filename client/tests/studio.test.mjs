@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pages } from '../src/features/studio/pages.ts';
+import { parseRoster } from '../src/features/studio/roster.ts';
+import { vcard, blankContact } from '../src/features/studio/contact.ts';
+import { totals, emptyLine } from '../src/features/studio/billing.ts';
+
+test('PDF selections preserve order and reject malformed or unbounded ranges', () => {
+  assert.deepEqual(pages('4, 1-2,2', 4), [3, 0, 1]);
+  assert.deepEqual(pages('', 2), [0, 1]);
+  for (const input of ['0', '3-2', '-2', '1-99999999', '2,', '3.5'])
+    assert.throws(() => pages(input, 4));
+});
+test('CSV reads only names, accepts quoted commas and rejects invalid rows', () => {
+  assert.deepEqual(parseRoster('\uFEFFName,Other\r\n"Adams, Alex",private\r\nJosé,x\r\n'), [
+    'Adams, Alex',
+    'José'
+  ]);
+  for (const input of [
+    'Name',
+    'Name,Name\nX,Y',
+    'name,other\n,private',
+    'name\none,two',
+    'name\n"unfinished',
+    'name\n' + 'a\n'.repeat(51)
+  ])
+    assert.throws(() => parseRoster(input));
+});
+test('contact files escape delimiters and fold UTF-8 text at 75 bytes', () => {
+  const name = 'É'.repeat(50);
+  const file = vcard({ ...blankContact, name, company: 'A,B;C\nD' });
+  assert.ok(file.endsWith('END:VCARD\r\n'));
+  assert.ok(file.includes('ORG:A\\,B\\;C\\nD'));
+  assert.ok(file.replaceAll('\r\n ', '').includes('FN:' + name));
+  for (const line of file.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
+});
+test('GST entries balance down to the paise for both tax treatments', () => {
+  const items = [
+    { ...emptyLine, price: '100.10', quantity: '3' },
+    { ...emptyLine, price: '0.05', rate: '18' }
+  ];
+  const local = totals(items, false),
+    interstate = totals(items, true);
+  assert.equal(local.base, 30035);
+  assert.equal(local.total, 35441);
+  assert.equal(local.total, local.cgst + local.sgst + local.base);
+  assert.equal(interstate.igst, 5406);
+  assert.equal(interstate.total, local.total);
+  assert.equal(interstate.cgst + interstate.sgst, 0);
+  assert.equal(totals([{ ...emptyLine, price: '200', rate: '0.25' }], true).igst, 50);
+  assert.throws(() => totals([{ ...emptyLine, price: '2.345' }], true));
+});

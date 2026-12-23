@@ -45,6 +45,7 @@ const baseConfig: NextConfig = {
       },
       { source: '/qr/links/:path*', headers },
       { source: '/qr/text', headers },
+      { source: '/tools/certificates/verify/:path*', headers },
       { source: '/url-shortener/:slug/:path*', headers },
       { source: '/qr/open/:path*', headers }
     ];

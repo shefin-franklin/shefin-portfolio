@@ -18,6 +18,8 @@ export async function connect() {
     { $set: { handles: ['$handle'] } }
   ]);
   await Promise.all([
+    db.collection('certificates').createIndex({ owner: 1, created: -1 }),
+    db.collection('certificates').createIndex({ 'recipients.id': 1 }, { unique: true }),
     pages.createIndex({ handles: 1 }, { sparse: true, unique: true }),
     ...['portfolio_backups', 'activity', 'visits', 'inbox', 'live_versions', 'qr_codes'].map(
       (name) => db.collection(name).createIndex({ expires: 1 }, { expireAfterSeconds: 0 })

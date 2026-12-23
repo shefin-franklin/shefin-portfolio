@@ -1,0 +1,290 @@
+'use client';
+import { useState } from 'react';
+import type { PDFPage, PDFFont } from 'pdf-lib';
+import { Field, useTask } from './ui';
+import { download, zip } from './files';
+import { pages } from './pages';
+import s from './studio.module.css';
+
+const modes = {
+  Merge: 'Select 2–20 PDFs with up to 300 pages in total. Arrange the files in reading order.',
+  Split: 'Extract the selected pages into one PDF or download separate files in a ZIP.',
+  Rotate: 'Rotate the selected pages clockwise. Other pages stay in place.',
+  Annotate: 'Add a text label to the selected pages. Other pages stay in place.',
+  Compress:
+    'For scanned documents up to 75 pages. Converts every page to a JPEG, removing searchable text, links and forms. Small PDFs can grow.'
+};
+type Mode = keyof typeof modes;
+const size = (bytes: number) => (bytes / 1024).toFixed(1) + ' KB';
+function labelPosition(page: PDFPage, font: PDFFont, text: string, position: string) {
+  const { x, y, width: w, height: h } = page.getCropBox();
+  const angle = ((page.getRotation().angle % 360) + 360) % 360;
+  const sideways = angle === 90 || angle === 270;
+  const width = sideways ? h : w,
+    height = sideways ? w : h;
+  let units;
+  try {
+    units = font.widthOfTextAtSize(text, 1);
+  } catch {
+    throw Error('Use Latin text supported by the PDF Helvetica font.');
+  }
+  const fontSize = Math.min(18, (width * 0.9) / units, height * 0.04);
+  if (fontSize < 6) throw Error('Shorten your label to fit the page.');
+  const a = width * 0.05,
+    b = height * (position === 'Top' ? 0.91 : position === 'Middle' ? 0.5 : 0.055);
+  const [dx, dy] =
+    angle === 90
+      ? [w - b, a]
+      : angle === 180
+        ? [w - a, h - b]
+        : angle === 270
+          ? [b, h - a]
+          : [a, b];
+  return { x: x + dx, y: y + dy, size: fontSize };
+}
+
+export default function Pdf() {
+  const [mode, setMode] = useState<Mode>('Merge');
+  const [mergeFiles, setMergeFiles] = useState<File[]>([]);
+  const [single, setSingle] = useState<File[]>([]);
+  const files = mode === 'Merge' ? mergeFiles : single;
+  const setFiles = mode === 'Merge' ? setMergeFiles : setSingle;
+  const [range, setRange] = useState('');
+  const [separate, setSeparate] = useState(true);
+  const [rotation, setRotation] = useState('90');
+  const [text, setText] = useState('');
+  const [position, setPosition] = useState('Top');
+  const [quality, setQuality] = useState('0.7');
+  const { busy, run, status, clear } = useTask();
+  const total = files.reduce((n, f) => n + f.size, 0);
+  async function processFiles() {
+    if (total > 50 * 1024 * 1024 || files.length > 20)
+      throw Error('Use up to 20 PDFs totalling 50 MB or less.');
+    const { PDFDocument, degrees, StandardFonts, rgb } = await import('pdf-lib');
+    const load = async (file: File) => {
+      const doc = await PDFDocument.load(await file.arrayBuffer()).catch(() => {
+        throw Error('Unable to open ' + file.name + '. Choose a valid, unencrypted PDF.');
+      });
+      if (!doc.getPageCount() || doc.getPageCount() > 300)
+        throw Error('Use PDFs with 1–300 pages.');
+      return doc;
+    };
+    const result = async () => {
+      if (mode === 'Merge') {
+        const out = await PDFDocument.create();
+        for (const file of files) {
+          const source = await load(file);
+          if (out.getPageCount() + source.getPageCount() > 300)
+            throw Error('Merge up to 300 pages.');
+          for (const page of await out.copyPages(source, source.getPageIndices()))
+            out.addPage(page);
+        }
+        return out.save();
+      }
+      if (mode === 'Compress') {
+        const { compress } = await import('./compress');
+        return compress(await files[0].arrayBuffer(), +quality);
+      }
+      const doc = await load(files[0]);
+      const indices = pages(range, doc.getPageCount());
+      if (mode === 'Split') {
+        if (separate) {
+          const parts: Record<string, Uint8Array> = {};
+          let outputSize = 0;
+          for (const i of indices) {
+            const out = await PDFDocument.create();
+            out.addPage((await out.copyPages(doc, [i]))[0]);
+            const file = await out.save();
+            outputSize += file.length;
+            if (outputSize > 100 * 1024 ** 2)
+              throw Error('The ZIP would exceed 100 MB. Select fewer pages per download.');
+            parts['page-' + String(i + 1).padStart(3, '0') + '.pdf'] = file;
+          }
+          await zip('pages.zip', parts);
+          return;
+        }
+        const out = await PDFDocument.create();
+        for (const page of await out.copyPages(doc, indices)) out.addPage(page);
+        return out.save();
+      }
+      if (mode === 'Rotate') {
+        for (const i of indices) {
+          const page = doc.getPage(i);
+          page.setRotation(degrees(page.getRotation().angle + Number(rotation)));
+        }
+      } else {
+        if (!text.trim()) throw Error('Enter a label.');
+        const font = await doc.embedFont(StandardFonts.HelveticaBold);
+        for (const i of indices) {
+          const page = doc.getPage(i);
+          page.drawText(text.trim(), {
+            ...labelPosition(page, font, text.trim(), position),
+            font,
+            rotate: degrees(page.getRotation().angle),
+            color: rgb(0.08, 0.29, 0.7)
+          });
+        }
+      }
+      return doc.save();
+    };
+    const data = await result();
+    if (!data) return 'Downloaded individual pages in pages.zip.';
+    if (mode === 'Compress' && data.length >= total)
+      return 'The original is already smaller. Kept your original file.';
+    download(mode.toLowerCase() + '.pdf', data);
+    return (
+      'Downloaded ' +
+      size(data.length) +
+      (mode === 'Compress' ? ' · saved ' + size(total - data.length) : '')
+    );
+  }
+  return (
+    <form
+      className={s.stack}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(processFiles);
+      }}
+    >
+      <div className={s.actions}>
+        {(Object.keys(modes) as Mode[]).map((key) => (
+          <button
+            type='button'
+            key={key}
+            aria-pressed={key === mode}
+            disabled={busy}
+            onClick={() => {
+              clear();
+              setMode(key);
+            }}
+          >
+            {key}
+          </button>
+        ))}
+      </div>
+      <fieldset className={s.grid} disabled={busy}>
+        <div className={s.panel}>
+          <h2>{mode} PDFs</h2>
+          <p>{modes[mode]}</p>
+          <label>
+            {mode === 'Merge' ? 'Add PDFs' : 'Select PDF'}
+            <input
+              type='file'
+              accept='application/pdf,.pdf'
+              multiple={mode === 'Merge'}
+              onChange={(e) => {
+                const added = Array.from(e.target.files ?? []);
+                clear();
+                if (added.length) {
+                  setRange('');
+                  setFiles(mode === 'Merge' ? [...files, ...added] : added);
+                }
+                e.target.value = '';
+              }}
+            />
+          </label>
+          {mode !== 'Merge' && mode !== 'Compress' && (
+            <Field
+              label='Pages (blank for all)'
+              placeholder='1, 3-5, 9'
+              value={range}
+              maxLength={1200}
+              onValue={setRange}
+            />
+          )}
+          {mode === 'Rotate' && (
+            <label>
+              Angle
+              <select value={rotation} onChange={(e) => setRotation(e.target.value)}>
+                {[90, 180, 270].map((n) => (
+                  <option key={n} value={n}>
+                    {n}°
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {mode === 'Split' && (
+            <label className={s.check}>
+              <input
+                type='checkbox'
+                checked={separate}
+                onChange={(e) => setSeparate(e.target.checked)}
+              />
+              One file per page
+            </label>
+          )}
+          {mode === 'Annotate' && (
+            <>
+              <Field
+                label='Text label'
+                required
+                maxLength={100}
+                value={text}
+                onValue={setText}
+                placeholder='For review'
+              />
+              <label>
+                Position
+                <select value={position} onChange={(e) => setPosition(e.target.value)}>
+                  {['Top', 'Middle', 'Bottom'].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {mode === 'Compress' && (
+            <label>
+              Compression
+              <select value={quality} onChange={(e) => setQuality(e.target.value)}>
+                <option value='0.7'>Balanced</option>
+                <option value='0.45'>Smaller file</option>
+              </select>
+            </label>
+          )}
+        </div>
+        <div className={s.panel}>
+          <h2>Files · {size(total)}</h2>
+          {!files.length && (
+            <div className={s.preview}>
+              <p>Your PDFs will appear here.</p>
+            </div>
+          )}
+          {files.map((f, i) => (
+            <div className={s.row} key={i}>
+              <strong>
+                {i + 1}. {f.name}
+              </strong>
+              <div className={s.actions}>
+                {i > 0 && (
+                  <button
+                    type='button'
+                    onClick={() => {
+                      const next = files.slice();
+                      next.splice(i - 1, 0, ...next.splice(i, 1));
+                      setFiles(next);
+                    }}
+                  >
+                    Move up
+                  </button>
+                )}
+                <button type='button' onClick={() => setFiles(files.filter((_, j) => i !== j))}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+          <button className={s.primary} disabled={files.length < (mode === 'Merge' ? 2 : 1)}>
+            {mode} and download
+          </button>
+          {status}
+          <small>
+            Files stay on this device. Use unsigned, unlocked PDFs up to 50 MB in total. Editing may
+            invalidate digital signatures.
+          </small>
+        </div>
+      </fieldset>
+    </form>
+  );
+}

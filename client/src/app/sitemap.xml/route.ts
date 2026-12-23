@@ -1,3 +1,4 @@
+import { tools } from '@/features/studio/catalog';
 import { gradeProject } from '#shared/grade-project';
 import { bioProject } from '#shared/bio-project';
 import { shortenerProject } from '#shared/shortener-project';
@@ -38,6 +39,9 @@ export function GET() {
             xml(origin + imagePath(path)) +
             '</image:loc></image:image></url>'
         ].join('')
+      ),
+      ...['/tools', ...tools.map((id) => '/tools/' + id)].map(
+        (path) => '<url><loc>' + xml(origin + path) + '</loc></url>'
       ),
       '</urlset>'
     ].join('\n')

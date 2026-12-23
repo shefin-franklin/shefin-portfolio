@@ -32,6 +32,20 @@ Open [localhost:3000](http://localhost:3000). The dev command starts Next.js on 
 
 Local development can show sample content while Express is offline. Check API health before testing sign-in or saving changes. Stop the dev command with Ctrl+C and use `docker compose stop` to keep the database volume.
 
+### Everyday tools
+
+Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The five editors have separate routes and load PDF processing libraries on demand.
+
+| Route | Workflow |
+| --- | --- |
+| `/tools/pdf` | Merge up to 300 pages, split ranges, rotate, add text or compress scans. Compression rasterises the pages. Keep the original for searchable text, links and forms. |
+| `/tools/photo` | Crop or fit an image, choose pixel dimensions and export PNG or size-limited JPEG. Check application requirements before submitting. |
+| `/tools/invoice` | Prepare an invoice with up to eight items. Choose the correct GST treatment and verify rates. Saved clients are local to the current browser profile. |
+| `/tools/card` | Download a business card, a QR image or a vCard. The QR code embeds the contact details directly. |
+| `/tools/certificates` | Preview a UTF-8 CSV with a `name` column. Sign in to issue up to 50 certificates per batch, redownload the ZIP or revoke the batch. |
+
+Certificate Studio requires the API and MongoDB for issuance and verification. Use the public site origin when issuing real certificates. Each PDF links to `/tools/certificates/verify/{id}` on the issuing site. Anyone with an individual link can see that recipient’s name, achievement, date and claimed issuer. The link confirms the stored record only. Revoking a batch or deleting the account removes the verification records. Keep the ZIP and its list of verification links private.
+
 ### GradeScope
 
 Open [GradeScope](http://localhost:3000/gradescope) for the KTU B.Tech planner. Choose a starter layout or enter any department’s courses and credits from the grade card. Layouts are editable examples. Check the letter-to-point scale under **Grade scale & calculation rules** or enter numeric points directly. Enter a reported SGPA with its credits to include a completed semester without listing its courses.

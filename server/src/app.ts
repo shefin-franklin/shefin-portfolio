@@ -1,3 +1,4 @@
+import { certificates } from './routes/certificates.ts';
 import { authentication } from './routes/authentication.ts';
 import { publicRoutes } from './routes/public.ts';
 import { browserRequests } from './middleware/browser-requests.ts';
@@ -48,6 +49,7 @@ app.use(authentication);
 app.use('/api/bio', bioRoutes);
 app.use('/api/short-links', shortLinks);
 app.use('/api/qr', qrRoutes);
+app.use('/api/certificates', certificates);
 app.use(publicRoutes);
 app.use('/api', dashboard);
 app.use((_req, res) => res.status(404).json({ error: 'Endpoint not found.', code: 'NOT_FOUND' }));

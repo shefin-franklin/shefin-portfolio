@@ -1,0 +1,244 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { CertificateBatch } from '#shared/certificates';
+import { fetchResponse, readJson, responseError } from '@/lib/http';
+import QueryProvider from '@/components/layout/query-provider';
+import { useToolMember } from '@/features/tools/member';
+import { Field, useTask } from './ui';
+import { parseRoster } from './roster';
+import { paint, exportBatch } from './certificate-pdf';
+import { download } from './files';
+import s from './studio.module.css';
+
+async function request(path: string, body?: object, signal?: AbortSignal) {
+  const res = await fetchResponse('/api/certificates/' + path, {
+    cache: 'no-store',
+    signal,
+    ...(body && {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+  });
+  if (!res.ok) throw await responseError(res);
+  return res;
+}
+export default function Certificates() {
+  return (
+    <QueryProvider>
+      <Editor />
+    </QueryProvider>
+  );
+}
+function Editor() {
+  const { member, failed, refresh } = useToolMember('mirror');
+  const [issuer, setIssuer] = useState(''),
+    [title, setTitle] = useState(''),
+    [date, setDate] = useState('');
+  const [names, setNames] = useState<string[]>([]),
+    [index, setIndex] = useState(0);
+  const [consent, setConsent] = useState(false);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { busy, status, run } = useTask();
+  const history = useQuery({
+    queryKey: ['certificate-batches', member?.id],
+    enabled: !!member,
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      readJson<CertificateBatch[]>(await request('mine?member=' + member!.id, undefined, signal))
+  });
+  useEffect(() => {
+    paint(ref.current!, { title, issuer, date, name: names[index] });
+  }, [title, issuer, date, names, index]);
+  async function load(file: File) {
+    setNames([]);
+    setIndex(0);
+    setConsent(false);
+    if (file.size > 256 * 1024) throw Error('Choose a CSV smaller than 256 KB.');
+    setNames(parseRoster(await file.text()));
+  }
+  async function issue() {
+    if (!member || !consent || !names.length)
+      throw Error('Sign in and check your roster before issuing.');
+    try {
+      const batch = await readJson<CertificateBatch>(
+        await request('issue', { issuer, title, date, names, member: member.id })
+      );
+      setConsent(false);
+      await exportBatch(batch);
+      return 'Batch issued. Keep the ZIP private and share each PDF with its recipient.';
+    } finally {
+      void history.refetch();
+    }
+  }
+  async function revoke(batch: CertificateBatch) {
+    if (
+      !member ||
+      !window.confirm(
+        'Revoke all ' +
+          batch.recipients.length +
+          ' certificates in this batch? Their verification links will stop working permanently.'
+      )
+    )
+      return;
+    await request('revoke', { batch: batch['_id'], member: member.id });
+    await history.refetch();
+    return 'Batch revoked.';
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(issue);
+      }}
+    >
+      <fieldset className={s.grid} disabled={busy}>
+        <div className={s.panel}>
+          <h2>Certificate details</h2>
+          <Field
+            label='Issuing organisation'
+            value={issuer}
+            onValue={setIssuer}
+            maxLength={90}
+            required
+          />
+          <Field
+            label='Achievement or course'
+            value={title}
+            onValue={setTitle}
+            maxLength={90}
+            required
+          />
+          <Field label='Issue date' type='date' value={date} onValue={setDate} required />
+          <hr />
+          <label>
+            Recipient CSV
+            <input
+              type='file'
+              accept='.csv,text/csv'
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void run(() => load(file));
+              }}
+            />
+          </label>
+          <p>Include a name column and up to 50 recipients. Only names are read from the CSV.</p>
+          <button
+            type='button'
+            onClick={() =>
+              download(
+                'sample.csv',
+                new Blob(['name\r\nAsha Roy\r\nSam Mathew\r\n'], { type: 'text/csv' })
+              )
+            }
+          >
+            Download sample CSV
+          </button>
+          {names.length > 0 && (
+            <label>
+              Preview recipient · {names.length} total
+              <select value={index} onChange={(e) => setIndex(+e.target.value)}>
+                {names.map((name, i) => (
+                  <option key={i} value={i}>
+                    {i + 1}. {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        <div className={s.stack}>
+          <div className={s.panel}>
+            <h2>Preview</h2>
+            <div className={s.preview}>
+              <canvas width={1800} height={1273} ref={ref} aria-label='Draft certificate' />
+            </div>
+            <p>
+              Issuing saves each name and the certificate details on the server. Anyone with a
+              recipient’s unique link or QR code can view their record until you revoke the batch or
+              delete your account.
+            </p>
+            {failed ? (
+              <button type='button' onClick={() => void refresh()}>
+                Retry account check
+              </button>
+            ) : member ? (
+              <>
+                <label className={s.check}>
+                  <input
+                    type='checkbox'
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    required
+                  />
+                  I have permission to issue these certificates and share the listed details.
+                </label>
+                <button className={s.primary} disabled={!names.length || !consent}>
+                  Issue and download ZIP
+                </button>
+              </>
+            ) : member === null ? (
+              <Link href='/auth/sign-in?next=/tools/certificates'>
+                Sign in to issue certificates
+              </Link>
+            ) : (
+              <p>Checking account…</p>
+            )}
+            {status}
+          </div>
+          {member && (
+            <div className={s.panel}>
+              <div className={s.row}>
+                <h2>Issued batches</h2>
+                <button type='button' onClick={() => void history.refetch()}>
+                  Refresh
+                </button>
+              </div>
+              {history.isError ? (
+                <p>Could not load your issued batches. Refresh to try again.</p>
+              ) : history.isPending ? (
+                <p>Loading…</p>
+              ) : !history.data.length ? (
+                <p>No certificates issued yet.</p>
+              ) : (
+                history.data.map((batch) => (
+                  <div key={batch['_id']} className={s.stack}>
+                    <strong>
+                      {batch.title} · {batch.date}
+                    </strong>
+                    <small>
+                      {batch.issuer} · {batch.recipients.length} recipients
+                    </small>
+                    <details>
+                      <summary>Verification links</summary>
+                      {batch.recipients.map((r) => (
+                        <div key={r.id}>
+                          <Link prefetch={false} href={'/tools/certificates/verify/' + r.id}>
+                            {r.name}
+                          </Link>
+                        </div>
+                      ))}
+                    </details>
+                    <div className={s.actions}>
+                      <button type='button' onClick={() => void run(() => exportBatch(batch))}>
+                        Download ZIP
+                      </button>
+                      <button type='button' onClick={() => void run(() => revoke(batch))}>
+                        Revoke batch
+                      </button>
+                    </div>
+                    <hr />
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </fieldset>
+    </form>
+  );
+}

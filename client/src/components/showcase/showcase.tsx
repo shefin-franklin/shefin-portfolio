@@ -111,6 +111,14 @@ export function Showcase({
               >
                 Blog
               </PortfolioLink>
+              <Link
+                className='hidden min-[390px]:inline'
+                href='/tools'
+                aria-current={section === 'tools' ? 'location' : undefined}
+                prefetch={false}
+              >
+                Tools
+              </Link>
               <PortfolioLink href='/#education'>Education</PortfolioLink>
             </nav>
           )}
@@ -148,7 +156,12 @@ export function Showcase({
 function AccountLinks({ section }: { section: string }) {
   const tool = section === 'qr' || section === 'url-shortener' || section === 'link-in-bio';
   const { member, failed, refresh } = useToolMember(tool ? 'mirror' : 'header');
-  const suffix = tool ? '?next=/' + section : '';
+  const path = usePathname();
+  const suffix = tool
+    ? '?next=/' + section
+    : path === '/tools/certificates'
+      ? '?next=/tools/certificates'
+      : '';
   if (failed)
     return (
       <button

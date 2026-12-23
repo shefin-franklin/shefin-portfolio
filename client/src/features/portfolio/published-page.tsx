@@ -102,6 +102,9 @@ function Content({ page, origin }: { page: VisiblePage; origin: string }) {
         <nav>
           <PortfolioLink href='/'>Home</PortfolioLink>
           <PortfolioLink href='/projects'>Projects</PortfolioLink>
+          <Link prefetch={false} href='/tools'>
+            Tools
+          </Link>
           <PortfolioLink href='/blog'>Blog</PortfolioLink>
           <Link prefetch={false} href='/privacy-policy'>
             Privacy Policy

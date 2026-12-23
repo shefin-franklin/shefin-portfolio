@@ -1,0 +1,65 @@
+import { randomUUID } from 'node:crypto';
+import type { RequestHandler } from 'express';
+import { z } from 'zod';
+import { db } from '../lib/mongo.ts';
+import { member } from '../services/tool-session.ts';
+import { batchSize, type CertificateBatch } from '../shared/certificates.ts';
+
+const batches = db.collection<CertificateBatch & { owner: string; created: Date }>('certificates');
+const line = z
+  .string()
+  .trim()
+  .min(1)
+  .max(90)
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u);
+const issue = z.strictObject({
+  member: z.string(),
+  issuer: line,
+  title: line,
+  date: z.iso.date(),
+  names: z.array(line).min(1).max(batchSize)
+});
+const changed = { error: 'Account changed. Reload and try again.' };
+export const verifyCertificate: RequestHandler = async (req, res) => {
+  const id = z.uuid().parse(req.params.token);
+  const batch = await batches.findOne(
+    { 'recipients.id': id },
+    { projection: { 'recipients.$': 1, title: 1, issuer: 1, date: 1 } }
+  );
+  if (!batch) return res.status(404).json({ error: 'No active certificate found.' });
+  const { issuer, title, date, recipients } = batch;
+  res.json({ name: recipients[0].name, issuer, title, date });
+};
+export const listBatches: RequestHandler = async (req, res) => {
+  if (req.query.member !== member(req)) return res.status(409).json(changed);
+  const records = await batches
+    .find({ owner: req.account.owner }, { projection: { owner: 0, created: 0 } })
+    .sort({ created: -1 })
+    .toArray();
+  res.json(records);
+};
+export const issueBatch: RequestHandler = async (req, res) => {
+  const input = issue.parse(req.body);
+  if (input.member !== member(req)) return res.status(409).json(changed);
+  const owner = req.account.owner;
+  if ((await batches.countDocuments({ owner }, { limit: 50 })) >= 50)
+    return res
+      .status(409)
+      .json({ error: 'Revoke an older batch before issuing more than 50 batches.' });
+  const { names, title, date, issuer } = input;
+  const batch = {
+    _id: randomUUID(),
+    title,
+    date,
+    issuer,
+    recipients: names.map((name) => ({ name, id: randomUUID() }))
+  };
+  await batches.insertOne({ ...batch, owner, created: new Date() });
+  res.status(201).json(batch);
+};
+export const revokeBatch: RequestHandler = async (req, res) => {
+  const input = z.strictObject({ member: z.string(), batch: z.uuid() }).parse(req.body);
+  if (input.member !== member(req)) return res.status(409).json(changed);
+  await batches.deleteOne({ _id: input.batch, owner: req.account.owner });
+  res.status(204).end();
+};

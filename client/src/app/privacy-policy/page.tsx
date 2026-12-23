@@ -15,6 +15,19 @@ export default function PrivacyPolicy() {
         the publishing dashboard, link pages, short links, QR codes and application accounts hosted
         here. See <Link href='#account-deletion'>how to delete your account</Link>.
       </p>
+      <h2>Document and photo tools</h2>
+      <p>
+        PDF Studio, PhotoFit, InvoiceCraft and CardForge process files in your browser. If you save
+        client details in InvoiceCraft, they remain in that browser profile until you remove them or
+        clear site data.
+      </p>
+      <p>
+        Certificate Studio reads your CSV in the browser. Issuing a batch saves recipient names,
+        certificate titles, dates, issuer details and verification identifiers in your account.
+        Anyone with an individual verification link can read that certificate’s details. Revoking
+        the batch or deleting your account removes those records. Copies of downloaded files may
+        still exist.
+      </p>
       <h2>Link pages</h2>
       <p>
         The <Link href='/link-in-bio'>link page builder</Link> stores a draft in your account.
