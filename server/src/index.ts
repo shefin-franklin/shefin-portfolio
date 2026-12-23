@@ -1,3 +1,4 @@
+import { cleanArtwork } from './services/artwork.ts';
 import { finishRemovals } from './services/account-removal.ts';
 import { clearGuestLinks } from './models/short-links.ts';
 import {
@@ -32,6 +33,10 @@ const retryRemovals = () =>
   void finishRemovals().catch(() => console.warn('Account cleanup will retry.'));
 retryRemovals();
 setInterval(retryRemovals, 60000).unref();
+const pruneArtwork = () =>
+  void cleanArtwork().catch(() => console.warn('Cloudinary artwork cleanup deferred.'));
+pruneArtwork();
+setInterval(pruneArtwork, 60000).unref();
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
 async function monitor(watch: () => Promise<void>) {

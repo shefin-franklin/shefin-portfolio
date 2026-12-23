@@ -1,3 +1,4 @@
+import { saveArtwork } from '../services/artwork.ts';
 import {
   accountBackground,
   artworkFields,
@@ -77,6 +78,7 @@ export const profile: RequestHandler = async (req, res) => {
       .status(409)
       .json({ error: 'Your profile changed. Reload the latest details before saving.' });
   if ('revision' in data && data.revision !== revision(account)) return stale();
+  if ('revision' in data) await saveArtwork(account.owner, data, [account.personal]);
   const changes =
     'revision' in data
       ? {
@@ -113,5 +115,10 @@ export const profile: RequestHandler = async (req, res) => {
   );
   if (!updated) return stale();
   res.locals.changedOwner = updated.owner;
-  res.json({ name: updated.name, revision: revision(updated) });
+  res.json({
+    name: updated.name,
+    revision: revision(updated),
+    ...(updated.personal?.photo.startsWith('https:') && { photo: updated.personal.photo }),
+    ...(updated.personal?.banner?.startsWith('https:') && { banner: updated.personal.banner })
+  });
 };

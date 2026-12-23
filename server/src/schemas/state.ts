@@ -1,3 +1,4 @@
+import { dashboardPhoto } from '../shared/profile-art.ts';
 import { z } from 'zod';
 const text = z.string();
 const task = z.object({
@@ -52,11 +53,7 @@ export const schemas = {
     name: text.trim().min(2).max(50),
     username: text.regex(/^[a-z0-9_]{3,24}$/),
     email: z.email(),
-    photo: z
-      .string()
-      .max(700000)
-      .regex(/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/)
-      .optional(),
+    photo: dashboardPhoto,
     bio: text.max(160),
     website: z.union([z.literal(''), z.url()])
   }),

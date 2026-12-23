@@ -10,13 +10,21 @@ import s from './artwork.module.css';
 export function Banner({
   banner,
   background = accountBackground,
-  palette
-}: Pick<Artwork, 'banner' | 'background' | 'palette'>) {
+  palette,
+  preload = false
+}: Pick<Artwork, 'banner' | 'background' | 'palette'> & { preload?: boolean }) {
   const id = useId();
   return (
     <div className={s.cover} style={paletteStyle(palette)} aria-hidden data-style={background}>
       {banner ? (
-        <Image src={banner} width={960} height={320} unoptimized alt='' />
+        <Image
+          preload={preload && banner.startsWith('https:')}
+          src={banner}
+          width={960}
+          height={320}
+          unoptimized
+          alt=''
+        />
       ) : background === 'twilight' ? (
         <Twilight id={id} palette={palette} />
       ) : background === 'orbit' ? (

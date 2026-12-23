@@ -70,6 +70,16 @@ You can browse the sample site without email credentials. To register an owner, 
 2. Open [Sign up](http://localhost:3000/auth/sign-up) using a listed owner address. Retrieve the six-digit code from Mailtrap and complete verification within ten minutes.
 3. Open [Edit portfolio](http://localhost:3000/admin). Use [Sign in](http://localhost:3000/auth/sign-in) for an existing account. Only verified Portfolio accounts listed in `ADMIN_EMAILS` receive the Owner role.
 
+### Cloudinary for profile images
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` together in the **API service** environment on Render, then restart the API. Use a separate Cloudinary product environment in root `.env.local` for local development. Keep the secret out of Vercel, client code, logs and Git. The API signs requests locally and needs the actual secret. No unsigned preset is needed.
+
+Account photos, banners, dashboard profile photos and link page artwork use authenticated Cloudinary images. Public IDs follow `portfolio/<hashed owner>/<photo or banner>/<random ID>`. The API validates and re-encodes each upload as WebP. MongoDB stores the signed delivery URL and cleanup metadata. Anyone who receives a signed image URL can view that image while it exists. Publishing a link page shares the selected images. Replacing an account image leaves any saved draft or published copy intact.
+
+With all three settings absent the API keeps the existing inline MongoDB behavior. Incomplete settings or provider failures reject new uploads. Existing inline images migrate when their profile or page is saved with the image included. Republish a link page to update its live copy. The running API checks for unused assets after a five-minute grace period and requests CDN invalidation. Avoid changing Cloudinary environments or removing signing credentials without migrating existing assets.
+
+To verify a deployment, save a new photo and banner, reload the account and check that the image requests succeed on `res.cloudinary.com`. Confirm that replacing one image leaves the other unchanged. PDF editing stays in the browser.
+
 ### Development checks
 
 Run these commands from the repository root. The API tests create disposable databases on `127.0.0.1:27017` and simulate email delivery. Keep local MongoDB running even if development uses a remote database.

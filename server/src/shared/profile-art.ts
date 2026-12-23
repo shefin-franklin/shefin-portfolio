@@ -47,14 +47,24 @@ export function initials(name: string) {
 
 export const photoLimit = 100000;
 export const bannerLimit = 180000;
-// Restrict uploads to locally re-encoded images. Never send a URL to the
-// sharing renderer or embed arbitrary user-supplied SVG in a profile.
+// Only the API can issue these URLs. It also verifies ownership on each save.
+export const hostedArtwork =
+  /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/authenticated\/s--[\w-]{32}--\/v\d+\/portfolio\/[a-f0-9]{64}\/(?:photo|banner)\/[a-f0-9]{64}\.webp$/;
+export const dashboardPhoto = z
+  .union([
+    z
+      .string()
+      .max(700000)
+      .regex(/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/),
+    z.string().regex(hostedArtwork)
+  ])
+  .optional();
 const raster = z
   .string()
   .regex(/^(?:data:image\/(?:webp;base64,UklGR|png;base64,iVBORw0KGgo)[a-zA-Z0-9+/]+=*)?$/);
 export const artworkFields = {
-  photo: raster.max(photoLimit),
-  banner: raster.max(bannerLimit).optional(),
+  photo: raster.max(photoLimit).or(z.string().regex(hostedArtwork)),
+  banner: raster.max(bannerLimit).or(z.string().regex(hostedArtwork)).optional(),
   logo: logoSchema.optional(),
   palette: z.enum(palettes).optional(),
   // Empty explicitly restores automatic matching. Omission preserves older clients' settings.

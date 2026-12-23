@@ -1,3 +1,4 @@
+import { reviewArtwork } from './artwork.ts';
 import { accounts, sessions, type Account } from '../models/account.ts';
 import { db } from '../lib/mongo.ts';
 import { token } from '../utils/crypto.ts';
@@ -15,6 +16,7 @@ const removals = db.collection<Removal>('account_removals');
 
 async function clean({ accountId, owner, portfolio }: Removal) {
   await Promise.all([
+    reviewArtwork(owner),
     // Legacy sessions use the account document ID without an owner field.
     sessions.deleteMany({ email: accountId, $or: [{ owner }, { owner: { $exists: false } }] }),
     db.collection('oauth_flows').deleteMany({ owner }),

@@ -1,3 +1,4 @@
+import { ArtworkUnavailable } from '../services/artwork.ts';
 import { randomUUID } from 'node:crypto';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import {
@@ -25,6 +26,12 @@ function failure(status: number, code: string, error: string) {
 }
 
 function classify(err: unknown) {
+  if (err instanceof ArtworkUnavailable)
+    return failure(
+      503,
+      'ARTWORK_UNAVAILABLE',
+      'Image storage unavailable. Try saving again later.'
+    );
   if (err instanceof z.ZodError)
     return failure(400, 'INVALID_INPUT', 'Check the submitted fields.');
   if (err instanceof MongoServerError && err.code === 11000)

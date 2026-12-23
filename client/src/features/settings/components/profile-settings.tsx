@@ -41,6 +41,7 @@ export function ProfileSettings({ initial }: { initial: typeof defaultProfile })
         toast.error('Unable to save settings');
         return;
       }
+      setPhoto(saved.photo);
       formApi.reset(saved);
       toast.success('Profile updated');
     }

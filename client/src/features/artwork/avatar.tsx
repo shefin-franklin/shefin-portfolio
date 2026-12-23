@@ -1,3 +1,4 @@
+import { preload } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { Artwork } from '#shared/profile-art';
 import { logoStyle } from './colours';
@@ -11,6 +12,8 @@ export function ProfileAvatar({
   person: Artwork & { name: string };
   className?: string;
 }) {
+  // Start fetching before the avatar primitive mounts its image.
+  if (person.photo?.startsWith('https:')) preload(person.photo, { as: 'image' });
   return (
     <Avatar style={logoStyle(person)} className={s.avatar + ' ' + className}>
       {person.photo && <AvatarImage src={person.photo} alt='' />}

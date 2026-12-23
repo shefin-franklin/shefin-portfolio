@@ -8,6 +8,9 @@ const password = randomUUID();
 const origin = 'https://example.org';
 Object.assign(process.env, {
   NODE_ENV: 'test',
+  CLOUDINARY_CLOUD_NAME: '',
+  CLOUDINARY_API_KEY: '',
+  CLOUDINARY_API_SECRET: '',
   ADMIN_EMAILS: email,
   JWT_SECRET: randomUUID(),
   APP_ORIGIN: origin,

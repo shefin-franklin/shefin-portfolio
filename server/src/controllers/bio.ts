@@ -1,3 +1,4 @@
+import { reviewArtwork, saveArtwork } from '../services/artwork.ts';
 import type { Request, RequestHandler } from 'express';
 import { MongoServerError } from 'mongodb';
 import { z } from 'zod';
@@ -126,6 +127,7 @@ export const saveBio: RequestHandler = async (req, res) => {
     }
   } else if (data.action === 'unpublish') {
     if (!current?.live) return res.status(409).json(stale);
+    await reviewArtwork(owner);
   } else {
     const page = data.page;
     const error = validateBio(page, origin);
@@ -135,6 +137,7 @@ export const saveBio: RequestHandler = async (req, res) => {
         error: 'Change your username from Profile or publish this page to update the address.'
       });
     for (const link of page.links) link.url = normalizeDestination(link.url, origin)!;
+    await saveArtwork(owner, page, [current?.draft, current?.live, req.account.personal]);
     patch.draft = page;
     if (data.action === 'publish') {
       patch.live = page;

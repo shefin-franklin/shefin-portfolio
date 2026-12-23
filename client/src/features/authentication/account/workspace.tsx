@@ -288,6 +288,7 @@ function Workspace({
           <div className={s.identity}>
             <div className={s.banner}>
               <Banner
+                preload
                 palette={fields.palette}
                 banner={fields.banner}
                 background={fields.background}

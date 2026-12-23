@@ -1,3 +1,4 @@
+import { dashboardPhoto } from '#shared/profile-art';
 import { apiClient } from '@/lib/api-client';
 import * as z from 'zod';
 
@@ -10,11 +11,7 @@ export const profileSchema = z.object({
     .max(24, 'Username must be at most 24 characters.')
     .regex(/^[a-z0-9_]+$/, 'Use lowercase letters, numbers and underscores only.'),
   email: z.email('Enter a valid email address.'),
-  photo: z
-    .string()
-    .max(700000)
-    .regex(/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+=*$/)
-    .optional(),
+  photo: dashboardPhoto,
   bio: z.string().max(160, 'Bio must be at most 160 characters.'),
   website: z.union([z.literal(''), z.url('Enter a full URL, starting with https://')])
 });

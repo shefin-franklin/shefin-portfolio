@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import { Landscape } from '@/features/bio/landscape';
 import { Twilight } from '@/features/artwork/twilight';
 import { colours, logoStyle } from '@/features/artwork/colours';
+import { artwork } from '@/features/bio/preview-artwork';
 import { accountBackground } from '#shared/profile-art';
 import { Orbit } from '@/features/artwork/orbit';
 import { SymbolArt } from '@/features/artwork/symbol';
@@ -25,22 +26,6 @@ async function loadFonts() {
     { name: 'Outfit', data: medium, weight: 500 as const },
     { name: 'Outfit', data: bold, weight: 700 as const }
   ];
-}
-
-// Only process the published data URLs. Convert browser WebP to PNG for
-// next/og and fall back to a preset if a thumbnail is malformed.
-async function artwork(value: string | undefined, width: number, height: number) {
-  if (!value) return;
-  try {
-    const data = Buffer.from(value.split(',')[1], 'base64');
-    const png = await sharp(data, { limitInputPixels: 1024 * 512 })
-      .resize(width, height, { fit: 'cover' })
-      .png()
-      .toBuffer();
-    return 'url(data:image/png;base64,' + png.toString('base64') + ')';
-  } catch {
-    return;
-  }
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ handle: string }> }) {

@@ -34,11 +34,23 @@ export function BioCard({
   const Heading = preview ? 'h2' : 'h1';
   return (
     <div className={s.card} style={paletteStyle(page.palette)} data-font={page.font}>
-      <Banner palette={page.palette} banner={page.banner} background={page.background} />
+      <Banner
+        preload={!preview}
+        palette={page.palette}
+        banner={page.banner}
+        background={page.background}
+      />
       <div className={s.identity}>
         <div className={s.portrait} style={logoStyle(page)}>
           {page.photo ? (
-            <Image unoptimized src={page.photo} width={88} height={88} alt='' />
+            <Image
+              unoptimized
+              loading={preview ? 'lazy' : 'eager'}
+              src={page.photo}
+              width={88}
+              height={88}
+              alt=''
+            />
           ) : (
             <SymbolArt logo={page.logo} name={page.name} />
           )}

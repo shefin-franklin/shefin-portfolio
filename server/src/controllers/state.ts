@@ -1,3 +1,4 @@
+import { saveArtwork } from '../services/artwork.ts';
 import { signal } from '../services/live.ts';
 import { z } from 'zod';
 import type { Request, RequestHandler } from 'express';
@@ -22,6 +23,11 @@ export const read: RequestHandler = async (req, res) => {
 export const write: RequestHandler = async (req, res) => {
   const key = stateKeys.parse(req.params.key);
   const value = states[key].parse(req.body);
+  if ('username' in value) {
+    const id = stateId(req);
+    const previous = await state.findOne({ _id: id });
+    await saveArtwork(req.account.owner, value, [previous?.value], id);
+  }
   if ('email' in value) value.email = req.account.email;
   await state.updateOne({ _id: stateId(req) }, { $set: { value } }, { upsert: true });
   void signal(key, req.dataOwner);

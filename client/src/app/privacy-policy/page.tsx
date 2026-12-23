@@ -120,17 +120,21 @@ export default function PrivacyPolicy() {
       <p>
         Each application keeps its own accounts. We generate a logo from the first letter or digit
         of your name when you sign up. New link page drafts start with that mark. You can change it
-        before publishing. Uploaded profile photos, banners, bios and websites are private to the
-        account where you save them. Your browser crops and resizes images before upload. You can
-        remove them in My account. You can also copy your logo and banner into a link page draft and
-        publish them. Editing or removing the account originals leaves the published copies
-        unchanged. The service stores your name, email address, a salted password hash, verification
-        status, role and session information. Authorised staff can manage access and send account
-        messages. Mailtrap processes the recipient address and message to deliver invitations, codes
-        and other account emails. We store the browser description for active sessions and retain
-        activity records including account email, action and time for 90 days. Authenticator keys
-        are encrypted and recovery codes are hashed. You can check how many codes remain in
-        Security. Replacing them invalidates the previous set and signs you out on every device.
+        before publishing. Your bio and website stay in your account. Your browser crops and resizes
+        profile images before upload. When enabled, Cloudinary stores and delivers photos and
+        banners. We show account images only to you until you choose to share them. Anyone with a
+        signed image link can view the image while it remains stored. You can remove them in My
+        account. You can also copy your logo and banner into a link page draft and publish them.
+        Editing or removing the account originals leaves the published copies unchanged. We request
+        deletion of unused Cloudinary images after a short delay. Cached copies may remain
+        temporarily. The service stores your name, email address, a salted password hash,
+        verification status, role and session information. Authorised staff can manage access and
+        send account messages. Mailtrap processes the recipient address and message to deliver
+        invitations, codes and other account emails. We store the browser description for active
+        sessions and retain activity records including account email, action and time for 90 days.
+        Authenticator keys are encrypted and recovery codes are hashed. You can check how many codes
+        remain in Security. Replacing them invalidates the previous set and signs you out on every
+        device.
       </p>
       <p>
         We save your newsletter preference only if you opt in. You can unsubscribe by clearing the

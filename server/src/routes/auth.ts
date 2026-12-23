@@ -67,7 +67,7 @@ authRoutes.patch('/bookmarks', trafficLimit(60), requireAccount, updateBookmarks
 authRoutes.post('/overview', trafficLimit(60), requireAccount, workspace);
 authRoutes.get('/me', requireAccount, me);
 authRoutes.post('/password', requireAccount, throttle, auth.changePassword);
-authRoutes.patch('/me', requireAccount, profile);
+authRoutes.patch('/me', requireAccount, trafficLimit(30), profile);
 authRoutes.post(
   '/me/deletion-code',
   requireAccount,

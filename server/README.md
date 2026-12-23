@@ -41,6 +41,8 @@ In the browser Network panel, inspect the status of the POST to `/api/auth/reque
 
 ## Local checks
 
+For optional authenticated Cloudinary uploads, see [Cloudinary for profile images](../README.md#cloudinary-for-profile-images).
+
 Use Node 24 and a local MongoDB on port 27017. Run `npm ci` and `npm test` here. Tests use a disposable database and mock Mailtrap. For a standalone server copy .env.example to .env, set local values and run `npm run build && npm start`. Use NODE_ENV=development and APP_ORIGIN=http://localhost:3000 for local HTTP. The standalone listener binds all interfaces. For loopback-only development use the parent project's dev script.
 
 If writes return 403, check APP_ORIGIN against the browser origin. If recovery returns 503, check Mailtrap configuration. Rate limits are per process. Configure per-client throttling on the frontend proxy before scaling. The free instance has limited memory and concurrent password operations are memory intensive.
