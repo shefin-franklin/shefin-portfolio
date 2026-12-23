@@ -1,3 +1,4 @@
+import { gradeEntry, isGradeProject } from '../shared/grade-project.ts';
 import { commit, collection, load } from './portfolio-store.ts';
 import { fitsPortfolio } from './portfolio-workflow.ts';
 import { bioEntry, isBioProject } from '../shared/bio-project.ts';
@@ -6,11 +7,12 @@ import { qrEntry, isQrProject } from '../shared/qr-project.ts';
 
 // Upgrade only pre-existing portfolios. Never replace an edited entry, publish
 // an existing draft or re-add a project deleted after this migration.
+export const seedGradeProject = () => seedProject('gradeSeeded', gradeEntry, isGradeProject);
 export const seedBioProject = () => seedProject('bioSeeded', bioEntry, isBioProject);
 export const seedQrProject = () => seedProject('qrSeeded', qrEntry, isQrProject);
 export const seedShortener = () => seedProject('shortenerSeeded', shortenerEntry, isShortener);
 async function seedProject(
-  marker: 'bioSeeded' | 'qrSeeded' | 'shortenerSeeded',
+  marker: 'gradeSeeded' | 'bioSeeded' | 'qrSeeded' | 'shortenerSeeded',
   entry: typeof qrEntry,
   matches: typeof isQrProject
 ) {

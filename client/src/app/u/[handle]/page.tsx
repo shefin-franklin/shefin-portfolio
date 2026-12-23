@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { siteOrigin } from '@/lib/site-origin';
 import { MaintenanceState } from '@/components/status-states';
 import { LivePortfolio } from '@/features/portfolio/live-portfolio';
-import { getSite } from '@/features/portfolio/public-site';
+import { getSite, offline } from '@/features/portfolio/public-site';
 import { getBio } from '@/features/bio/public';
 import { previewPath } from '@/features/bio/preview-url';
 import { Reader } from '@/features/bio/reader';
@@ -74,7 +74,7 @@ export default async function Page(props: Props) {
   if (!page && !site.maintenance) notFound();
   return (
     <>
-      <LivePortfolio revision={site.revision} />
+      <LivePortfolio revision={site === offline ? null : site.revision} />
       {page ? (
         <Reader page={page} url={url} />
       ) : (

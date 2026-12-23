@@ -1,3 +1,4 @@
+import { gradeProject } from '#shared/grade-project';
 import { bioProject } from '#shared/bio-project';
 import { shortenerProject } from '#shared/shortener-project';
 import { qrProject } from '#shared/qr-project';
@@ -8,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 /** Match each canonical URL with the image used in its social preview. */
 function imagePath(path: string) {
+  if (path === gradeProject.app) return gradeProject.image;
   if (path === bioProject.app) return bioProject.image;
   if (path === shortenerProject.app) return shortenerProject.image;
   if (path === qrProject.app) return qrProject.image;
@@ -24,6 +26,7 @@ export function GET() {
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
       ...[
         ...pages,
+        { path: gradeProject.app, modified: undefined },
         { path: bioProject.app, modified: undefined },
         { path: shortenerProject.app, modified: undefined },
         { path: qrProject.app, modified: undefined }

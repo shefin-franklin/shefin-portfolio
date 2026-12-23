@@ -1,5 +1,7 @@
+import { gradeProject } from '#shared/grade-project';
 import { bioProject } from '#shared/bio-project';
 import Link from 'next/link';
+import { PortfolioLink } from '@/features/portfolio/portfolio-link';
 import { Icons } from '@/components/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -28,15 +30,17 @@ export function Detail({
   const blog = section === 'blog';
   const generator =
     !blog &&
-    [bioProject, qrProject, shortenerProject].find(
+    [gradeProject, bioProject, qrProject, shortenerProject].find(
       (project) => item.demo?.replace(/\/$/, '') === project.demo
     );
   const toolLabel =
-    generator === bioProject
-      ? 'Open builder'
-      : generator === shortenerProject
-        ? 'Open shortener'
-        : 'Open generator';
+    generator === gradeProject
+      ? 'Open calculator'
+      : generator === bioProject
+        ? 'Open builder'
+        : generator === shortenerProject
+          ? 'Open shortener'
+          : 'Open generator';
   // Reading time and artwork share a single pass through the article.
   const card = summarize(item);
   const { topics, date, minutes } = card;
@@ -46,10 +50,10 @@ export function Detail({
     <div className={cn(s.page, s.detail)}>
       {!preview && (
         <div className={s.detailNav}>
-          <Link href={'/' + section} className={s.back}>
+          <PortfolioLink href={'/' + section} className={s.back}>
             <Icons.chevronLeft size={16} aria-hidden />
             {blog ? 'All posts' : 'All projects'}
-          </Link>
+          </PortfolioLink>
           <DetailBookmark path={'/' + section + '/' + item.slug} title={item.title} />
         </div>
       )}
@@ -61,9 +65,9 @@ export function Detail({
             {preview ? (
               author
             ) : (
-              <Link href='/' rel='author' className='hover:underline'>
+              <PortfolioLink href='/' rel='author' className='hover:underline'>
                 {author}
-              </Link>
+              </PortfolioLink>
             )}
           </span>
           {date && <time dateTime={date}>{postDate(date)}</time>}
@@ -76,13 +80,9 @@ export function Detail({
               preview ? (
                 <span key={t}>{t}</span>
               ) : (
-                <Link
-                  prefetch={false}
-                  key={t}
-                  href={{ pathname: '/' + section, query: { tag: t } }}
-                >
+                <PortfolioLink key={t} href={{ pathname: '/' + section, query: { tag: t } }}>
                   {t}
-                </Link>
+                </PortfolioLink>
               )
             )}
           </div>
@@ -128,7 +128,7 @@ export function Detail({
         )}
       </div>
       {next && (
-        <Link className={s.next} href={'/' + section + '/' + next.slug}>
+        <PortfolioLink className={s.next} href={'/' + section + '/' + next.slug}>
           <div>
             <span className='text-muted-foreground text-sm'>
               {blog ? 'Read next' : 'Next project'}
@@ -136,7 +136,7 @@ export function Detail({
             <h2>{next.title}</h2>
           </div>
           <Icons.arrowRight aria-hidden />
-        </Link>
+        </PortfolioLink>
       )}
     </div>
   );

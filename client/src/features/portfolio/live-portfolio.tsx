@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import type { PublicPage, PublicView } from '#shared/public-page';
 import { retryDeadline } from '@/lib/http';
+import { isEntryPath } from '#shared/bookmarks';
 import { useRouter } from 'next/navigation';
 
 // Check the route before replacing visible content. During a rolling deployment
@@ -42,6 +43,9 @@ export function LivePortfolio({
 }) {
   const router = useRouter();
   useEffect(() => {
+    // Invalid addresses cannot be published. Don't probe them or subscribe
+    // to unrelated updates while the 404 is visible.
+    if (missing && !isEntryPath(window.location.pathname)) return;
     let active = true;
     let observed = revision;
     const scope = view ? '&' + new URLSearchParams({ view, ...(entry && { slug: entry }) }) : '';
@@ -49,7 +53,7 @@ export function LivePortfolio({
     const probe =
       missing && (section === 'blog' || section === 'projects') && slug
         ? '/api/portfolio?' + new URLSearchParams({ view: section, slug })
-        : '/api/portfolio?view=home';
+        : '/api/portfolio?view=home&format=page';
     let current: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
     let retryAt = 0;

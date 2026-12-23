@@ -1,0 +1,472 @@
+.page {
+  width: min(70rem, calc(100% - 2.5rem));
+  margin: auto;
+  padding: clamp(2rem, 5vw, 4rem) 0 6rem;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  --green: #123e36;
+  --lime: #cff796;
+  --tint: color-mix(in srgb, var(--ink) 5%, var(--panel));
+  --soft: color-mix(in srgb, var(--ink) 74%, var(--panel));
+}
+.intro,
+.row,
+.tools,
+.mix,
+.metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.intro {
+  align-items: end;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+.kicker,
+.labels {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 650;
+  color: var(--soft);
+}
+.page h1 {
+  font-size: clamp(2.8rem, 6vw, 4.6rem);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  line-height: 1.12;
+  margin: 0.4rem 0 0.65rem;
+}
+.page h1 span {
+  color: #53a87f;
+}
+.page .box h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.25;
+  font-weight: 620;
+  letter-spacing: -0.032em;
+}
+.page h3 {
+  font-weight: 600;
+  margin: 1.15rem 0 0.5rem;
+}
+.tools {
+  gap: 0.5rem;
+}
+.page button,
+.page input,
+.page select {
+  font: inherit;
+  font-size: 0.88rem;
+  min-height: 2.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--panel);
+  padding: 0.5rem 0.75rem;
+  color: inherit;
+  min-width: 0;
+}
+.page button {
+  font-weight: 550;
+}
+.page button:not(:disabled):hover {
+  background: var(--tint);
+  border-color: var(--soft);
+}
+.page button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.page :is(input, select) {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page :is(input, select):focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.page input[aria-invalid='true'] {
+  border-color: var(--destructive);
+}
+.page input::placeholder {
+  color: var(--soft);
+}
+.page a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(19rem, 1fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+.left,
+.layout aside {
+  display: grid;
+  gap: 1.2rem;
+  min-width: 0;
+}
+.box,
+.score {
+  padding: clamp(1rem, 2.1vw, 1.65rem);
+  border-radius: 1.35rem;
+  min-width: 0;
+}
+.box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.switcher,
+.semesters {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.35rem;
+}
+.switcher {
+  grid-template-columns: 1fr 1fr;
+  background: var(--tint);
+  border-radius: 0.85rem;
+  padding: 0.3rem;
+}
+.switcher button {
+  background: none;
+  border: 0;
+}
+.switcher button[aria-pressed='true'],
+.semesters button[aria-pressed='true'],
+.switcher button[aria-pressed='true']:hover,
+.semesters button[aria-pressed='true']:hover {
+  color: var(--bg);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.semesters {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.semesters button {
+  padding: 0.3rem;
+  min-height: 2.3rem;
+}
+.fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr 1fr;
+}
+.page label {
+  font-size: 0.8rem;
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 550;
+  margin-top: 1rem;
+  min-width: 0;
+}
+.page label :is(select, input) {
+  font-weight: 400;
+}
+.note,
+.page details p,
+.plan p {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--soft);
+  margin-top: 0.8rem;
+}
+.row .note {
+  max-width: 26rem;
+  margin-block: 0.65rem;
+}
+.page .text,
+.page .remove {
+  border: 0;
+  padding: 0.2rem;
+  background: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+}
+.page .text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.page .remove {
+  font-size: 1.25rem;
+  color: var(--soft);
+}
+.courses > div,
+.history > div {
+  display: grid;
+  gap: 0.55rem;
+  align-items: center;
+  margin-top: 0.55rem;
+  grid-template-columns: minmax(0, 1fr) 4.9rem 7.25rem 2rem;
+}
+.courses > div > div {
+  display: grid;
+  gap: 0.4rem;
+}
+.history > div {
+  grid-template-columns: 3rem minmax(6.4rem, 1fr) minmax(4rem, 0.7fr) minmax(4rem, 0.7fr);
+  text-align: center;
+}
+.history .labels {
+  margin-top: 1.4rem;
+}
+.page .add {
+  width: 100%;
+  margin-top: 1rem;
+  border-style: dashed;
+}
+.page summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.score {
+  background: var(--green);
+  color: #f2f8e8;
+}
+.score .kicker,
+.score svg {
+  color: var(--lime);
+}
+.score strong {
+  display: inline-block;
+  font-size: 3.7rem;
+  line-height: 1.25;
+  letter-spacing: -0.06em;
+  font-weight: 550;
+}
+.metrics {
+  border-top: 1px solid #ffffff40;
+  padding-top: 1rem;
+  margin-top: 1.2rem;
+  gap: 0.35rem;
+}
+.metrics b {
+  font-size: 1.23rem;
+  font-weight: 550;
+}
+.metrics span {
+  display: block;
+  color: #cfdfd5;
+  font-size: 0.76rem;
+}
+.score > p {
+  margin-top: 1rem;
+  font-size: 0.84rem;
+}
+.plan {
+  background: var(--tint);
+  padding: 1rem;
+  border-radius: 0.85rem;
+  margin-top: 1rem;
+}
+.plan b {
+  font-size: 1.8rem;
+  line-height: 1.15;
+  font-weight: 600;
+}
+.plan p {
+  margin-top: 0.25rem;
+}
+.mix {
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.mix b {
+  background: var(--lime);
+  color: var(--green);
+  min-width: 2.5rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  padding: 0.2rem;
+}
+.page [role='alert'] {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+@media (max-width: 880px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .layout aside {
+    display: contents;
+  }
+  .score {
+    grid-row: 1;
+  }
+  .score strong {
+    font-size: 2.6rem;
+  }
+  .score svg {
+    height: 64px;
+    width: 64px;
+  }
+  .metrics {
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+  }
+  .intro {
+    margin-bottom: 1rem;
+  }
+}
+@media (max-width: 560px) {
+  .page {
+    width: calc(100% - 1.25rem);
+  }
+  .intro {
+    padding: 0 0.35rem;
+  }
+  .page :is(input, select) {
+    font-size: 1rem;
+    padding: 0.45rem 0.35rem;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .courses > div,
+  .history > div {
+    gap: 0.35rem;
+  }
+  .courses > div {
+    grid-template-columns: minmax(0, 1fr) 3.4rem 6.4rem 1.6rem;
+  }
+  .history > div {
+    grid-template-columns: 2.4rem minmax(0, 1fr) 3.65rem 3.65rem;
+  }
+  .switcher button,
+  .semesters button {
+    font-size: 0.8rem;
+    padding: 0.2rem;
+  }
+  .semesters {
+    gap: 0.2rem;
+  }
+  .labels {
+    font-size: 0.65rem;
+    letter-spacing: 0.02em;
+  }
+  .row {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .box {
+    padding: 0.9rem;
+  }
+  .page .box h2 {
+    margin: 0;
+    font-size: 1.17rem;
+  }
+  .layout {
+    gap: 0.85rem;
+  }
+}
+.empty {
+  margin: 1rem 0;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: var(--tint);
+}
+.empty button {
+  margin-top: 1rem;
+  color: var(--green);
+  background: var(--lime);
+}
+.page .empty button:hover {
+  background: #b3e779;
+}
+.page .row .text {
+  white-space: normal;
+}
+@media (max-width: 480px) {
+  .courses > div:not(.labels) {
+    grid-template-columns: minmax(6.9rem, 1fr) minmax(6.5rem, 1.25fr) 1.75rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.7rem;
+  }
+  .courses > div > input:first-child {
+    grid-column: 1/-1;
+  }
+  .courses .labels {
+    display: none;
+  }
+  .page .courses input:nth-child(2) {
+    background: var(--tint);
+  }
+  .page .courses > div > input:first-child {
+    font-weight: 600;
+  }
+}
+.page .creditInput {
+  margin: 0;
+  position: relative;
+}
+.creditInput span {
+  display: none;
+}
+@media (max-width: 480px) {
+  .creditInput span {
+    display: block;
+    position: absolute;
+    right: 0.5rem;
+    align-self: center;
+    font-size: 0.75rem;
+    pointer-events: none;
+    color: var(--soft);
+  }
+  .page .creditInput input {
+    padding-right: 3.3rem;
+  }
+}
+.report {
+  display: none;
+}
+@media print {
+  :global(header):has(~ .page),
+  .page .intro,
+  .page .layout {
+    display: none;
+  }
+  .page {
+    background: white;
+    color: black;
+    width: 100%;
+    padding: 0;
+  }
+  .report {
+    display: block;
+    color: black;
+    font-size: 11pt;
+  }
+  .page .report h2 {
+    margin: 0;
+    animation: none;
+  }
+  .page .report p {
+    margin: 0.5rem 0;
+    color: black;
+    overflow-wrap: anywhere;
+  }
+  .report table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.4rem 0;
+    text-align: left;
+  }
+  .report th,
+  .report td {
+    border-bottom: 1px solid #bbb;
+    padding: 6pt;
+    overflow-wrap: anywhere;
+  }
+  .report tr {
+    break-inside: avoid;
+  }
+}

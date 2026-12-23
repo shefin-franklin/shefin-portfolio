@@ -7,6 +7,7 @@ import { useToolMember } from '@/features/tools/member';
 import { brandPath } from '@/features/artwork/letters';
 import styles from './showcase.module.css';
 import Link from 'next/link';
+import { PortfolioLink } from '@/features/portfolio/portfolio-link';
 import { usePathname } from 'next/navigation';
 import { ThemePicker, useShowcaseTheme } from './showcase-theme';
 import { type ReactNode } from 'react';
@@ -22,12 +23,12 @@ export function BrandMark() {
 }
 export function Brand({ name, iconClassName }: { name: string; iconClassName?: string }) {
   return (
-    <Link className={styles.brand} href='/' aria-label={name + ' home'}>
+    <PortfolioLink className={styles.brand} href='/' aria-label={name + ' home'}>
       <b aria-hidden='true' className={iconClassName}>
         <BrandMark />
       </b>
       <span>{name}</span>
-    </Link>
+    </PortfolioLink>
   );
 }
 export function Art() {
@@ -77,23 +78,24 @@ export function Showcase({
       <header>
         <div className={styles.wrap}>
           {auth ? (
-            <Link
+            <PortfolioLink
               onClickCapture={onBack}
               className={buttonVariants({ variant: 'ghost', className: styles.back })}
               href='/'
             >
               ← Back to home
-            </Link>
+            </PortfolioLink>
           ) : (
             <Brand name={name} iconClassName={iconClassName} />
           )}
           {!auth && (
             <nav>
-              <Link href='/#about'>About</Link>
-              <Link
+              <PortfolioLink href='/#about'>About</PortfolioLink>
+              <PortfolioLink
                 href='/projects'
                 aria-current={
                   section === 'projects' ||
+                  section === 'gradescope' ||
                   section === 'qr' ||
                   section === 'url-shortener' ||
                   section === 'link-in-bio'
@@ -102,11 +104,14 @@ export function Showcase({
                 }
               >
                 Projects
-              </Link>
-              <Link href='/blog' aria-current={section === 'blog' ? 'location' : undefined}>
+              </PortfolioLink>
+              <PortfolioLink
+                href='/blog'
+                aria-current={section === 'blog' ? 'location' : undefined}
+              >
                 Blog
-              </Link>
-              <Link href='/#education'>Education</Link>
+              </PortfolioLink>
+              <PortfolioLink href='/#education'>Education</PortfolioLink>
             </nav>
           )}
           {!auth && (
@@ -121,9 +126,12 @@ export function Showcase({
                   <Icons.github size={16} /> <span className={styles.githubLabel}>GitHub</span>
                 </a>
               )}
-              <Link className={buttonVariants({ className: styles.solid })} href='/#contact'>
+              <PortfolioLink
+                className={buttonVariants({ className: styles.solid })}
+                href='/#contact'
+              >
                 Get in touch <Icons.arrowRight size={17} />
-              </Link>
+              </PortfolioLink>
               <QueryProvider>
                 <AccountLinks section={section} />
               </QueryProvider>

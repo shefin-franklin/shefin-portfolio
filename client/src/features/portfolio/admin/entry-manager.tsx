@@ -9,6 +9,7 @@ import PageContainer from '@/components/layout/page-container';
 import { cn } from '@/lib/utils';
 import { isScheduled, type Entry, type Section } from '../entries';
 import type { WorkingCopy } from '#shared/workflow';
+import { isGradeProject, gradeProject } from '#shared/grade-project';
 import { isShortener, shortenerProject } from '#shared/shortener-project';
 import { bioProject, isBioProject } from '#shared/bio-project';
 import { isQrProject, qrProject } from '#shared/qr-project';
@@ -59,6 +60,7 @@ export function EntryManager({
         !items.some(
           (item) =>
             item.slug === sample.slug ||
+            (section === 'projects' && sample.slug === gradeProject.slug && isGradeProject(item)) ||
             (section === 'projects' &&
               sample.slug === shortenerProject.slug &&
               isShortener(item)) ||

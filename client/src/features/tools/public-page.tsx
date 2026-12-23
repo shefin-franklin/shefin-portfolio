@@ -1,3 +1,4 @@
+import { isGradeProject, gradeProject } from '#shared/grade-project';
 import { bioProject, isBioProject } from '#shared/bio-project';
 import type { Metadata } from 'next';
 import { Showcase } from '@/components/showcase/showcase';
@@ -7,10 +8,22 @@ import { LivePortfolio } from '@/features/portfolio/live-portfolio';
 import { MaintenanceState } from '@/components/status-states';
 import { qrProject, isQrProject } from '#shared/qr-project';
 import { shortenerProject, isShortener } from '#shared/shortener-project';
-type Tool = 'bio' | 'qr' | 'shortener';
-const configs = { bio: bioProject, qr: qrProject, shortener: shortenerProject };
+type Tool = 'gradescope' | 'bio' | 'qr' | 'shortener';
+const configs = {
+  gradescope: gradeProject,
+  bio: bioProject,
+  qr: qrProject,
+  shortener: shortenerProject
+};
 
 function describe(origin: string, name: string, tool: Tool) {
+  if (tool === 'gradescope')
+    return {
+      url: origin + gradeProject.app,
+      title: 'GradeScope – KTU B.Tech SGPA & CGPA Calculator | ' + name,
+      description: gradeProject.summary,
+      image: origin + gradeProject.image
+    };
   if (tool === 'bio')
     return {
       url: origin + bioProject.app,
@@ -46,6 +59,7 @@ export async function toolMetadata(tool: Tool): Promise<Metadata> {
     }
   ];
   return {
+    metadataBase: new URL(origin),
     title: { absolute: title },
     description,
     alternates: { canonical: url },
@@ -73,7 +87,13 @@ export async function ToolPage({
   const config = configs[tool];
   const appUrl = origin + config.app;
   const project = site.projects.find(
-    tool === 'bio' ? isBioProject : tool === 'qr' ? isQrProject : isShortener
+    tool === 'gradescope'
+      ? isGradeProject
+      : tool === 'bio'
+        ? isBioProject
+        : tool === 'qr'
+          ? isQrProject
+          : isShortener
   );
   const projectHref = project ? '/projects/' + project.slug : undefined;
   const author = {
@@ -88,7 +108,13 @@ export async function ToolPage({
     ...(project ? [[project.title, origin + projectHref]] : [])
   ];
   breadcrumbs.push([
-    tool === 'bio' ? 'Builder' : tool === 'qr' ? 'Generator' : 'Shortener',
+    tool === 'gradescope'
+      ? gradeProject.title
+      : tool === 'bio'
+        ? 'Builder'
+        : tool === 'qr'
+          ? 'Generator'
+          : 'Shortener',
     appUrl
   ]);
   const data = {
@@ -119,26 +145,28 @@ export async function ToolPage({
         screenshot: image,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         featureList:
-          tool === 'bio'
-            ? ['Live preview', 'Scheduled links', 'QR downloads', 'Page views and clicks']
-            : tool === 'shortener'
-              ? [
-                  'Custom slugs',
-                  'Link previews',
-                  'Click limits and expiry',
-                  'Destination editing',
-                  'QR downloads',
-                  'Aggregate click counts'
-                ]
-              : [
-                  'Custom QR codes with logos',
-                  'PNG and SVG downloads',
-                  'Live scan checks',
-                  'Password protection for all QR types',
-                  'Multi-link lists with HTTPS destinations',
-                  'Scan limits, expiration dates and revocation',
-                  'Personal QR library with pause, resume and open counts'
-                ]
+          tool === 'gradescope'
+            ? ['SGPA', 'CGPA', 'Target grade planning', 'Semester history']
+            : tool === 'bio'
+              ? ['Live preview', 'Scheduled links', 'QR downloads', 'Page views and clicks']
+              : tool === 'shortener'
+                ? [
+                    'Custom slugs',
+                    'Link previews',
+                    'Click limits and expiry',
+                    'Destination editing',
+                    'QR downloads',
+                    'Aggregate click counts'
+                  ]
+                : [
+                    'Custom QR codes with logos',
+                    'PNG and SVG downloads',
+                    'Live scan checks',
+                    'Password protection for all QR types',
+                    'Multi-link lists with HTTPS destinations',
+                    'Scan limits, expiration dates and revocation',
+                    'Personal QR library with pause, resume and open counts'
+                  ]
       },
       {
         '@type': 'BreadcrumbList',
@@ -154,7 +182,7 @@ export async function ToolPage({
   };
   return (
     <>
-      {site !== offline && <LivePortfolio revision={site.revision} />}
+      <LivePortfolio revision={site === offline ? null : site.revision} />
       {site.maintenance ? (
         <main className='grid min-h-dvh place-items-center'>
           <MaintenanceState />

@@ -13,11 +13,13 @@ export function filterEntries(
 ) {
   const topics = [...new Set(items.flatMap((item) => item.topics))];
   const activeTag = topics.includes(tag) ? tag : '';
-  const words = q.toLowerCase().trim().split(/\s+/);
+  const query = q.trim().toLowerCase();
+  const words = query ? query.split(/\s+/) : [];
   const savedOnly = saved === '1';
   const savedItems = items.filter((item) => paths.has('/' + section + '/' + item.slug));
   const results = (savedOnly ? savedItems : items).filter((item) => {
     if (activeTag && !item.topics.includes(activeTag)) return false;
+    if (!words.length) return true;
     const text = [item.title, item.summary, ...item.topics].join(' ').toLowerCase();
     return words.every((word) => text.includes(word));
   });

@@ -1,3 +1,4 @@
+import { gradeProject } from '#shared/grade-project';
 import { bioProject } from '#shared/bio-project';
 import { shortenerProject } from '#shared/shortener-project';
 import { qrProject } from '#shared/qr-project';
@@ -45,6 +46,7 @@ export function renderLlms(
     '',
     `- [About ${plain(name)}](${origin}/)`,
     `- [All projects](${origin}/projects)`,
+    `- [GradeScope](${origin}${gradeProject.app}) — ${gradeProject.summary}`,
     `- [Link in bio builder](${origin}${bioProject.app}) — ${bioProject.summary}`,
     `- [URL shortener](${origin}${shortenerProject.app}) — ${shortenerProject.summary}`,
     `- [QR code generator](${origin}${qrProject.app}) — ${qrProject.summary}`,

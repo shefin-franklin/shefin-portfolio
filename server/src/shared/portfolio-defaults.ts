@@ -1,3 +1,4 @@
+import { gradeEntry } from './grade-project.ts';
 import { bioEntry } from './bio-project.ts';
 import { shortenerEntry } from './shortener-project.ts';
 import { qrEntry } from './qr-project.ts';
@@ -20,6 +21,7 @@ export const initial: Portfolio = {
   projects: [
     { ...shortenerEntry },
     { ...qrEntry },
+    { ...gradeEntry },
     { ...bioEntry },
     {
       title: 'My portfolio and publishing dashboard',

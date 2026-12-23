@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { PortfolioLink } from '@/features/portfolio/portfolio-link';
 import QueryProvider from '@/components/layout/query-provider';
 import { Showcase, Brand } from '@/components/showcase/showcase';
 import styles from '@/components/showcase/showcase.module.css';
@@ -9,16 +10,10 @@ import type { PublicPage, PublicView, VisiblePage } from '#shared/public-page';
 import christmas from './christmas/overlay.module.css';
 import { ChristmasOverlay } from './christmas/overlay';
 import { LivePortfolio } from './live-portfolio';
-import dynamic from 'next/dynamic';
+import { Home, Browse, Detail } from './views';
 import { Visit } from './visitor';
 import { StructuredData } from './seo/structured-data';
 import { pageHead } from '#shared/page-head';
-
-// Keep the home contact form, list filters and detail actions in separate
-// client bundles. Each active view still renders to HTML on the server.
-const Home = dynamic(() => import('./home').then((module) => module.Home));
-const Browse = dynamic(() => import('./browser').then((module) => module.Browse));
-const Detail = dynamic(() => import('./detail').then((module) => module.Detail));
 
 type Props = { initial: PublicPage; origin: string; view: PublicView; slug?: string };
 
@@ -105,9 +100,9 @@ function Content({ page, origin }: { page: VisiblePage; origin: string }) {
           </p>
         )}
         <nav>
-          <Link href='/'>Home</Link>
-          <Link href='/projects'>Projects</Link>
-          <Link href='/blog'>Blog</Link>
+          <PortfolioLink href='/'>Home</PortfolioLink>
+          <PortfolioLink href='/projects'>Projects</PortfolioLink>
+          <PortfolioLink href='/blog'>Blog</PortfolioLink>
           <Link prefetch={false} href='/privacy-policy'>
             Privacy Policy
           </Link>

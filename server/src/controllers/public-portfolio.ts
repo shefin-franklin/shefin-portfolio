@@ -1,3 +1,5 @@
+import { isGradeProject } from '../shared/grade-project.ts';
+import { publicPage } from '../shared/public-page.ts';
 import { isBioProject } from '../shared/bio-project.ts';
 import { isShortener } from '../shared/shortener-project.ts';
 import { isQrProject } from '../shared/qr-project.ts';
@@ -15,7 +17,7 @@ import {
 export const publishedPortfolio: RequestHandler = async (req, res) => {
   const { view, slug } = req.query;
   const { site, modified } = await readPublicResponse(
-    view === 'qr' || view === 'shortener' || view === 'bio'
+    view === 'gradescope' || view === 'qr' || view === 'shortener' || view === 'bio'
       ? 'projects'
       : view === 'blog' || view === 'projects'
         ? view
@@ -30,9 +32,15 @@ export const publishedPortfolio: RequestHandler = async (req, res) => {
   // full endpoint for existing clients.
   if (view === 'discovery') return res.json(discovery(site, modified));
   // Each tool needs the published project link, never the article bodies.
-  if (view === 'qr' || view === 'shortener' || view === 'bio') {
+  if (view === 'gradescope' || view === 'qr' || view === 'shortener' || view === 'bio') {
     const project = site.projects.find(
-      view === 'bio' ? isBioProject : view === 'qr' ? isQrProject : isShortener
+      view === 'gradescope'
+        ? isGradeProject
+        : view === 'bio'
+          ? isBioProject
+          : view === 'qr'
+            ? isQrProject
+            : isShortener
     );
     return res.json({ ...site, projects: project ? [{ ...project, content: '' }] : [] });
   }
@@ -56,6 +64,10 @@ export const publishedPortfolio: RequestHandler = async (req, res) => {
     if (!slug || entry) {
       const stamp = modified?.[pagePath(view, entry)];
       if (stamp) res.set('X-Page-Modified', stamp);
+      // Listings only need cards. Use the live-update projection so HTML and
+      // subsequent edits agree without transferring every article to Next.
+      if (req.query.format === 'page' && slug === undefined)
+        return res.json(publicPage(site, view, undefined, stamp));
     }
   }
   res.json(site);

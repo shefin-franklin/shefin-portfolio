@@ -13,6 +13,7 @@ Object.assign(process.env, {
   APP_ORIGIN: origin,
   MONGODB_URI: 'mongodb://127.0.0.1:27017/tools_' + randomUUID().replaceAll('-', '')
 });
+const { publicPage } = await import('../dist/shared/public-page.js');
 const { app } = await import('../dist/app.js');
 const { accounts, db, client, connect } = await import('../dist/config/database.js');
 const { credentials } = await import('../dist/utils/crypto.js');
@@ -490,6 +491,14 @@ test('site tools and access controls', async (t) => {
     const all = await request('portfolio');
     const home = await request('portfolio?view=home');
     assert.equal(home.revision, all.revision);
+    for (const view of ['home', 'blog', 'projects']) {
+      const page = await request('portfolio?view=' + view + '&format=page');
+      const expected = publicPage(all, view, undefined, page.modified);
+      assert.deepEqual(page, JSON.parse(JSON.stringify(expected)));
+      for (const card of page.items ?? [...page.projects, ...page.blog]) {
+        assert.ok(!('content' in card));
+      }
+    }
     for (const view of ['blog', 'projects']) {
       const other = view === 'blog' ? 'projects' : 'blog';
       const list = await request('portfolio?view=' + view);
@@ -531,6 +540,11 @@ test('site tools and access controls', async (t) => {
       assert.deepEqual((await request('portfolio?view=blog&slug=' + hidden.slug)).blog, []);
     }
     assert.deepEqual((await request('portfolio?view=home')).blog, rest.slice(0, 3));
+    const cards = await request('portfolio?view=blog&format=page');
+    assert.deepEqual(
+      cards.items.map((item) => item.slug),
+      rest.map((item) => item.slug)
+    );
     const { revision } = await tools('schedule');
     await tools('schedule', 'POST', {
       revision,
@@ -546,6 +560,10 @@ test('site tools and access controls', async (t) => {
     const paused = await request('portfolio?view=blog&slug=' + next.slug, 'GET', undefined, 503);
     assert.equal(paused.blog, undefined);
     assert.equal(paused.maintenance, true);
+    assert.deepEqual(
+      await request('portfolio?view=home&format=page', 'GET', undefined, 503),
+      paused
+    );
     assert.equal((await request('admin/portfolio')).maintenance, true);
     assert.deepEqual((await tools('schedule')).entries, []);
     await tick();

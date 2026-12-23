@@ -1,5 +1,4 @@
 import { Contact } from './contact';
-import Link from 'next/link';
 import {
   IconArrowRight,
   IconArrowUpRight,
@@ -14,7 +13,7 @@ import type { VisiblePage } from '#shared/public-page';
 import { Art } from '@/components/showcase/showcase';
 import styles from '@/components/showcase/showcase.module.css';
 import { Cover } from './cover';
-import { EntryLink } from './entry-link';
+import { PortfolioLink } from './portfolio-link';
 import { Icons } from '@/components/icons';
 import { postDate, type Section } from './entries';
 
@@ -36,12 +35,15 @@ export function Home({ page }: { page: HomePage }) {
         <h1>{site.name}</h1>
         <p>{site.bio}</p>
         <div className={styles.actions}>
-          <Link href='#projects' className={buttonVariants({ size: 'lg' })}>
+          <PortfolioLink href='#projects' className={buttonVariants({ size: 'lg' })}>
             View projects <IconArrowRight />
-          </Link>
-          <Link href='/blog' className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          </PortfolioLink>
+          <PortfolioLink
+            href='/blog'
+            className={buttonVariants({ variant: 'outline', size: 'lg' })}
+          >
             <IconNotes /> Read blog
-          </Link>
+          </PortfolioLink>
         </div>
       </div>
       <div className={styles.wrap}>
@@ -86,9 +88,9 @@ function Entries({ page, section }: { page: HomePage; section: Section }) {
     <div className={styles.entries}>
       <div className={styles.sectionTitle}>
         <h2>{section === 'projects' ? 'Selected projects' : 'Latest writing'}</h2>
-        <Link href={'/' + section}>
+        <PortfolioLink href={'/' + section}>
           All {section === 'projects' ? 'projects' : 'posts'} <Icons.arrowRight size={17} />
-        </Link>
+        </PortfolioLink>
       </div>
       {items.length === 0 && (
         <p>{section === 'projects' ? 'No projects published yet.' : 'No posts published yet.'}</p>
@@ -97,7 +99,7 @@ function Entries({ page, section }: { page: HomePage; section: Section }) {
         {items.map((item) => {
           const { topics, minutes } = item;
           return (
-            <EntryLink
+            <PortfolioLink
               className={styles.entry}
               href={'/' + section + '/' + item.slug}
               key={item.slug}
@@ -135,7 +137,7 @@ function Entries({ page, section }: { page: HomePage; section: Section }) {
                 )}
               </div>
               {!projects && <Icons.arrowRight size={20} />}
-            </EntryLink>
+            </PortfolioLink>
           );
         })}
       </div>

@@ -27,10 +27,16 @@ Open [localhost:3000](http://localhost:3000). The dev command starts Next.js on 
 | Local check | Expected result |
 | --- | --- |
 | [API health](http://127.0.0.1:4000/health) | HTTP 200 with `{"status":"ok"}` when MongoDB responds |
-| [Published portfolio](http://localhost:3000/api/portfolio) | A new database shows ten sample posts and twelve projects |
+| [Published portfolio](http://localhost:3000/api/portfolio) | A new database shows ten sample posts and fourteen projects |
 | [Sitemap](http://localhost:3000/sitemap.xml) | The homepage, both listings and each public entry |
 
 Local development can show sample content while Express is offline. Check API health before testing sign-in or saving changes. Stop the dev command with Ctrl+C and use `docker compose stop` to keep the database volume.
+
+### GradeScope
+
+Open [GradeScope](http://localhost:3000/gradescope) for the KTU B.Tech planner. Choose a starter layout or enter any department’s courses and credits from the grade card. Layouts are editable examples. Check the letter-to-point scale under **Grade scale & calculation rules** or enter numeric points directly. Enter a reported SGPA with its credits to include a completed semester without listing its courses.
+
+Pending grades count only toward planning. Failed grades contribute zero points with their credits included. Exclude non-GPA courses and replace a cleared backlog in its original row. For a cumulative goal, enter future credits in addition to any pending courses already on the sheet. Estimates use unrounded weighted totals. Data stays in browser storage, so clear the sheet after using a shared device.
 
 ### Create the first owner
 

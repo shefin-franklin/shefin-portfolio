@@ -1,20 +1,22 @@
 'use client';
+import { memo } from 'react';
 import Link from 'next/link';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useQueryOption } from '@/hooks/use-query-option';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { BookmarkButton, BookmarkError, useBookmarks } from './bookmarks';
 import { filterEntries, sortOptions } from './filter-entries';
 import { Cover } from './cover';
-import { EntryLink } from './entry-link';
+import { PortfolioLink } from './portfolio-link';
 import { postDate, type Summary, type Section } from './entries';
 import s from './collection.module.css';
 
+const CardCover = memo(Cover);
 const filters = {
+  saved: parseAsString.withDefault(''),
   q: parseAsString.withDefault(''),
   tag: parseAsString.withDefault(''),
   sort: parseAsStringLiteral(sortOptions).withDefault('default')
@@ -23,8 +25,6 @@ const filters = {
 /** Keep search and filter choices in the URL as fresh cards arrive. */
 export function Browse({ section, items }: { section: Section; items: Summary[] }) {
   const [options, setFilters] = useQueryStates(filters);
-  // Apply the saved view immediately, even if typing has queued a search URL update.
-  const [saved, setSaved] = useQueryOption('saved');
   const { q, sort } = options;
   const bookmarks = useBookmarks();
   const blog = section === 'blog';
@@ -33,7 +33,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
     section,
     items,
     bookmarks.paths,
-    { ...options, saved: saved ?? '' }
+    options
   );
   const hasDates = items.some((item) => item.date);
   const order =
@@ -111,7 +111,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
               size='sm'
               variant={savedOnly ? 'default' : 'outline'}
               aria-pressed={savedOnly}
-              onClick={() => setSaved(savedOnly ? null : '1', true)}
+              onClick={() => void setFilters({ saved: savedOnly ? null : '1' })}
             >
               <Icons.bookmark aria-hidden /> Saved{savedCount > 0 && ' (' + savedCount + ')'}
             </Button>
@@ -171,7 +171,6 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
             <Button
               variant='outline'
               onClick={() => {
-                setSaved(null, true);
                 void setFilters(null);
               }}
             >
@@ -183,13 +182,13 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
         <ul className={blog ? s.posts : s.grid}>
           {results.map((item) => (
             <li key={item.slug} className='relative'>
-              <EntryLink className={s.entry} href={'/' + section + '/' + item.slug}>
+              <PortfolioLink className={s.entry} href={'/' + section + '/' + item.slug}>
                 {blog ? (
                   <div className={s.postCover}>
-                    <Cover item={item} section={section} thumbnail />
+                    <CardCover item={item} section={section} thumbnail />
                   </div>
                 ) : (
-                  <Cover item={item} section={section} />
+                  <CardCover item={item} section={section} />
                 )}
                 <div className={s.body}>
                   {blog && (
@@ -215,7 +214,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
                   {!blog && 'Explore project'}
                   <Icons.arrowRight size={18} aria-hidden />
                 </span>
-              </EntryLink>
+              </PortfolioLink>
               <div className={s.bookmark}>
                 <BookmarkButton
                   compact

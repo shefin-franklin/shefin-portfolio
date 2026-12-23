@@ -208,8 +208,14 @@ test('accounts, private records, preferences and session revocation', async (t) 
   await request(edit, 'PUT', {}, visitor.cookie, 403);
   await request(edit, 'PUT', {}, '', 401);
   const site = (await request(edit, 'GET', undefined, alice.cookie)).body;
+  const calculator = (await request('portfolio?view=gradescope')).body;
+  assert.deepEqual(
+    calculator.projects.map(({ slug, demo, content }) => ({ slug, demo, content })),
+    [{ slug: 'gradescope', demo: 'https://www.shefin.dev/gradescope', content: '' }]
+  );
+  assert.deepEqual(calculator.blog, []);
   for (const entries of [site.projects, site.blog]) {
-    assert.equal(entries.length, entries === site.projects ? 13 : 10);
+    assert.equal(entries.length, entries === site.projects ? 14 : 10);
     assert.equal(new Set(entries.map((entry) => entry.slug)).size, entries.length);
     assert.ok(
       entries.every(

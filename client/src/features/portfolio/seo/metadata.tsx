@@ -2,19 +2,20 @@ import type { Metadata } from 'next';
 import { siteOrigin } from '@/lib/site-origin';
 import { labels, pageHead, pagePath } from '#shared/page-head';
 import { entryTopics, type Section } from '../entries';
-import { offline, resolvePage } from '../public-site';
+import { resolvePage } from '../public-site';
 import { pagePreviews } from './previews';
 
 /** Generate canonical URLs and social previews from the same public data as the page. */
 export async function details(section?: Section, slug?: string): Promise<Metadata> {
-  const { site, item } = await resolvePage(section, slug);
-  if (site === offline)
+  const page = await resolvePage(section, slug);
+  if (!page)
     return {
       title: section ? labels[section] : 'Portfolio',
       robots: { index: true, follow: true, nosnippet: true }
     };
-  if (site.maintenance)
+  if (page.kind === 'maintenance')
     return { title: 'Under maintenance', robots: { index: true, follow: true, nosnippet: true } };
+  const { profile: site, item } = page;
   const { title, description } = pageHead(site, section, item);
   const origin = await siteOrigin();
   const path = pagePath(section ?? 'home', slug);
@@ -71,7 +72,7 @@ export async function details(section?: Section, slug?: string): Promise<Metadat
             authors: [origin],
             tags: topics,
             publishedTime: item.date,
-            modifiedTime: site.pageModified
+            modifiedTime: page.modified
           }
         : { type: 'website' as const })
     },

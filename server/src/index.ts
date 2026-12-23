@@ -1,6 +1,11 @@
 import { finishRemovals } from './services/account-removal.ts';
 import { clearGuestLinks } from './models/short-links.ts';
-import { seedBioProject, seedQrProject, seedShortener } from './services/seed-projects.ts';
+import {
+  seedGradeProject,
+  seedBioProject,
+  seedQrProject,
+  seedShortener
+} from './services/seed-projects.ts';
 import { app } from './app.ts';
 import { connect, client } from './config/database.ts';
 import { watchVersions } from './services/live.ts';
@@ -15,6 +20,9 @@ await seedShortener().catch(() =>
 );
 await seedBioProject().catch(() =>
   console.warn('Link page project seed deferred. Check stored portfolio data.')
+);
+await seedGradeProject().catch(() =>
+  console.warn('GradeScope project seed deferred. Check stored portfolio data.')
 );
 const cleanup = () =>
   void clearGuestLinks().catch(() => console.warn('Guest link cleanup deferred.'));
