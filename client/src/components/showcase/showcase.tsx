@@ -4,7 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
 import QueryProvider from '@/components/layout/query-provider';
 import { useToolMember } from '@/features/tools/member';
-import { SymbolArt } from '@/features/artwork/symbol';
+import { brandPath } from '@/features/artwork/letters';
 import styles from './showcase.module.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -13,7 +13,12 @@ import { type ReactNode } from 'react';
 
 import type { Portfolio } from '#shared/portfolio-schema';
 export function BrandMark() {
-  return <SymbolArt logo='brand' name='' size={24} />;
+  // The fixed site mark doesn't need account artwork or its validation schemas.
+  return (
+    <svg width={24} height={24} viewBox='0 0 24 24' fill='currentColor' aria-hidden>
+      <path d={brandPath} fillRule='evenodd' />
+    </svg>
+  );
 }
 export function Brand({ name, iconClassName }: { name: string; iconClassName?: string }) {
   return (

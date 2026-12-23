@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 import * as z from 'zod';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';

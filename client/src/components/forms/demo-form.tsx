@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useSelector } from '@tanstack/react-form';
 import * as z from 'zod';
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FieldGroup } from '@/components/ui/field';

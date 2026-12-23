@@ -1,3 +1,5 @@
+export const brandPath = 'M22 2H8L2 8v2l4 4h10l-4 4H6l-4 4h14l6-6v-2l-4-4H8l4-4h6Z';
+
 // The portfolio S is drawn on a 24-unit grid. The other marks use its
 // four-unit strokes, diagonal terminals and cut corners at every display size.
 export const letters: Readonly<Record<string, string>> = {
@@ -19,7 +21,7 @@ export const letters: Readonly<Record<string, string>> = {
   P: 'M3 22V2H18L22 6V11L17 16H8V22ZM8 6V12H15L17 10V6Z',
   Q: 'M2 8L8 2H18L22 6V15L19 18L23 22H17L16 21L15 22H6L2 18ZM7 9V18H13L10 15L13 12L16 15L17 14V6H10Z',
   R: 'M3 22V2H18L22 6V10L17 15H16L23 22H16L9 15H8V22ZM8 6V11H15L17 9V6Z',
-  S: 'M22 2H8L2 8v2l4 4h10l-4 4H6l-4 4h14l6-6v-2l-4-4H8l4-4h6Z',
+  S: brandPath,
   T: 'M5 2H23L19 6H14V18L9 23V6H1Z',
   U: 'M2 2H7V18H14L17 15V6L22 1V16L16 22H6L2 18Z',
   V: 'M1 2H6L12 16L18 2H23L14 22H10Z',

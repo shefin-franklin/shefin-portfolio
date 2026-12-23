@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 
 // ---------------------------------------------------------------------------
 // Types

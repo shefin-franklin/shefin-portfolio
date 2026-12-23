@@ -11,11 +11,21 @@ import { Reader } from '@/features/bio/reader';
 type Props = { params: Promise<{ handle: string }> };
 async function load({ params }: Props) {
   const { handle } = await params;
+  // Start both public reads together. A failed or slow profile request must
+  // never mask the maintenance screen or leak a redirect during maintenance.
+  const profile = getBio(handle).then(
+    (page) => ({ page }),
+    (error: unknown) => ({ error })
+  );
   const [origin, site] = await Promise.all([siteOrigin(), getSite('bio')]);
-  const page = site.maintenance ? null : await getBio(handle);
+  const url = origin + '/u/' + handle;
+  if (site.maintenance) return { page: null, site, origin, url };
+  const result = await profile;
+  if ('error' in result) throw result.error;
+  const { page } = result;
   // A temporary redirect allows the owner to switch back without a cached loop.
   if (page && page.handle !== handle) redirect('/u/' + page.handle);
-  return { page, site, origin, url: origin + '/u/' + handle };
+  return { page, site, origin, url };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

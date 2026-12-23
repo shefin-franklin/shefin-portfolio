@@ -1,7 +1,7 @@
 'use client';
 import { assignableRoles } from '#shared/workflow';
 import { z } from 'zod';
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { LoadingButton } from '@/components/ui/loading-button';

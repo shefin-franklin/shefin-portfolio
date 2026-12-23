@@ -484,18 +484,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .showcase .hero h1,
-  .showcase .hero p,
-  .showcase .hero .actions {
-    animation: arrive 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-  .showcase .hero p {
-    animation-delay: 100ms;
-  }
-  .showcase .hero .actions {
-    animation-delay: 190ms;
-  }
-
+  /* Keep the primary content visible at first paint. Only the decorations move. */
   .showcase .orbit i {
     --phase: -1.3s;
     animation:

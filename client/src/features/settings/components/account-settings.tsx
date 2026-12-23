@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { AuthForm } from '@/features/authentication/auth-form';
 import { toast } from 'sonner';
 import { FieldGroup } from '@/components/ui/field';
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 import {
   DATE_FORMATS,
   LANGUAGES,

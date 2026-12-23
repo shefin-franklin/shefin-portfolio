@@ -2,7 +2,7 @@
 
 import { toast } from 'sonner';
 import { FieldGroup, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field';
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 import {
   NOTIFY_ABOUT,
   defaultNotifications,

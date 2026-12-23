@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { localTime } from '@/features/site-tools/shared';
 import { useEffect, useState } from 'react';
 import { useSelector } from '@tanstack/react-form';
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 import { Icons } from '@/components/icons';
 import PageContainer from '@/components/layout/page-container';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';

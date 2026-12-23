@@ -1,6 +1,6 @@
 'use client';
 
-import { useAppForm } from '@/lib/form';
+import { useAppForm } from '@/lib/form-advanced';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';

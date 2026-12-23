@@ -1,143 +1,51 @@
 'use client';
-import { fetchResponse, readJson, requestMessage, RequestError } from '@/lib/http';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogHeader
-} from '@/components/ui/dialog';
 import { Icons } from '@/components/icons';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { responseError } from '@/lib/api-client';
+import { LoadingRing } from '@/components/loading-ring';
 
-const emptyDraft = { name: '', email: '', message: '' };
-/** Local drafts survive live profile updates. Send only an explicit form submission. */
+const loadDialog = () => import('./contact-dialog');
+function warmDialog() {
+  // A speculative fetch may fail offline. The explicit click handles retries.
+  void loadDialog().catch(() => {});
+}
+
 export function Contact() {
-  const [message, setMessage] = useState('');
-  const submitting = useRef(false);
-  const [pending, setPending] = useState(false);
-  // Keep unfinished text when the dialog is dismissed, only for this page visit.
-  const [draft, setDraft] = useState(emptyDraft);
-  // Reuse disabled state and error clearing for all three inputs.
-  function field(name: keyof typeof emptyDraft) {
-    return {
-      name,
-      value: draft[name],
-      disabled: pending,
-      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setDraft({ ...draft, [name]: event.target.value });
-        setMessage('');
-      }
-    };
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [Dialog, setDialog] = useState<typeof import('./contact-dialog').ContactDialog>();
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function show() {
+    setFailed(false);
+    setOpen(true);
+    if (Dialog) return;
+    try {
+      const { ContactDialog } = await loadDialog();
+      setDialog(() => ContactDialog);
+    } catch {
+      setOpen(false);
+      setFailed(true);
+    }
   }
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (open) setMessage('');
-      }}
-    >
-      <DialogTrigger render={<Button variant='outline' size='sm' className='mt-2 w-fit' />}>
-        <Icons.send /> Send a message
-      </DialogTrigger>
-      <DialogContent className='max-h-[90dvh] overflow-y-auto p-5 sm:max-w-lg sm:p-6'>
-        <DialogHeader>
-          <DialogTitle className='text-xl'>Send a message</DialogTitle>
-          <DialogDescription>
-            Keep private account details out of your message. Enquiries are stored for up to 180
-            days.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className='grid gap-4 sm:grid-cols-2'
-          data-sentry-block
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (submitting.current) return;
-            if (!draft.name.trim() || draft.message.trim().length < 5) {
-              setMessage('Enter your name and a message of at least five characters.');
-              return;
-            }
-            submitting.current = true;
-            setPending(true);
-            setMessage('');
-            try {
-              const response = await fetchResponse('/api/contact', {
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'omit',
-                method: 'POST',
-                body: JSON.stringify(draft)
-              });
-              if (!response.ok)
-                throw await responseError(
-                  response,
-                  'Unable to send your message. Please try again.'
-                );
-              const result = await readJson<{ ok?: boolean }>(response);
-              if (result?.ok !== true)
-                throw new RequestError(
-                  'Delivery could not be confirmed. Your message is still here.'
-                );
-              setDraft(emptyDraft);
-              setMessage('Thanks, your message was received.');
-            } catch (error) {
-              setMessage(requestMessage(error, 'Unable to send your message. Please try again.'));
-            } finally {
-              submitting.current = false;
-              setPending(false);
-            }
-          }}
-        >
-          <label className='grid min-w-0 gap-1.5 font-medium' htmlFor='contact-name'>
-            Name
-            <Input
-              id='contact-name'
-              {...field('name')}
-              autoComplete='name'
-              maxLength={80}
-              required
-            />
-          </label>
-          <label className='grid min-w-0 gap-1.5 font-medium' htmlFor='contact-email'>
-            Email
-            <Input
-              id='contact-email'
-              {...field('email')}
-              type='email'
-              maxLength={254}
-              autoComplete='email'
-              required
-            />
-          </label>
-          <label
-            className='grid min-w-0 gap-1.5 font-medium sm:col-span-2'
-            htmlFor='contact-message'
-          >
-            Message
-            <Textarea
-              className='min-h-32 resize-y'
-              id='contact-message'
-              {...field('message')}
-              minLength={5}
-              maxLength={3000}
-              required
-            />
-          </label>
-          <div className='flex flex-wrap items-center justify-end gap-3 sm:col-span-2'>
-            <span className='text-muted-foreground flex-1 text-sm empty:hidden' role='status'>
-              {message}
-            </span>
-            <Button type='submit' disabled={pending}>
-              <Icons.send />
-              {pending ? 'Sending…' : 'Send message'}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button
+        ref={trigger}
+        variant='outline'
+        size='sm'
+        className='mt-2 w-fit'
+        aria-haspopup='dialog'
+        aria-expanded={open && !!Dialog}
+        aria-busy={open && !Dialog}
+        onFocus={warmDialog}
+        onPointerEnter={warmDialog}
+        onClick={show}
+      >
+        {open && !Dialog ? <LoadingRing /> : <Icons.send />} Send a message
+      </Button>
+      {failed && <p role='alert'>Could not load the contact form. Please try again.</p>}
+      {/* Keep the editor mounted once opened so closing it preserves the draft. */}
+      {Dialog && <Dialog open={open} onOpenChange={setOpen} trigger={trigger} />}
+    </>
   );
 }

@@ -14,6 +14,7 @@ import type { VisiblePage } from '#shared/public-page';
 import { Art } from '@/components/showcase/showcase';
 import styles from '@/components/showcase/showcase.module.css';
 import { Cover } from './cover';
+import { EntryLink } from './entry-link';
 import { Icons } from '@/components/icons';
 import { postDate, type Section } from './entries';
 
@@ -96,8 +97,7 @@ function Entries({ page, section }: { page: HomePage; section: Section }) {
         {items.map((item) => {
           const { topics, minutes } = item;
           return (
-            <Link
-              prefetch={false}
+            <EntryLink
               className={styles.entry}
               href={'/' + section + '/' + item.slug}
               key={item.slug}
@@ -135,7 +135,7 @@ function Entries({ page, section }: { page: HomePage; section: Section }) {
                 )}
               </div>
               {!projects && <Icons.arrowRight size={20} />}
-            </Link>
+            </EntryLink>
           );
         })}
       </div>

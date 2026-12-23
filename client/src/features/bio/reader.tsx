@@ -4,14 +4,17 @@ import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { useAppForm } from '@/lib/form';
-import { fetchResponse, responseError, requestMessage } from '@/lib/http';
+import dynamic from 'next/dynamic';
+import { LoadingStatus } from '@/components/loading-ring';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
-import { reasons, type PublishedBio } from '#shared/bio';
+import type { PublishedBio } from '#shared/bio';
 import { BioCard } from './card';
 import { Sharing } from './sharing';
 import s from './bio.module.css';
+
+const Report = dynamic(() => import('./report'), {
+  loading: () => <LoadingStatus>Loading report form…</LoadingStatus>
+});
 
 function count(page: PublishedBio, link?: string) {
   if (
@@ -61,58 +64,5 @@ export function Reader({ page, url }: { page: PublishedBio; url: string }) {
       </footer>
       {open && <Report key={url} page={page} />}
     </main>
-  );
-}
-
-function Report({ page }: { page: PublishedBio }) {
-  const [feedback, setFeedback] = useState('');
-  const [sent, setSent] = useState(false);
-  const form = useAppForm({
-    defaultValues: { reason: String(reasons[0]) },
-    onSubmit: async ({ value }) => {
-      try {
-        const res = await fetchResponse('/api/bio/page/' + page.handle + '/report', {
-          method: 'POST',
-          credentials: 'omit',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...value, revision: page.revision })
-        });
-        if (!res.ok) throw await responseError(res);
-        setSent(true);
-        setFeedback('Thank you. Your report was sent for review.');
-      } catch (error) {
-        setFeedback(requestMessage(error, 'Unable to send the report.'));
-      }
-    }
-  });
-  return (
-    <form
-      className={s.stack}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
-      {!sent && (
-        <>
-          <form.AppField name='reason'>
-            {(field) => (
-              <field.SelectField
-                label='Reason for reporting'
-                options={reasons.map((value) => ({ value, label: value }))}
-              />
-            )}
-          </form.AppField>
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(busy) => (
-              <Button type='submit' disabled={busy}>
-                Send report
-              </Button>
-            )}
-          </form.Subscribe>
-        </>
-      )}
-      <p role='status'>{feedback}</p>
-    </form>
   );
 }

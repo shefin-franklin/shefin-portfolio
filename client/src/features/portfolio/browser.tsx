@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { BookmarkButton, BookmarkError, useBookmarks } from './bookmarks';
 import { filterEntries, sortOptions } from './filter-entries';
 import { Cover } from './cover';
+import { EntryLink } from './entry-link';
 import { postDate, type Summary, type Section } from './entries';
 import s from './collection.module.css';
 
@@ -183,7 +184,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
         <ul className={blog ? s.posts : s.grid}>
           {results.map((item) => (
             <li key={item.slug} className='relative'>
-              <Link prefetch={false} className={s.entry} href={'/' + section + '/' + item.slug}>
+              <EntryLink className={s.entry} href={'/' + section + '/' + item.slug}>
                 {blog ? (
                   <div className={s.postCover}>
                     <Cover item={item} section={section} thumbnail />
@@ -215,7 +216,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
                   {!blog && 'Explore project'}
                   <Icons.arrowRight size={18} aria-hidden />
                 </span>
-              </Link>
+              </EntryLink>
               <div className={s.bookmark}>
                 <BookmarkButton
                   compact
