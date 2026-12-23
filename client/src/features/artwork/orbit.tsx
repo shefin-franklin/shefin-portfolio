@@ -68,7 +68,7 @@ export function Orbit({
           [235, 90],
           [217, 21]
         ].map(([x, y]) => (
-          <circle key={x} cx={x} cy={y} r='1.3' />
+          <circle key={x + '-' + y} cx={x} cy={y} r='1.3' />
         ))}
       </g>
       <circle cx='118' cy='82' r='11' fill={sky} />

@@ -235,6 +235,7 @@ test('site tools and access controls', async (t) => {
       { email: 'owner@example.org' },
       { website: 'javascript:alert(1)' },
       { photo: 'https://example.org/a.png' },
+      { photo: 'data:image/png;base64,iVBORw0KGgoAAA' },
       { banner: 'https://example.org/a.png' },
       { banner: 'data:image/svg+xml;base64,SGVsbG8=' },
       { banner: 'data:image/webp;base64,UklGR' + 'A'.repeat(180000) },
@@ -253,7 +254,7 @@ test('site tools and access controls', async (t) => {
       logoColor: '#aabbcc',
       background: 'gradient',
       banner:
-        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4z8AAAAMBAQCc479ZAAAAAElFTkSuQmCC'
     };
     await request('auth/me', 'PATCH', { ...patch, ...art, photo: art.banner }, 200, editor);
     const member = await request('auth/tool-session', 'GET', undefined, 200, editor);

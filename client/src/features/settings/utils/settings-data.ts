@@ -26,9 +26,6 @@ export const defaultProfile: ProfileSettings = {
   website: 'https://example.com'
 };
 
-// Usernames the demo treats as taken, to show an async field validator
-export const TAKEN_USERNAMES = ['admin', 'root', 'support'];
-
 export const accountSchema = z.object({
   language: z.string().min(1, 'Select a language.'),
   timezone: z.string().min(1, 'Select a timezone.'),

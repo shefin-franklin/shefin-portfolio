@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { useState } from 'react';
 import { Icons } from '@/components/icons';
 import { normalizeDestination } from '#shared/short-links';
 import type { BioPage, PublishedBio } from '#shared/bio';
@@ -31,6 +32,7 @@ export function BioCard({
   preview?: boolean;
   click?: (id: string) => void;
 }) {
+  const [failedPhoto, setFailedPhoto] = useState<string>();
   const Heading = preview ? 'h2' : 'h1';
   return (
     <div className={s.card} style={paletteStyle(page.palette)} data-font={page.font}>
@@ -42,11 +44,12 @@ export function BioCard({
       />
       <div className={s.identity}>
         <div className={s.portrait} style={logoStyle(page)}>
-          {page.photo ? (
+          {page.photo && page.photo !== failedPhoto ? (
             <Image
               unoptimized
               loading={preview ? 'lazy' : 'eager'}
               src={page.photo}
+              onError={() => setFailedPhoto(page.photo)}
               width={88}
               height={88}
               alt=''

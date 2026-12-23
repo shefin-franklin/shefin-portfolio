@@ -33,12 +33,17 @@ const retryRemovals = () =>
   void finishRemovals().catch(() => console.warn('Account cleanup will retry.'));
 retryRemovals();
 setInterval(retryRemovals, 60000).unref();
-const pruneArtwork = () =>
-  void cleanArtwork().catch(() => console.warn('Cloudinary artwork cleanup deferred.'));
-pruneArtwork();
-setInterval(pruneArtwork, 60000).unref();
+async function pruneArtwork() {
+  try {
+    await cleanArtwork();
+  } catch {
+    console.warn('Cloudinary artwork cleanup deferred.');
+  }
+  if (!shutdown.signal.aborted) setTimeout(pruneArtwork, 60000).unref();
+}
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
+void pruneArtwork();
 async function monitor(watch: () => Promise<void>) {
   while (!shutdown.signal.aborted) {
     try {

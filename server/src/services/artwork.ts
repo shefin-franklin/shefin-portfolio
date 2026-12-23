@@ -23,7 +23,8 @@ function credentials() {
     api_secret,
     type: 'authenticated',
     resource_type: 'image',
-    timeout: 15000,
+    // Leave time for the database write before the browser’s 12-second deadline.
+    timeout: 8000,
     signature_algorithm: 'sha256'
   } as const;
 }
@@ -46,21 +47,37 @@ function invalidImage(): never {
   throw new z.ZodError([{ code: 'custom', path: [], message: 'Invalid artwork' }]);
 }
 
-async function upload(owner: string, part: 'photo' | 'banner', value: string, stateId?: string) {
-  const config = credentials();
-  if (!config) return value;
+type Part = 'photo' | 'banner';
+
+async function prepare(part: Part, value: string) {
   // Decode and re-encode on the server too. Clients can bypass the browser cropper.
   const bytes = Buffer.from(value.slice(value.indexOf(',') + 1), 'base64');
   const image = sharp(bytes, { limitInputPixels: 1024 * 512 });
   const meta = await image.metadata().catch(invalidImage);
-  if (!['png', 'webp'].includes(meta.format) || (meta.pages ?? 1) > 1) invalidImage();
+  if (
+    !['png', 'webp'].includes(meta.format) ||
+    !value.startsWith('data:image/' + meta.format + ';') ||
+    (meta.pages ?? 1) > 1
+  )
+    invalidImage();
   const [width, height] = part === 'photo' ? [240, 240] : [960, 320];
-  const webp = await image
-    .resize(width, height, { fit: 'inside', withoutEnlargement: true })
-    // Spend a little more encoding time once to reduce bytes on every view.
-    .webp({ quality: 82, effort: 5 })
-    .toBuffer()
-    .catch(invalidImage);
+  return (
+    image
+      .resize(width, height, { fit: 'inside', withoutEnlargement: true })
+      // Spend a little more encoding time once to reduce bytes on every view.
+      .webp({ quality: 82, effort: 5 })
+      .toBuffer()
+      .catch(invalidImage)
+  );
+}
+
+async function upload(
+  config: NonNullable<ReturnType<typeof credentials>>,
+  owner: string,
+  part: Part,
+  webp: Buffer,
+  stateId?: string
+) {
   const id = 'portfolio/' + digest(owner) + '/' + part + '/' + token();
   // Register before the remote call so a timeout, stale save or crash cannot orphan an upload.
   await assets.insertOne({ _id: id, owner, stateId, cloud: config.cloud_name, checkAt: later() });
@@ -108,12 +125,30 @@ export async function saveArtwork(
     )
       invalidImage();
   }
-  if (previous.some((old) => parts.some((part) => old?.[part]?.startsWith('https:'))))
+  // Decode the entire selection before starting any uploads. One malformed
+  // image must not leave its valid sibling in the cloud.
+  const changed = parts.filter((part) => images[part]?.startsWith('data:'));
+  const config = changed.length ? credentials() : undefined;
+  // In local storage mode, an unchanged legacy image needs no re-encoding.
+  const toPrepare = config
+    ? changed
+    : changed.filter((part) => !previous.some((old) => old?.[part] === images[part]));
+  const prepared = await Promise.all(
+    toPrepare.map(async (part) => ({
+      part,
+      webp: await prepare(part, images[part]!)
+    }))
+  );
+  if (
+    previous.some((old) =>
+      parts.some((part) => old?.[part]?.startsWith('https:') && old[part] !== images[part])
+    )
+  )
     await reviewArtwork(owner);
+  if (!config) return;
   await Promise.all(
-    parts.map(async (part) => {
-      const value = images[part];
-      if (value?.startsWith('data:')) images[part] = await upload(owner, part, value, stateId);
+    prepared.map(async ({ part, webp }) => {
+      images[part] = await upload(config, owner, part, webp, stateId);
     })
   );
 }
@@ -143,10 +178,14 @@ export async function cleanArtwork() {
     }
     // Claim once across replicas. On provider failure the lease becomes a retry.
     if (!(await assets.updateOne(key, { $set: { checkAt: later() } })).matchedCount) continue;
-    const { result } = await cloudinary.uploader.destroy(asset['_id'], {
-      ...config,
-      invalidate: true
-    });
-    if (result === 'ok' || result === 'not found') await assets.deleteOne({ _id: asset['_id'] });
+    const response = await cloudinary.uploader
+      .destroy(asset['_id'], {
+        ...config,
+        invalidate: true
+      })
+      .catch(() => null);
+    if (response?.result === 'ok' || response?.result === 'not found')
+      await assets.deleteOne({ _id: asset['_id'] });
+    else console.warn('Cloudinary deletion deferred.');
   }
 }

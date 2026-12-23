@@ -80,7 +80,12 @@ test('Cloudinary artwork lifecycle across private profiles, the dashboard and li
     uploads.push(opts.public_id);
     return { public_id: opts.public_id, format: 'webp', version: 123 };
   });
+  let failDeletion = false;
   t.mock.method(cloudinary.uploader, 'destroy', async (id, opts) => {
+    if (failDeletion) {
+      failDeletion = false;
+      throw Error('Temporary storage outage');
+    }
     assert.equal(opts.type, 'authenticated');
     assert.ok(opts.invalidate);
     removed.push(id);
@@ -99,6 +104,12 @@ test('Cloudinary artwork lifecycle across private profiles, the dashboard and li
     revision: (await request('auth/me')).revision
   };
   await request('auth/me', { ...profile, photo: 'data:image/png;base64,iVBORw0KGgoAAA' }, 400);
+  await request(
+    'auth/me',
+    { ...profile, photo: image, banner: 'data:image/png;base64,iVBORw0KGgoAAA' },
+    400
+  );
+  assert.equal(await db.collection('artwork_assets').countDocuments(), 0);
   assert.equal(uploads.length, 0);
   const saved = await request('auth/me', { ...profile, photo: image, banner: image });
   assert.match(saved.photo, hostedArtwork);
@@ -159,6 +170,9 @@ test('Cloudinary artwork lifecycle across private profiles, the dashboard and li
   await collect();
   assert.ok(!removed.some((id) => dashboard.photo.includes(id)));
   await removeAccount(await accounts.findOne({ _id: email }));
+  failDeletion = true;
+  await collect();
+  assert.equal(await db.collection('artwork_assets').countDocuments(), 1);
   await collect();
   assert.ok(uploads.every((id) => removed.includes(id)));
   assert.equal(await db.collection('artwork_assets').countDocuments(), 0);

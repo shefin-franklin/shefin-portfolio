@@ -38,7 +38,7 @@ Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects pag
 
 | Route | Workflow |
 | --- | --- |
-| `/tools/pdf` | Merge up to 300 pages, split ranges, rotate, add text or compress scans. Compression rasterises the pages. Keep the original for searchable text, links and forms. |
+| `/tools/pdf` | Preview original pages locally, reorder and merge up to 300 pages, split ranges, rotate or add text. Compression handles up to 75 pages and can be cancelled. It rasterises the pages. Keep the original for searchable text, links and forms. |
 | `/tools/photo` | Crop or fit an image, choose pixel dimensions and export PNG or size-limited JPEG. Check application requirements before submitting. |
 | `/tools/invoice` | Prepare an invoice with up to eight items. Choose the correct GST treatment and verify rates. Saved clients are local to the current browser profile. |
 | `/tools/card` | Download a business card, a QR image or a vCard. The QR code embeds the contact details directly. |

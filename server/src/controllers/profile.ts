@@ -118,7 +118,7 @@ export const profile: RequestHandler = async (req, res) => {
   res.json({
     name: updated.name,
     revision: revision(updated),
-    ...(updated.personal?.photo.startsWith('https:') && { photo: updated.personal.photo }),
+    ...(updated.personal?.photo?.startsWith('https:') && { photo: updated.personal.photo }),
     ...(updated.personal?.banner?.startsWith('https:') && { banner: updated.personal.banner })
   });
 };

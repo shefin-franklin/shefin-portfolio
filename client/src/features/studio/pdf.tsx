@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PDFPage, PDFFont } from 'pdf-lib';
 import { Field, useTask } from './ui';
 import { download, zip } from './files';
-import { pages } from './pages';
+import { pages, selectionError } from './pages';
+import { PdfPreview } from './pdf-preview';
 import s from './studio.module.css';
 
 const modes = {
@@ -49,6 +50,8 @@ export default function Pdf() {
   const [single, setSingle] = useState<File[]>([]);
   const files = mode === 'Merge' ? mergeFiles : single;
   const setFiles = mode === 'Merge' ? setMergeFiles : setSingle;
+  const [preview, setPreview] = useState<number | null>(null);
+  const [selectionIssue, setSelectionIssue] = useState('');
   const [range, setRange] = useState('');
   const [separate, setSeparate] = useState(true);
   const [rotation, setRotation] = useState('90');
@@ -56,10 +59,52 @@ export default function Pdf() {
   const [position, setPosition] = useState('Top');
   const [quality, setQuality] = useState('0.7');
   const { busy, run, status, clear } = useTask();
+  const compression = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState('');
+  useEffect(() => () => compression.current?.abort(), []);
   const total = files.reduce((n, f) => n + f.size, 0);
+  function resetFeedback() {
+    clear();
+    setPreview(null);
+    setSelectionIssue('');
+  }
+  function move(index: number, step: number) {
+    resetFeedback();
+    const next = files.slice();
+    next.splice(index + step, 0, ...next.splice(index, 1));
+    setFiles(next);
+  }
   async function processFiles() {
-    if (total > 50 * 1024 * 1024 || files.length > 20)
-      throw Error('Use up to 20 PDFs totalling 50 MB or less.');
+    if (files.length < (mode === 'Merge' ? 2 : 1)) throw Error('Select the required files first.');
+    if (selectionIssue) throw Error(selectionIssue);
+    setPreview(null);
+    if (mode === 'Compress') {
+      const controller = new AbortController();
+      compression.current = controller;
+      setProgress('Opening PDF…');
+      try {
+        const { compress } = await import('./compress');
+        controller.signal.throwIfAborted();
+        const data = await compress(
+          await files[0].arrayBuffer(),
+          +quality,
+          controller.signal,
+          (page, count) => setProgress('Compressing page ' + page + ' of ' + count + '…')
+        );
+        controller.signal.throwIfAborted();
+        if (!data || data.length >= total)
+          return 'The original is already smaller. Kept your original file.';
+        download('compress.pdf', data);
+        return 'Downloaded ' + size(data.length) + ' · saved ' + size(total - data.length);
+      } catch (error) {
+        if (controller.signal.aborted)
+          return 'Compression cancelled. Your original file is unchanged.';
+        throw error;
+      } finally {
+        compression.current = null;
+        setProgress('');
+      }
+    }
     const { PDFDocument, degrees, StandardFonts, rgb } = await import('pdf-lib');
     const load = async (file: File) => {
       const doc = await PDFDocument.load(await file.arrayBuffer()).catch(() => {
@@ -80,10 +125,6 @@ export default function Pdf() {
             out.addPage(page);
         }
         return out.save();
-      }
-      if (mode === 'Compress') {
-        const { compress } = await import('./compress');
-        return compress(await files[0].arrayBuffer(), +quality);
       }
       const doc = await load(files[0]);
       const indices = pages(range, doc.getPageCount());
@@ -129,14 +170,8 @@ export default function Pdf() {
     };
     const data = await result();
     if (!data) return 'Downloaded individual pages in pages.zip.';
-    if (mode === 'Compress' && data.length >= total)
-      return 'The original is already smaller. Kept your original file.';
     download(mode.toLowerCase() + '.pdf', data);
-    return (
-      'Downloaded ' +
-      size(data.length) +
-      (mode === 'Compress' ? ' · saved ' + size(total - data.length) : '')
-    );
+    return 'Downloaded ' + size(data.length);
   }
   return (
     <form
@@ -154,7 +189,7 @@ export default function Pdf() {
             aria-pressed={key === mode}
             disabled={busy}
             onClick={() => {
-              clear();
+              resetFeedback();
               setMode(key);
             }}
           >
@@ -162,7 +197,7 @@ export default function Pdf() {
           </button>
         ))}
       </div>
-      <fieldset className={s.grid} disabled={busy}>
+      <fieldset className={s.grid} disabled={busy} onChange={clear}>
         <div className={s.panel}>
           <h2>{mode} PDFs</h2>
           <p>{modes[mode]}</p>
@@ -174,15 +209,30 @@ export default function Pdf() {
               multiple={mode === 'Merge'}
               onChange={(e) => {
                 const added = Array.from(e.target.files ?? []);
-                clear();
-                if (added.length) {
-                  setRange('');
-                  setFiles(mode === 'Merge' ? [...files, ...added] : added);
-                }
                 e.target.value = '';
+                if (!added.length) return;
+                resetFeedback();
+                const next = mode === 'Merge' ? [...files, ...added] : added;
+                const issue = selectionError(next);
+                if (issue) {
+                  setSelectionIssue(issue);
+                  return;
+                }
+                if (mode !== 'Merge') setRange('');
+                setFiles(next);
               }}
             />
           </label>
+          {selectionIssue && (
+            <div className={s.stack}>
+              <p role='alert' className={s.error}>
+                {selectionIssue} Your file list is unchanged.
+              </p>
+              <button type='button' onClick={resetFeedback}>
+                Dismiss
+              </button>
+            </div>
+          )}
           {mode !== 'Merge' && mode !== 'Compress' && (
             <Field
               label='Pages (blank for all)'
@@ -257,34 +307,69 @@ export default function Pdf() {
                 {i + 1}. {f.name}
               </strong>
               <div className={s.actions}>
+                <button
+                  type='button'
+                  aria-expanded={preview === i}
+                  onClick={() => setPreview(preview === i ? null : i)}
+                >
+                  {preview === i ? 'Close preview' : 'Preview'}
+                </button>
                 {i > 0 && (
-                  <button
-                    type='button'
-                    onClick={() => {
-                      const next = files.slice();
-                      next.splice(i - 1, 0, ...next.splice(i, 1));
-                      setFiles(next);
-                    }}
-                  >
+                  <button type='button' onClick={() => move(i, -1)}>
                     Move up
                   </button>
                 )}
-                <button type='button' onClick={() => setFiles(files.filter((_, j) => i !== j))}>
+                {i < files.length - 1 && (
+                  <button type='button' onClick={() => move(i, 1)}>
+                    Move down
+                  </button>
+                )}
+                <button
+                  type='button'
+                  onClick={() => {
+                    resetFeedback();
+                    setFiles(files.filter((_, j) => i !== j));
+                    if (mode !== 'Merge') setRange('');
+                  }}
+                >
                   Remove
                 </button>
               </div>
             </div>
           ))}
-          <button className={s.primary} disabled={files.length < (mode === 'Merge' ? 2 : 1)}>
+          {preview !== null && <PdfPreview key={preview} file={files[preview]} />}
+          {files.length > 1 && (
+            <button
+              type='button'
+              onClick={() => {
+                resetFeedback();
+                setFiles([]);
+              }}
+            >
+              Clear all files
+            </button>
+          )}
+          <button
+            className={s.primary}
+            disabled={!!selectionIssue || files.length < (mode === 'Merge' ? 2 : 1)}
+          >
             {mode} and download
           </button>
-          {status}
+          {!progress && status}
           <small>
             Files stay on this device. Use unsigned, unlocked PDFs up to 50 MB in total. Editing may
             invalidate digital signatures.
           </small>
         </div>
       </fieldset>
+      {progress && (
+        <div className={s.row}>
+          <span role='status'>{progress}</span>
+          <button type='button' onClick={() => compression.current?.abort()}>
+            Cancel compression
+          </button>
+        </div>
+      )}
     </form>
   );
 }

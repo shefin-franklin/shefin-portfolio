@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pages } from '../src/features/studio/pages.ts';
+import { pages, selectionError } from '../src/features/studio/pages.ts';
 import { parseRoster } from '../src/features/studio/roster.ts';
 import { vcard, blankContact } from '../src/features/studio/contact.ts';
 import { totals, emptyLine } from '../src/features/studio/billing.ts';
@@ -10,6 +10,15 @@ test('PDF selections preserve order and reject malformed or unbounded ranges', (
   assert.deepEqual(pages('', 2), [0, 1]);
   for (const input of ['0', '3-2', '-2', '1-99999999', '2,', '3.5'])
     assert.throws(() => pages(input, 4));
+});
+test('PDF selections reject empty files and enforce aggregate limits before preview', () => {
+  const max = 50 * 1024 ** 2;
+  assert.equal(selectionError([{ size: max }]), '');
+  assert.ok(selectionError([{ size: max }, { size: 1 }]));
+  assert.ok(selectionError([{ size: 0 }]));
+  const files = Array.from({ length: 20 }, () => ({ size: 10 }));
+  assert.equal(selectionError(files), '');
+  assert.ok(selectionError([...files, { size: 10 }]));
 });
 test('CSV reads only names, accepts quoted commas and rejects invalid rows', () => {
   assert.deepEqual(parseRoster('\uFEFFName,Other\r\n"Adams, Alex",private\r\nJosé,x\r\n'), [

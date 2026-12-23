@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { paletteStyle } from './colours';
 import { Twilight } from './twilight';
 import { accountBackground, type Artwork } from '#shared/profile-art';
@@ -14,12 +14,14 @@ export function Banner({
   preload = false
 }: Pick<Artwork, 'banner' | 'background' | 'palette'> & { preload?: boolean }) {
   const id = useId();
+  const [failed, setFailed] = useState<string>();
   return (
     <div className={s.cover} style={paletteStyle(palette)} aria-hidden data-style={background}>
-      {banner ? (
+      {banner && banner !== failed ? (
         <Image
           preload={preload && banner.startsWith('https:')}
           src={banner}
+          onError={() => setFailed(banner)}
           width={960}
           height={320}
           unoptimized

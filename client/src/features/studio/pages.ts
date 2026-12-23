@@ -12,3 +12,10 @@ export function pages(input: string, count: number) {
   }
   return [...result];
 }
+
+export function selectionError(files: Pick<File, 'size'>[]) {
+  if (files.some((file) => !file.size)) return 'Choose a PDF that is not empty.';
+  if (files.length > 20 || files.reduce((sum, file) => sum + file.size, 0) > 50 * 1024 ** 2)
+    return 'Use up to 20 PDFs totalling 50 MB or less.';
+  return '';
+}
