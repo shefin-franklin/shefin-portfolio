@@ -1,3 +1,4 @@
+import { LoadingRing } from '@/components/loading-ring';
 import Image from 'next/image';
 import { useState, useRef, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
@@ -92,7 +93,7 @@ export function ArtworkControls({
   // Keep a saved mark selectable when the display name or account name differs.
   const choices = new Set([accountMark ?? initial, initial, ...logos, selected]);
   const [error, fail] = useState('');
-  const [notice, inform] = useState('');
+  const [notice, inform] = useState<React.ReactNode>();
   const photo = useRef<HTMLInputElement>(null);
   const banner = useRef<HTMLInputElement>(null);
   function choose(changes: Partial<Artwork>) {
@@ -103,7 +104,11 @@ export function ArtworkControls({
   async function processImage(part: Part, file: File) {
     setBusy(true);
     fail('');
-    inform('Preparing image…');
+    inform(
+      <>
+        <LoadingRing /> Preparing image…
+      </>
+    );
     try {
       const data = await crop(file, part);
       choose({ [part]: data });
@@ -251,13 +256,18 @@ export function ArtworkControls({
           variant='outline'
           type='button'
           onClick={async () => {
-            inform('');
+            inform(
+              <>
+                <LoadingRing /> Loading artwork…
+              </>
+            );
             fail('');
             setBusy(true);
             try {
               choose(await importArtwork());
               inform('Account artwork copied. Publish to share it.');
             } catch {
+              inform('');
               fail('Could not load your artwork. Check your account and try again.');
             } finally {
               setBusy(false);

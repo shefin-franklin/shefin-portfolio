@@ -1,3 +1,4 @@
+import { LoadingStatus } from '@/components/loading-ring';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
@@ -13,7 +14,7 @@ import { accountRequest, type DeviceList, type Profile } from './api';
 import s from './account.module.css';
 
 const ConfirmDeletion = dynamic(() => import('./confirm-deletion'), {
-  loading: () => <p role='status'>Loading confirmation…</p>
+  loading: () => <LoadingStatus>Loading confirmation…</LoadingStatus>
 });
 
 export function Security({
@@ -80,7 +81,7 @@ export function Security({
       </Button>
     </p>
   ) : !data ? (
-    <p>Loading…</p>
+    <LoadingStatus>Loading security settings…</LoadingStatus>
   ) : null;
   return (
     <div className={s.profile}>

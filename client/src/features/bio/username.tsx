@@ -1,4 +1,5 @@
 'use client';
+import { LoadingRing } from '@/components/loading-ring';
 import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Icons } from '@/components/icons';
@@ -48,7 +49,7 @@ export function useUsername(value: string, member?: string, current?: string) {
     };
   const status = query.data?.status;
   if (!status || settled !== candidate)
-    return { message: 'Checking availability…', ok: false, invalid: false };
+    return { message: 'Checking availability…', checking: true, ok: false, invalid: false };
   const messages = {
     current: 'This is your username.',
     available: 'Username available.',
@@ -89,7 +90,9 @@ export function UsernameField({
           aria-invalid={check.invalid}
           onChange={(e) => change(e.target.value.toLowerCase())}
         />
-        {check.ok ? (
+        {check.checking ? (
+          <LoadingRing />
+        ) : check.ok ? (
           <Icons.circleCheck size={18} aria-hidden />
         ) : check.invalid ? (
           <Icons.alertCircle size={18} aria-hidden />

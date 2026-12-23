@@ -1,3 +1,4 @@
+import { LoadingRing } from '@/components/loading-ring';
 import { useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,7 @@ export function AccountUsername({
       if (
         disabled ||
         state.blocked ||
-        state.version !== start.version ||
+        state.handle !== start.handle ||
         value.handle === start.handle
       )
         return;
@@ -35,7 +36,8 @@ export function AccountUsername({
       try {
         const saved = await accountRequest<BioWorkspace>('/api/bio/me', 'PUT', {
           member,
-          version: start.version,
+          // Publishing an unrelated link edit also advances the workspace version.
+          version: state.version,
           action: 'rename',
           handle: value.handle
         });
@@ -59,7 +61,7 @@ export function AccountUsername({
   const handle = useSelector(form.store, (s) => s.values.handle);
   const pending = useSelector(form.store, (s) => s.isSubmitting);
   const check = useUsername(handle, member, start.handle);
-  const stale = start.version !== state.version && !pending;
+  const stale = start.handle !== state.handle && !pending;
   const canSave = check.ok && handle !== start.handle && !stale && !pending;
   return (
     <form
@@ -96,7 +98,7 @@ export function AccountUsername({
           </Button>
         ) : (
           <Button variant='outline' type='submit' disabled={!canSave}>
-            Save username
+            {pending && <LoadingRing />} Save username
           </Button>
         )}
       </fieldset>

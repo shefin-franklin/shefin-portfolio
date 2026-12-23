@@ -48,12 +48,18 @@ export function Art() {
 export function Showcase({
   children,
   auth,
+  onBack,
   name,
   iconClassName,
   github
 }: { children: ReactNode; iconClassName?: string } & (
-  | { auth: true; name?: never; github?: never }
-  | ({ auth?: false } & Pick<Portfolio, 'name' | 'github'>)
+  | {
+      auth: true;
+      onBack?: React.MouseEventHandler<HTMLAnchorElement>;
+      name?: never;
+      github?: never;
+    }
+  | ({ auth?: false; onBack?: never } & Pick<Portfolio, 'name' | 'github'>)
 )) {
   const theme = useShowcaseTheme();
   const section = usePathname().split('/')[1];
@@ -66,7 +72,11 @@ export function Showcase({
       <header>
         <div className={styles.wrap}>
           {auth ? (
-            <Link className={buttonVariants({ variant: 'ghost', className: styles.back })} href='/'>
+            <Link
+              onClickCapture={onBack}
+              className={buttonVariants({ variant: 'ghost', className: styles.back })}
+              href='/'
+            >
               ← Back to home
             </Link>
           ) : (

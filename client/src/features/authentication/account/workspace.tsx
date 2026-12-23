@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
+import { LoadingRing, LoadingStatus } from '@/components/loading-ring';
+import { useImperativeHandle, useRef, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useQueryOption } from '@/hooks/use-query-option';
@@ -22,15 +23,36 @@ import dynamic from 'next/dynamic';
 import { readUsername } from '@/features/bio/username';
 import { AccountUsername } from './username';
 import { Overview } from './overview';
-const Security = dynamic(() => import('./security').then((m) => m.Security));
 import s from './account.module.css';
+
+const Security = dynamic(() => import('./security').then((m) => m.Security), {
+  loading: () => <LoadingStatus>Loading security settings…</LoadingStatus>
+});
 
 const panels = ['Profile', 'Overview', 'Security', 'Devices'] as const;
 const symbols = [Icons.user, Icons.dashboard, Icons.lock, Icons.laptop];
 
+const editableFields = [
+  'name',
+  'bio',
+  'photo',
+  'logo',
+  'logoColor',
+  'palette',
+  'banner',
+  'background',
+  'website',
+  'newsletter'
+] as const;
+function differs(next: Profile, saved: Profile) {
+  return editableFields.some((key) => next[key] !== saved[key]);
+}
+type LeaveHandler = React.MouseEventHandler<HTMLAnchorElement>;
+
 export function Account({ application }: { application?: Application }) {
   const { api, base } = authPaths(application);
   const client = useQueryClient();
+  const guard = useRef<LeaveHandler>(null);
   const [recovery, setRecovery] = useState<string[]>();
   const [changing, setChanging] = useState(false);
   const [deleted, setDeleted] = useState<{ pending: boolean }>();
@@ -59,12 +81,13 @@ export function Account({ application }: { application?: Application }) {
     undefined,
     refresh
   );
+  const redirecting =
+    !suspended && me.error instanceof RequestError && [401, 403].includes(me.error.status);
   useEffect(() => {
-    if (!suspended && me.error instanceof RequestError && [401, 403].includes(me.error.status))
-      window.location.replace(login);
-  }, [login, me.error, suspended]);
+    if (redirecting) window.location.replace(login);
+  }, [login, redirecting]);
   return (
-    <Showcase auth>
+    <Showcase auth onBack={(event) => guard.current?.(event)}>
       <main className={s.page}>
         {deleted ? (
           <div className={s.recovery} role='status'>
@@ -87,9 +110,11 @@ export function Account({ application }: { application?: Application }) {
             <p>All sessions have ended. Use your next authenticator code when you sign in.</p>
             <Button onClick={signIn}>I saved my codes. Sign in</Button>
           </div>
-        ) : me.data &&
-          !(me.error instanceof RequestError && [401, 403].includes(me.error.status)) ? (
+        ) : redirecting ? (
+          <LoadingStatus>Redirecting to sign in…</LoadingStatus>
+        ) : me.data ? (
           <Workspace
+            guard={guard}
             key={me.data.member}
             profile={me.data}
             onDeleted={(result) => {
@@ -102,10 +127,10 @@ export function Account({ application }: { application?: Application }) {
             setRecovery={setRecovery}
             changing={changing}
           />
-        ) : (
-          <p role='status'>{!me.isError && 'Loading account…'}</p>
-        )}
-        {!suspended && me.isError && (
+        ) : me.isPending ? (
+          <LoadingStatus>Loading account…</LoadingStatus>
+        ) : null}
+        {!suspended && !redirecting && me.isError && (
           <p role='alert'>
             {requestMessage(me.error, 'Could not load profile.')}{' '}
             <Button variant='outline' onClick={refresh}>
@@ -119,6 +144,7 @@ export function Account({ application }: { application?: Application }) {
 }
 
 function Workspace({
+  guard,
   profile,
   onDeleted,
   application,
@@ -127,6 +153,7 @@ function Workspace({
   setRecovery,
   changing
 }: {
+  guard: React.RefObject<LeaveHandler | null>;
   profile: Profile;
   onDeleted: (result: { pending: boolean }) => void;
   application?: Application;
@@ -151,28 +178,16 @@ function Workspace({
       (name) => (!application || name !== 'Overview') && name.toLowerCase() === requestedPanel
     ) ?? defaultPanel;
   const [draft, setDraft] = useState<Profile>();
-  const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState<'save' | 'logout' | 'artwork' | null>(null);
+  const busy = operation !== null;
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const client = useQueryClient();
   const bannerOptions = useRef<HTMLDivElement>(null);
-  const fields = draft ?? profile;
+  const fields = draft && differs(draft, profile) ? draft : profile;
   const leaving = useRef(false);
-  const conflict = !!draft && draft.revision !== profile.revision;
-  const changed = (
-    [
-      'name',
-      'bio',
-      'photo',
-      'logo',
-      'logoColor',
-      'palette',
-      'banner',
-      'background',
-      'website',
-      'newsletter'
-    ] as const
-  ).some((key) => fields[key] !== profile[key]);
+  const changed = fields !== profile;
+  const conflict = changed && fields.revision !== profile.revision && operation !== 'save';
   const invalidSite = !!fields.website.trim() && !normalizeDestination(fields.website);
   const blocked = busy || changing;
   useEffect(() => {
@@ -184,13 +199,20 @@ function Workspace({
     return () => window.removeEventListener('beforeunload', warn);
   }, [changed]);
   function leave(event: React.MouseEvent<HTMLAnchorElement>) {
-    if (blocked || (changed && !window.confirm('Discard unsaved profile changes and leave?')))
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (blocked || (changed && !window.confirm('Discard unsaved profile changes and leave?'))) {
       event.preventDefault();
+      // A cancelled link must not start the document-level navigation loader.
+      event.stopPropagation();
+    }
   }
+  useImperativeHandle(guard, () => leave);
   function edit(change: Partial<Profile>) {
     setMessage('');
     setError('');
-    setDraft({ ...fields, ...change });
+    // Reverting the last edit should allow subsequent live updates through.
+    const next = { ...fields, ...change };
+    setDraft(differs(next, profile) ? next : undefined);
   }
   function reset() {
     setDraft(undefined);
@@ -198,8 +220,8 @@ function Workspace({
     setError('');
   }
   async function save() {
-    if (blocked || invalidSite || conflict || !changed) return;
-    setBusy(true);
+    if (blocked || invalidSite || conflict || !changed || fields.name.trim().length < 2) return;
+    setOperation('save');
     setError('');
     setMessage('');
     const {
@@ -238,12 +260,12 @@ function Workspace({
       setError(requestMessage(e, 'Could not save your profile.'));
       refresh();
     } finally {
-      setBusy(false);
+      setOperation(null);
     }
   }
   async function logout() {
     if (changed && !window.confirm('Discard your unsaved profile changes and sign out?')) return;
-    setBusy(true);
+    setOperation('logout');
     try {
       await accountRequest(api + '/logout', 'POST');
       leaving.current = true;
@@ -251,7 +273,7 @@ function Workspace({
       window.location.replace(base + '/sign-in');
     } catch (e) {
       setError(requestMessage(e, 'Could not sign out.'));
-      setBusy(false);
+      setOperation(null);
     }
   }
   return (
@@ -259,7 +281,7 @@ function Workspace({
       <div className={s.heading}>
         <h1>My account</h1>
         <Button variant='outline' disabled={blocked} onClick={logout}>
-          <Icons.logout /> Sign out
+          {operation === 'logout' ? <LoadingRing /> : <Icons.logout />} Sign out
         </Button>
       </div>
       <div className={s.layout}>
@@ -307,23 +329,23 @@ function Workspace({
           {!application && (
             <div className={s.tools}>
               <h2>My tools</h2>
-              <Link onClick={leave} href='/link-in-bio'>
+              <Link onClickCapture={leave} href='/link-in-bio'>
                 <Icons.user />
                 My link page
                 <Icons.arrowRight />
               </Link>
-              <Link onClick={leave} href='/url-shortener?library=1'>
+              <Link onClickCapture={leave} href='/url-shortener?library=1'>
                 <Icons.link />
                 My links
                 <Icons.arrowRight />
               </Link>
-              <Link onClick={leave} href='/qr?library=1'>
+              <Link onClickCapture={leave} href='/qr?library=1'>
                 <Icons.qrCode />
                 My QR codes
                 <Icons.arrowRight />
               </Link>
               {profile.admin && (
-                <Link onClick={leave} href='/admin'>
+                <Link onClickCapture={leave} href='/admin'>
                   <Icons.dashboard />
                   Admin dashboard
                   <Icons.arrowRight />
@@ -374,7 +396,7 @@ function Workspace({
                     </Button>
                   </p>
                 ) : (
-                  <p role='status'>Loading username…</p>
+                  <LoadingStatus>Loading username…</LoadingStatus>
                 ))}
               <form
                 className={s.profile}
@@ -396,7 +418,7 @@ function Workspace({
                     bannerRef={bannerOptions}
                     value={fields}
                     update={edit}
-                    setBusy={setBusy}
+                    setBusy={(active) => setOperation(active ? 'artwork' : null)}
                   />
                   <div className={s.names}>
                     <label htmlFor='account-name'>
@@ -473,12 +495,16 @@ function Workspace({
                         !changed || conflict || invalidSite || fields.name.trim().length < 2
                       }
                     >
-                      Save changes
+                      {operation === 'save' && <LoadingRing />} Save changes
                     </Button>
-                    <Button variant='outline' type='button' disabled={!draft} onClick={reset}>
+                    <Button variant='outline' type='button' disabled={!changed} onClick={reset}>
                       Reset
                     </Button>
-                    <p role='status'>{message || (changed ? 'Unsaved changes' : '')}</p>
+                    <p role='status'>
+                      {operation === 'save'
+                        ? 'Saving profile…'
+                        : message || (changed ? 'Unsaved changes' : '')}
+                    </p>
                   </div>
                 </fieldset>
               </form>

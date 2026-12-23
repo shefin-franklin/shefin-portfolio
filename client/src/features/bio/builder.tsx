@@ -1,4 +1,5 @@
 'use client';
+import { LoadingRing, LoadingStatus } from '@/components/loading-ring';
 import { useSelector } from '@tanstack/react-form';
 import { useUsername } from './username';
 import Link from 'next/link';
@@ -92,6 +93,7 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
     staleTime: 0
   });
   const data = member === null ? demo : query.data;
+  const clicks = data ? Object.values(data.clicks).reduce((sum, n) => sum + n, 0) : 0;
   const unavailable = failed || query.isError;
   return (
     <main className={s.builder}>
@@ -116,8 +118,8 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
                   : 'Private draft'}
             </strong>
             <span className={s.subtle}>
-              {data.views} views · {Object.values(data.clicks).reduce((sum, n) => sum + n, 0)}{' '}
-              clicks
+              {data.views} {data.views === 1 ? 'view' : 'views'} · {clicks}{' '}
+              {clicks === 1 ? 'click' : 'clicks'}
             </span>
           </div>
         )}
@@ -128,7 +130,7 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
           <Button onClick={() => void (failed ? refresh() : query.refetch())}>Retry</Button>
         </div>
       )}
-      {!data && !unavailable && <p role='status'>Loading your page…</p>}
+      {!data && !unavailable && <LoadingStatus>Loading your page…</LoadingStatus>}
       {/* Keep local edits mounted during a transient refresh failure. A new account gets a fresh editor. */}
       {data && (
         <div hidden={unavailable}>
@@ -158,6 +160,7 @@ const tabs = [
   ['Design', Icons.palette]
 ] as const;
 type Action = 'draft' | 'publish' | 'unpublish';
+const progress = { draft: 'Saving draft…', publish: 'Publishing…', unpublish: 'Unpublishing…' };
 function Editor({
   origin,
   member,
@@ -194,14 +197,18 @@ function Editor({
           page: action === 'unpublish' ? undefined : form.state.values.page
         })
       }),
-    onSuccess: (result, action) => {
+    onSuccess: async (result, action) => {
+      // An in-flight refresh can predate this save, or another tab may already be ahead.
+      await client.cancelQueries({ queryKey: ['bio', member] });
       if (action !== 'unpublish' && result.draft) {
         const values = { page: result.draft };
         setInitial(values);
         form.reset(values);
       }
       setVersion(result.version);
-      client.setQueryData(['bio', member], result);
+      client.setQueryData<BioWorkspace>(['bio', member], (current) =>
+        current && current.version > result.version ? current : result
+      );
       setMessage(
         action === 'draft'
           ? 'Draft saved.'
@@ -300,10 +307,11 @@ function Editor({
                   </p>
                 ) : (
                   <>
-                    {changed && (
+                    {changed && !save.isPending && (
                       <p role='alert'>
                         Your saved page changed.{' '}
                         <Button
+                          disabled={busy}
                           variant='outline'
                           onClick={() => {
                             const latest = { page: editablePage(data, accountMark) };
@@ -353,8 +361,14 @@ function Editor({
                     )}
                   </>
                 )}
-                <p role='status' hidden={!busy && !message}>
-                  {busy ? 'Working…' : message}
+                <p role='status' hidden={!save.isPending && !message}>
+                  {save.isPending ? (
+                    <>
+                      <LoadingRing /> {progress[save.variables]}
+                    </>
+                  ) : (
+                    message
+                  )}
                 </p>
                 {data.published && !data.blocked && (
                   <>

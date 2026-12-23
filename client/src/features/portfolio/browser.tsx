@@ -1,4 +1,5 @@
 'use client';
+import { LoadingStatus } from '@/components/loading-ring';
 import Link from 'next/link';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -146,7 +147,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
                   Retry loading saved items
                 </Button>
               ) : bookmarks.member === undefined ? (
-                <p role='status'>Loading saved items…</p>
+                <LoadingStatus>Loading saved items…</LoadingStatus>
               ) : bookmarks.member === null ? (
                 <Link
                   className='underline'

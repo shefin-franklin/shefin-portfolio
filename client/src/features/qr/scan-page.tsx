@@ -1,4 +1,5 @@
 'use client';
+import { LoadingStatus } from '@/components/loading-ring';
 import { useExpiry } from '../tools/use-expiry';
 import { useEffect, useCallback, useState, useRef } from 'react';
 import { Icons } from '@/components/icons';
@@ -126,7 +127,7 @@ export function ScanPage({ token }: { token: string }) {
   if (screen.stage === 'open') return <Opened content={screen.content} />;
   return (
     <main className='mx-auto grid min-h-dvh max-w-md content-center gap-4 p-6'>
-      {screen.stage === 'loading' && <p role='status'>Checking QR code…</p>}
+      {screen.stage === 'loading' && <LoadingStatus>Checking QR code…</LoadingStatus>}
       {screen.stage === 'expired' && (
         <>
           <Icons.clock size={32} />

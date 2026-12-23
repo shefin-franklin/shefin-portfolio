@@ -1,3 +1,4 @@
+import { LoadingRing } from '@/components/loading-ring';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -69,7 +70,7 @@ export function Overview({
   if (!report.data)
     return (
       <p role='status' className='py-6'>
-        Loading your tools…
+        <LoadingRing /> Loading your tools…
       </p>
     );
   const paths = report.data.bookmarks ?? [];
@@ -88,14 +89,14 @@ export function Overview({
         </p>
         <div className={s.row}>
           <Link
-            onClick={leave}
+            onClickCapture={leave}
             href='/blog?saved=1'
             className={buttonVariants({ size: 'sm', variant: 'outline' })}
           >
             Saved posts ({posts}) <Icons.arrowRight />
           </Link>
           <Link
-            onClick={leave}
+            onClickCapture={leave}
             href='/projects?saved=1'
             className={buttonVariants({ size: 'sm', variant: 'outline' })}
           >
@@ -146,11 +147,11 @@ export function Overview({
               <p>No saved {title.toLowerCase()} yet.</p>
             )}
             <div className={s.row}>
-              <Link onClick={leave} href={path} className={buttonVariants({ size: 'sm' })}>
+              <Link onClickCapture={leave} href={path} className={buttonVariants({ size: 'sm' })}>
                 {key === 'qr' ? 'Create QR code' : 'Shorten URL'}
               </Link>
               <Link
-                onClick={leave}
+                onClickCapture={leave}
                 aria-label={'View all ' + title.toLowerCase()}
                 href={path + '?library=1'}
                 className={buttonVariants({ size: 'sm', variant: 'outline' })}
