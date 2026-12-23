@@ -163,7 +163,11 @@ async function referenced(asset: Asset) {
   if (asset.stateId) return uses((await state.findOne({ _id: asset.stateId }))?.value);
   if (uses(account.personal)) return true;
   const bio = await bios.findOne({ _id: asset.owner }, { projection: { draft: 1, live: 1 } });
-  return uses(bio?.draft) || uses(bio?.live);
+  if (uses(bio?.draft) || uses(bio?.live)) return true;
+  const published = await db
+    .collection<{ _id: string; resume: Images }>('resumes')
+    .findOne({ _id: asset.owner }, { projection: { 'resume.photo': 1 } });
+  return uses(published?.resume);
 }
 
 export async function cleanArtwork() {

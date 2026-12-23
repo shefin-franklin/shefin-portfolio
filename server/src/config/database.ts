@@ -21,6 +21,7 @@ export async function connect() {
     db.collection('artwork_assets').createIndex({ cloud: 1, checkAt: 1 }),
     db.collection('artwork_assets').createIndex({ owner: 1 }),
     accounts.createIndex({ owner: 1 }),
+    db.collection('resumes').createIndex({ id: 1 }, { unique: true }),
     db.collection('certificates').createIndex({ owner: 1, created: -1 }),
     db.collection('certificates').createIndex({ 'recipients.id': 1 }, { unique: true }),
     pages.createIndex({ handles: 1 }, { sparse: true, unique: true }),

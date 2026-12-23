@@ -14,6 +14,7 @@ export function signInReturn(value: unknown): string {
     '/link-in-bio',
     '/qr',
     '/tools/certificates',
+    '/tools/resume',
     '/url-shortener',
     '/blog?saved=1',
     '/projects?saved=1'

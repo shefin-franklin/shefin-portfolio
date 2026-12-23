@@ -159,8 +159,8 @@ function AccountLinks({ section }: { section: string }) {
   const path = usePathname();
   const suffix = tool
     ? '?next=/' + section
-    : path === '/tools/certificates'
-      ? '?next=/tools/certificates'
+    : path === '/tools/certificates' || path === '/tools/resume'
+      ? '?next=' + path
       : '';
   if (failed)
     return (

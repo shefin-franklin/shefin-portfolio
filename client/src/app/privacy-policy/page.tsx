@@ -22,6 +22,15 @@ export default function PrivacyPolicy() {
         clear site data.
       </p>
       <p>
+        <Link href='/tools/resume'>ResumeForge</Link> saves one draft in this browser by default,
+        even after you sign out. Clear it or turn off autosave on shared devices. Job descriptions
+        stay in memory during editing. Backups contain your resume details and may include a photo.
+        Publishing stores a snapshot on our server and may store its photo on Cloudinary. Anyone
+        with the link or QR code can read and download the snapshot, including your contact details.
+        Further edits stay local until you publish again. Revoking the link or deleting your account
+        removes access through that link. Copies already downloaded may remain.
+      </p>
+      <p>
         Certificate Studio reads your CSV in the browser. Issuing a batch saves recipient names,
         certificate titles, dates, issuer details and verification identifiers in your account.
         Anyone with an individual verification link can read that certificate’s details. Revoking

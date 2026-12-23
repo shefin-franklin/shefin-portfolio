@@ -9,6 +9,7 @@ test('sign-in redirects accept only known local destinations and valid portfolio
     '/projects/qr',
     '/auth/account',
     '/qr',
+    '/tools/resume',
     '/url-shortener',
     '/blog?saved=1',
     '/projects?saved=1'

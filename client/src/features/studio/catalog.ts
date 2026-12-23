@@ -1,4 +1,10 @@
 export const catalog = {
+  resume: {
+    title: 'ResumeForge',
+    icon: 'post',
+    description:
+      'Build a resume with a live preview, check it against a job description and download a PDF.'
+  },
   pdf: {
     title: 'PDF Studio',
     icon: 'fileTypePdf',

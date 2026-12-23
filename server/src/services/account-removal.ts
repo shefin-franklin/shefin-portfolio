@@ -24,6 +24,7 @@ async function clean({ accountId, owner, portfolio }: Removal) {
       ? [
           db.collection('qr_codes').deleteMany({ creator: owner }),
           removeAccountLinks(owner),
+          db.collection<{ _id: string }>('resumes').deleteOne({ _id: owner }),
           db.collection('certificates').deleteMany({ owner }),
           removeBio(owner)
         ]

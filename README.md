@@ -34,15 +34,20 @@ Local development can show sample content while Express is offline. Check API he
 
 ### Everyday tools
 
-Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The five editors have separate routes and load PDF processing libraries on demand.
+Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The six editors have separate routes and load PDF processing libraries on demand.
 
 | Route | Workflow |
 | --- | --- |
+| `/tools/resume` | Build a resume with a live A4 preview, choose a template, compare job keywords locally and export PDF or plain text. |
 | `/tools/pdf` | Preview original pages locally, reorder and merge up to 300 pages, split ranges, rotate or add text. Compression handles up to 75 pages and can be cancelled. It rasterises the pages. Keep the original for searchable text, links and forms. |
 | `/tools/photo` | Crop or fit an image, choose pixel dimensions and export PNG or size-limited JPEG. Check application requirements before submitting. |
 | `/tools/invoice` | Prepare an invoice with up to eight items. Choose the correct GST treatment and verify rates. Saved clients are local to the current browser profile. |
 | `/tools/card` | Download a business card, a QR image or a vCard. The QR code embeds the contact details directly. |
 | `/tools/certificates` | Preview a UTF-8 CSV with a `name` column. Sign in to issue up to 50 certificates per batch, redownload the ZIP or revoke the batch. |
+
+ResumeForge saves one draft in this browser by default. **Draft & backup settings** lets you disable autosave or move drafts between devices as JSON. Keep backups private. If a character is unsupported by the built-in PDF fonts, use **Print** and save as PDF with the browser’s fonts. The checklist and job keyword comparison are writing aids. They cannot predict an employer’s screening results.
+
+Signing in enables one public snapshot per account via **Share**. Anyone with its link or QR code can view and download it. **Update published resume** keeps the same link. **Revoke link** disables it and a later publication gets a new URL. Publishing uses the API, MongoDB and the same optional Cloudinary image configuration as account photos.
 
 Certificate Studio requires the API and MongoDB for issuance and verification. Use the public site origin when issuing real certificates. Each PDF links to `/tools/certificates/verify/{id}` on the issuing site. Anyone with an individual link can see that recipient’s name, achievement, date and claimed issuer. The link confirms the stored record only. Revoking a batch or deleting the account removes the verification records. Keep the ZIP and its list of verification links private.
 

@@ -75,6 +75,9 @@
 .tile:nth-child(5) {
   --tone: var(--chart-5);
 }
+.tile:nth-child(6) {
+  --tone: var(--chart-2);
+}
 .tile .row {
   margin-bottom: 1rem;
 }
