@@ -45,6 +45,13 @@ const baseConfig: NextConfig = {
       },
       { source: '/qr/links/:path*', headers },
       { source: '/qr/text', headers },
+      {
+        source: '/tools/eventforge/:id/scan',
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+          { key: 'Referrer-Policy', value: 'no-referrer' }
+        ]
+      },
       { source: '/tools/resume/view/:path*', headers },
       { source: '/tools/certificates/verify/:path*', headers },
       { source: '/url-shortener/:slug/:path*', headers },

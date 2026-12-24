@@ -1,4 +1,10 @@
 export const catalog = {
+  eventforge: {
+    title: 'EventForge',
+    icon: 'calendar',
+    description:
+      'Discover events, manage registrations, scan QR tickets and issue attendance certificates.'
+  },
   resume: {
     title: 'ResumeForge',
     icon: 'post',

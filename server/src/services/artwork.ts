@@ -167,7 +167,12 @@ async function referenced(asset: Asset) {
   const published = await db
     .collection<{ _id: string; resume: Images }>('resumes')
     .findOne({ _id: asset.owner }, { projection: { 'resume.photo': 1 } });
-  return uses(published?.resume);
+  if (uses(published?.resume)) return true;
+  for await (const e of db
+    .collection<{ details: Images }>('events')
+    .find({ owner: asset.owner }, { projection: { 'details.banner': 1 } }))
+    if (uses(e.details)) return true;
+  return false;
 }
 
 export async function cleanArtwork() {

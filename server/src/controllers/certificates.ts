@@ -1,3 +1,4 @@
+import { events, activeOwner } from '../models/events.ts';
 import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
@@ -26,7 +27,20 @@ export const verifyCertificate: RequestHandler = async (req, res) => {
     { 'recipients.id': id },
     { projection: { 'recipients.$': 1, title: 1, issuer: 1, date: 1 } }
   );
-  if (!batch) return res.status(404).json({ error: 'No active certificate found.' });
+  if (!batch) {
+    const event = await events.findOne(
+      { 'guests.certificate': id, phase: { $ne: 'cancelled' } },
+      { projection: { 'guests.$': 1, owner: 1, 'details.title': 1, 'details.host': 1 } }
+    );
+    if (!event || !event.guests[0].checked || !(await activeOwner(event.owner)))
+      return res.status(404).json({ error: 'No active certificate found.' });
+    return res.json({
+      name: event.guests[0].name,
+      title: event.details.title,
+      issuer: event.details.host,
+      date: event.guests[0].checked.slice(0, 10)
+    });
+  }
   const { issuer, title, date, recipients } = batch;
   res.json({ name: recipients[0].name, issuer, title, date });
 };

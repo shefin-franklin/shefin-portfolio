@@ -1,3 +1,4 @@
+import { runEventJobs } from './services/event-jobs.ts';
 import { cleanArtwork } from './services/artwork.ts';
 import { finishRemovals } from './services/account-removal.ts';
 import { clearGuestLinks } from './models/short-links.ts';
@@ -44,6 +45,15 @@ async function pruneArtwork() {
 const stopScheduler = startScheduler();
 const shutdown = new AbortController();
 void pruneArtwork();
+async function processEvents() {
+  try {
+    await runEventJobs();
+  } catch {
+    console.warn('Event processing will retry.');
+  }
+  if (!shutdown.signal.aborted) setTimeout(processEvents, 30000).unref();
+}
+void processEvents();
 async function monitor(watch: () => Promise<void>) {
   while (!shutdown.signal.aborted) {
     try {

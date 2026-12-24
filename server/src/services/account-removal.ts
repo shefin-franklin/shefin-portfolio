@@ -1,3 +1,4 @@
+import { removeEvents } from '../models/events.ts';
 import { reviewArtwork } from './artwork.ts';
 import { accounts, sessions, type Account } from '../models/account.ts';
 import { db } from '../lib/mongo.ts';
@@ -24,6 +25,7 @@ async function clean({ accountId, owner, portfolio }: Removal) {
       ? [
           db.collection('qr_codes').deleteMany({ creator: owner }),
           removeAccountLinks(owner),
+          removeEvents(owner),
           db.collection<{ _id: string }>('resumes').deleteOne({ _id: owner }),
           db.collection('certificates').deleteMany({ owner }),
           removeBio(owner)

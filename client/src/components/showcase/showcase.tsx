@@ -159,7 +159,9 @@ function AccountLinks({ section }: { section: string }) {
   const path = usePathname();
   const suffix = tool
     ? '?next=/' + section
-    : path === '/tools/certificates' || path === '/tools/resume'
+    : path === '/tools/certificates' ||
+        path === '/tools/resume' ||
+        path.startsWith('/tools/eventforge')
       ? '?next=' + path
       : '';
   if (failed)

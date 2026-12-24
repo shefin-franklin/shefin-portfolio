@@ -78,6 +78,10 @@
 .tile:nth-child(6) {
   --tone: var(--chart-2);
 }
+.tile:nth-child(7),
+.tile:nth-child(8) {
+  --tone: var(--chart-3);
+}
 .tile .row {
   margin-bottom: 1rem;
 }

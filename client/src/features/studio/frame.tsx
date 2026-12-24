@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 
 const hub = {
   title: 'Everyday tools',
-  description: 'Prepare documents, format photos and create shareable files in your browser.'
+  description: 'Prepare documents, edit photos and manage events.'
 };
 export async function metadataFor(id?: Studio) {
   const { title, description } = id ? catalog[id] : hub;

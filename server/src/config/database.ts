@@ -21,6 +21,14 @@ export async function connect() {
     db.collection('artwork_assets').createIndex({ cloud: 1, checkAt: 1 }),
     db.collection('artwork_assets').createIndex({ owner: 1 }),
     accounts.createIndex({ owner: 1 }),
+    ...[
+      'owner',
+      'team.user',
+      'guests.user',
+      'guests.certificate',
+      'guests.status',
+      'details.start'
+    ].map((key) => db.collection('events').createIndex({ [key]: 1 })),
     db.collection('resumes').createIndex({ id: 1 }, { unique: true }),
     db.collection('certificates').createIndex({ owner: 1, created: -1 }),
     db.collection('certificates').createIndex({ 'recipients.id': 1 }, { unique: true }),

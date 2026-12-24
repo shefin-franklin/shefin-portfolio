@@ -37,6 +37,26 @@ export default function PrivacyPolicy() {
         the batch or deleting your account removes those records. Copies of downloaded files may
         still exist.
       </p>
+      <h2>EventForge</h2>
+      <p>
+        Anyone with a published event link can see its details, banner, host, public contact and
+        participation totals. Listed events also appear in discovery. When you register, the site
+        stores your name, account email, answers, ticket status, attendance and any feedback you
+        provide. The owner and organizers can view and export these records. Feedback includes your
+        name. Volunteers can see totals and the name on a successful check-in.
+      </p>
+      <p>
+        Camera frames stay in the browser. Confirming entry sends the code to the API. Anyone with a
+        certificate verification link can view the participant name, event, issuer and date. Event
+        emails may include confirmations, reminders and changes. Razorpay handles payment details on
+        its checkout page. We store the payment link reference and status. Contact the host for
+        refunds.
+      </p>
+      <p>
+        Deleting your account removes your registrations, associated certificates and team roles, as
+        well as events you own. This does not remove copies previously downloaded by organizers or
+        records held by the payment provider.
+      </p>
       <h2>Link pages</h2>
       <p>
         The <Link href='/link-in-bio'>link page builder</Link> stores a draft in your account.

@@ -9,6 +9,7 @@ export function isEntryPath(path: string) {
 // All sign-in methods share this allowlist, including the OAuth confirmation step.
 export function signInReturn(value: unknown): string {
   if (typeof value !== 'string') return '';
+  if (/^\/tools\/eventforge(?:\/[a-f0-9-]{36}(?:\/scan)?)?$/.test(value)) return value;
   return [
     '/auth/account',
     '/link-in-bio',

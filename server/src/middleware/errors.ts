@@ -1,3 +1,4 @@
+import { EventError } from '../models/events.ts';
 import { ArtworkUnavailable } from '../services/artwork.ts';
 import { randomUUID } from 'node:crypto';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
@@ -26,6 +27,7 @@ function failure(status: number, code: string, error: string) {
 }
 
 function classify(err: unknown) {
+  if (err instanceof EventError) return failure(err.status, 'EVENT_ERROR', err.message);
   if (err instanceof ArtworkUnavailable)
     return failure(
       503,

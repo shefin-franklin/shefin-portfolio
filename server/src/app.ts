@@ -1,3 +1,4 @@
+import { eventRoutes } from './routes/events.ts';
 import { resumes } from './routes/resumes.ts';
 import { certificates } from './routes/certificates.ts';
 import { authentication } from './routes/authentication.ts';
@@ -52,6 +53,7 @@ app.use('/api/short-links', shortLinks);
 app.use('/api/qr', qrRoutes);
 app.use('/api/certificates', certificates);
 app.use('/api/resumes', resumes);
+app.use('/api/events', eventRoutes);
 app.use(publicRoutes);
 app.use('/api', dashboard);
 app.use((_req, res) => res.status(404).json({ error: 'Endpoint not found.', code: 'NOT_FOUND' }));

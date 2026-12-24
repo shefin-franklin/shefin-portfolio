@@ -34,10 +34,11 @@ Local development can show sample content while Express is offline. Check API he
 
 ### Everyday tools
 
-Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The seven editors have separate routes and load PDF processing libraries on demand.
+Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The eight tools have separate routes and load PDF processing libraries on demand.
 
 | Route | Workflow |
 | --- | --- |
+| `/tools/eventforge` | Publish events, register for tickets, manage the door and download attendance reports or certificates. |
 | `/tools/resume` | Build a resume with a live A4 preview, choose a template, compare job keywords locally and export PDF or plain text. |
 | `/tools/pdf` | Preview original pages locally, reorder and merge up to 300 pages, split ranges, rotate or add text. Compression handles up to 75 pages and can be cancelled. It rasterises the pages. Keep the original for searchable text, links and forms. |
 | `/tools/image` | Edit, crop and resize images, remove a flat background color, add a watermark or convert a batch to JPEG, PNG or WebP. |
@@ -53,6 +54,16 @@ ResumeForge saves one draft in this browser by default. **Draft & backup setting
 Signing in enables one public snapshot per account via **Share**. Anyone with its link or QR code can view and download it. **Update published resume** keeps the same link. **Revoke link** disables it and a later publication gets a new URL. Publishing uses the API, MongoDB and the same optional Cloudinary image configuration as account photos.
 
 Certificate Studio requires the API and MongoDB for issuance and verification. Use the public site origin when issuing real certificates. Each PDF links to `/tools/certificates/verify/{id}` on the issuing site. Anyone with an individual link can see that recipient’s name, achievement, date and claimed issuer. The link confirms the stored record only. Revoking a batch or deleting the account removes the verification records. Keep the ZIP and its list of verification links private.
+
+### EventForge
+
+Run the API with MongoDB. Open [EventForge](http://localhost:3000/tools/eventforge) and sign in with a verified portfolio account to host or register. Drafts are private to the team. Publishing makes the page available to anyone with its link. Enable public discovery to include it in search. Event times display in each visitor’s local time zone. The banner uses the existing artwork and optional Cloudinary configuration.
+
+An owner can manage up to 50 events, assign up to 20 team members and set up to six custom questions. Organizers can edit details, manage registration and export the filtered roster. Volunteers see totals and can check in guests. Use **Open scanner** on HTTPS or localhost, allow camera access and confirm each entry. Manual ticket codes also work. Check-in opens two hours before the event and closes at the end. Enabled certificates are issued on check-in and use Certificate Studio’s verification route. Hosts can revoke them from the roster.
+
+Each event has up to 1,000 reserved or confirmed places and 500 waitlist entries. Vacancies promote the earliest waiting participants while registration is open. The dashboard refreshes every five seconds. The running API checks for expired holds, payment updates and email jobs every 30 seconds. Configure Mailtrap and `APP_ORIGIN` for confirmation, schedule, cancellation and certificate notices and a reminder within 24 hours of the start. Without email, attendees can still use **My events & tickets**.
+
+For paid events set an HTTPS `APP_ORIGIN`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `EVENTFORGE_MERCHANT_EMAIL` on the API only. Use Razorpay test keys first. Only that verified merchant account can own paid events. Fees are in whole INR. Registration closes at least 35 minutes before the start. Start Razorpay checkout within the first 14 minutes of a 30-minute reservation. The API checks the stored Payment Link, amount, currency and reservation reference directly with Razorpay before issuing a pass. Linked holds require provider verification before release. The merchant handles refunds in Razorpay, including after cancellation. Export records before deleting the host account.
 
 ### GradeScope
 

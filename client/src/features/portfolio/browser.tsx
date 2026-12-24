@@ -53,7 +53,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
               className='mt-3 inline-flex items-center gap-2 font-medium underline underline-offset-4'
               href='/tools'
             >
-              Explore document and photo tools <Icons.arrowRight size={16} />
+              Explore document, photo and event tools <Icons.arrowRight size={16} />
             </Link>
           )}
         </div>
