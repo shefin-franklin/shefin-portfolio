@@ -17,9 +17,9 @@ export default function PrivacyPolicy() {
       </p>
       <h2>Document and photo tools</h2>
       <p>
-        PDF Studio, PhotoFit, InvoiceCraft and CardForge process files in your browser. If you save
-        client details in InvoiceCraft, they remain in that browser profile until you remove them or
-        clear site data.
+        PDF Studio, Image Studio, PhotoFit, InvoiceCraft and CardForge process files in your
+        browser. If you save client details in InvoiceCraft, they remain in that browser profile
+        until you remove them or clear site data.
       </p>
       <p>
         <Link href='/tools/resume'>ResumeForge</Link> saves one draft in this browser by default,

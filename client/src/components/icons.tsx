@@ -1,4 +1,14 @@
 import {
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconRotateClockwise,
+  IconRotate,
+  IconFlipHorizontal,
+  IconFlipVertical,
+  IconCrop,
+  IconPhotoEdit,
+  IconColorPicker,
+  IconAspectRatio,
   IconBrandReact,
   IconBrandNextjs,
   IconBrandTypescript,
@@ -119,6 +129,16 @@ import {
 export type Icon = React.ComponentType<IconProps>;
 
 export const Icons = {
+  undo: IconArrowBackUp,
+  redo: IconArrowForwardUp,
+  rotateRight: IconRotateClockwise,
+  rotateLeft: IconRotate,
+  flipHorizontal: IconFlipHorizontal,
+  flipVertical: IconFlipVertical,
+  crop: IconCrop,
+  photoEdit: IconPhotoEdit,
+  picker: IconColorPicker,
+  aspect: IconAspectRatio,
   link: IconLink,
   qrCode: IconQrcode,
   download: IconDownload,

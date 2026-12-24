@@ -34,16 +34,19 @@ Local development can show sample content while Express is offline. Check API he
 
 ### Everyday tools
 
-Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The six editors have separate routes and load PDF processing libraries on demand.
+Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The seven editors have separate routes and load PDF processing libraries on demand.
 
 | Route | Workflow |
 | --- | --- |
 | `/tools/resume` | Build a resume with a live A4 preview, choose a template, compare job keywords locally and export PDF or plain text. |
 | `/tools/pdf` | Preview original pages locally, reorder and merge up to 300 pages, split ranges, rotate or add text. Compression handles up to 75 pages and can be cancelled. It rasterises the pages. Keep the original for searchable text, links and forms. |
+| `/tools/image` | Edit, crop and resize images, remove a flat background color, add a watermark or convert a batch to JPEG, PNG or WebP. |
 | `/tools/photo` | Crop or fit an image, choose pixel dimensions and export PNG or size-limited JPEG. Check application requirements before submitting. |
 | `/tools/invoice` | Prepare an invoice with up to eight items. Choose the correct GST treatment and verify rates. Saved clients are local to the current browser profile. |
 | `/tools/card` | Download a business card, a QR image or a vCard. The QR code embeds the contact details directly. |
 | `/tools/certificates` | Preview a UTF-8 CSV with a `name` column. Sign in to issue up to 50 certificates per batch, redownload the ZIP or revoke the batch. |
+
+Image Studio processes up to 20 files in a tab, with a 20 MB limit per image and 100 MB combined. Use **Select crop** on the original, then adjust the output size and framing. **Apply edits to all images** copies the current settings while keeping individual crop selections. Percentage resizing scales each cropped image independently. Export settings apply to the entire batch. In **Export**, you can also combine the queue into one PDF, with a portrait or landscape A4 page per image. Images stay in memory until you close or reload the page. Re-encoding produces a still image without the original EXIF data. For passport and signature sizes, use PhotoFit.
 
 ResumeForge saves one draft in this browser by default. **Draft & backup settings** lets you disable autosave or move drafts between devices as JSON. Keep backups private. If a character is unsupported by the built-in PDF fonts, use **Print** and save as PDF with the browser’s fonts. The checklist and job keyword comparison are writing aids. They cannot predict an employer’s screening results.
 

@@ -59,7 +59,8 @@ export async function printPage(
   }
   return doc.save();
 }
-export async function zip(name: string, files: Record<string, Uint8Array>) {
+export async function zip(name: string, files: Record<string, Uint8Array>, signal?: AbortSignal) {
   const { zipSync } = await import('fflate');
+  signal?.throwIfAborted();
   download(name, zipSync(files, { level: 0 }));
 }

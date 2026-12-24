@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Field, useTask } from './ui';
 import { download, toBlob } from './files';
@@ -226,6 +227,10 @@ export default function Photo() {
           </button>
           {status}
           <small>Your image stays on this device.</small>
+          <small>
+            For batch editing, filters and watermarks, open{' '}
+            <Link href='/tools/image'>Image Studio</Link>.
+          </small>
         </div>
       </fieldset>
     </form>

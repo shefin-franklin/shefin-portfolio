@@ -5,6 +5,12 @@ export const catalog = {
     description:
       'Build a resume with a live preview, check it against a job description and download a PDF.'
   },
+  image: {
+    title: 'Image Studio',
+    icon: 'photoEdit',
+    description:
+      'Crop, resize, adjust colors and add watermarks. Compress or convert a batch of images in your browser.'
+  },
   pdf: {
     title: 'PDF Studio',
     icon: 'fileTypePdf',
