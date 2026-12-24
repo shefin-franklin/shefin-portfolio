@@ -39,7 +39,10 @@ function Editor() {
     [date, setDate] = useState('');
   const [names, setNames] = useState<string[]>([]),
     [index, setIndex] = useState(0);
-  const [consent, setConsent] = useState(false);
+  const [approval, approve] = useState('');
+  const scope = JSON.stringify([member?.id, issuer, title, date, names]);
+  const consent = !!member && approval === scope;
+  const setConsent = (ok: boolean) => approve(ok ? scope : '');
   const ref = useRef<HTMLCanvasElement>(null);
   const { busy, status, run } = useTask();
   const history = useQuery({
@@ -69,7 +72,13 @@ function Editor() {
         await request('issue', { issuer, title, date, names, member: member.id })
       );
       setConsent(false);
-      await exportBatch(batch);
+      try {
+        await exportBatch(batch);
+      } catch {
+        throw Error(
+          'Certificates issued, but the ZIP could not be created. Download it from your batch history to avoid issuing duplicates.'
+        );
+      }
       return 'Batch issued. Keep the ZIP private and share each PDF with its recipient.';
     } finally {
       void history.refetch();
@@ -100,6 +109,7 @@ function Editor() {
         <div className={s.panel}>
           <h2>Certificate details</h2>
           <Field
+            pattern='.*\S.*'
             label='Issuing organisation'
             value={issuer}
             onValue={setIssuer}
@@ -107,6 +117,7 @@ function Editor() {
             required
           />
           <Field
+            pattern='.*\S.*'
             label='Achievement or course'
             value={title}
             onValue={setTitle}
@@ -122,6 +133,7 @@ function Editor() {
               accept='.csv,text/csv'
               onChange={(e) => {
                 const file = e.target.files?.[0];
+                e.target.value = '';
                 if (file) void run(() => load(file));
               }}
             />

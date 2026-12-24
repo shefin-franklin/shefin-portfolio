@@ -23,7 +23,9 @@ export function Registration({
 
   const [rating, rate] = useState(g?.review?.rating ?? 5);
   const [comment, write] = useState(g?.review?.comment ?? '');
-  const [answers, answer] = useState<string[]>([]);
+  const [answers, answer] = useState<string[]>(g?.answers ?? []);
+  const [editing, edit] = useState(false);
+  const canEdit = !!g && !g.checked && now < Date.parse(d.deadline);
   const state = availability(e);
   const next = eventRoot + '/' + e.id;
   if (e.phase === 'cancelled')
@@ -33,7 +35,7 @@ export function Registration({
         <p>Tickets are no longer valid. Contact the organizer about refunds.</p>
       </div>
     );
-  if (g)
+  if (g && (!editing || !canEdit))
     return (
       <fieldset className={s.panel} disabled={busy}>
         <div className={s.row}>
@@ -125,6 +127,35 @@ export function Registration({
             </small>
           </>
         )}
+        {canEdit && (
+          <button
+            onClick={() => {
+              answer(g.answers);
+              edit(true);
+            }}
+          >
+            Edit registration
+          </button>
+        )}
+        {g.code && !g.checked && state !== 'Ended' && (
+          <details className={s.share}>
+            <summary>Replace ticket code</summary>
+            <div className={s.stack}>
+              <p>
+                Lost your ticket or shared it by mistake? Replacing it invalidates every earlier
+                copy.
+              </p>
+              <button
+                onClick={() => {
+                  if (confirm('Invalidate the current ticket and issue a new code?'))
+                    void run(async () => (await act({ op: 'replacePass', code: g.code })).message);
+                }}
+              >
+                Issue new code
+              </button>
+            </div>
+          </details>
+        )}
         {g.certificate && (
           <>
             <button
@@ -183,7 +214,7 @@ export function Registration({
         {status}
       </fieldset>
     );
-  if (!['Waitlist', 'Open'].includes(state))
+  if (!g && !['Waitlist', 'Open'].includes(state))
     return (
       <div className={s.panel}>
         <h2>{state}</h2>
@@ -205,28 +236,27 @@ export function Registration({
       onSubmit={(ev) => {
         ev.preventDefault();
         const name = new FormData(ev.currentTarget).get('name');
-        void run(
-          async () =>
-            (
-              await act({
-                op: 'register',
-                version: e.version,
-                name,
-                answers: d.questions.map((_, i) => answers[i] ?? ''),
-                consent: true
-              })
-            ).message
-        );
+        void run(async () => {
+          const result = await act({
+            op: g ? 'updateRegistration' : 'register',
+            version: e.version,
+            name,
+            answers: d.questions.map((_, i) => answers[i] ?? ''),
+            consent: true
+          });
+          edit(false);
+          return result.message;
+        });
       }}
     >
       <fieldset className={s.panel} disabled={busy}>
         <div className={s.row}>
-          <h2>{state === 'Open' ? 'Register' : 'Join waitlist'}</h2>
+          <h2>{g ? 'Edit registration' : state === 'Open' ? 'Register' : 'Join waitlist'}</h2>
           <strong>{price(d.price)}</strong>
         </div>
         <label>
           Participant name
-          <input required name='name' maxLength={90} defaultValue={member.name} />
+          <input required name='name' maxLength={90} defaultValue={g?.name ?? member.name} />
         </label>
         <small>{e.address}</small>
         {d.questions.map((q, i) => {
@@ -256,6 +286,14 @@ export function Registration({
             </label>
           );
         })}
+        {g?.code && (
+          <small>Saving replaces your QR code. Download the updated ticket after saving.</small>
+        )}
+        {g && (
+          <button type='button' onClick={() => edit(false)}>
+            Cancel changes
+          </button>
+        )}
         <label className={s.check}>
           <input type='checkbox' required />I agree to share these details with the event organizers
           and receive event emails.
@@ -264,7 +302,13 @@ export function Registration({
             : ''}
         </label>
         <button className={s.primary}>
-          {state === 'Waitlist' ? 'Join waitlist' : d.price ? 'Reserve a place' : 'Register now'}
+          {g
+            ? 'Save registration'
+            : state === 'Waitlist'
+              ? 'Join waitlist'
+              : d.price
+                ? 'Reserve a place'
+                : 'Register now'}
         </button>
         {status}
       </fieldset>

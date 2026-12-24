@@ -201,6 +201,11 @@ function Editor() {
     )
       return;
     try {
+      if (localStorage.getItem(key) !== last.current) {
+        enable(false);
+        say('Another tab changed the saved draft. Reload to review it before clearing.');
+        return;
+      }
       localStorage.removeItem(key);
       last.current = null;
       say('');
@@ -223,6 +228,11 @@ function Editor() {
           )
         )
           return;
+        if (localStorage.getItem(key) !== last.current) {
+          enable(false);
+          say('Another tab changed the saved draft. Its copy has been kept.');
+          return;
+        }
         localStorage.setItem(key + '-off', '1');
         localStorage.removeItem(key);
         last.current = null;

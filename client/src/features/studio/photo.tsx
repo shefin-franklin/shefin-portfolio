@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { printDensity } from './density';
+import { compress } from '../image-studio/model';
 import { Field, useTask } from './ui';
 import { download, toBlob } from './files';
 import s from './studio.module.css';
@@ -52,7 +54,6 @@ export default function Photo() {
     ctx.drawImage(bitmap, ((w - dw) * Number(x)) / 100, ((h - dh) * Number(y)) / 100, dw, dh);
   }, [valid, bitmap, w, h, x, y, zoom, mode]);
   async function open(file: File) {
-    setBitmap(undefined);
     if (
       file.size > 20 * 1024 ** 2 ||
       !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
@@ -70,22 +71,14 @@ export default function Photo() {
   }
   async function save() {
     const canvas = ref.current!;
-    let blob = await toBlob(canvas, 'image/' + format, 0.96);
-    if (limit && format === 'jpeg' && blob.size > Number(limit) * 1024) {
-      let low = 0.05,
-        high = 0.96;
-      blob = await toBlob(canvas, 'image/jpeg', low);
-      if (blob.size > Number(limit) * 1024)
-        throw Error('This size limit is too small. Reduce the dimensions or raise the limit.');
-      for (let i = 0; i < 8; i++) {
-        const q = (low + high) / 2;
-        const candidate = await toBlob(canvas, 'image/jpeg', q);
-        if (candidate.size <= Number(limit) * 1024) {
-          blob = candidate;
-          low = q;
-        } else high = q;
+    if (!bitmap || !valid || !canvas) throw Error('Choose a photo and valid dimensions first.');
+    const blob = await compress(
+      { format: format === 'jpeg' ? 'jpeg' : 'png', quality: 96, limit },
+      async (q) => {
+        const file = await toBlob(canvas, 'image/' + format, q);
+        return preset === '0' || preset === '1' ? printDensity(file) : file;
       }
-    }
+    );
     download('photofit-' + w + 'x' + h + (format === 'jpeg' ? '.jpg' : '.png'), blob);
     return 'Downloaded ' + w + ' × ' + h + ' px · ' + (blob.size / 1024).toFixed(1) + ' KB';
   }
@@ -106,10 +99,16 @@ export default function Photo() {
               accept='image/jpeg,image/png,image/webp'
               onChange={(e) => {
                 const file = e.target.files?.[0];
+                e.target.value = '';
                 if (file) void run(() => open(file));
               }}
             />
           </label>
+          {bitmap && (
+            <small>
+              Current source · {bitmap.width} × {bitmap.height} px
+            </small>
+          )}
           <label>
             Format preset
             <select
@@ -189,8 +188,8 @@ export default function Photo() {
             </>
           )}
           <small>
-            Presets set pixel dimensions. Check the application’s current size, background and
-            framing rules.
+            The two print presets include 300 ppi metadata. Check the application’s current size,
+            background and framing rules.
           </small>
         </div>
         <div className={s.panel}>
@@ -217,6 +216,7 @@ export default function Photo() {
                 label='Maximum KB (optional)'
                 type='number'
                 min='1'
+                max='102400'
                 value={limit}
                 onValue={setLimit}
               />

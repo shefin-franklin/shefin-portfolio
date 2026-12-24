@@ -16,6 +16,7 @@ function blank(name: string): Details {
     category: 'Workshop',
     description: '',
     venue: '',
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     start: start.toISOString(),
     end: date(+start + 7200000),
     deadline: date(+start - 3600000),
@@ -54,6 +55,8 @@ export function Builder({
   const locked = Boolean(entry?.roster?.length),
     owner = !entry || entry.role === 'owner';
   const questions = draft.questions;
+  const attended = entry?.roster?.some((g) => g.checked);
+  const pending = entry?.roster?.some((g) => g.status === 'payment');
   const edit = (i: number, fields: Partial<Details['questions'][number]>) =>
     patch({ questions: questions.map((q, index) => (index === i ? { ...q, ...fields } : q)) });
   return (
@@ -82,6 +85,15 @@ export function Builder({
             Cancel
           </button>
         </div>
+        {attended && (
+          <small>
+            Attendance has started. The title, host and start time are locked to preserve
+            certificate details.
+          </small>
+        )}
+        {pending && !attended && (
+          <small>Start time is locked until payment reservations are resolved.</small>
+        )}
         <label>
           Event title
           <input
@@ -89,6 +101,7 @@ export function Builder({
             minLength={2}
             maxLength={90}
             placeholder='Design systems workshop'
+            disabled={attended}
             value={draft.title}
             onChange={(e) => patch({ title: e.target.value })}
           />
@@ -99,6 +112,7 @@ export function Builder({
             <input
               required
               maxLength={90}
+              disabled={attended}
               value={draft.host}
               onChange={(e) => patch({ host: e.target.value })}
             />
@@ -147,6 +161,9 @@ export function Builder({
           />
         </label>
         <h3>Schedule · {new Intl.DateTimeFormat().resolvedOptions().timeZone}</h3>
+        {draft.certificates && (
+          <small>Attendance certificates use the check-in date in {draft.timeZone ?? 'UTC'}.</small>
+        )}
         <div className={s.pair}>
           {(['start', 'end', 'deadline'] as const).map((key, i) => (
             <label key={key}>
@@ -154,6 +171,7 @@ export function Builder({
               <input
                 required
                 type='datetime-local'
+                disabled={key === 'start' && (attended || pending)}
                 value={local(draft[key])}
                 onChange={(e) =>
                   patch({ [key]: e.target.value ? new Date(e.target.value).toISOString() : '' })
@@ -312,7 +330,7 @@ export function Builder({
         {status}
         <button className={s.primary}>{entry ? 'Save changes' : 'Save draft'}</button>
       </fieldset>
-      <div className={s.side}>
+      <div className={s.previewSide}>
         <strong>Event preview</strong>
         <div className={s.card}>
           <Cover details={draft} />

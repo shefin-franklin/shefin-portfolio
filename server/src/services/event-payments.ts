@@ -72,6 +72,14 @@ export async function checkout(id: string, user: string) {
       callback_url: origin + eventRoot + '/' + id,
       callback_method: 'get'
     });
+    requireThat(
+      link.amount === amount &&
+        link.reference_id === guest.key &&
+        link.status === 'created' &&
+        /^https:\/\/(?:rzp\.io|rzp\.to|(?:[a-z0-9-]+\.)?razorpay\.com)\//i.test(link.short_url),
+      'Invalid checkout response.',
+      502
+    );
   } catch (error) {
     // A failed checkout must not trap the attendee in an unwithdrawable hold.
     await change(id, (e) => {
@@ -80,14 +88,6 @@ export async function checkout(id: string, user: string) {
     });
     throw error;
   }
-  requireThat(
-    link.amount === amount &&
-      link.reference_id === guest.key &&
-      link.status === 'created' &&
-      /^https:\/\/(?:rzp\.io|rzp\.to|(?:[a-z0-9-]+\.)?razorpay\.com)\//i.test(link.short_url),
-    'Invalid checkout response.',
-    502
-  );
   return change(id, (e) => {
     const g = e.guests.find((row) => row.key === guest.key);
     requireThat(

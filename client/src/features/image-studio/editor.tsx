@@ -310,7 +310,8 @@ export default function ImageStudio() {
   }
   const props = { edit: edit ?? initial, update };
   const open = () => picker.current?.click();
-  const invalidQueue = items.some((i) => !valid(dimensions(i.source, i.history.edit)));
+  const problem = items.find((i) => !valid(dimensions(i.source, i.history.edit)));
+  const invalidQueue = !!problem;
   const ready = current && edit && valid(dimensions(current.source, edit)) && validLimit(out);
   return (
     <main className={s.shell} data-drop={hover}>
@@ -560,6 +561,11 @@ export default function ImageStudio() {
                     />
                   )}
                 </div>
+                {problem && problem !== current && (
+                  <button onClick={() => focus(problem.id)}>
+                    Fix invalid dimensions in {problem.source.file.name}
+                  </button>
+                )}
                 <div className={s.footer}>
                   {tab === 'Export' && (
                     <button disabled={!ready} onClick={() => save(false, true)}>
@@ -567,7 +573,7 @@ export default function ImageStudio() {
                     </button>
                   )}
                   {items.length > 1 && (
-                    <button disabled={!ready} onClick={applyAll}>
+                    <button disabled={!valid(dimensions(current.source, edit))} onClick={applyAll}>
                       Apply edits to all images
                     </button>
                   )}

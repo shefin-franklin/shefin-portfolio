@@ -12,7 +12,18 @@ function readClients(): Client[] {
   const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
   if (
     !Array.isArray(saved) ||
-    !saved.every((c) => c && [c.id, c.name, c.address, c.gstin].every((v) => typeof v === 'string'))
+    !saved.every(
+      (c) =>
+        c &&
+        [c.id, c.name, c.address, c.gstin].every((v) => typeof v === 'string') &&
+        c.id &&
+        c.name.trim() &&
+        c.name.length <= 65 &&
+        c.address.trim() &&
+        c.address.length <= 110 &&
+        (!c.gstin || /^[0-9]{2}[A-Z0-9]{13}$/.test(c.gstin))
+    ) ||
+    new Set(saved.map((c) => c.id)).size !== saved.length
   )
     throw Error('Cannot read saved clients.');
   return saved;
@@ -82,6 +93,7 @@ export default function InvoiceEditor() {
     const list = readClients();
     if (action === 'load') {
       setClients(list);
+      setSelected('');
       return list.length ? 'Choose a saved client.' : 'No clients saved on this browser.';
     }
     if (
@@ -91,6 +103,20 @@ export default function InvoiceEditor() {
         (client.gstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(client.gstin)))
     )
       throw Error('Enter client name, address and a valid GSTIN if registered.');
+    if (selected) {
+      const previous = clients?.find((c) => c.id === selected);
+      const current = list.find((c) => c.id === selected);
+      if (
+        !current ||
+        !previous ||
+        current.name !== previous.name ||
+        current.address !== previous.address ||
+        current.gstin !== previous.gstin
+      )
+        throw Error(
+          'This client changed in another tab. Load saved clients and select the latest copy.'
+        );
+    }
     const next = list.filter((c) => c.id !== selected);
     const id = selected || crypto.randomUUID();
     if (action === 'save') next.push({ ...client, id });

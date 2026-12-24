@@ -16,6 +16,7 @@ function reminder(e: EventRecord, now: number) {
   return left > 0 && left <= 86400000 && e.phase !== 'cancelled';
 }
 function due(e: EventRecord, now: number) {
+  if (e.phase === 'cancelled') return false;
   return (
     e.guests.some(
       (g) =>
@@ -33,7 +34,7 @@ export async function runEventJobs() {
   const now = Date.now();
   const cursor = events.find({
     $or: [
-      { 'guests.status': 'payment' },
+      { 'guests.status': 'payment', phase: { $ne: 'cancelled' } },
       {
         phase: 'open',
         'guests.status': 'waiting',
@@ -71,6 +72,7 @@ export async function runEventJobs() {
     }
     if (due(event, now))
       await change(id, (e) => {
+        if (e.phase === 'cancelled') return;
         e.guests = e.guests.filter((g) => g.status !== 'payment' || g.link || g.until! > now);
         promote(e, now);
         for (const g of e.guests) {

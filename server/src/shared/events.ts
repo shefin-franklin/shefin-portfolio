@@ -36,6 +36,18 @@ export const detailsSchema = z.strictObject({
   category: z.enum(categories),
   description: z.string().trim().min(5).max(2400),
   venue: line(180).min(2),
+  timeZone: z
+    .string()
+    .max(80)
+    .refine((value) => {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions();
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .optional(),
   start: z.iso.datetime({ precision: 3 }),
   end: z.iso.datetime({ precision: 3 }),
   deadline: z.iso.datetime({ precision: 3 }),
@@ -62,6 +74,7 @@ export type Ticket = {
   code?: string;
   checked?: string;
   certificate?: string;
+  certificateDate?: string;
   review?: Review;
   until?: number;
   payUrl?: string;
@@ -103,6 +116,8 @@ export function issue(d: Details) {
   if (d.price && !d.contact) return 'Provide a public contact email for paid events.';
   if (d.price && Date.parse(d.deadline) > Date.parse(d.start) - 35 * 60000)
     return 'Close paid registrations at least 35 minutes before the start.';
+  if (new Set(d.questions.map((q) => q.label.trim().toLowerCase())).size !== d.questions.length)
+    return 'Use a different label for each question.';
   if (
     d.questions.some((q) => q.choices.length === 1 || new Set(q.choices).size !== q.choices.length)
   )
@@ -114,8 +129,8 @@ export function availability(e: Summary, now = Date.now()) {
   if (e.phase === 'cancelled') return 'Cancelled';
   if (e.phase === 'draft') return 'Draft';
   if (now >= Date.parse(e.details.end)) return 'Ended';
-  if (e.phase === 'paused') return 'Paused';
   if (now >= closeTime(e.details)) return 'Registration closed';
+  if (e.phase === 'paused') return 'Paused';
   if (!seats(e)) return e.details.waitlist && e.waiting < 500 ? 'Waitlist' : 'Full';
   return 'Open';
 }
@@ -127,4 +142,14 @@ export function scanValue(id: string, raw: string) {
   const prefix = 'eventforge:' + id + ':';
   const code = text.startsWith(prefix) ? text.slice(prefix.length) : text;
   return z.uuid().safeParse(code).success ? code : '';
+}
+
+// Save the date alongside the certificate so later timezone updates cannot alter the record.
+export function attendanceDate(instant: string, timeZone = 'UTC') {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date(instant));
 }

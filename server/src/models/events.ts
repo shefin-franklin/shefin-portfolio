@@ -83,6 +83,7 @@ export function ticket(g: Guest, e: EventRecord, own = false): Ticket {
     status: g.status,
     checked: g.checked,
     certificate: g.certificate,
+    certificateDate: g.certificateDate,
     review: g.review,
     until: g.until,
     paymentId: g.paymentId,

@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { RequestError } from '@/lib/http';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import QueryProvider from '@/components/layout/query-provider';
 import { Icons } from '@/components/icons';
@@ -10,6 +11,7 @@ import {
   type Summary,
   type Workspace,
   eventRoot,
+  categories,
   availability,
   accents,
   seats
@@ -19,6 +21,8 @@ import { request, price, when, Cover, type Result, type Act } from './common';
 import { Builder } from './builder';
 import { Registration } from './registration';
 import { Manage, Share } from './manage';
+import { download } from '../studio/files';
+import { calendarFile } from './calendar';
 import { Scanner } from './scanner';
 import s from './event.module.css';
 
@@ -64,16 +68,33 @@ function Shell({ id, scanner }: Props) {
 }
 function Hub({ member }: { member: Member | null }) {
   const router = useRouter();
-  const [screen, go] = useState(() =>
-    member &&
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).has('mine')
-      ? 'mine'
-      : 'discover'
-  );
-  const [search, setSearch] = useState(''),
-    [term, submit] = useState(''),
-    [page, jump] = useState(0);
+  const params = useSearchParams();
+  const screen =
+    member && params.has('create') ? 'build' : member && params.has('mine') ? 'mine' : 'discover';
+  const search = params.get('q')?.slice(0, 72) ?? '';
+  const category = params.get('category') ?? '',
+    fee = params.get('fee') ?? '',
+    period = params.get('period') ?? '',
+    group = params.get('group') ?? '';
+  const page = Math.max(0, Math.min(10000, Math.trunc(Number(params.get('page')) || 0)));
+  function go(changes: Record<string, string>, replace = false) {
+    const next = new URLSearchParams(params.toString());
+    next.delete('page');
+    for (const [key, value] of Object.entries(changes))
+      if (value) next.set(key, value);
+      else next.delete(key);
+    window.history[replace ? 'replaceState' : 'pushState'](
+      null,
+      '',
+      eventRoot + (next.size ? '?' + next : '')
+    );
+  }
+  function until() {
+    if (!period) return '';
+    const end = new Date();
+    end.setHours(24 * (period === 'today' ? 1 : 7), 0, 0, 0);
+    return end.toISOString();
+  }
   const mine = useQuery({
     queryKey: ['events', member?.id],
     queryFn: ({ signal }) => request<Library>('mine', member!.id, undefined, signal),
@@ -83,10 +104,17 @@ function Hub({ member }: { member: Member | null }) {
     refetchInterval: 30000
   });
   const directory = useQuery({
-    queryKey: ['events-discover', term, page],
+    queryKey: ['events-discover', search, category, fee, period, page],
     queryFn: ({ signal }) =>
       request<{ events: Summary[]; more: boolean }>(
-        'discover?page=' + page + '&search=' + encodeURIComponent(term),
+        'discover?' +
+          new URLSearchParams({
+            page: String(page),
+            search: search.trim(),
+            category,
+            fee,
+            until: until()
+          }),
         undefined,
         undefined,
         signal
@@ -100,29 +128,58 @@ function Hub({ member }: { member: Member | null }) {
       <Builder
         name={member.name}
         canCharge={mine.data.canCharge}
-        cancel={() => go('mine')}
+        cancel={() => go({ create: '' })}
         save={async (details) => {
           const { id } = await request<Result>('create', member.id, details);
-          router.push(eventRoot + '/' + id);
+          router.replace(eventRoot + '/' + id);
         }}
       />
     );
   const active = screen === 'mine' ? mine : directory;
-  const rows = active.data?.events ?? [];
+  const rows =
+    screen === 'mine'
+      ? (mine.data?.events ?? [])
+          .filter((e) => {
+            const archived = ['Ended', 'Cancelled'].includes(availability(e));
+            return group === 'past'
+              ? archived
+              : group === 'team'
+                ? !!e.role && !archived
+                : group === 'tickets'
+                  ? !!e.status && !archived
+                  : !archived;
+          })
+          .toSorted(
+            (a, b) => (group === 'past' ? -1 : 1) * a.details.start.localeCompare(b.details.start)
+          )
+      : (directory.data?.events ?? []);
+  const filtered = screen === 'mine' ? !!group : !!(category || search || fee || period);
+  const reset = () => go({ q: '', fee: '', period: '', category: '', group: '' });
+  if (screen === 'build' && !mine.isError && !mine.data) return <p>Preparing event builder…</p>;
   return (
     <>
-      <div className={s.hero}>
+      <div className={screen === 'mine' ? s.libraryHero : s.hero}>
         <div className={s.rings} />
         <div>
-          <span className={s.kicker}>Workshops · Meetups · Festivals</span>
+          <span className={s.kicker}>
+            {screen === 'mine' ? 'Personal library' : 'Workshops · Meetups · Festivals'}
+          </span>
           <h2>
-            Find your next event.
-            <br />
-            Or host one.
+            {screen === 'mine' ? (
+              'My events & tickets'
+            ) : (
+              <>
+                Find your next event.
+                <br />
+                <em>Or host one.</em>
+              </>
+            )}
           </h2>
-          <p>Take registrations, scan tickets at the door and issue attendance certificates.</p>
+          {screen !== 'mine' && (
+            <p>Manage registrations, scan tickets at the door and issue attendance certificates.</p>
+          )}
           {member ? (
-            <button disabled={!mine.data} onClick={() => go('build')}>
+            <button disabled={!mine.data} onClick={() => go({ create: '1' })}>
               <Icons.add size={18} />
               Create event
             </button>
@@ -143,46 +200,90 @@ function Hub({ member }: { member: Member | null }) {
         <button onClick={() => void mine.refetch()}>Retry loading your account</button>
       )}
       <div className={s.filters}>
-        <div className={s.actions}>
-          <button aria-pressed={screen === 'discover'} onClick={() => go('discover')}>
+        <div className={s.tabs}>
+          <button aria-pressed={screen === 'discover'} onClick={() => go({ mine: '', create: '' })}>
             Discover
           </button>
           {member && (
-            <button aria-pressed={screen === 'mine'} onClick={() => go('mine')}>
-              My events & tickets
+            <button aria-pressed={screen === 'mine'} onClick={() => go({ mine: '1', create: '' })}>
+              My events &amp; tickets
             </button>
           )}
         </div>
-        {screen === 'discover' && (
+        {screen === 'mine' ? (
+          <select
+            aria-label='Show my events'
+            value={group}
+            onChange={(e) => go({ group: e.target.value })}
+          >
+            <option value=''>All active</option>
+            <option value='tickets'>My registrations</option>
+            <option value='team'>Hosting &amp; staff</option>
+            <option value='past'>Past &amp; cancelled</option>
+          </select>
+        ) : (
+          <small>Times shown in {new Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
+        )}
+      </div>
+      {screen === 'discover' && (
+        <div className={s.toolbar}>
           <form
+            key={search}
             className={s.search}
             onSubmit={(e) => {
               e.preventDefault();
-              submit(search.trim());
-              jump(0);
+              go({ q: String(new FormData(e.currentTarget).get('query')).trim() });
             }}
           >
             <input
               type='search'
+              name='query'
+              aria-label='Search events'
+              defaultValue={search}
               placeholder='Event, host or venue'
               maxLength={72}
-              aria-label='Search events'
-              value={search}
               onChange={(e) => {
-                setSearch(e.target.value);
-                if (!e.target.value) {
-                  submit('');
-                  jump(0);
-                }
+                if (!e.target.value && search) go({ q: '' }, true);
               }}
             />
-            <button>
-              <Icons.search size={17} />
-              Search
+            <button className={s.primary} aria-label='Search'>
+              <Icons.search size={18} />
             </button>
           </form>
-        )}
-      </div>
+          <select
+            aria-label='Event category'
+            value={category}
+            onChange={(e) => go({ category: e.target.value })}
+          >
+            <option value=''>All categories</option>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <select aria-label='When' value={period} onChange={(e) => go({ period: e.target.value })}>
+            <option value=''>Any date</option>
+            <option value='today'>Today</option>
+            <option value='week'>Next 7 days</option>
+          </select>
+          <select
+            aria-label='Ticket price'
+            value={fee}
+            onChange={(e) => go({ fee: e.target.value })}
+          >
+            <option value=''>All prices</option>
+            <option value='free'>Free</option>
+            <option value='paid'>Paid</option>
+          </select>
+        </div>
+      )}
+      {filtered && (
+        <div className={s.clear}>
+          <span>
+            {search && screen === 'discover' ? 'Results for “' + search + '”' : 'Filtered events'}
+          </span>
+          <button onClick={reset}>Clear filters</button>
+        </div>
+      )}
       {active.isError ? (
         <button onClick={() => void active.refetch()}>Unable to load events. Retry</button>
       ) : active.isPending ? (
@@ -191,36 +292,53 @@ function Hub({ member }: { member: Member | null }) {
         <div className={s.empty}>
           <Icons.calendar size={32} />
           <h3>
-            {screen === 'mine'
-              ? 'Your events and tickets will appear here'
-              : term
-                ? 'No matching events'
+            {filtered
+              ? 'No matching events'
+              : screen === 'mine'
+                ? 'No active events'
                 : 'No upcoming public events'}
           </h3>
           <p>
-            {screen === 'mine'
-              ? 'Create an event or register for one to get started.'
-              : 'You can also open a registration link from an organizer.'}
+            {filtered
+              ? 'Try a different filter or clear your selection.'
+              : screen === 'mine'
+                ? 'Create an event or register for one to get started.'
+                : 'You can also open a registration link from an organizer.'}
           </p>
         </div>
       ) : (
         <div className={s.cards}>
           {rows.map((e) => (
             <Link key={e.id} href={eventRoot + '/' + e.id} className={s.card} prefetch={false}>
-              <Cover details={e.details} />
+              <div className={s.poster}>
+                <Cover details={e.details} />
+                <time dateTime={e.details.start}>
+                  <b>{new Date(e.details.start).toLocaleString(undefined, { month: 'short' })}</b>
+                  {new Date(e.details.start).getDate()}
+                </time>
+              </div>
               <div className={s.inner}>
                 <div className={s.row}>
-                  <span>{e.details.category}</span>
+                  <span className={s.tag}>{e.details.category}</span>
                   <strong>{price(e.details.price)}</strong>
                 </div>
                 <h3>{e.details.title}</h3>
                 <p>
-                  {when(e.details.start)} · {e.details.venue}
+                  <Icons.clock size={15} /> {when(e.details.start)}
                 </p>
-                <div className={s.row}>
-                  <strong>{e.role || e.status || availability(e)}</strong>
-                  <Icons.arrowRight size={18} />
+                <p>{e.details.venue}</p>
+              </div>
+              <div className={s.cardFoot}>
+                <div>
+                  <strong>{availability(e)}</strong>
+                  {e.role ? ' · ' + e.role : ''}
+                  {e.status && !['Ended', 'Cancelled'].includes(availability(e))
+                    ? ' · ' + e.status
+                    : availability(e) === 'Open'
+                      ? ' · ' + seats(e) + ' left'
+                      : ''}
                 </div>
+                <Icons.arrowRight size={18} />
               </div>
             </Link>
           ))}
@@ -228,11 +346,11 @@ function Hub({ member }: { member: Member | null }) {
       )}
       {screen === 'discover' && (page > 0 || directory.data?.more) && (
         <div className={s.row}>
-          <button disabled={!page} onClick={() => jump(page - 1)}>
+          <button disabled={!page} onClick={() => go({ page: String(page - 1) })}>
             Previous
           </button>
           <span>Page {page + 1}</span>
-          <button disabled={!directory.data?.more} onClick={() => jump(page + 1)}>
+          <button disabled={!directory.data?.more} onClick={() => go({ page: String(page + 1) })}>
             Next
           </button>
         </div>
@@ -260,7 +378,10 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
     gcTime: 0
   });
   const e = q.data;
-  if (q.isError)
+  if (
+    q.isError &&
+    !(editing && e && q.error instanceof RequestError && (!q.error.status || q.error.status >= 500))
+  )
     return (
       <div className={s.panel}>
         <h2>{q.error.message}</h2>
@@ -273,10 +394,16 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
     try {
       return await request<Result>(id, member?.id, data);
     } finally {
-      void q.refetch();
+      await q.refetch();
     }
   };
-  if (scanner) return <Scanner event={e} act={act} />;
+  if (scanner && !member)
+    return (
+      <Link className={s.cta} href={'/auth/sign-in?next=' + eventRoot + '/' + e.id + '/scan'}>
+        Sign in as staff
+      </Link>
+    );
+  if (scanner) return <Scanner event={e} act={act} now={q.dataUpdatedAt} />;
   if (editing && member && e.roster)
     return (
       <Builder
@@ -311,6 +438,22 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
             </strong>
             <small>{new Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
             <strong>{d.venue}</strong>
+            {e.phase !== 'draft' && e.phase !== 'cancelled' && availability(e) !== 'Ended' && (
+              <button
+                className={s.calendar}
+                onClick={() =>
+                  download(
+                    'event.ics',
+                    new Blob([calendarFile(e, window.location.origin)], {
+                      type: 'text/calendar;charset=utf-8'
+                    })
+                  )
+                }
+              >
+                <Icons.calendar size={17} />
+                Add to calendar
+              </button>
+            )}
             <p className={s.copy}>{d.description}</p>
             {d.contact && (
               <a className={s.link} href={'mailto:' + d.contact}>
@@ -319,7 +462,14 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
             )}
             <hr />
             <small>
-              Registration closes {when(d.deadline)} · {seats(e)} of {d.capacity} places left
+              {e.phase === 'cancelled' ? (
+                'This event was cancelled.'
+              ) : (
+                <>
+                  Registration {q.dataUpdatedAt >= Date.parse(d.deadline) ? 'closed' : 'closes'}{' '}
+                  {when(d.deadline)} · {seats(e)} of {d.capacity} places left
+                </>
+              )}
             </small>
           </div>
         </div>
@@ -337,7 +487,12 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
           ) : (
             <Registration
               now={q.dataUpdatedAt}
-              key={e.version}
+              key={JSON.stringify([
+                e.id,
+                e.details.questions,
+                e.details.price,
+                e.ticket?.registered
+              ])}
               event={e}
               act={act}
               member={member}

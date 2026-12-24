@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { validPhone } from '#shared/content-lines';
 import { Field, useTask } from './ui';
 import { download, toBlob } from './files';
 import { qr } from './qr';
@@ -39,8 +40,16 @@ export default function Card() {
   async function save(format: string) {
     if (!contact.name.trim() || !(contact.phone.trim() || contact.email || contact.website))
       throw Error('Enter your name and at least one contact method.');
-    if (contact.website && !/^https?:\/\//i.test(contact.website))
-      throw Error('Use a website starting with https:// or http://.');
+    if (contact.phone.trim() && !validPhone(contact.phone))
+      throw Error('Use a phone number with 5–15 digits and an optional leading +.');
+    if (
+      contact.website &&
+      (!/^https?:\/\//i.test(contact.website) ||
+        !URL.canParse(contact.website) ||
+        new URL(contact.website).username ||
+        new URL(contact.website).password)
+    )
+      throw Error('Use an HTTP or HTTPS website without login credentials.');
     if (format === 'vcf')
       download('contact.vcf', new Blob([data], { type: 'text/vcard;charset=utf-8' }));
     else if (format === 'qr') download('contact-qr.png', await toBlob(qr(data, 1200)));
@@ -74,7 +83,7 @@ export default function Card() {
             required={key === 'name'}
             maxLength={key === 'website' ? 120 : 70}
             placeholder={key === 'website' ? 'https://example.com' : undefined}
-            pattern={key === 'phone' ? '[+0-9 \\(\\)\\-]{5,30}' : undefined}
+            pattern={key === 'phone' ? '[+0-9 .\\(\\)\\-]{5,40}' : undefined}
             value={contact[key]}
             onValue={(v) => setContact({ ...contact, [key]: v })}
           />

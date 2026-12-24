@@ -18,6 +18,8 @@ import {
   type Guest
 } from '../models/events.ts';
 import {
+  attendanceDate,
+  categories,
   detailsSchema,
   issue,
   line,
@@ -35,7 +37,7 @@ const command = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('edit'), details: detailsSchema, version }),
   z.strictObject({ op: z.enum(['publish', 'pause', 'cancel', 'delete']), version }),
   z.strictObject({
-    op: z.literal('register'),
+    op: z.enum(['register', 'updateRegistration']),
     version,
     name: line(90).min(1),
     answers: z.array(line(180)).max(6),
@@ -48,6 +50,7 @@ const command = z.discriminatedUnion('op', [
     role: z.enum(['organizer', 'volunteer', 'remove']),
     version
   }),
+  z.strictObject({ op: z.literal('replacePass'), code: z.uuid() }),
   z.strictObject({ op: z.literal('scan'), code: line(110) }),
   z.strictObject({
     op: z.literal('review'),
@@ -103,21 +106,50 @@ export const discover: RequestHandler = async (req, res) => {
         }))
       }
     : {};
+  const category = z.enum([...categories, '']).parse(req.query.category ?? '');
+  const fee = z.enum(['free', 'paid', '']).parse(req.query.fee ?? '');
+  const until = z.union([z.iso.datetime(), z.literal('')]).parse(req.query.until ?? '');
+  const now = new Date().toISOString();
+  // Apply visibility before pagination, otherwise suspended hosts can empty a page.
   const rows = await events
-    .find(
+    .aggregate<EventRecord>([
       {
-        phase: 'open',
-        'details.listed': true,
-        'details.end': { $gt: new Date().toISOString() },
-        ...filter
+        $match: {
+          phase: 'open',
+          'details.listed': true,
+          'details.end': { $gt: now },
+          ...(category && { 'details.category': category }),
+          ...(fee && { 'details.price': fee === 'free' ? 0 : { $gt: 0 } }),
+          ...(until && { 'details.start': { $lt: until } }),
+          ...filter
+        }
       },
-      { projection: compact }
-    )
-    .sort({ 'details.start': 1, _id: 1 })
-    .skip(page * 12)
-    .limit(13)
+      { $sort: { 'details.start': 1, _id: 1 } },
+      { $project: compact },
+      {
+        $lookup: {
+          from: accounts.collectionName,
+          localField: 'owner',
+          foreignField: 'owner',
+          pipeline: [
+            {
+              $match: {
+                emailVerifiedAt: { $exists: true },
+                suspended: { $ne: true },
+                appId: { $exists: false }
+              }
+            },
+            { $project: { _id: 1 } }
+          ],
+          as: 'hostAccount'
+        }
+      },
+      { $match: { 'hostAccount.0': { $exists: true } } },
+      { $skip: page * 12 },
+      { $limit: 13 }
+    ])
     .toArray();
-  res.json({ events: await readable(rows.slice(0, 12)), more: rows.length > 12 });
+  res.json({ events: rows.slice(0, 12).map((e) => summary(e)), more: rows.length > 12 });
 };
 export const mine: RequestHandler = async (req, res) => {
   const user = req.account.owner;
@@ -272,14 +304,30 @@ export const action: RequestHandler = async (req, res) => {
       now = Date.now(),
       g = e.guests.find((row) => row.user === user);
     switch (input.op) {
-      case 'register': {
+      case 'replacePass': {
         requireThat(
-          !g && !e.guests.some((row) => row.email === req.account.email),
-          'Already registered for this event.'
+          g?.status === 'confirmed' &&
+            g.code === input.code &&
+            !g.checked &&
+            now < Date.parse(d.end),
+          'This ticket has already changed or is no longer valid.'
         );
-        promote(e, now);
-        const state = availability(summary(e), now);
-        requireThat(state === 'Open' || state === 'Waitlist', 'Registration is unavailable.');
+        g.code = randomUUID();
+        return 'Ticket replaced. Earlier QR codes and PDFs no longer work.';
+      }
+      case 'updateRegistration':
+      case 'register': {
+        if (input.op === 'updateRegistration') {
+          requireThat(
+            g && !g.checked && now < Date.parse(d.deadline),
+            'Registration changes have closed.'
+          );
+        } else {
+          requireThat(
+            !g && !e.guests.some((row) => row.email === req.account.email),
+            'Already registered for this event.'
+          );
+        }
         requireThat(
           input.answers.length === d.questions.length &&
             d.questions.every((q, i) => {
@@ -292,6 +340,15 @@ export const action: RequestHandler = async (req, res) => {
           'Answer the required questions and use the choices provided.',
           400
         );
+        if (input.op === 'updateRegistration' && g) {
+          g.name = input.name;
+          g.answers = input.answers;
+          if (g.code) g.code = randomUUID();
+          return 'Registration updated.' + (g.code ? ' Download your updated ticket.' : '');
+        }
+        promote(e, now);
+        const state = availability(summary(e), now);
+        requireThat(state === 'Open' || state === 'Waitlist', 'Registration is unavailable.');
         const guest: Guest = {
           user,
           key: randomUUID(),
@@ -339,6 +396,7 @@ export const action: RequestHandler = async (req, res) => {
         entry.checked = new Date(now).toISOString();
         if (d.certificates) {
           entry.certificate = randomUUID();
+          entry.certificateDate = attendanceDate(entry.checked, d.timeZone);
           notify(entry, 'Your attendance certificate is available on the event page.');
         }
         return 'Checked in · ' + entry.name;
@@ -348,6 +406,7 @@ export const action: RequestHandler = async (req, res) => {
         const entry = e.guests.find((row) => row.certificate === input.certificate);
         requireThat(entry, 'Certificate unavailable.', 404);
         delete entry.certificate;
+        delete entry.certificateDate;
         if (entry.notice?.includes('certificate')) delete entry.notice;
         return 'Certificate revoked.';
       }
@@ -369,6 +428,10 @@ export const action: RequestHandler = async (req, res) => {
           'Cannot edit an ended event or set a past end time.'
         );
         if (e.guests.length) {
+          requireThat(
+            next.start === d.start || !e.guests.some((row) => row.status === 'payment'),
+            'Wait for active payment reservations to finish before rescheduling.'
+          );
           requireThat(
             next.capacity >= e.guests.filter((v) => v.status !== 'waiting').length,
             'Capacity cannot be lower than reserved places.'

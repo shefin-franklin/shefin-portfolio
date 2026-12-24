@@ -59,3 +59,35 @@ test('GST entries balance down to the paise for both tax treatments', () => {
   assert.equal(totals([{ ...emptyLine, price: '200', rate: '0.25' }], true).igst, 50);
   assert.throws(() => totals([{ ...emptyLine, price: '2.345' }], true));
 });
+
+import { validPhone } from '#shared/content-lines';
+import { printDensity } from '../src/features/studio/density.ts';
+test('Contact numbers need digits and optional blank fields are omitted', () => {
+  for (const v of ['-----', '+++++', '90+12345678', '1234567890123456'])
+    assert.equal(validPhone(v), false);
+  assert.equal(validPhone('+91 90000 00000'), true);
+  assert.doesNotMatch(vcard({ ...blankContact, phone: '   ', role: ' ' }), /TEL;|TITLE:/);
+  assert.throws(() => parseRoster('name\nA\u202eB'));
+});
+test('Odd tax amounts do not accumulate in one GST component', () => {
+  const items = Array.from({ length: 8 }, () => ({ ...emptyLine, price: '0.05', rate: '18' }));
+  const tax = totals(items, false);
+  assert.equal(tax.cgst, 4);
+  assert.equal(tax.sgst, 4);
+  assert.equal(tax.total, totals(items, true).total);
+  assert.throws(() => totals([{ ...emptyLine, quantity: '1e2' }], false));
+});
+test('PhotoFit writes a single 300 ppi density header without accumulating extra metadata', async () => {
+  for (const [type, head] of [
+    ['image/jpeg', [255, 216, 255, 219]],
+    ['image/png', [137, 80, 78, 71]]
+  ]) {
+    const input = new Blob([new Uint8Array([...head, ...Array(29).fill(0)])], { type });
+    const once = await printDensity(input);
+    const twice = await printDensity(once);
+    assert.deepEqual(await once.arrayBuffer(), await twice.arrayBuffer());
+    const view = new DataView(await once.arrayBuffer());
+    if (type === 'image/jpeg') assert.equal(view.getUint16(14), 300);
+    else assert.equal(view.getUint32(41), 11811);
+  }
+});

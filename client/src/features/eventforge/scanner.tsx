@@ -1,18 +1,28 @@
 import Link from 'next/link';
 import { useRef, useState, useEffect } from 'react';
-import { eventRoot, type Workspace } from '#shared/events';
-import { type Act } from './common';
+import { eventRoot, scanValue, type Workspace } from '#shared/events';
+import { when, type Act } from './common';
 import { useTask } from '../studio/ui';
 import s from './event.module.css';
 
-export function Scanner({ event: e, act }: { event: Workspace; act: Act }) {
+export function Scanner({ event: e, act, now }: { event: Workspace; act: Act; now: number }) {
   const video = useRef<HTMLVideoElement>(null);
   const [active, start] = useState(false),
     [error, say] = useState(''),
     [code, setCode] = useState('');
   const { run, status, busy, clear } = useTask();
-  const allowed = !!e.role && e.phase !== 'cancelled' && e.phase !== 'draft';
+  const opens = Date.parse(e.details.start) - 2 * 3600000;
+  const allowed =
+    !!e.role &&
+    e.phase !== 'cancelled' &&
+    e.phase !== 'draft' &&
+    now >= opens &&
+    now < Date.parse(e.details.end);
   function check(value: string) {
+    if (!scanValue(e.id, value)) {
+      say('Enter a valid ticket code for this event.');
+      return;
+    }
     start(false);
     setCode('');
     say('');
@@ -50,7 +60,9 @@ export function Scanner({ event: e, act }: { event: Workspace; act: Act }) {
           const decoded = read(frame.data, frame.width, frame.height);
           if (decoded) {
             stop();
-            setCode(decoded.data.slice(0, 110));
+            if (decoded.data.startsWith('eventforge:') && scanValue(e.id, decoded.data))
+              setCode(decoded.data);
+            else say('This QR code is not a ticket for this event.');
             start(false);
             return;
           }
@@ -77,7 +89,7 @@ export function Scanner({ event: e, act }: { event: Workspace; act: Act }) {
       player.srcObject = null;
       document.removeEventListener('visibilitychange', hide);
     };
-  }, [active, allowed]);
+  }, [active, allowed, e.id]);
   return (
     <div className={s.scanner}>
       <Link className={s.link} href={eventRoot + '/' + e.id}>
@@ -111,6 +123,7 @@ export function Scanner({ event: e, act }: { event: Workspace; act: Act }) {
               maxLength={110}
               onChange={(ev) => {
                 clear();
+                say('');
                 setCode(ev.target.value);
               }}
             />
@@ -128,7 +141,13 @@ export function Scanner({ event: e, act }: { event: Workspace; act: Act }) {
           </small>
         </fieldset>
       ) : (
-        <p>Sign in as event staff for an active event to use the scanner.</p>
+        <p>
+          {e.role && e.phase !== 'cancelled' && e.phase !== 'draft'
+            ? now < opens
+              ? 'Check-in opens ' + when(new Date(opens).toISOString())
+              : 'Check-in has ended.'
+            : 'Sign in as event staff for an active event to use the scanner.'}
+        </p>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ const line = z
   .trim()
   .min(1)
   .max(90)
-  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u);
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}\uFFFD]+$/u);
 const issue = z.strictObject({
   member: z.string(),
   issuer: line,
@@ -38,7 +38,7 @@ export const verifyCertificate: RequestHandler = async (req, res) => {
       name: event.guests[0].name,
       title: event.details.title,
       issuer: event.details.host,
-      date: event.guests[0].checked.slice(0, 10)
+      date: event.guests[0].certificateDate ?? event.guests[0].checked.slice(0, 10)
     });
   }
   const { issuer, title, date, recipients } = batch;

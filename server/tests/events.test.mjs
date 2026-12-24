@@ -128,6 +128,12 @@ test('EventForge access, ticket races, promotions, delivery, checkout, verificat
   await host(id, { op: 'pause', version: 1 }, 409);
   const search = await (await fetch(api + 'events/discover?search=design')).json();
   assert.equal(search.events[0].id, id);
+  for (const filter of ['fee=paid', 'category=Meetup', 'until=' + time(20)]) {
+    assert.equal((await (await fetch(api + 'events/discover?' + filter)).json()).events.length, 0);
+  }
+  assert.equal((await fetch(api + 'events/discover?fee=other')).status, 400);
+  const listing = await (await fetch(api + 'events/discover?fee=free&category=Workshop')).json();
+  assert.equal(listing.events.length, 1);
   const registration = {
     op: 'register',
     name: 'Participant',
@@ -159,7 +165,25 @@ test('EventForge access, ticket races, promotions, delivery, checkout, verificat
   assert.equal(messages.filter((m) => m.text.includes('Reminder')).length, 1);
   const old = (await a(id)).ticket.code;
   await a(id, { op: 'withdraw' });
+  const promoted = (await b(id)).ticket;
+  const replace = { op: 'replacePass', code: promoted.code };
+  await a(id, replace, 409);
+  await b(id, replace);
+  await b(id, replace, 409);
+  await staff(id, { op: 'scan', code: promoted.code }, 404);
+  const replacement = (await b(id)).ticket;
+  const update = {
+    ...registration,
+    op: 'updateRegistration',
+    name: 'Updated participant',
+    answers: ['B']
+  };
+  await b(id, { ...update, answers: ['Z'] }, 400);
+  await b(id, update);
+  await staff(id, { op: 'scan', code: replacement.code }, 404);
   const guest = (await b(id)).ticket;
+  assert.equal(guest.name, update.name);
+  assert.deepEqual(guest.answers, ['B']);
   assert.equal(guest.status, 'confirmed');
   await staff(id, { op: 'scan', code: old }, 404);
   await b(id, { op: 'review', rating: 5, comment: 'Test' }, 403);
@@ -168,6 +192,8 @@ test('EventForge access, ticket races, promotions, delivery, checkout, verificat
   const results = await Promise.all([staff(id, scan, 0), host(id, scan, 0)]);
   assert.deepEqual(results.toSorted(), [200, 409]);
   await b(id, { op: 'withdraw' }, 409);
+  await b(id, update, 409);
+  await b(id, { op: 'replacePass', code: guest.code }, 409);
   await b(id, { op: 'review', rating: 5, comment: 'Excellent' });
   assert.equal((await host(id)).roster[0].review.rating, 5);
   const certificate = (await b(id)).ticket.certificate;

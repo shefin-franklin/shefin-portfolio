@@ -114,3 +114,8 @@ test('Percentage batch sizing uses individual crops and preserves exact boundary
   assert.equal(rotate(locked, 1).ratio, 0.5);
   assert.equal(step(change({ ...fresh(), edit: locked }, rotate(locked, 1)), false).edit.ratio, 2);
 });
+test('Batch names avoid orphaned surrogate pairs and incorrect quality values', async () => {
+  const name = outputName('a'.repeat(95) + '𐐀.png', 'png');
+  assert.equal(name, name.toWellFormed());
+  await assert.rejects(compress({ ...defaultOutput, quality: 0 }, encode), /quality/);
+});

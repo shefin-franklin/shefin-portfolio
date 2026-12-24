@@ -91,3 +91,10 @@ test('All templates wrap long words and export multiple A4 pages with link annot
     assert.ok(pdf.getPage(0).node.Resources().toString().includes('/Font'));
   }
 });
+test('ResumeForge recognizes short technical terms and rejects punctuation-only phone numbers', () => {
+  assert.deepEqual(keywords({ ...empty, summary: 'UI UX C#' }, 'UI UX C# ML'), {
+    found: ['ui', 'ux', 'c#'],
+    missing: ['ml']
+  });
+  assert.match(resumeIssue({ ...sample, phone: '(---)' }), /phone/);
+});

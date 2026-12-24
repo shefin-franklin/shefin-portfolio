@@ -168,6 +168,23 @@ const ignore = new Set(
     ' '
   )
 );
+const shortSkills = new Set([
+  'ai',
+  'ml',
+  'ui',
+  'ux',
+  'go',
+  'c#',
+  'c',
+  'r',
+  'qa',
+  'bi',
+  'js',
+  'ts',
+  'hr',
+  'ar',
+  'vr'
+]);
 const words = (value: string) =>
   value
     .toLowerCase()
@@ -176,7 +193,11 @@ const words = (value: string) =>
 export function keywords(doc: Resume, job: string) {
   const present = new Set(words(resumeText(doc)));
   const terms = Array.from(
-    new Set(words(job).filter((w) => w.length > 2 && !ignore.has(w) && /\p{L}/u.test(w)))
+    new Set(
+      words(job).filter(
+        (w) => (w.length > 2 || shortSkills.has(w)) && !ignore.has(w) && /\p{L}/u.test(w)
+      )
+    )
   ).slice(0, 40);
   return {
     found: terms.filter((w) => present.has(w)),

@@ -11,7 +11,12 @@ export async function certificatePdf(e: Workspace, g: Ticket) {
   const url = window.location.origin + '/tools/certificates/verify/' + g.certificate;
   paint(
     canvas,
-    { title: e.details.title, issuer: e.details.host, name: g.name, date: g.checked.slice(0, 10) },
+    {
+      title: e.details.title,
+      issuer: e.details.host,
+      name: g.name,
+      date: g.certificateDate ?? g.checked.slice(0, 10)
+    },
     url
   );
   download('attendance.pdf', await printPage(canvas, 841.89, 595.28, url));

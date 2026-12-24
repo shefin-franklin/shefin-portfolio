@@ -65,7 +65,12 @@ export function scaled(source: Size, side: number, area = Infinity): Size {
   );
   const width = Math.max(1, Math.round(source.width * ratio));
   const height = Math.max(1, Math.round(source.height * ratio));
-  return { width, height: Math.min(height, Math.floor(area / width)) };
+  // Rounding both sides up can exceed the pixel cap. Trim the longer side
+  // by the smallest possible amount, including very narrow panoramas.
+  if (width * height <= area) return { width, height };
+  return width >= height
+    ? { width: Math.floor(area / height), height }
+    : { width, height: Math.floor(area / width) };
 }
 export function nativeSize(source: Size, edit: Settings): Size {
   const w = Math.max(1, Math.round(source.width * edit.crop.width)),
@@ -140,7 +145,8 @@ export function outputName(name: string, format: Format, used = new Set<string>(
     name
       .replace(/\.[^.]*$/, '')
       .replace(/[^\p{L}\p{N}_-]+/gu, '-')
-      .slice(0, 96) || 'image';
+      .slice(0, 96)
+      .replace(/[\uD800-\uDBFF]$/, '') || 'image';
   const ext = format === 'jpeg' ? '.jpg' : '.' + format;
   let result = base + '-edited' + ext;
   for (let i = 2; used.has(result.toLowerCase()); i++) result = base + '-edited-' + i + ext;
@@ -156,6 +162,8 @@ export function validLimit(out: Output) {
 }
 export async function compress(out: Output, encode: (q: number) => Promise<Blob>) {
   if (!validLimit(out)) throw Error('Enter a maximum size between 1 and 102400 KB.');
+  if (!Number.isFinite(out.quality) || out.quality < 1 || out.quality > 100)
+    throw Error('Use quality between 1 and 100%.');
   let high = out.quality / 100;
   let best = await encode(high);
   const limit = Number(out.limit) * 1024;

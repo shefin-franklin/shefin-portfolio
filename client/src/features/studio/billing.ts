@@ -23,16 +23,25 @@ function hundredths(value: string) {
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 export function totals(items: Line[], inter: boolean) {
+  // Alternate odd paise across successive rows to avoid accumulating a bias.
+  let unmatched = false;
   const rows = items.map((item) => {
     const qty = Number(item.quantity),
       unit = hundredths(item.price || '0'),
       rate = hundredths(item.rate || '0');
-    if (!Number.isInteger(qty) || qty < 1 || qty > 9999 || rate > 10000)
+    if (
+      !/^\d+$/.test(item.quantity) ||
+      !Number.isInteger(qty) ||
+      qty < 1 ||
+      qty > 9999 ||
+      rate > 10000
+    )
       throw Error('Use whole quantities from 1 to 9999 and GST rates from 0 to 100%.');
     const base = qty * unit;
     // Split before multiplication to stay within safe integer precision.
     const tax = Math.floor(base / 10000) * rate + Math.round(((base % 10000) * rate) / 10000);
-    const cgst = inter ? 0 : Math.floor(tax / 2);
+    const cgst = inter ? 0 : Math.floor(tax / 2) + (unmatched ? tax % 2 : 0);
+    if (tax % 2) unmatched = !unmatched;
     return {
       ...item,
       unit,

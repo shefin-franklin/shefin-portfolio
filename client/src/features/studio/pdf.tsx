@@ -76,6 +76,7 @@ export default function Pdf() {
   }
   async function processFiles() {
     if (files.length < (mode === 'Merge' ? 2 : 1)) throw Error('Select the required files first.');
+
     if (selectionIssue) throw Error(selectionIssue);
     setPreview(null);
     if (mode === 'Compress') {
@@ -151,7 +152,9 @@ export default function Pdf() {
       if (mode === 'Rotate') {
         for (const i of indices) {
           const page = doc.getPage(i);
-          page.setRotation(degrees(page.getRotation().angle + Number(rotation)));
+          page.setRotation(
+            degrees((((page.getRotation().angle + Number(rotation)) % 360) + 360) % 360)
+          );
         }
       } else {
         if (!text.trim()) throw Error('Enter a label.');

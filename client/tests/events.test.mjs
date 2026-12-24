@@ -65,3 +65,35 @@ test('Excel exports preserve user input as escaped text with no formula cells', 
   assert.match(xml, /r="B2" t="inlineStr".*?=1\+1&lt;\/t&gt;/);
   assert.doesNotMatch(xml, /<f>/);
 });
+
+import { calendarFile } from '../src/features/eventforge/calendar.ts';
+import { attendanceDate } from '#shared/events';
+test('Calendar files use UTC, fold UTF-8 lines and cannot add fields through descriptions', () => {
+  const id = randomUUID();
+  const text = calendarFile(
+    {
+      id,
+      version: 3,
+      details: { ...details, description: 'A, B; C\r\nATTENDEE: ' + 'അ'.repeat(90) }
+    },
+    'https://example.org'
+  );
+  assert.match(text, /DTSTART:19700101T012000Z/);
+  assert.ok(text.includes('UID:' + id + '@example.org'));
+  assert.ok(!text.includes('\r\nATTENDEE:'));
+  assert.ok(text.includes('A\\, B\\; C\\nATTENDEE:'));
+  for (const l of text.split('\r\n')) assert.ok(Buffer.byteLength(l) <= 75);
+  assert.equal(attendanceDate('2026-04-01T19:30:00Z', 'Asia/Kolkata'), '2026-04-02');
+  assert.equal(attendanceDate('2026-04-01T19:30:00Z'), '2026-04-01');
+  assert.ok(issue({ ...details, timeZone: 'Not/AZone' }));
+  assert.ok(
+    issue({
+      ...details,
+      questions: ['Department', 'department'].map((label) => ({
+        label,
+        required: true,
+        choices: []
+      }))
+    })
+  );
+});

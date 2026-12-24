@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { artworkFields } from './profile-art.ts';
+import { validPhone } from './content-lines.ts';
 import { normalizeDestination } from './short-links.ts';
 
 export const templates = ['Modern', 'Classic', 'Compact'] as const;
@@ -70,8 +71,7 @@ export function resumeIssue(doc: Resume) {
   if (!doc.name.trim()) return 'Enter your full name.';
   if (doc.email.trim() && !z.email().safeParse(doc.email.trim()).success)
     return 'Check your email address.';
-  if (doc.phone.trim() && !/^[+()0-9 .-]{5,40}$/.test(doc.phone.trim()))
-    return 'Check your phone number.';
+  if (doc.phone.trim() && !validPhone(doc.phone)) return 'Check your phone number.';
   for (const field of ['website', 'linkedin', 'github'] as const)
     if (doc[field].trim() && !normalizeDestination(doc[field]))
       return 'Enter a valid HTTPS link for ' + field + '.';
