@@ -17,7 +17,7 @@ import {
   seats
 } from '#shared/events';
 import { useToolMember, type Member } from '../tools/member';
-import { request, price, when, Cover, type Result, type Act } from './common';
+import { request, EventCardContent, when, Cover, type Result, type Act } from './common';
 import { Builder } from './builder';
 import { Registration } from './registration';
 import { Manage, Share } from './manage';
@@ -324,27 +324,7 @@ function Hub({ member }: { member: Member | null }) {
         <div className={s.cards}>
           {rows.map((e) => (
             <Link key={e.id} href={eventRoot + '/' + e.id} className={s.card} prefetch={false}>
-              <div className={s.poster}>
-                <Cover details={e.details} />
-                <time dateTime={e.details.start}>
-                  <b>{new Date(e.details.start).toLocaleString(undefined, { month: 'short' })}</b>
-                  {new Date(e.details.start).getDate()}
-                </time>
-              </div>
-              <div className={s.inner}>
-                <div className={s.row}>
-                  <span className={s.tag}>{e.details.category}</span>
-                  <strong>{price(e.details.price)}</strong>
-                </div>
-                <h3>{e.details.title}</h3>
-                <p>
-                  <Icons.clock size={15} /> {when(e.details.start)}
-                </p>
-                <p>
-                  {e.details.venue}
-                  {e.details.numbered ? ' · Numbered seats' : ''}
-                </p>
-              </div>
+              <EventCardContent details={e.details} />
               <div className={s.cardFoot}>
                 <div>
                   <strong>{availability(e)}</strong>

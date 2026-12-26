@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type Details, type Workspace, issue, categories, accents } from '#shared/events';
 import { useTask } from '../studio/ui';
 import { crop, accept } from '../artwork/crop';
-import { Cover, price, when } from './common';
+import { EventCardContent } from './common';
 import s from './event.module.css';
 
 const date = (ms: number) => new Date(ms).toISOString();
@@ -365,16 +365,7 @@ export function Builder({
       <div className={s.previewSide}>
         <strong>Event preview</strong>
         <div className={s.card}>
-          <Cover details={draft} />
-          <div className={s.inner}>
-            <div className={s.row}>
-              <span>{draft.category}</span>
-              <strong>{price(draft.price)}</strong>
-            </div>
-            <h2>{draft.title || 'Your event title'}</h2>
-            <p>{draft.start && when(draft.start)}</p>
-            <p>{draft.venue || 'Venue'}</p>
-          </div>
+          <EventCardContent details={draft} preview />
         </div>
         <p>
           Share the event link after publishing. Unlisted events are accessible to anyone with the

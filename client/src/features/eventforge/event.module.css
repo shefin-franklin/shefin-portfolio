@@ -109,27 +109,6 @@
   outline: 2px solid var(--tool-accent);
   outline-offset: 3px;
 }
-.cover {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  color: white;
-}
-.rings {
-  position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  width: 44%;
-  aspect-ratio: 1;
-  right: -1%;
-  top: 6%;
-  border: 1px solid #fff6;
-  box-shadow:
-    0 0 0 25px #ffffff13,
-    0 0 0 50px #ffffff14,
-    0 0 0 75px #ffffff12,
-    0 0 0 100px #ffffff0c;
-}
 .filters {
   margin: 1.7rem 0 1.25rem;
 }
@@ -221,56 +200,125 @@
   overflow: hidden;
 }
 .cover {
-  aspect-ratio: 3/1;
-  display: flex;
-  align-items: center;
-  padding: 0 7%;
-}
-.cover strong {
-  font-size: clamp(1rem, 2.2vw, 1.7rem);
-  max-width: 65%;
-  letter-spacing: -0.045em;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  container-type: inline-size;
+  position: relative;
+  flex: none;
   overflow: hidden;
+  aspect-ratio: 3/1;
+  background: var(--mat);
+  border-bottom: 1px solid var(--line);
 }
 .cover img {
-  position: absolute;
-  inset: 0;
-  object-fit: cover;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
-.cover .rings {
-  width: 35%;
-  right: -5%;
-}
-.star {
-  position: absolute;
-  right: 11%;
-  height: 61%;
-  aspect-ratio: 1;
-  background: #ecff93;
-  transform: rotate(9deg);
-  clip-path: polygon(
-    50% 0%,
-    60% 31%,
-    85% 15%,
-    69% 40%,
-    100% 50%,
-    69% 60%,
-    85% 85%,
-    60% 69%,
-    50% 100%,
-    40% 69%,
-    15% 85%,
-    31% 60%,
-    0% 50%,
-    31% 40%,
-    15% 15%,
-    40% 31%
+.cover:has(.stub) {
+  --print: color-mix(in srgb, var(--brand-ink) 38%, var(--ink));
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--brand-ink) 9%, var(--panel)),
+    color-mix(in srgb, var(--brand-ink) 32%, var(--panel))
   );
+  color: var(--ink);
+}
+.cover .waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--print);
+  opacity: 0.66;
+  stroke-width: 1.25;
+}
+.coverDate,
+.undated {
+  position: absolute;
+  inset: 0 0 0 6%;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.4cqw;
+  line-height: 1;
+  font-size: max(0.8rem, 3.2cqw);
+  font-weight: 600;
+}
+.coverDate span:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  font-size: max(0.625rem, 2.25cqw);
+}
+.coverDate b {
+  font-size: 16cqw;
+  letter-spacing: -0.07em;
+  line-height: 0.92;
+  margin-left: -0.05em;
+  font-variant-numeric: lining-nums;
+}
+.stub {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 14%;
+  background: color-mix(in srgb, var(--brand-ink) 13%, var(--panel));
+  border-left: 1px dashed color-mix(in srgb, var(--ink) 36%, transparent);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.7cqw;
+  writing-mode: vertical-rl;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  font-size: clamp(0.5rem, 2.35cqw, 0.875rem);
+  white-space: nowrap;
+}
+.stub svg {
+  width: 4.6cqw;
+  height: 4.6cqw;
+  transform: rotate(90deg);
+}
+.stub::before,
+.stub::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  transform: translate(-50%, -50%);
+  width: 4cqw;
+  aspect-ratio: 1;
+  background: var(--panel);
+  border-radius: 50%;
+}
+.stub::before {
+  top: 0;
+}
+.stub::after {
+  top: 100%;
+}
+.shell .fee {
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+}
+.shell .byline {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+}
+.facts {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.shell .facts p {
+  display: flex;
+  gap: 0.55rem;
+  align-items: baseline;
+  font-size: 0.89rem;
+  color: var(--ink);
+}
+.facts svg {
+  align-self: flex-start;
+  margin-top: 0.18rem;
+  color: var(--sub);
 }
 .cards .inner {
   gap: 0.7rem;
@@ -503,34 +551,6 @@
   color: var(--tool-accent);
   background: none;
   flex-shrink: 0;
-}
-.poster {
-  position: relative;
-}
-.poster time {
-  display: grid;
-  justify-items: center;
-  position: absolute;
-  right: 0.95rem;
-  top: 0.95rem;
-  padding: 0.36rem 0.65rem;
-  background: var(--panel);
-  border-radius: 0.75rem;
-  color: var(--ink);
-  line-height: 1.1;
-  box-shadow: 0 3px 12px #140d4440;
-  font-size: 1.35rem;
-  font-weight: 700;
-}
-.poster time b {
-  font-size: 0.7rem;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--tool-accent);
-}
-.poster .star {
-  right: 25%;
-  height: 35%;
 }
 .cards .card {
   display: flex;
