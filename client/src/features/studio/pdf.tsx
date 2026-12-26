@@ -14,12 +14,21 @@ const modes = {
     'Create a copy without the selected pages. This is not a redaction tool. Keep the original file.',
   Rotate: 'Rotate the selected pages clockwise. Other pages stay in place.',
   Annotate: 'Add a text label to the selected pages. Other pages stay in place.',
+  'Number pages':
+    'Add a centered footer with the original page number and total on selected pages.',
   Compress:
     'For scanned documents up to 75 pages. Converts every page to a JPEG, removing searchable text, links and forms. Small PDFs can grow.'
 };
 type Mode = keyof typeof modes;
 const size = (bytes: number) => (bytes / 1024).toFixed(1) + ' KB';
-function labelPosition(page: PDFPage, font: PDFFont, text: string, position: string) {
+function labelPosition(
+  page: PDFPage,
+  font: PDFFont,
+  text: string,
+  position: string,
+  alignment: string,
+  numbered: boolean
+) {
   const { x, y, width: w, height: h } = page.getCropBox();
   const angle = ((page.getRotation().angle % 360) + 360) % 360;
   const sideways = angle === 90 || angle === 270;
@@ -31,10 +40,19 @@ function labelPosition(page: PDFPage, font: PDFFont, text: string, position: str
   } catch {
     throw Error('Use Latin text supported by the PDF Helvetica font.');
   }
-  const fontSize = Math.min(18, (width * 0.9) / units, height * 0.04);
+  const fontSize = Math.min(numbered ? 10 : 18, (width * 0.9) / units, height * 0.04);
   if (fontSize < 6) throw Error('Shorten your label to fit the page.');
-  const a = width * 0.05,
-    b = height * (position === 'Top' ? 0.91 : position === 'Middle' ? 0.5 : 0.055);
+  const padding = width * 0.05;
+  const remaining = width - units * fontSize;
+  const a =
+      alignment === 'Center'
+        ? remaining / 2
+        : alignment === 'Right'
+          ? remaining - padding
+          : padding,
+    b = numbered
+      ? Math.min(24, height * 0.055)
+      : height * (position === 'Top' ? 0.91 : position === 'Middle' ? 0.5 : 0.055);
   const [dx, dy] =
     angle === 90
       ? [w - b, a]
@@ -59,6 +77,8 @@ export default function Pdf() {
   const [rotation, setRotation] = useState('90');
   const [text, setText] = useState('');
   const [position, setPosition] = useState('Top');
+  const [alignment, setAlignment] = useState('Left');
+  const [ink, setInk] = useState('Teal');
   const [quality, setQuality] = useState('0.7');
   const { busy, run, status, clear } = useTask();
   const compression = useRef<AbortController | null>(null);
@@ -162,15 +182,29 @@ export default function Pdf() {
           );
         }
       } else {
-        if (!text.trim()) throw Error('Enter a label.');
+        const numbered = mode === 'Number pages';
+        if (!numbered && !text.trim()) throw Error('Enter a label.');
         const font = await doc.embedFont(StandardFonts.HelveticaBold);
         for (const i of indices) {
           const page = doc.getPage(i);
-          page.drawText(text.trim(), {
-            ...labelPosition(page, font, text.trim(), position),
+          const label = numbered ? 'Page ' + (i + 1) + ' of ' + doc.getPageCount() : text.trim();
+          page.drawText(label, {
+            ...labelPosition(
+              page,
+              font,
+              label,
+              position,
+              numbered ? 'Center' : alignment,
+              numbered
+            ),
             font,
             rotate: degrees(page.getRotation().angle),
-            color: rgb(0.08, 0.29, 0.7)
+            color:
+              numbered || ink === 'Slate'
+                ? rgb(0.15, 0.23, 0.29)
+                : ink === 'White'
+                  ? rgb(1, 1, 1)
+                  : rgb(0.02, 0.36, 0.32)
           });
         }
       }
@@ -178,7 +212,7 @@ export default function Pdf() {
     };
     const data = await result();
     if (!data) return 'Downloaded individual pages in pages.zip.';
-    download(mode.toLowerCase() + '.pdf', data);
+    download((mode === 'Number pages' ? 'numbered' : mode.toLowerCase()) + '.pdf', data);
     return 'Downloaded ' + size(data.length);
   }
   return (
@@ -286,6 +320,22 @@ export default function Pdf() {
                 Position
                 <select value={position} onChange={(e) => setPosition(e.target.value)}>
                   {['Top', 'Middle', 'Bottom'].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Alignment
+                <select value={alignment} onChange={(e) => setAlignment(e.target.value)}>
+                  {['Left', 'Center', 'Right'].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Text color
+                <select value={ink} onChange={(e) => setInk(e.target.value)}>
+                  {['Teal', 'Slate', 'White'].map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>

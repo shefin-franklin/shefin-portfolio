@@ -72,6 +72,7 @@ export function Detail({
         </div>
       )}
       <div role='article' aria-labelledby='entry-title'>
+        <div className={s.printLabel}>{blog ? 'Blog' : 'Project'}</div>
         <h1 id='entry-title'>{item.title}</h1>
         <div className={s.meta}>
           <span>
@@ -102,7 +103,7 @@ export function Detail({
           </div>
         )}
         {generator && (
-          <div className='mt-6 flex flex-wrap items-center gap-3'>
+          <div className='mt-6 flex flex-wrap items-center gap-3 print:hidden'>
             {preview ? (
               <span className={buttonVariants()}>
                 {toolLabel} <Icons.arrowRight />
@@ -147,8 +148,23 @@ export function Detail({
             return <p key={i}>{text}</p>;
           })}
         </div>
+        {!preview && (item.url || (!blog && item.demo)) && (
+          <div className={s.references}>
+            {!blog && item.demo && (
+              <p>
+                Live demo · <a href={item.demo}>{item.demo}</a>
+              </p>
+            )}
+            {item.url && (
+              <p>
+                {blog ? 'Related link' : source ? 'Source code' : 'Project'} ·{' '}
+                <a href={item.url}>{item.url}</a>
+              </p>
+            )}
+          </div>
+        )}
         {(!generator || item.url) && (
-          <div className='flex flex-wrap items-center gap-3'>
+          <div className='flex flex-wrap items-center gap-3 print:hidden'>
             {!blog && !generator && item.demo && (
               <a className={cn(buttonVariants())} href={preview ? undefined : item.demo}>
                 Live demo <Icons.externalLink />

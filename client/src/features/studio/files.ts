@@ -30,35 +30,6 @@ export function surface(width: number, height: number) {
   canvas.height = height;
   return canvas;
 }
-export async function printPage(
-  canvas: HTMLCanvasElement,
-  width: number,
-  height: number,
-  url?: string
-) {
-  const { PDFDocument, PDFName, PDFString } = await import('pdf-lib');
-  const doc = await PDFDocument.create();
-  const page = doc.addPage([width, height]);
-  page.drawImage(await doc.embedPng(await (await toBlob(canvas)).arrayBuffer()), {
-    x: 0,
-    y: 0,
-    width,
-    height
-  });
-  if (url) {
-    const link = doc.context.register(
-      doc.context.obj({
-        Type: 'Annot',
-        Subtype: 'Link',
-        Rect: [0, 0, width, height * 0.25],
-        Border: [0, 0, 0],
-        A: { Type: 'Action', S: 'URI', URI: PDFString.of(url) }
-      })
-    );
-    page.node.set(PDFName.of('Annots'), doc.context.obj([link]));
-  }
-  return doc.save();
-}
 export async function zip(name: string, files: Record<string, Uint8Array>, signal?: AbortSignal) {
   const { zipSync } = await import('fflate');
   signal?.throwIfAborted();

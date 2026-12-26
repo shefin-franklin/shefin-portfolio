@@ -20,7 +20,7 @@ export const catalog = {
   pdf: {
     title: 'PDF Studio',
     icon: 'fileTypePdf',
-    description: 'Combine documents, extract pages, rotate, add text or compress a PDF.'
+    description: 'Merge, split, rotate, label, number or compress PDF pages.'
   },
   photo: {
     title: 'PhotoFit',

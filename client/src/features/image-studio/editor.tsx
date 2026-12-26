@@ -33,6 +33,7 @@ export default function ImageStudio() {
   const [selected, select] = useState(0);
   const [mode, setMode] = useState<Mode>('edit');
   const [tab, setTab] = useState<(typeof tabs)[number]>('Size');
+  const [gallery, setGallery] = useState(true);
   const [out, setOut] = useState(defaultOutput);
   const [hover, highlight] = useState(false);
   const [note, say] = useState(''),
@@ -262,7 +263,8 @@ export default function ImageStudio() {
       const file = await imagePdf(
         items.map(({ source, history }) => ({ source, edit: history.edit })),
         signal,
-        (n) => show('Rendering page ' + n + ' of ' + items.length + '…')
+        (n) => show('Rendering page ' + n + ' of ' + items.length + '…'),
+        gallery
       );
       signal.throwIfAborted();
       download('image-studio.pdf', file);
@@ -602,6 +604,14 @@ export default function ImageStudio() {
                 </div>
                 {tab === 'Export' && (
                   <div className={s.pdf}>
+                    <label className={s.check}>
+                      <input
+                        type='checkbox'
+                        checked={gallery}
+                        onChange={(e) => setGallery(e.target.checked)}
+                      />
+                      Gallery margins and page numbers
+                    </label>
                     <button disabled={invalidQueue} onClick={createPdf}>
                       <Icons.fileTypePdf size={17} />
                       Download PDF

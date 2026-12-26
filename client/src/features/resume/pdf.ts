@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFHexString } from 'pdf-lib';
 import { type Resume } from '#shared/resume';
-import { width, height, type Line } from './layout.ts';
+import { browserText } from '../studio/browser-text.ts';
+import { family, width, height, type Line } from './layout.ts';
 
 export async function buildPdf(doc: Resume, pages: Line[][], photo?: Uint8Array) {
   const out = await PDFDocument.create();
@@ -30,13 +31,27 @@ export async function buildPdf(doc: Resume, pages: Line[][], photo?: Uint8Array)
           start: { x, y },
           end: { x: x + rule, y },
           color,
-          thickness: line.y < 50 ? 2 : 0.65
+          thickness: line.thickness
         });
         continue;
       }
       const font = line.bold ? bold : normal;
-      const w = font.widthOfTextAtSize(text, size);
-      page.drawText(text, { x, y, font, size, color });
+      let w;
+      let rasterized = false;
+      try {
+        w = font.widthOfTextAtSize(text, size);
+      } catch {
+        rasterized = true;
+        w = await browserText(
+          page,
+          text,
+          x,
+          y,
+          (line.bold ? 'bold ' : '') + size + 'px ' + family(doc),
+          line.color
+        );
+      }
+      if (!rasterized) page.drawText(text, { x, y, font, size, color });
       if (href) {
         const ref = out.context.register(
           out.context.obj({

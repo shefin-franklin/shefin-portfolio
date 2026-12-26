@@ -209,18 +209,21 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
     <ToolSurface className={s.page}>
       <div className={s.report}>
         <h2>GradeScope · KTU B.Tech</h2>
+        <div className={s.reportTitle}>{overall ? 'Academic summary' : 'Semester report'}</div>
         <p>
           {branch || 'Custom department'} ·{' '}
           {overall ? 'Semester history' : 'Semester ' + (selected + 1)}
         </p>
-        <h3>
-          {stats.pending ? 'Provisional ' : ''}
-          {measure} {display(score)} / 10
-        </h3>
-        <p>
-          {Number(stats.credits.toFixed(2))} counted credits · {Number(stats.pending.toFixed(2))}{' '}
-          pending credits
-        </p>
+        <div className={s.scoreBlock}>
+          <h3>
+            {stats.pending ? 'Provisional ' : ''}
+            {measure} <strong>{display(score)}</strong> / 10
+          </h3>
+          <p>
+            {Number(stats.credits.toFixed(2))} counted credits · {Number(stats.pending.toFixed(2))}{' '}
+            pending credits
+          </p>
+        </div>
         {stats.invalid && <p>Incomplete or invalid inputs. Check the grade card.</p>}
         <table>
           <thead>
@@ -282,12 +285,15 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
         {grades.length > 0 && (
           <p>Example grades — {grades.map((r) => r.name + ' (' + r.grade + ')').join(', ')}</p>
         )}
-        <p>
-          {Object.entries(scales[scale])
-            .map(([k, v]) => k + ' = ' + v)
-            .join(' · ')}
-        </p>
-        <p>Independent estimate. Confirm course credits and grading rules with KTU.</p>
+        <div className={s.scaleNote}>
+          <h3>Grade points</h3>
+          <p>
+            {Object.entries(scales[scale])
+              .map(([k, v]) => k + ' = ' + v)
+              .join(' · ')}
+          </p>
+          <p>Independent estimate. Confirm course credits and grading rules with KTU.</p>
+        </div>
       </div>
       <ToolHeader id='gradescope'>
         <div className={s.tools}>

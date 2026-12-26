@@ -650,3 +650,12 @@
     -webkit-text-fill-color: currentColor;
   }
 }
+
+/* Keep the page margins white when exporting from a dark theme. */
+@media print {
+  html,
+  body {
+    color-scheme: light !important;
+    background: white;
+  }
+}

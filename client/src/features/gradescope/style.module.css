@@ -419,43 +419,113 @@
   display: none;
 }
 @media print {
+  @page grades {
+    size: A4;
+    margin: 17mm;
+  }
+  :global(body):has(.page) {
+    page: grades;
+  }
+  :global(body):has(.page),
+  :global(div):has(> .page) {
+    min-height: 0;
+    background: white;
+  }
   :global(header):has(~ .page),
-  .page .layout {
+  .page > :not(.report) {
     display: none;
   }
-  .page {
-    background: white;
-    color: black;
-    width: 100%;
-    padding: 0;
-  }
-  .report {
+  .page .report {
     display: block;
-    color: black;
-    font-size: 11pt;
+    border-top: 4pt solid #075e52;
+    padding: 13pt 0 0;
+    color: #172732;
+    font:
+      10.5pt/1.5 Arial,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+    print-color-adjust: exact;
   }
-  .page .report h2 {
+  .page .report h2,
+  .page .report th {
     margin: 0;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    font:
+      bold 9pt/1.4 Arial,
+      sans-serif;
+    color: #075e52;
+    text-align: left;
     animation: none;
   }
+  .reportTitle {
+    margin-top: 12pt;
+    font:
+      bold 25pt/1.12 Arial,
+      sans-serif;
+    letter-spacing: -0.025em;
+  }
   .page .report p {
-    margin: 0.5rem 0;
-    color: black;
+    margin: 4pt 0;
+    color: #435663;
     overflow-wrap: anywhere;
+  }
+  .page .report h3 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 0;
+    break-after: avoid;
+  }
+  .report .scoreBlock {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8pt;
+    margin: 18pt 0;
+    padding: 12pt;
+    background: #edf5f2;
+    color: #075e52;
+    border-left: 3pt solid;
+  }
+  .scoreBlock strong {
+    font-size: 22pt;
+    margin-inline: 4pt;
   }
   .report table {
     width: 100%;
     border-collapse: collapse;
-    margin: 1.4rem 0;
+    margin: 16pt 0;
     text-align: left;
   }
   .report th,
   .report td {
-    border-bottom: 1px solid #bbb;
-    padding: 6pt;
+    border-bottom: 0.5pt solid #cad8d9;
+    padding: 4pt 8pt;
     overflow-wrap: anywhere;
   }
-  .report tr {
+  .page .report th {
+    background: #172732;
+    color: #fff;
+  }
+  .report tbody tr:nth-child(even) {
+    background: #f5f8f8;
+  }
+  .page .report :is(th, td):not(:first-child) {
+    width: 22%;
+    text-align: right;
+  }
+  .report td:last-child {
+    font-weight: bold;
+  }
+  .report tr,
+  .scaleNote {
     break-inside: avoid;
+  }
+  .scaleNote {
+    margin-top: 18pt;
+    padding-top: 12pt;
+    border-top: 1pt solid #075e52;
+    font-size: 9pt;
   }
 }

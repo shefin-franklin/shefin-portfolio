@@ -338,8 +338,27 @@
 .detail:has([data-large='true']) .prose :is(p, li) {
   font-size: 1.28rem;
 }
+.printLabel,
+.references {
+  display: none;
+}
 @media print {
+  @page reading {
+    size: A4;
+    margin: 18mm 20mm;
+  }
+  :global(body):has(.detail) {
+    page: reading;
+  }
+  :global(body):has(.detail),
+  :global(div):has(> main .detail),
+  :global(main):has(.detail) {
+    background: white;
+    min-height: 0;
+    color: #172732;
+  }
   :global(header):has(~ * .detail),
+  :global(main):has(.detail) ~ :global(footer),
   .detailNav,
   .detail .next,
   .detail button,
@@ -348,13 +367,98 @@
   .detail .progress {
     display: none;
   }
-  .detail,
-  .detail .prose p {
-    color: black;
-    background: white;
+  .page.detail {
+    width: 100%;
+    max-width: none;
     padding: 0;
+    margin: 0;
+    font:
+      11pt/1.5 Arial,
+      sans-serif;
+    color: #172732;
+    overflow-wrap: anywhere;
   }
-  .detail h2 {
+  .detail .printLabel {
+    display: block;
+    border-top: 4pt solid #075e52;
+    padding: 12pt 0 16pt;
+    color: #075e52;
+    text-transform: uppercase;
+    font:
+      bold 9pt Arial,
+      sans-serif;
+    letter-spacing: 0.1em;
+  }
+  .page.detail h1 {
+    font:
+      bold 29pt/1.13 Georgia,
+      serif;
+    text-align: left;
+    color: inherit;
+    margin: 0;
+  }
+  .detail .meta {
+    color: #435663;
+    font-size: 10pt;
+    margin-top: 10pt;
+  }
+  .detail .lead {
+    font-size: 13pt;
+    margin: 14pt 0;
+    color: #254550;
+  }
+  .detail .tags > * {
+    font:
+      bold 9pt Arial,
+      sans-serif;
+    padding: 3pt 0;
+    background: none;
+    border: 0;
+    color: #075e52;
+  }
+  .detail .tags {
+    gap: 12pt;
+  }
+  .detail .prose {
+    padding-top: 12pt;
+    border-top: 0.75pt solid #b3c8c7;
+    margin: 14pt 0;
+  }
+  .page.detail .prose :is(p, li),
+  .page.detail:has([data-large='true']) .prose :is(p, li) {
+    color: #172732;
+    font:
+      12pt/1.55 Georgia,
+      serif;
+    widows: 3;
+    orphans: 3;
+  }
+  .page.detail .prose h2 {
+    margin: 17pt 0 6pt;
+    font:
+      bold 16pt/1.2 Arial,
+      sans-serif;
+    color: #075e52;
+    animation: none;
+  }
+  .detail .prose p + p {
+    margin-top: 9pt;
+  }
+  .detail :is(h1, h2, .printLabel, .meta) {
     break-after: avoid;
+  }
+  .detail .references {
+    display: block;
+    padding-top: 10pt;
+    border-top: 1pt solid #075e52;
+    font-size: 9pt;
+    break-inside: avoid;
+  }
+  .detail .references p {
+    color: #354554;
+  }
+  .references a {
+    color: #075e52;
+    text-decoration: underline;
   }
 }

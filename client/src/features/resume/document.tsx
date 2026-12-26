@@ -75,7 +75,7 @@ export function Preview({
                 }}
               />
             )}
-            {lines.map(({ text, x, y, bold, size, color, rule, href }, j) => {
+            {lines.map(({ text, x, y, bold, size, color, rule, thickness, href }, j) => {
               const style = {
                 left: units(x),
                 top: units(y),
@@ -90,7 +90,7 @@ export function Preview({
                     style={{
                       ...style,
                       width: units(rule),
-                      height: units(y < 50 ? 2 : 0.65),
+                      height: units(thickness ?? 0.65),
                       background: color
                     }}
                   />

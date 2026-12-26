@@ -76,6 +76,16 @@ test('All templates wrap long words and export multiple A4 pages with link annot
     };
     const pages = layout(doc, measure);
     assert.ok(pages.length > 1);
+    for (const [i, page] of pages.entries()) {
+      if (i > 0) {
+        assert.equal(page[0].text, doc.name);
+        assert.equal(page[1].text, String(i + 1).padStart(2, '0'));
+      }
+      for (const line of page.filter((l) => l.rule)) {
+        assert.ok(line.thickness > 0);
+        assert.ok(line.x + line.rule <= width - 30);
+      }
+    }
     assert.equal(pages.flat().filter((line) => line.text.startsWith('Role ')).length, 8);
     for (const page of pages) {
       assert.ok(page.some((l) => l.text));
@@ -97,4 +107,12 @@ test('ResumeForge recognizes short technical terms and rejects punctuation-only 
     missing: ['ml']
   });
   assert.match(resumeIssue({ ...sample, phone: '(---)' }), /phone/);
+});
+
+test('Long names wrap without separating combining characters or emoji', () => {
+  const word = 'e\u0301👩‍💻e\u0301';
+  assert.deepEqual(
+    wrap(word, 1, (t) => t.length),
+    ['e\u0301', '👩‍💻', 'e\u0301']
+  );
 });

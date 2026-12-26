@@ -59,9 +59,7 @@ function Design({ doc, update }: EditProps) {
           </button>
         ))}
       </div>
-      <p>
-        All templates use one column and selectable text. Blank sections are automatically omitted.
-      </p>
+      <p>All templates use one column. Blank sections are automatically omitted.</p>
     </div>
   );
 }
@@ -397,7 +395,8 @@ function Editor() {
                   <button onClick={() => picker.current?.click()}>Restore backup</button>
                 </div>
                 <small>
-                  For scripts outside the standard PDF fonts, choose Print and save as PDF.
+                  Downloads use selectable text where supported. Lines with other scripts are saved
+                  as images. Choose Print to use system fonts.
                 </small>
               </div>
             </details>
