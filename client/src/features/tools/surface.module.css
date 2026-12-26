@@ -1,0 +1,167 @@
+/* Editor chrome only. User artwork and exported documents keep their own palette. */
+.surface {
+  --primary: #6041c5;
+  --primary-foreground: #fff;
+  --tool-hover: #5031ab;
+  --tool-accent: color-mix(in srgb, #8967ff 54%, var(--ink));
+  --tool-line: color-mix(in srgb, #8967ff 18%, var(--line));
+  --tool-radius: 1.1rem;
+  --tool-control: 0.65rem;
+  --tool-pad: clamp(1rem, 2.25vw, 1.55rem);
+  --tool-gap: clamp(1rem, 2.25vw, 1.5rem);
+  --tool-shadow: 0 3px 12px #21144006;
+  --tool-hero:
+    radial-gradient(ellipse at 88% 108%, #ab487e, transparent 55%),
+    linear-gradient(115deg, #27196a, #6747cd);
+  --tool-lime: #ecff97;
+  --tint: color-mix(in srgb, #916cff 12%, var(--panel));
+  --mat: color-mix(in srgb, #917acc 9%, var(--bg));
+  --dots: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 0.8px, transparent 1px) 0
+    0 / 15px 15px;
+  --ring: var(--tool-accent);
+  --radius: var(--tool-control);
+  --input: var(--line);
+  --sub: color-mix(in srgb, var(--ink) 68%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 15%, var(--bg));
+  --panel: color-mix(in srgb, var(--card) 98%, #8a72fa);
+  accent-color: var(--primary);
+  font-size: 0.94rem;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+}
+@media screen {
+  .surface {
+    width: min(70rem, 100% - 2rem);
+    margin: auto;
+    padding: 1.35rem 0 5rem;
+  }
+}
+.surface :where(button, input, textarea, select, a, summary):focus-visible {
+  outline: 2px solid var(--tool-accent);
+  outline-offset: 3px;
+}
+.surface :where(input, select, textarea) {
+  font-variant-numeric: tabular-nums;
+}
+.surface :where(button, a[data-slot='button']) {
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    color 0.16s;
+}
+.surface :is(button, a)[class~='bg-primary'] {
+  background-color: var(--primary);
+  color: white;
+  border-color: transparent;
+}
+.surface :is(button, a)[class~='bg-primary']:hover {
+  background-color: var(--tool-hover);
+}
+.surface :is(button, a)[class~='bg-primary'][class~='group/button'] {
+  min-height: 2.6rem;
+  padding-inline: 0.9rem;
+  border-radius: var(--tool-control);
+}
+.heading {
+  margin-bottom: 1.6rem;
+}
+.surface .heading .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.865rem;
+  font-weight: 530;
+  color: var(--sub);
+  text-decoration: none;
+  min-height: 2rem;
+  margin-left: -0.23rem;
+}
+.surface .heading .back:hover {
+  color: var(--tool-accent);
+}
+.line,
+.identity,
+.subtitle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.line {
+  gap: 1.05rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 0.95rem;
+}
+.identity {
+  gap: 1rem;
+  flex: 1 1 23rem;
+}
+.identity > div {
+  min-width: 0;
+}
+.surface .identity h1 {
+  font-size: clamp(1.72rem, 3vw, 2.14rem);
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  text-align: left;
+  margin: 0;
+}
+.subtitle {
+  margin-top: 0.28rem;
+  color: var(--sub);
+  font-size: 0.91rem;
+  line-height: 1.48;
+  gap: 0.38rem;
+}
+.subtitle svg {
+  flex: none;
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.35rem;
+  aspect-ratio: 1;
+  border-radius: 1.02rem;
+  color: #fff;
+  background: linear-gradient(145deg, #8061eb, #5131b1);
+  box-shadow:
+    inset 0 1px 1px #ffffff55,
+    inset 0 -1px 2px #28116433,
+    0 3px 8px #4a25b224;
+}
+@media screen and (max-width: 660px) {
+  .surface {
+    width: calc(100% - 1.5rem);
+    padding-top: 0.85rem;
+  }
+  .heading {
+    margin-bottom: 1.15rem;
+  }
+  .line {
+    margin-top: 0.6rem;
+    gap: 0.9rem;
+  }
+  .identity {
+    gap: 0.75rem;
+    align-items: flex-start;
+    flex-basis: 100%;
+  }
+  .icon {
+    width: 2.8rem;
+    border-radius: 0.84rem;
+  }
+  .icon svg {
+    width: 23px;
+    height: 23px;
+  }
+  .subtitle {
+    font-size: 0.85rem;
+  }
+}
+@media print {
+  .heading {
+    display: none;
+  }
+}

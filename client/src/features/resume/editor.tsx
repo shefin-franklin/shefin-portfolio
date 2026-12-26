@@ -1,6 +1,6 @@
 'use client';
+import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import { useEffect, useState, useRef } from 'react';
-import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import QueryProvider from '@/components/layout/query-provider';
 import { accents, templates, type Resume, resumeIssue } from '#shared/resume';
@@ -258,36 +258,29 @@ function Editor() {
   const load = () => replace({ ...sample, template: doc.template, accent: doc.accent });
   const display = example ? { ...sample, template: doc.template, accent: doc.accent } : doc;
   return (
-    <main className={s.shell}>
-      <Link href='/tools' className={s.back}>
-        ← All tools
-      </Link>
-      <div className={s.toolbar}>
-        <div className={s.title}>
-          <span className={s.mark}>
-            <Icons.post size={26} />
-          </span>
-          <div>
-            <h1>ResumeForge</h1>
-            <small aria-live='polite'>{autosave ? saved : 'Autosave off'}</small>
+    <ToolSurface className={s.shell}>
+      <ToolHeader
+        id='resume'
+        subtitle={<span aria-live='polite'>{autosave ? saved : 'Autosave off'}</span>}
+      >
+        <div className={s.toolbar}>
+          <div className={s.buttons}>
+            <button className={s.mobile} onClick={() => show(!mobilePreview)}>
+              {mobilePreview ? 'Edit' : 'Preview'}
+            </button>
+            <button
+              onClick={() => {
+                select('Share');
+                show(false);
+              }}
+            >
+              <Icons.share size={16} />
+              Share
+            </button>
+            <Export doc={doc} />
           </div>
         </div>
-        <div className={s.buttons}>
-          <button className={s.mobile} onClick={() => show(!mobilePreview)}>
-            {mobilePreview ? 'Edit' : 'Preview'}
-          </button>
-          <button
-            onClick={() => {
-              select('Share');
-              show(false);
-            }}
-          >
-            <Icons.share size={16} />
-            Share
-          </button>
-          <Export doc={doc} />
-        </div>
-      </div>
+      </ToolHeader>
       {notice && (
         <p className={s.error} role='alert'>
           {notice}
@@ -394,6 +387,6 @@ function Editor() {
         </div>
         <Preview doc={display} example={example} load={load} />
       </div>
-    </main>
+    </ToolSurface>
   );
 }

@@ -1,21 +1,7 @@
-.shell {
-  --brand: #6042ba;
-  --purple: color-mix(in srgb, #9370ff 58%, var(--ink));
-  --tint: color-mix(in srgb, #916cff 12%, var(--panel));
-  --mat: color-mix(in srgb, #9186aa 10%, var(--bg));
-  width: min(72rem, 100% - 2.5rem);
-  margin: auto;
-  padding: 1.6rem 0 4rem;
-  line-height: 1.48;
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
-.shell .back,
 .shell small,
 .hint,
 .bottom,
 .intro span,
-.brand span,
 .caption,
 .stack p,
 .cropBar span {
@@ -25,21 +11,11 @@
 .shell a:hover {
   text-decoration: underline;
 }
-.shell h1 {
-  font-size: clamp(1.7rem, 4vw, 2.15rem);
-  font-weight: 670;
-  letter-spacing: -0.045em;
-  line-height: 1.15;
-  margin: 0 0 0.19rem;
-}
-.header,
-.brand,
 .row,
 .group,
 .bar,
 .caption,
 .notice,
-.brand span,
 .caption span,
 .tabs,
 .segment,
@@ -50,7 +26,6 @@
   align-items: center;
   gap: 0.5rem;
 }
-.header,
 .row,
 .bar,
 .caption,
@@ -58,30 +33,10 @@
 .slider span {
   justify-content: space-between;
 }
-.header,
 .row,
 .group,
 .notice {
   flex-wrap: wrap;
-}
-.header {
-  margin: 1.15rem 0 1.6rem;
-  gap: 1rem;
-}
-.brand {
-  gap: 0.85rem;
-}
-.brand span {
-  gap: 0.35rem;
-}
-.logo {
-  display: grid;
-  place-items: center;
-  background: var(--brand);
-  color: white;
-  width: 3.1rem;
-  height: 3.1rem;
-  border-radius: 0.95rem;
 }
 .shell strong,
 .shell b {
@@ -102,7 +57,7 @@
   min-height: 2.32rem;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 0.62rem;
+  border-radius: var(--tool-control);
   transition:
     background 0.15s,
     border-color 0.15s;
@@ -113,26 +68,27 @@
   cursor: default;
 }
 .shell button:not(:disabled):hover {
-  border-color: var(--purple);
+  border-color: var(--tool-accent);
 }
 .shell :is(button, input, select, summary, a):focus-visible {
-  outline: 2px solid var(--purple);
+  outline: 2px solid var(--tool-accent);
   outline-offset: 3px;
 }
 .shell button.primary {
-  background: var(--brand);
+  background: var(--primary);
   color: white;
   min-height: 2.7rem;
   border-color: transparent;
   font-size: 0.91rem;
 }
 .shell button.primary:hover:not(:disabled) {
-  background: #7151cc;
+  background: var(--tool-hover);
 }
 .welcome,
 .viewer,
 .controls {
-  border-radius: 1.15rem;
+  border-radius: var(--tool-radius);
+  box-shadow: var(--tool-shadow);
   border: 1px solid var(--line);
   background: var(--panel);
   overflow: hidden;
@@ -148,12 +104,7 @@
 .stage {
   display: grid;
   place-items: center;
-  background-color: var(--mat);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--ink) 14%, transparent) 0.8px,
-    transparent 1px
-  );
-  background-size: 15px 15px;
+  background: var(--dots), var(--mat);
 }
 .art {
   padding: 4rem 2rem;
@@ -231,7 +182,7 @@
   text-align: center;
 }
 .bottom a {
-  color: var(--purple);
+  color: var(--tool-accent);
   font-weight: 550;
 }
 .notice {
@@ -246,7 +197,7 @@
   color: color-mix(in srgb, #ef5350 60%, var(--ink));
 }
 .shell[data-drop='true'] :is(.welcome, .viewer) {
-  outline: 3px dashed var(--purple);
+  outline: 3px dashed var(--tool-accent);
   outline-offset: 0.25rem;
 }
 .workspace {
@@ -411,8 +362,8 @@
   flex: auto;
 }
 .shell button[aria-pressed='true'] {
-  color: var(--purple);
-  border-color: var(--purple);
+  color: var(--tool-accent);
+  border-color: var(--tool-accent);
   background: var(--tint);
 }
 .shell :is(.segment, .tabs) button[aria-pressed='true'] {
@@ -449,7 +400,7 @@
 .shell :is(input, select) {
   width: 100%;
   min-width: 0;
-  accent-color: var(--brand);
+  accent-color: var(--primary);
   cursor: pointer;
 }
 .shell :is(input:not([type='checkbox'], [type='range']), select) {
@@ -458,7 +409,7 @@
   font-size: 0.89rem;
   font-weight: 400;
   border: 1px solid var(--line);
-  border-radius: 0.55rem;
+  border-radius: var(--tool-control);
   padding: 0.57rem 0.65rem;
 }
 .shell input:not([type='checkbox'], [type='range'], [type='color']) {
@@ -481,7 +432,7 @@
 }
 .slider b,
 .color b {
-  color: var(--purple);
+  color: var(--tool-accent);
   font-variant-numeric: tabular-nums;
 }
 .color b {
@@ -524,10 +475,6 @@
   }
 }
 @media (max-width: 710px) {
-  .shell {
-    width: calc(100% - 1.5rem);
-    padding-top: 1rem;
-  }
   .welcome {
     grid-template-columns: 100%;
   }
@@ -568,9 +515,6 @@
   .cropBar {
     padding: 0.82rem;
   }
-  .header {
-    margin: 0.8rem 0 1rem;
-  }
   .tabs {
     padding: 0.3rem;
   }
@@ -604,6 +548,6 @@
   position: sticky;
   top: 4.2rem;
   z-index: 3;
-  background: color-mix(in srgb, var(--brand) 12%, var(--panel));
+  background: color-mix(in srgb, var(--primary) 12%, var(--panel));
   box-shadow: 0 3px 18px #0002;
 }

@@ -5,9 +5,23 @@ import { relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { initial } from '#shared/portfolio-defaults';
+import { isToolPath, toolIds, toolPath } from '../src/features/studio/catalog.ts';
 import { repo } from '../src/config/repository.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
+
+test('each tool links to a distinct editor and activates Tools in navigation', () => {
+  const paths = toolIds.map(toolPath);
+  assert.equal(new Set(paths).size, paths.length);
+  for (const path of paths) {
+    assert.ok(isToolPath(path), path);
+    assert.ok(statSync(root + 'client/src/app' + path + '/page.tsx').isFile(), path);
+  }
+  assert.ok(isToolPath('/tools'));
+  assert.ok(isToolPath('/tools/eventforge/example'));
+  assert.equal(isToolPath('/projects'), false);
+  assert.equal(isToolPath('/qr/text'), false);
+});
 
 test('frontend compilation only uses shared API source files', () => {
   // Follow transitive and type-only imports too. A local server install can

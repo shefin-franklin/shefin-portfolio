@@ -1,4 +1,5 @@
 'use client';
+import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import { useSelector } from '@tanstack/react-form';
 import { useUsername } from './username';
 import Link from 'next/link';
@@ -95,12 +96,8 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
   const clicks = data ? Object.values(data.clicks).reduce((sum, n) => sum + n, 0) : 0;
   const unavailable = failed || query.isError;
   return (
-    <main className={s.builder}>
-      <div className={s.heading}>
-        <div>
-          <h1>Link in bio</h1>
-          <p className={s.subtle}>One page for your work and social profiles.</p>
-        </div>
+    <ToolSurface className={s.builder}>
+      <ToolHeader id='bio'>
         {member === null && !failed && (
           <Link href='/auth/sign-in?next=/link-in-bio' className={buttonVariants()}>
             Sign in to create a page
@@ -122,7 +119,7 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
             </span>
           </div>
         )}
-      </div>
+      </ToolHeader>
       {unavailable && (
         <div role='alert'>
           {requestMessage(query.error, 'Unable to check your account.')}{' '}
@@ -149,7 +146,7 @@ export function BioBuilder({ origin, projectHref }: { origin: string; projectHre
           </Link>
         </div>
       )}
-    </main>
+    </ToolSurface>
   );
 }
 

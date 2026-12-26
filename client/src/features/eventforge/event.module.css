@@ -1,15 +1,3 @@
-.shell {
-  --accent: color-mix(in srgb, #8973ff 57%, var(--ink));
-  --violet: #5743bd;
-  --tint: color-mix(in srgb, #9076ff 12%, var(--panel));
-  width: min(71rem, 100% - 2.5rem);
-  margin: auto;
-  padding: 1.6rem 0 5rem;
-  overflow-wrap: anywhere;
-  font-size: 0.94rem;
-  line-height: 1.52;
-}
-.shell h1,
 .shell h2,
 .shell h3 {
   margin: 0;
@@ -18,7 +6,6 @@
   line-height: 1.16;
   text-align: left;
 }
-.shell h1,
 .shell .title {
   font-size: clamp(1.72rem, 3vw, 2.15rem);
 }
@@ -31,13 +18,11 @@
 .shell p {
   margin: 0;
 }
-.shell .back,
 .shell small,
 .shell p,
 .shell .stats span {
   color: var(--sub);
 }
-.shell .back,
 .shell small,
 .stats span {
   font-size: 0.85rem;
@@ -56,12 +41,10 @@
   text-underline-offset: 0.2rem;
 }
 .shell .link {
-  color: var(--accent);
+  color: var(--tool-accent);
   font-weight: 570;
 }
-.header,
 .row,
-.brand,
 .actions,
 .filters,
 .search {
@@ -71,28 +54,15 @@
   min-width: 0;
   flex-wrap: wrap;
 }
-.header,
 .row,
 .filters {
   justify-content: space-between;
 }
-.header {
-  margin: 1rem 0 1.65rem;
-}
-.brand {
-  gap: 0.8rem;
-}
-.brand span,
 .badge {
   display: inline-grid;
   place-items: center;
-  background: var(--violet);
+  background: var(--primary);
   color: white;
-}
-.brand span {
-  height: 3rem;
-  width: 3rem;
-  border-radius: 0.9rem;
 }
 .shell button,
 .shell .cta {
@@ -113,12 +83,12 @@
 }
 .shell button[aria-pressed='true'] {
   background: var(--tint);
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--tool-accent);
+  border-color: var(--tool-accent);
 }
 .shell button:hover:not(:disabled),
 .card:hover {
-  border-color: var(--accent);
+  border-color: var(--tool-accent);
 }
 .shell button:disabled {
   opacity: 0.54;
@@ -126,17 +96,17 @@
 }
 .shell button.primary,
 .shell .cta {
-  background: var(--violet);
+  background: var(--primary);
   color: white;
   min-height: 2.75rem;
   border-color: transparent;
 }
 .shell button.primary:hover:not(:disabled),
 .shell .cta:hover {
-  background: #7056d3;
+  background: var(--tool-hover);
 }
 .shell :is(input, button, textarea, select, a, summary):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--tool-accent);
   outline-offset: 3px;
 }
 .hero,
@@ -153,9 +123,7 @@
   align-items: center;
   justify-content: space-between;
   padding: clamp(1.6rem, 4.4vw, 3.7rem);
-  background:
-    radial-gradient(ellipse at 87% 100%, #bc476f, transparent 59%),
-    linear-gradient(115deg, #241865, #6546c6);
+  background: var(--tool-hero);
 }
 .hero h2 {
   font-size: clamp(2.2rem, 4.9vw, 3.8rem);
@@ -178,7 +146,7 @@
 }
 .hero button,
 .hero .cta {
-  background: #efff99;
+  background: var(--tool-lime);
   color: #282145;
   border: 0;
 }
@@ -295,11 +263,16 @@
 }
 .panel,
 .manager,
+.card {
+  box-shadow: var(--tool-shadow);
+}
+.panel,
+.manager,
 .card,
 .share,
 .inset {
   border: 1px solid var(--line);
-  border-radius: 1.15rem;
+  border-radius: var(--tool-radius);
   background: var(--panel);
   min-width: 0;
 }
@@ -307,7 +280,7 @@
 .inner,
 .manager,
 .scanner {
-  padding: clamp(1rem, 2.5vw, 1.65rem);
+  padding: var(--tool-pad);
 }
 .inset,
 .share {
@@ -409,7 +382,7 @@
   background: var(--bg);
   color: var(--ink);
   padding: 0.62rem 0.75rem;
-  border-radius: 0.55rem;
+  border-radius: var(--tool-control);
   min-height: 2.6rem;
   width: 100%;
   min-width: 0;
@@ -433,7 +406,7 @@
   cursor: pointer;
 }
 .check input {
-  accent-color: var(--violet);
+  accent-color: var(--primary);
   flex: none;
 }
 .actions i {
@@ -446,7 +419,7 @@
   font-weight: 580;
   padding: 0.85rem;
   background: var(--tint);
-  border-radius: 0.55rem;
+  border-radius: var(--tool-control);
   color: var(--ink);
 }
 .shell [role='alert'] {
@@ -485,7 +458,7 @@
 }
 .shell progress {
   width: 100%;
-  accent-color: var(--violet);
+  accent-color: var(--primary);
   height: 0.85rem;
 }
 .scores progress {
@@ -532,9 +505,6 @@
   }
 }
 @media (max-width: 650px) {
-  .shell {
-    width: calc(100% - 1.5rem);
-  }
   .shell .stub {
     display: none;
   }
@@ -556,15 +526,6 @@
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .header {
-    gap: 0.7rem;
-  }
-  .brand {
-    gap: 0.45rem;
-  }
-  .header .link {
-    font-size: 0.8rem;
-  }
   .scanner {
     padding: 0;
   }
@@ -578,7 +539,7 @@
 }
 
 .hero h2 em {
-  color: #edff96;
+  color: var(--tool-lime);
   font-style: normal;
 }
 .hero::before {
@@ -603,7 +564,7 @@
   content: '✦';
   position: absolute;
   font-size: 3.4rem;
-  color: #efff99;
+  color: var(--tool-lime);
   left: -46%;
   top: 6%;
 }
@@ -631,14 +592,14 @@
 }
 .libraryHero .kicker {
   width: 100%;
-  color: var(--accent);
+  color: var(--tool-accent);
 }
 .libraryHero h2 {
   margin-right: auto;
   font-size: clamp(1.4rem, 3.4vw, 2.1rem);
 }
 .libraryHero button {
-  background: var(--violet);
+  background: var(--primary);
   color: white;
 }
 .tabs {
@@ -656,7 +617,7 @@
 }
 .shell .tabs button[aria-pressed='true'] {
   background: var(--tint);
-  color: var(--accent);
+  color: var(--tool-accent);
 }
 .toolbar {
   padding: 0.68rem;
@@ -690,7 +651,7 @@
   min-height: auto;
   padding: 0.3rem 0.5rem;
   border: 0;
-  color: var(--accent);
+  color: var(--tool-accent);
   background: none;
   flex-shrink: 0;
 }
@@ -746,19 +707,19 @@
 }
 .cardFoot strong,
 .cardFoot svg {
-  color: var(--accent);
+  color: var(--tool-accent);
 }
 .tag {
   letter-spacing: 0.075em;
   text-transform: uppercase;
   font-size: 0.72rem;
   font-weight: 650;
-  color: var(--accent);
+  color: var(--tool-accent);
 }
 .shell .calendar {
   justify-self: start;
   background: var(--tint);
-  color: var(--accent);
+  color: var(--tool-accent);
   border: 0;
 }
 .previewSide {

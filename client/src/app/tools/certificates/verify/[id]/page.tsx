@@ -1,3 +1,4 @@
+import { ToolSurface, ToolHeader } from '@/features/tools/surface';
 import { apiOrigin } from '@/lib/api-origin';
 import { fetchResponse, readJson } from '@/lib/http';
 import type { CertificateRecord } from '#shared/certificates';
@@ -22,8 +23,12 @@ async function verify(id: string) {
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const record = await verify((await params).id);
   return (
-    <main className={s.studio}>
-      <h1>Certificate verification</h1>
+    <ToolSurface className={s.studio}>
+      <ToolHeader
+        id='certificates'
+        title='Certificate verification'
+        subtitle='Check the details of an issued certificate.'
+      />
       <div className={s.panel}>
         {record ? (
           <>
@@ -53,6 +58,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </p>
         )}
       </div>
-    </main>
+    </ToolSurface>
   );
 }

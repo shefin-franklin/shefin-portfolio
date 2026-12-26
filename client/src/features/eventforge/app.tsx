@@ -1,4 +1,5 @@
 'use client';
+import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import Link from 'next/link';
 import { useState } from 'react';
 import { RequestError } from '@/lib/http';
@@ -37,23 +38,20 @@ export default function EventForge(props: Props) {
 function Shell({ id, scanner }: Props) {
   const { member, failed, refresh } = useToolMember('mirror');
   return (
-    <main className={s.shell}>
-      <Link className={s.back} href={id ? eventRoot : '/tools'}>
-        ← {id ? 'All events' : 'All tools'}
-      </Link>
-      <div className={s.header}>
-        <div className={s.brand}>
-          <span>
-            <Icons.calendar size={26} />
-          </span>
-          <h1>EventForge</h1>
-        </div>
+    <ToolSurface className={s.shell}>
+      <ToolHeader
+        id='eventforge'
+        back={id ? { href: eventRoot, label: 'All events' } : undefined}
+        subtitle={
+          scanner ? 'Door check-in' : id ? 'Event details' : 'Registration, tickets and attendance'
+        }
+      >
         {member && id && (
           <Link className={s.link} href={eventRoot + '?mine=1'}>
             My events <Icons.arrowRight size={16} />
           </Link>
         )}
-      </div>
+      </ToolHeader>
       {failed ? (
         <button onClick={() => void refresh()}>Retry account check</button>
       ) : member === undefined ? (
@@ -63,7 +61,7 @@ function Shell({ id, scanner }: Props) {
       ) : (
         <Hub key={member?.id} member={member} />
       )}
-    </main>
+    </ToolSurface>
   );
 }
 function Hub({ member }: { member: Member | null }) {

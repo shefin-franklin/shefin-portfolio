@@ -1,4 +1,5 @@
 'use client';
+import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import Link from 'next/link';
 import { useExpiry } from '../tools/use-expiry';
 import { useQueryClient } from '@tanstack/react-query';
@@ -157,10 +158,9 @@ function Editor({
     setDrafts((old) => ({ ...old, [kind]: { ...old[kind], [key]: value } }));
   }
   return (
-    <main className={s.studio}>
-      <div className={s.heading}>
-        <h1>QR code generator</h1>
-        <div className={s.controls}>
+    <ToolSurface className={s.studio}>
+      <ToolHeader id='qr'>
+        <div className={s.headerActions}>
           {!failed &&
             (member ? (
               <Button
@@ -196,7 +196,7 @@ function Editor({
             Reset
           </Button>
         </div>
-      </div>
+      </ToolHeader>
       {failed && (
         <div role='alert' className={s.account}>
           Unable to check your account. <Button onClick={() => void refresh()}>Retry</Button>
@@ -318,6 +318,6 @@ function Editor({
           {projectHref && <Link href={projectHref}>About this project</Link>}
         </div>
       </div>
-    </main>
+    </ToolSurface>
   );
 }

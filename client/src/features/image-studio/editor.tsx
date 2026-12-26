@@ -1,4 +1,5 @@
 'use client';
+import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import { useEffect, useRef, useState, useEffectEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -314,7 +315,7 @@ export default function ImageStudio() {
   const invalidQueue = !!problem;
   const ready = current && edit && valid(dimensions(current.source, edit)) && validLimit(out);
   return (
-    <main className={s.shell} data-drop={hover}>
+    <ToolSurface className={s.shell} data-drop={hover}>
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -342,22 +343,15 @@ export default function ImageStudio() {
             e.target.value = '';
           }}
         />
-        <Link href='/tools' className={s.back}>
-          ← All tools
-        </Link>
-        <div className={s.header}>
-          <div className={s.brand}>
-            <div className={s.logo}>
-              <Icons.photoEdit size={28} />
-            </div>
-            <div>
-              <h1>Image Studio</h1>
-              <span>
-                <Icons.lock size={14} />
-                Images stay in this browser
-              </span>
-            </div>
-          </div>
+        <ToolHeader
+          id='image'
+          subtitle={
+            <>
+              <Icons.lock size={15} />
+              Images stay in this browser
+            </>
+          }
+        >
           {current && (
             <div className={s.group}>
               <button disabled={blocked} onClick={() => remove(true)}>
@@ -369,7 +363,7 @@ export default function ImageStudio() {
               </button>
             </div>
           )}
-        </div>
+        </ToolHeader>
         {progress && (
           <div className={s.notice} role='status'>
             {progress}
@@ -611,6 +605,6 @@ export default function ImageStudio() {
           Need a passport photo or signature? <Link href='/tools/photo'>Open PhotoFit →</Link>
         </div>
       </div>
-    </main>
+    </ToolSurface>
   );
 }

@@ -1,17 +1,18 @@
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { siteOrigin } from '@/lib/site-origin';
-import { catalog, tools, type Studio } from './catalog';
+import { ToolSurface, ToolHeader, ToolIcon } from '../tools/surface';
+import { catalog, directory, toolIds, toolPath, type Studio } from './catalog';
 import s from './studio.module.css';
 import type { ReactNode } from 'react';
 
 const hub = {
   title: 'Everyday tools',
-  description: 'Prepare documents, edit photos and manage events.'
+  description: 'Create documents, edit images, manage events and share your work.'
 };
 export async function metadataFor(id?: Studio) {
   const { title, description } = id ? catalog[id] : hub;
-  const url = (await siteOrigin()) + '/tools' + (id ? '/' + id : '');
+  const url = (await siteOrigin()) + (id ? toolPath(id) : '/tools');
   return {
     title,
     description,
@@ -22,36 +23,54 @@ export async function metadataFor(id?: Studio) {
 }
 
 export function Frame({ id, children }: { id?: Studio; children?: ReactNode }) {
-  const { title, description } = id ? catalog[id] : hub;
   return (
-    <main className={s.studio}>
-      <Link className={s.back} href={id ? '/tools' : '/projects'}>
-        ← {id ? 'All tools' : 'Projects'}
-      </Link>
-      <h1>{title}</h1>
-      <p className={s.lead}>{description}</p>
+    <ToolSurface className={s.studio}>
       {id ? (
-        children
+        <>
+          <ToolHeader id={id} />
+          {children}
+        </>
       ) : (
-        <div className={s.directory}>
-          {tools.map((key) => {
-            const tool = catalog[key];
-            const Icon = Icons[tool.icon];
-            return (
-              <Link key={key} href={'/tools/' + key} prefetch={false} className={s.tile}>
-                <div className={s.row}>
-                  <span className={s.icon}>
-                    <Icon size={28} />
-                  </span>
-                  <Icons.arrowRight size={20} />
-                </div>
-                <h2>{tool.title}</h2>
-                <p>{tool.description}</p>
-              </Link>
-            );
-          })}
-        </div>
+        <>
+          <Link className={s.back} href='/projects'>
+            <Icons.chevronLeft size={16} />
+            Projects
+          </Link>
+          <div className={s.banner}>
+            <div>
+              <h1>{hub.title}</h1>
+              <p>{hub.description}</p>
+            </div>
+            <div className={s.art} aria-hidden>
+              <i>
+                <Icons.fileTypeDoc size={52} stroke={1.5} />
+              </i>
+              <i>
+                <Icons.photoEdit size={52} stroke={1.5} />
+              </i>
+              <i>
+                <Icons.calendar size={52} stroke={1.5} />
+              </i>
+              <Icons.sparkles size={32} />
+            </div>
+          </div>
+          <div className={s.directory}>
+            {toolIds.map((id) => {
+              const tool = directory[id];
+              return (
+                <Link key={id} href={toolPath(id)} prefetch={false} className={s.tile}>
+                  <div className={s.row}>
+                    <ToolIcon id={id} />
+                    <Icons.arrowRight size={20} aria-hidden />
+                  </div>
+                  <h2>{tool.title}</h2>
+                  <p>{tool.description}</p>
+                </Link>
+              );
+            })}
+          </div>
+        </>
       )}
-    </main>
+    </ToolSurface>
   );
 }

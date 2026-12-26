@@ -1,5 +1,6 @@
 'use client';
 
+import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import Link from 'next/link';
 import { useSyncExternalStore, useState } from 'react';
 import { z } from 'zod';
@@ -191,7 +192,7 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
     });
   }
   return (
-    <main className={s.page}>
+    <ToolSurface className={s.page}>
       <div className={s.report}>
         <h2>GradeScope · KTU B.Tech</h2>
         <p>
@@ -274,19 +275,12 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
         </p>
         <p>Independent estimate. Confirm course credits and grading rules with KTU.</p>
       </div>
-      <div className={s.intro}>
-        <div>
-          <p className={s.kicker}>KTU B.Tech &nbsp; / &nbsp; Academic planner</p>
-          <h1>
-            GradeScope<span>.</span>
-          </h1>
-          <p>Calculate your SGPA and CGPA. See which grades put your goal within reach.</p>
-        </div>
+      <ToolHeader id='gradescope'>
         <div className={s.tools}>
           <button onClick={() => window.print()}>Print / PDF</button>
           <button onClick={reset}>Clear all</button>
         </div>
-      </div>
+      </ToolHeader>
       <div className={s.layout}>
         <div className={s.left}>
           <div className={s.box}>
@@ -771,6 +765,6 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
           </p>
         </aside>
       </div>
-    </main>
+    </ToolSurface>
   );
 }

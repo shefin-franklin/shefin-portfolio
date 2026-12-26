@@ -1,9 +1,3 @@
-.studio {
-  width: min(70rem, 100% - 2rem);
-  margin: auto;
-  padding: clamp(1.5rem, 4vw, 3.5rem) 0 5rem;
-}
-.heading,
 .panelHead,
 .buttons,
 .row,
@@ -29,34 +23,20 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.heading,
 .panelHead,
 .info {
   justify-content: space-between;
 }
-.controls {
+.headerActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem;
-}
-.heading {
-  flex-wrap: wrap;
-  margin-bottom: 1.9rem;
-}
-.heading h1 {
-  font-size: clamp(1.8rem, 4vw, 3.1rem);
-  letter-spacing: -0.045em;
-  line-height: 1.12;
-}
-.heading button {
-  height: 37px;
-  padding: 0 14px;
-  color: var(--ink);
 }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.52fr) minmax(325px, 1fr);
-  gap: 24px;
+  gap: var(--tool-gap);
   align-items: start;
 }
 .editor {
@@ -69,8 +49,9 @@
 .preview {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: calc(var(--radius)*1.6);
-  padding: 24px;
+  border-radius: var(--tool-radius);
+  box-shadow: var(--tool-shadow);
+  padding: var(--tool-pad);
 }
 .studio .history h2,
 .studio .workspace h2 {
@@ -339,13 +320,8 @@
   position: relative;
   aspect-ratio: 1.17;
   border-radius: var(--radius);
-  background-color: color-mix(in oklab, var(--primary) 15%, var(--bg));
-  background-image: radial-gradient(
-    color-mix(in oklab, var(--primary) 28%, transparent) 0.85px,
-    transparent 1px
-  );
+  background: var(--dots), var(--mat);
   border: 1px solid color-mix(in oklab, var(--primary) 24%, var(--line));
-  background-size: 7px 7px;
 }
 .qr {
   display: block;
@@ -444,9 +420,6 @@
   }
 }
 @media (max-width: 760px) {
-  .studio {
-    max-width: 34rem;
-  }
   .workspace {
     display: flex;
     flex-direction: column;
@@ -480,9 +453,6 @@
   .local {
     margin-top: 10px;
   }
-  .heading {
-    margin-bottom: 20px;
-  }
   .kinds {
     margin: 15px 0;
   }
@@ -512,12 +482,6 @@
   .panel,
   .preview {
     padding: 14px;
-  }
-  .heading button {
-    padding-inline: 9px;
-  }
-  .heading h1 {
-    font-size: clamp(1.36rem, 6.8vw, 1.8rem);
   }
   .kinds button {
     font-size: clamp(0.59rem, 2.73vw, 0.74rem);
@@ -617,15 +581,12 @@
   margin: -0.5rem 0 1rem;
 }
 @media (max-width: 540px) {
-  .heading {
-    gap: 0.85rem;
-  }
-  .controls {
+  .headerActions {
     width: 100%;
     justify-content: space-between;
   }
-  .controls button {
-    height: 34px;
+  .headerActions button {
+    height: 38px;
   }
 }
 .padlock {

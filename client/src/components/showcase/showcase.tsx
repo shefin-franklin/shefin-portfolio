@@ -3,6 +3,7 @@ import { buttonVariants } from '@/components/ui/button';
 
 import { Icons } from '@/components/icons';
 import QueryProvider from '@/components/layout/query-provider';
+import { isToolPath } from '@/features/studio/catalog';
 import { useToolMember } from '@/features/tools/member';
 import { brandPath } from '@/features/artwork/letters';
 import styles from './showcase.module.css';
@@ -68,7 +69,9 @@ export function Showcase({
   | ({ auth?: false; onBack?: never } & Pick<Portfolio, 'name' | 'github'>)
 )) {
   const theme = useShowcaseTheme();
-  const section = usePathname().split('/')[1];
+  const path = usePathname();
+  const section = path.split('/')[1];
+  const inTools = isToolPath(path);
   return (
     <div
       className={styles.showcase}
@@ -93,28 +96,21 @@ export function Showcase({
               <PortfolioLink href='/#about'>About</PortfolioLink>
               <PortfolioLink
                 href='/projects'
-                aria-current={
-                  section === 'projects' ||
-                  section === 'gradescope' ||
-                  section === 'qr' ||
-                  section === 'url-shortener' ||
-                  section === 'link-in-bio'
-                    ? 'location'
-                    : undefined
-                }
+                aria-current={section === 'projects' ? 'location' : undefined}
               >
                 Projects
               </PortfolioLink>
               <PortfolioLink
+                className={inTools ? 'hidden min-[390px]:inline' : undefined}
                 href='/blog'
                 aria-current={section === 'blog' ? 'location' : undefined}
               >
                 Blog
               </PortfolioLink>
               <Link
-                className='hidden min-[390px]:inline'
+                className={inTools ? undefined : 'hidden min-[390px]:inline'}
                 href='/tools'
-                aria-current={section === 'tools' ? 'location' : undefined}
+                aria-current={inTools ? 'location' : undefined}
                 prefetch={false}
               >
                 Tools

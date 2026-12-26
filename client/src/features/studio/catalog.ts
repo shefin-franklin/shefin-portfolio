@@ -34,7 +34,7 @@ export const catalog = {
   },
   card: {
     title: 'CardForge',
-    icon: 'qrCode',
+    icon: 'creditCard',
     description: 'Design a digital business card with a scannable contact and a vCard file.'
   },
   certificates: {
@@ -45,3 +45,47 @@ export const catalog = {
 } as const;
 export type Studio = keyof typeof catalog;
 export const tools = Object.keys(catalog) as Studio[];
+
+// These applications retain their standalone routes and sitemap entries.
+const standalone = {
+  qr: {
+    title: 'QR code generator',
+    icon: 'qrCode',
+    href: '/qr',
+    description: 'Create, customize and download QR codes for links, text and more.'
+  },
+  shortener: {
+    title: 'URL shortener',
+    icon: 'link',
+    href: '/url-shortener',
+    description: 'Create short links, manage destinations and track clicks.'
+  },
+  bio: {
+    title: 'Link in bio',
+    icon: 'profile',
+    href: '/link-in-bio',
+    description: 'Publish one page for your work, links and social profiles.'
+  },
+  gradescope: {
+    title: 'GradeScope',
+    icon: 'trendingUp',
+    href: '/gradescope',
+    description: 'Calculate your KTU B.Tech SGPA and CGPA and plan your target grades.'
+  }
+} as const;
+export const directory = { ...catalog, ...standalone };
+export type ToolId = keyof typeof directory;
+export const toolIds = Object.keys(directory) as ToolId[];
+
+export function toolPath(id: ToolId) {
+  const tool = directory[id];
+  return 'href' in tool ? tool.href : '/tools/' + id;
+}
+
+export function isToolPath(path: string) {
+  return (
+    path === '/tools' ||
+    path.startsWith('/tools/') ||
+    Object.values(standalone).some((tool) => tool.href === path)
+  );
+}

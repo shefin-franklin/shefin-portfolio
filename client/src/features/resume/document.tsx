@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { ToolSurface } from '@/features/tools/surface';
 import Image from 'next/image';
 import { Icons } from '@/components/icons';
 import { resumeIssue, type Resume } from '#shared/resume';
@@ -179,7 +180,7 @@ export function Export({ doc }: { doc: Resume }) {
 
 export function PublicResume({ doc }: { doc: Resume }) {
   return (
-    <main className={s.shell}>
+    <ToolSurface className={s.shell}>
       <div className={s.toolbar}>
         <h1>{doc.name}</h1>
         <div className={s.buttons}>
@@ -190,7 +191,7 @@ export function PublicResume({ doc }: { doc: Resume }) {
       <Link href='/tools/resume' className={s.link}>
         Build your own with ResumeForge →
       </Link>
-    </main>
+    </ToolSurface>
   );
 }
 export function downloadText(doc: Resume) {

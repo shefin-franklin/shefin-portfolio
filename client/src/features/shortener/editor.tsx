@@ -1,4 +1,5 @@
 'use client';
+import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import { useExpiry } from '../tools/use-expiry';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
@@ -32,15 +33,14 @@ const login = '/auth/sign-in?next=' + shortPath;
 export function Shortener({ origin, projectHref }: { origin: string; projectHref?: string }) {
   const { member, failed, refresh } = useToolMember('links');
   return (
-    <main className={s.page}>
-      <div className={s.heading}>
-        <h1>URL shortener</h1>
+    <ToolSurface className={s.page}>
+      <ToolHeader id='shortener'>
         {failed ? (
           <Button variant='outline' onClick={() => void refresh()}>
             Retry sign-in check
           </Button>
         ) : null}
-      </div>
+      </ToolHeader>
       <div hidden={!!member && failed}>
         <Editor
           key={member?.id ?? 'guest'}
@@ -60,7 +60,7 @@ export function Shortener({ origin, projectHref }: { origin: string; projectHref
           </Link>
         )}
       </div>
-    </main>
+    </ToolSurface>
   );
 }
 

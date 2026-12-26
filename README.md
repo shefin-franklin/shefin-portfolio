@@ -34,7 +34,7 @@ Local development can show sample content while Express is offline. Check API he
 
 ### Everyday tools
 
-Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. The eight tools have separate routes and load PDF processing libraries on demand.
+Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. All 12 editors share a responsive header and a violet theme in light and dark mode. The shared styles live in `client/src/features/tools/surface.module.css`. PDF processing libraries load on demand.
 
 | Route | Workflow |
 | --- | --- |
@@ -46,6 +46,10 @@ Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects pag
 | `/tools/invoice` | Prepare an invoice with up to eight items. Choose the correct GST treatment and verify rates. Saved clients are local to the current browser profile. |
 | `/tools/card` | Download a business card, a QR image or a vCard. The QR code embeds the contact details directly. |
 | `/tools/certificates` | Preview a UTF-8 CSV with a `name` column. Sign in to issue up to 50 certificates per batch, redownload the ZIP or revoke the batch. |
+| `/qr` | Customize and download QR codes. |
+| `/url-shortener` | Shorten links, manage destinations and view click counts. |
+| `/link-in-bio` | Publish a page with your links and social profiles. |
+| `/gradescope` | Calculate KTU B.Tech SGPA and CGPA and plan target grades. |
 
 Image Studio processes up to 20 files in a tab, with a 20 MB limit per image and 100 MB combined. Use **Select crop** on the original, then adjust the output size and framing. **Apply edits to all images** copies the current settings while keeping individual crop selections. Percentage resizing scales each cropped image independently. Export settings apply to the entire batch. In **Export**, you can also combine the queue into one PDF, with a portrait or landscape A4 page per image. Images stay in memory until you close or reload the page. Re-encoding produces a still image without the original EXIF data. For passport and signature sizes, use PhotoFit. Its two print presets set 300 ppi in the downloaded JPEG or PNG. The optional JPEG file size limit includes the print metadata.
 
