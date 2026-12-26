@@ -1,6 +1,7 @@
 'use client';
 
 import { ToolHeader, ToolSurface } from '@/features/tools/surface';
+import { download } from '../studio/files';
 import Link from 'next/link';
 import { useSyncExternalStore, useState } from 'react';
 import { z } from 'zod';
@@ -117,6 +118,19 @@ function restore(mounted: boolean) {
 
 function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: string }) {
   const [{ sheet, status: storage }, setWorkbook] = useState(() => restore(mounted));
+  const [importStatus, notify] = useState('');
+  async function load(file: File) {
+    try {
+      if (file.size > 1024 * 1024) throw Error();
+      const data = saved.parse(JSON.parse(await file.text()));
+      if (!confirm('Replace the current eight semesters with this backup?')) return;
+      save(data);
+      setOverall(false);
+      notify('Workbook restored.');
+    } catch {
+      notify('Choose a valid GradeScope JSON backup under 1 MB.');
+    }
+  }
   const [overall, setOverall] = useState(false);
   function save(next: Sheet, clear = false) {
     try {
@@ -277,10 +291,38 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
       </div>
       <ToolHeader id='gradescope'>
         <div className={s.tools}>
+          <button
+            onClick={() =>
+              download(
+                'gradescope.json',
+                new Blob([JSON.stringify(sheet)], { type: 'application/json' })
+              )
+            }
+          >
+            Backup
+          </button>
+          <label className={s.restore}>
+            Restore
+            <input
+              className='sr-only'
+              type='file'
+              accept='.json'
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void load(file);
+              }}
+            />
+          </label>
           <button onClick={() => window.print()}>Print / PDF</button>
           <button onClick={reset}>Clear all</button>
         </div>
       </ToolHeader>
+      {importStatus && (
+        <p role='status' className='print:hidden'>
+          {importStatus}
+        </p>
+      )}
       <div className={s.layout}>
         <div className={s.left}>
           <div className={s.box}>

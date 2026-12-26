@@ -81,6 +81,8 @@ export function summarize(item: Entry) {
     coverVariant,
     recommendation: recommendCover(item),
     seed: coverSeed(item),
+    hasDemo: !!item.demo,
+    hasSource: !!item.url && URL.canParse(item.url) && new URL(item.url).hostname === 'github.com',
     minutes: Math.ceil(words / 220)
   };
 }

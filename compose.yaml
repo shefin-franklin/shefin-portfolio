@@ -1,6 +1,10 @@
 services:
   mongo:
     image: mongo:8.0
+    ulimits:
+      nofile:
+        soft: 8192
+        hard: 8192
     ports:
       - "127.0.0.1:27017:27017"
     volumes:

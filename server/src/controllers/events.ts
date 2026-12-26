@@ -25,6 +25,9 @@ import {
   line,
   availability,
   scanValue,
+  seatNames,
+  admissions,
+  reserved,
   type Details,
   type Workspace
 } from '../shared/events.ts';
@@ -41,6 +44,7 @@ const command = z.discriminatedUnion('op', [
     version,
     name: line(90).min(1),
     answers: z.array(line(180)).max(6),
+    places: z.array(z.number().int().min(1).max(1000)).min(1).max(6).optional(),
     consent: z.literal(true)
   }),
   z.strictObject({ op: z.enum(['withdraw', 'checkout', 'refresh']) }),
@@ -83,6 +87,7 @@ const readable = async (rows: EventRecord[], user?: string) => {
 };
 const compact = {
   'guests.status': 1,
+  'guests.places': 1,
   'guests.user': 1,
   'guests.checked': 1,
   owner: 1,
@@ -91,6 +96,26 @@ const compact = {
   phase: 1,
   version: 1
 };
+// Match the quantities used by admissions() before sorting or paginating.
+function countPlaces(confirmedOnly: boolean) {
+  return {
+    $sum: {
+      $map: {
+        input: '$guests',
+        as: 'guest',
+        in: {
+          $cond: [
+            confirmedOnly
+              ? { $eq: ['$$guest.status', 'confirmed'] }
+              : { $ne: ['$$guest.status', 'waiting'] },
+            { $size: { $ifNull: ['$$guest.places', [1]] } },
+            0
+          ]
+        }
+      }
+    }
+  };
+}
 export const discover: RequestHandler = async (req, res) => {
   const page = z.coerce
     .number()
@@ -109,6 +134,9 @@ export const discover: RequestHandler = async (req, res) => {
   const category = z.enum([...categories, '']).parse(req.query.category ?? '');
   const fee = z.enum(['free', 'paid', '']).parse(req.query.fee ?? '');
   const until = z.union([z.iso.datetime(), z.literal('')]).parse(req.query.until ?? '');
+  const from = z.union([z.iso.datetime(), z.literal('')]).parse(req.query.from ?? '');
+  const order = z.enum(['price', 'popular', '']).parse(req.query.order ?? '');
+  const available = z.enum(['1', '']).parse(req.query.available ?? '');
   const now = new Date().toISOString();
   // Apply visibility before pagination, otherwise suspended hosts can empty a page.
   const rows = await events
@@ -120,11 +148,28 @@ export const discover: RequestHandler = async (req, res) => {
           'details.end': { $gt: now },
           ...(category && { 'details.category': category }),
           ...(fee && { 'details.price': fee === 'free' ? 0 : { $gt: 0 } }),
-          ...(until && { 'details.start': { $lt: until } }),
+          ...((until || from) && {
+            'details.start': { ...(until && { $lt: until }), ...(from && { $gte: from }) }
+          }),
+          ...(available && {
+            'details.deadline': { $gt: now },
+            $expr: { $lt: [countPlaces(false), '$details.capacity'] }
+          }),
           ...filter
         }
       },
-      { $sort: { 'details.start': 1, _id: 1 } },
+      ...(order === 'popular' ? [{ $addFields: { bookings: countPlaces(true) } }] : []),
+      {
+        $sort: {
+          ...(order === 'price'
+            ? { 'details.price': 1 }
+            : order === 'popular'
+              ? { bookings: -1 }
+              : {}),
+          'details.start': 1,
+          _id: 1
+        }
+      },
       { $project: compact },
       {
         $lookup: {
@@ -182,6 +227,8 @@ export const detail: RequestHandler = async (req, res) => {
   const view: Workspace = { ...info, cursor };
   if (req.query.since === cursor) return res.json({ unchanged: true });
   if (user) {
+    if (e.details.numbered)
+      view.occupied = e.guests.flatMap((row) => row.places ?? []).toSorted((a, b) => a - b);
     view.address = req.account.email;
     const g = e.guests.find((v) => v.user === user);
     if (g) view.ticket = ticket(g, e, true);
@@ -340,16 +387,49 @@ export const action: RequestHandler = async (req, res) => {
           'Answer the required questions and use the choices provided.',
           400
         );
+        if (input.op === 'register') promote(e, now);
+        const places = input.places?.toSorted((a, b) => a - b);
+        if (places) {
+          requireThat(
+            d.numbered &&
+              places.length <= (d.groupLimit ?? 1) &&
+              new Set(places).size === places.length &&
+              places.every((n) => n <= d.capacity),
+            'Invalid seat selection.',
+            400
+          );
+          const occupied = new Set(
+            e.guests.flatMap((row) => (row === g ? [] : (row.places ?? [])))
+          );
+          requireThat(
+            !places.some((n) => occupied.has(n)),
+            'A seat was just taken. Review your selection.'
+          );
+        }
         if (input.op === 'updateRegistration' && g) {
+          if (places) {
+            requireThat(
+              g.status !== 'waiting' && places.length === admissions(g),
+              'Keep the same number of seats when editing.'
+            );
+            g.places = places;
+          }
           g.name = input.name;
           g.answers = input.answers;
           if (g.code) g.code = randomUUID();
           return 'Registration updated.' + (g.code ? ' Download your updated ticket.' : '');
         }
-        promote(e, now);
         const state = availability(summary(e), now);
         requireThat(state === 'Open' || state === 'Waitlist', 'Registration is unavailable.');
+        if (d.numbered)
+          requireThat(
+            state === 'Open' ? !!places : !places,
+            state === 'Open'
+              ? 'Select an available seat.'
+              : 'Seats are full. Join the waiting list instead.'
+          );
         const guest: Guest = {
+          places,
           user,
           key: randomUUID(),
           name: input.name,
@@ -399,7 +479,11 @@ export const action: RequestHandler = async (req, res) => {
           entry.certificateDate = attendanceDate(entry.checked, d.timeZone);
           notify(entry, 'Your attendance certificate is available on the event page.');
         }
-        return 'Checked in · ' + entry.name;
+        return (
+          'Checked in · ' +
+          entry.name +
+          (entry.places ? ' · Admit ' + admissions(entry) + ' · ' + seatNames(entry) : '')
+        );
       }
       case 'revoke': {
         manager(e, user);
@@ -433,7 +517,13 @@ export const action: RequestHandler = async (req, res) => {
             'Wait for active payment reservations to finish before rescheduling.'
           );
           requireThat(
-            next.capacity >= e.guests.filter((v) => v.status !== 'waiting').length,
+            !!next.numbered === !!d.numbered &&
+              (next.groupLimit ?? 1) === (d.groupLimit ?? 1) &&
+              !e.guests.some((row) => row.places?.some((n) => n > next.capacity)),
+            'Keep the seating plan and all assigned seats while registrations exist.'
+          );
+          requireThat(
+            next.capacity >= reserved(e.guests),
             'Capacity cannot be lower than reserved places.'
           );
           requireThat(

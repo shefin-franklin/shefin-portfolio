@@ -31,6 +31,8 @@ const card = entrySchema
   })
   .extend({
     topics: z.array(z.string().max(180)).max(180),
+    hasDemo: z.boolean().default(false),
+    hasSource: z.boolean().default(false),
     minutes: z.int().positive(),
     seed: z.uint32(),
     recommendation: illustrationSchema.optional()

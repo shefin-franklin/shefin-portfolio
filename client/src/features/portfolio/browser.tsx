@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { BookmarkButton, BookmarkError, useBookmarks } from './bookmarks';
-import { filterEntries, sortOptions } from './filter-entries';
+import { filterEntries, sortOptions, scopes } from './filter-entries';
 import { Cover } from './cover';
 import { PortfolioLink } from './portfolio-link';
 import { postDate, type Summary, type Section } from './entries';
@@ -16,6 +16,7 @@ import s from './collection.module.css';
 
 const CardCover = memo(Cover);
 const filters = {
+  scope: parseAsStringLiteral(scopes).withDefault('all'),
   saved: parseAsString.withDefault(''),
   q: parseAsString.withDefault(''),
   tag: parseAsString.withDefault(''),
@@ -25,7 +26,7 @@ const filters = {
 /** Keep search and filter choices in the URL as fresh cards arrive. */
 export function Browse({ section, items }: { section: Section; items: Summary[] }) {
   const [options, setFilters] = useQueryStates(filters);
-  const { q, sort } = options;
+  const { q, sort, scope } = options;
   const bookmarks = useBookmarks();
   const blog = section === 'blog';
   const noun = blog ? 'post' : 'project';
@@ -36,8 +37,23 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
     options
   );
   const hasDates = items.some((item) => item.date);
+  const choices = blog
+    ? [
+        ['all', 'Any length'],
+        ['quick', '5 min or less'],
+        ['long', 'Over 5 min']
+      ]
+    : [
+        ['all', 'All projects'],
+        ['demo', 'Live demo'],
+        ['github', 'GitHub source']
+      ];
+  const selected = choices.some(([key]) => scope === key) ? scope : 'all';
   const order =
-    (sort === 'shortest' && !blog) || (sort === 'newest' && !hasDates) ? 'default' : sort;
+    (['shortest', 'longest'].includes(sort) && !blog) ||
+    (['newest', 'oldest'].includes(sort) && !hasDates)
+      ? 'default'
+      : sort;
   return (
     <div className={cn(s.page, blog && s.blog)}>
       <div className={s.intro}>
@@ -53,7 +69,7 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
               className='mt-3 inline-flex items-center gap-2 font-medium underline underline-offset-4'
               href='/tools'
             >
-              Explore document, photo and event tools <Icons.arrowRight size={16} />
+              Explore all tools <Icons.arrowRight size={16} />
             </Link>
           )}
         </div>
@@ -124,6 +140,19 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
               <Icons.bookmark aria-hidden /> Saved{savedCount > 0 && ' (' + savedCount + ')'}
             </Button>
             <NativeSelect
+              aria-label={blog ? 'Reading time' : 'Project links'}
+              value={selected}
+              onChange={(e) =>
+                void setFilters({ scope: scopes.find((v) => v === e.target.value) ?? 'all' })
+              }
+            >
+              {choices.map(([key, label]) => (
+                <NativeSelectOption key={key} value={key}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
               aria-label={'Sort ' + noun + 's'}
               value={order}
               onChange={(e) =>
@@ -135,8 +164,16 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
               <NativeSelectOption value='default'>Default order</NativeSelectOption>
               <NativeSelectOption value='title'>Title A–Z</NativeSelectOption>
               {hasDates && <NativeSelectOption value='newest'>Newest first</NativeSelectOption>}
+              {hasDates && <NativeSelectOption value='oldest'>Oldest first</NativeSelectOption>}
+              {blog && <NativeSelectOption value='longest'>Longest read</NativeSelectOption>}
               {blog && <NativeSelectOption value='shortest'>Shortest read</NativeSelectOption>}
             </NativeSelect>
+            {results.length > 0 &&
+              (q || activeTag || savedOnly || selected !== 'all' || order !== 'default') && (
+                <Button variant='ghost' size='sm' onClick={() => void setFilters(null)}>
+                  Clear filters
+                </Button>
+              )}
             <span role='status' className='text-muted-foreground text-sm'>
               {results.length} {noun}
               {results.length === 1 ? '' : 's'}
@@ -206,6 +243,12 @@ export function Browse({ section, items }: { section: Section; items: Summary[] 
                         <Icons.clock size={15} aria-hidden />
                         {item.minutes} min read
                       </span>
+                    </div>
+                  )}
+                  {!blog && (item.hasDemo || item.hasSource) && (
+                    <div className={s.meta}>
+                      {item.hasDemo && <span>Live demo</span>}
+                      {item.hasSource && <span>GitHub</span>}
                     </div>
                   )}
                   <h2>{item.title}</h2>

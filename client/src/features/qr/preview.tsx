@@ -182,6 +182,30 @@ export function Preview({
           </a>
         )}
       </div>
+      {'value' in result && (
+        <details>
+          <summary className='cursor-pointer text-sm font-medium'>Inspect encoded content</summary>
+          <p className='my-2 text-sm'>Keep private details such as Wi-Fi passwords safe.</p>
+          <pre className='bg-muted max-h-40 overflow-auto rounded-md p-3 text-xs whitespace-pre-wrap wrap-anywhere'>
+            {result.value}
+          </pre>
+          <Button
+            type='button'
+            variant='outline'
+            className='mt-2'
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(result.value);
+                setNotice('Encoded content copied.');
+              } catch {
+                setNotice('Select and copy the content manually.');
+              }
+            }}
+          >
+            Copy encoded content
+          </Button>
+        </details>
+      )}
       <div className={s.export}>
         <label htmlFor='qr-format'>
           Format

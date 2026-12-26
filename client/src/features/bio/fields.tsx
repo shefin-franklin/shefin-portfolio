@@ -224,6 +224,24 @@ export function Links({
                 </Button>
               </div>
             </div>
+            <Button
+              variant='outline'
+              type='button'
+              disabled={links.length >= maxLinks}
+              onClick={() =>
+                update({
+                  links: links.toSpliced(i + 1, 0, {
+                    ...item,
+                    id: crypto.randomUUID(),
+                    enabled: false,
+                    start: null,
+                    end: null
+                  })
+                })
+              }
+            >
+              Duplicate as hidden link
+            </Button>
             <label htmlFor={'label-' + item.id}>
               Link title
               <Input

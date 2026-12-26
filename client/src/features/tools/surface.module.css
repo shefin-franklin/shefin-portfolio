@@ -1,39 +1,26 @@
 /* Editor chrome only. User artwork and exported documents keep their own palette. */
 .surface {
-  --primary: #6041c5;
-  --primary-foreground: #fff;
-  --tool-hover: #5031ab;
-  --tool-accent: color-mix(in srgb, #8967ff 54%, var(--ink));
-  --tool-line: color-mix(in srgb, #8967ff 18%, var(--line));
-  --tool-radius: 1.1rem;
-  --tool-control: 0.65rem;
+  --tool-hover: color-mix(in srgb, var(--primary) 90%, var(--bg));
+  --tool-accent: color-mix(in srgb, var(--primary) 55%, var(--ink));
+  --tool-line: color-mix(in srgb, var(--primary) 20%, var(--line));
+  --tool-radius: calc(var(--radius) * 1.5);
+  --tool-control: var(--radius);
   --tool-pad: clamp(1rem, 2.25vw, 1.55rem);
-  --tool-gap: clamp(1rem, 2.25vw, 1.5rem);
-  --tool-shadow: 0 3px 12px #21144006;
-  --tool-hero:
-    radial-gradient(ellipse at 88% 108%, #ab487e, transparent 55%),
-    linear-gradient(115deg, #27196a, #6747cd);
-  --tool-lime: #ecff97;
-  --tint: color-mix(in srgb, #916cff 12%, var(--panel));
-  --mat: color-mix(in srgb, #917acc 9%, var(--bg));
+  --tool-gap: 1.25rem;
+  --tool-shadow: var(--shadow-sm, none);
+  --tint: var(--muted);
+  --mat: color-mix(in srgb, var(--muted) 55%, var(--bg));
   --dots: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 0.8px, transparent 1px) 0
     0 / 15px 15px;
-  --ring: var(--tool-accent);
-  --radius: var(--tool-control);
-  --input: var(--line);
-  --sub: color-mix(in srgb, var(--ink) 68%, var(--bg));
-  --line: color-mix(in srgb, var(--ink) 15%, var(--bg));
-  --panel: color-mix(in srgb, var(--card) 98%, #8a72fa);
   accent-color: var(--primary);
-  font-size: 0.94rem;
-  line-height: 1.52;
+  font: inherit;
   overflow-wrap: anywhere;
 }
 @media screen {
   .surface {
     width: min(70rem, 100% - 2rem);
     margin: auto;
-    padding: 1.35rem 0 5rem;
+    padding: clamp(1.5rem, 3vw, 2.75rem) 0 5rem;
   }
 }
 .surface :where(button, input, textarea, select, a, summary):focus-visible {
@@ -48,19 +35,6 @@
     background-color 0.16s,
     border-color 0.16s,
     color 0.16s;
-}
-.surface :is(button, a)[class~='bg-primary'] {
-  background-color: var(--primary);
-  color: white;
-  border-color: transparent;
-}
-.surface :is(button, a)[class~='bg-primary']:hover {
-  background-color: var(--tool-hover);
-}
-.surface :is(button, a)[class~='bg-primary'][class~='group/button'] {
-  min-height: 2.6rem;
-  padding-inline: 0.9rem;
-  border-radius: var(--tool-control);
 }
 .heading {
   margin-bottom: 1.6rem;
@@ -100,8 +74,8 @@
   min-width: 0;
 }
 .surface .identity h1 {
-  font-size: clamp(1.72rem, 3vw, 2.14rem);
-  font-weight: 680;
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.12;
   text-align: left;
@@ -123,13 +97,9 @@
   place-items: center;
   width: 3.35rem;
   aspect-ratio: 1;
-  border-radius: 1.02rem;
-  color: #fff;
-  background: linear-gradient(145deg, #8061eb, #5131b1);
-  box-shadow:
-    inset 0 1px 1px #ffffff55,
-    inset 0 -1px 2px #28116433,
-    0 3px 8px #4a25b224;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--ink);
 }
 @media screen and (max-width: 660px) {
   .surface {
@@ -150,7 +120,7 @@
   }
   .icon {
     width: 2.8rem;
-    border-radius: 0.84rem;
+    border-radius: var(--radius);
   }
   .icon svg {
     width: 23px;

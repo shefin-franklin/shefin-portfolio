@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { PDFPage, PDFFont } from 'pdf-lib';
 import { Field, useTask } from './ui';
 import { download, zip } from './files';
-import { pages, selectionError } from './pages';
+import { pages, retainedPages, selectionError } from './pages';
 import { PdfPreview } from './pdf-preview';
 import s from './studio.module.css';
 
 const modes = {
   Merge: 'Select 2–20 PDFs with up to 300 pages in total. Arrange the files in reading order.',
   Split: 'Extract the selected pages into one PDF or download separate files in a ZIP.',
+  'Delete pages':
+    'Create a copy without the selected pages. This is not a redaction tool. Keep the original file.',
   Rotate: 'Rotate the selected pages clockwise. Other pages stay in place.',
   Annotate: 'Add a text label to the selected pages. Other pages stay in place.',
   Compress:
@@ -128,9 +130,12 @@ export default function Pdf() {
         return out.save();
       }
       const doc = await load(files[0]);
-      const indices = pages(range, doc.getPageCount());
-      if (mode === 'Split') {
-        if (separate) {
+      const indices =
+        mode === 'Delete pages'
+          ? retainedPages(range, doc.getPageCount())
+          : pages(range, doc.getPageCount());
+      if (mode === 'Split' || mode === 'Delete pages') {
+        if (mode === 'Split' && separate) {
           const parts: Record<string, Uint8Array> = {};
           let outputSize = 0;
           for (const i of indices) {
@@ -238,7 +243,7 @@ export default function Pdf() {
           )}
           {mode !== 'Merge' && mode !== 'Compress' && (
             <Field
-              label='Pages (blank for all)'
+              label={mode === 'Delete pages' ? 'Pages to remove' : 'Pages (blank for all)'}
               placeholder='1, 3-5, 9'
               value={range}
               maxLength={1200}

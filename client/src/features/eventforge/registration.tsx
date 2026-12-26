@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Seating } from './seating';
+import { seatLabel, seatNames, admissions } from '#shared/events';
 import Link from 'next/link';
 import { eventRoot, availability, type Workspace, ticketPayload } from '#shared/events';
 import { type Member } from '../tools/member';
@@ -27,6 +29,29 @@ export function Registration({
   const [editing, edit] = useState(false);
   const canEdit = !!g && !g.checked && now < Date.parse(d.deadline);
   const state = availability(e);
+  const [choice, select] = useState<number[]>(g?.places ?? []);
+  const taken = new Set(e.occupied);
+  for (const n of g?.places ?? []) taken.delete(n);
+  const numbered = d.numbered && (g ? g.status !== 'waiting' : state === 'Open');
+  const limit = g ? admissions(g) : (d.groupLimit ?? 1);
+  const valid =
+    choice.length > 0 &&
+    choice.length <= limit &&
+    (!g || choice.length === limit) &&
+    choice.every((n) => !taken.has(n) && n <= d.capacity);
+  const total = price(
+    d.price * (g ? admissions(g) : numbered && choice.length ? choice.length : 1)
+  );
+  function pick(n: number) {
+    select((old) => {
+      const current = old.filter((v) => !taken.has(v) && v <= d.capacity);
+      return limit === 1
+        ? [n]
+        : current.includes(n)
+          ? current.filter((v) => v !== n)
+          : [...current, n];
+    });
+  }
   const next = eventRoot + '/' + e.id;
   if (e.phase === 'cancelled')
     return (
@@ -48,9 +73,15 @@ export function Registration({
                   ? 'Seat reserved'
                   : 'Your ticket'}
           </h2>
-          <span>{price(d.price)}</span>
+          <span>{total}</span>
         </div>
-        <strong>{g.name}</strong>
+        <strong>
+          {g.name}
+          {g.places && ' · Admit ' + admissions(g) + ' · ' + seatNames(g)}
+        </strong>
+        <small>
+          {when(d.start)} · {d.venue}
+        </small>
         {g.status === 'waiting' && now >= Date.parse(d.deadline) && (
           <p>Registration closed before a place became available.</p>
         )}
@@ -94,7 +125,7 @@ export function Registration({
                   })
                 }
               >
-                Pay {price(d.price)} with Razorpay
+                Pay {total} with Razorpay
               </button>
             )}
             <small>
@@ -130,6 +161,7 @@ export function Registration({
         {canEdit && (
           <button
             onClick={() => {
+              select(g.places ?? []);
               answer(g.answers);
               edit(true);
             }}
@@ -242,6 +274,7 @@ export function Registration({
             version: e.version,
             name,
             answers: d.questions.map((_, i) => answers[i] ?? ''),
+            places: numbered ? choice : undefined,
             consent: true
           });
           edit(false);
@@ -252,8 +285,25 @@ export function Registration({
       <fieldset className={s.panel} disabled={busy}>
         <div className={s.row}>
           <h2>{g ? 'Edit registration' : state === 'Open' ? 'Register' : 'Join waitlist'}</h2>
-          <strong>{price(d.price)}</strong>
+          <strong>
+            {price(d.price)}
+            {d.price > 0 && limit > 1 ? ' / seat' : ''}
+          </strong>
         </div>
+        {numbered && (
+          <Seating
+            capacity={d.capacity}
+            paid={d.price > 0}
+            taken={taken}
+            selected={choice.filter((n) => !taken.has(n) && n <= d.capacity)}
+            limit={limit}
+            select={pick}
+          />
+        )}
+        {numbered && choice.some((n) => taken.has(n) || n > d.capacity) && (
+          <p role='alert'>A selected seat is no longer available. Choose again.</p>
+        )}
+        {numbered && g && limit > 1 && <small>Keep {limit} seats when editing your booking.</small>}
         <label>
           Participant name
           <input required name='name' maxLength={90} defaultValue={g?.name ?? member.name} />
@@ -286,6 +336,30 @@ export function Registration({
             </label>
           );
         })}
+        <div className={s.inset}>
+          <strong>{d.title}</strong>
+          <small>
+            {when(d.start)} · {d.venue}
+          </small>
+          <div className={s.row}>
+            <span>
+              {g?.status === 'waiting' || (!g && state === 'Waitlist')
+                ? 'Waitlist · no seat reserved'
+                : numbered
+                  ? choice.length
+                    ? 'Seats · ' + choice.map(seatLabel).join(', ')
+                    : 'Select a seat'
+                  : '1 × General admission'}
+            </span>
+            <b>{total}</b>
+          </div>
+          {!!d.price && (
+            <small>
+              {g?.paymentId ? 'Payment received.' : 'Only a verified payment confirms admission.'}{' '}
+              Contact the host for refunds.
+            </small>
+          )}
+        </div>
         {g?.code && (
           <small>Saving replaces your QR code. Download the updated ticket after saving.</small>
         )}
@@ -301,7 +375,7 @@ export function Registration({
             ? ' Anyone with my certificate link can verify my name and attendance.'
             : ''}
         </label>
-        <button className={s.primary}>
+        <button className={s.primary} disabled={numbered && !valid}>
           {g
             ? 'Save registration'
             : state === 'Waitlist'

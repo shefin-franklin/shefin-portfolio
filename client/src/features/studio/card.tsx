@@ -2,11 +2,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { validPhone } from '#shared/content-lines';
 import { Field, useTask } from './ui';
-import { download, toBlob } from './files';
+import { download, toBlob, zip } from './files';
 import { qr } from './qr';
 import { blankContact, vcard } from './contact';
 import s from './studio.module.css';
 
+const bytes = async (canvas: HTMLCanvasElement) =>
+  new Uint8Array(await (await toBlob(canvas)).arrayBuffer());
 const colours = { Midnight: '#142344', Forest: '#103e35', Plum: '#481f43', Slate: '#283440' };
 export default function Card() {
   const [contact, setContact] = useState(blankContact);
@@ -50,6 +52,14 @@ export default function Card() {
         new URL(contact.website).password)
     )
       throw Error('Use an HTTP or HTTPS website without login credentials.');
+    if (format === 'zip') {
+      await zip('contact-kit.zip', {
+        'contact.vcf': new TextEncoder().encode(data),
+        'business-card.png': await bytes(ref.current!),
+        'contact-qr.png': await bytes(qr(data, 1200))
+      });
+      return 'Card, QR code and contact downloaded.';
+    }
     if (format === 'vcf')
       download('contact.vcf', new Blob([data], { type: 'text/vcard;charset=utf-8' }));
     else if (format === 'qr') download('contact-qr.png', await toBlob(qr(data, 1200)));
@@ -111,6 +121,9 @@ export default function Card() {
         <div className={s.actions}>
           <button className={s.primary} disabled={busy} value='png'>
             Download card
+          </button>
+          <button disabled={busy} value='zip'>
+            Download all as ZIP
           </button>
           <button disabled={busy} value='vcf'>
             Save vCard

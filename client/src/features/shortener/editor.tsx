@@ -74,6 +74,7 @@ function Editor({
   loading: boolean;
 }) {
   const client = useQueryClient();
+  const [tags, setTags] = useState({ source: '', medium: '', campaign: '' });
   const [destination, setDestination] = useState('');
   const [label, setLabel] = useState('');
   const [slug, setSlug] = useState('');
@@ -132,6 +133,7 @@ function Editor({
       (!shortSlug.test(slug) || (!available.isError && available.data?.available === false))) ||
     (duration === 'custom' && !until);
   function reset() {
+    setTags({ source: '', medium: '', campaign: '' });
     setDestination('');
     setSlug('');
     setLabel('');
@@ -258,6 +260,47 @@ function Editor({
                     Enter a public HTTPS address without credentials or a custom port.
                   </p>
                 )}
+                <details>
+                  <summary className='cursor-pointer text-sm font-medium'>
+                    Campaign tracking (UTM)
+                  </summary>
+                  <div className='mt-3 grid gap-3'>
+                    {(['source', 'medium', 'campaign'] as const).map((key) => (
+                      <label key={key}>
+                        utm_{key}
+                        <Input
+                          value={tags[key]}
+                          maxLength={100}
+                          onChange={(e) => setTags({ ...tags, [key]: e.target.value })}
+                        />
+                      </label>
+                    ))}
+                    <p>
+                      Apply to update the destination above. Matching campaign parameters will be
+                      replaced.
+                    </p>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      disabled={!url || !Object.values(tags).some((v) => v.trim())}
+                      onClick={() => {
+                        if (!url) return;
+                        const target = new URL(url);
+                        for (const [name, value] of Object.entries(tags))
+                          if (value.trim()) target.searchParams.set('utm_' + name, value.trim());
+                        if (!normalizeDestination(target.href, origin)) {
+                          setError('Campaign URL is too long. Shorten the destination or tags.');
+                          return;
+                        }
+                        setDestination(target.href);
+                        setError('');
+                        setTags({ source: '', medium: '', campaign: '' });
+                      }}
+                    >
+                      Apply campaign tags
+                    </Button>
+                  </div>
+                </details>
                 {member ? (
                   <div>
                     <label htmlFor='alias'>

@@ -75,7 +75,7 @@
 }
 .shell .primary {
   background: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
   border-color: var(--primary);
 }
 .shell .primary:hover:not(:disabled) {
@@ -349,7 +349,7 @@
   max-height: calc(100dvh - 10rem);
   overflow: auto;
   padding: clamp(0.75rem, 2.3vw, 2rem);
-  background-color: color-mix(in srgb, #917acc 12%, var(--panel));
+  background-color: var(--mat);
   background-image: radial-gradient(
     color-mix(in srgb, var(--ink) 10%, transparent) 0.8px,
     transparent 1px

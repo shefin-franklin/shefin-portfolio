@@ -277,7 +277,10 @@ export function EntryEditor({
                   <h2 className='text-base font-semibold'>
                     {blog ? 'Article' : 'Project overview'}
                   </h2>
-                  <p className='text-muted-foreground mt-1'>Use a blank line between paragraphs.</p>
+                  <p className='text-muted-foreground mt-1'>
+                    Separate paragraphs with a blank line. Start a heading with ## and a space. Use
+                    a dash and a space for each list item.
+                  </p>
                 </div>
                 <form.AppField name='content'>
                   {(field) => (

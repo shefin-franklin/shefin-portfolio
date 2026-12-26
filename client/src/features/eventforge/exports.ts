@@ -1,5 +1,12 @@
 import { PDFDocument } from 'pdf-lib';
-import { type Workspace, type Ticket, accents, ticketPayload } from '#shared/events';
+import {
+  type Workspace,
+  type Ticket,
+  accents,
+  seatNames,
+  admissions,
+  ticketPayload
+} from '#shared/events';
 import { paint } from '../studio/certificate-pdf';
 import { download, surface, printPage, toBlob } from '../studio/files';
 import { qr } from '../studio/qr';
@@ -36,7 +43,12 @@ export async function ticketPdf(e: Workspace, g: Ticket) {
     ctx.fillStyle = color;
     ctx.fillText(value, 560, y, 994);
   };
-  text('EVENTFORGE   /   ADMIT ONE', 85, 32, 'white');
+  text(
+    'EVENTFORGE   /   ADMIT ' + admissions(g) + (g.places ? '   /   SEAT ' + seatNames(g) : ''),
+    85,
+    32,
+    'white'
+  );
   text(d.title, 181, 65, 'white');
   text(d.host, 250, 32, 'white');
   text(g.name, 400, 58);
@@ -58,6 +70,7 @@ export async function report(e: Workspace, list: Ticket[], format: 'Excel' | 'PD
       'Name',
       'Email',
       'Status',
+      'Seat',
       'Registered UTC',
       'Check-in UTC',
       'Razorpay link',
@@ -70,6 +83,7 @@ export async function report(e: Workspace, list: Ticket[], format: 'Excel' | 'PD
       g.name,
       g.email,
       g.checked ? 'Checked in' : g.status,
+      g.places ? seatNames(g) : '',
       g.registered,
       g.checked ?? '',
       g.paymentId ?? '',
@@ -114,7 +128,7 @@ export async function report(e: Workspace, list: Ticket[], format: 'Excel' | 'PD
         row(
           [
             String(i + j + 1),
-            g.name,
+            (g.places ? seatNames(g) + ' · ' : '') + g.name,
             g.email,
             g.checked ? 'Checked in' : g.status,
             g.checked?.slice(0, 19).replace('T', ' ') ?? '—'

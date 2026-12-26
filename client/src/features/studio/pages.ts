@@ -13,6 +13,12 @@ export function pages(input: string, count: number) {
   return [...result];
 }
 
+export function retainedPages(input: string, count: number) {
+  if (!input.trim()) throw Error('Specify which pages to remove.');
+  const removed = new Set(pages(input, count));
+  if (removed.size === count) throw Error('Keep at least one page.');
+  return Array.from({ length: count }, (_, i) => i).filter((i) => !removed.has(i));
+}
 export function selectionError(files: Pick<File, 'size'>[]) {
   if (files.some((file) => !file.size)) return 'Choose a PDF that is not empty.';
   if (files.length > 20 || files.reduce((sum, file) => sum + file.size, 0) > 50 * 1024 ** 2)

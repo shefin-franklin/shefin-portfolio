@@ -16,6 +16,11 @@ export const categories = [
   'Seminar',
   'Competition',
   'Meetup',
+  'Concert',
+  'Cinema',
+  'Sports',
+  'Theatre',
+  'Comedy',
   'Other'
 ] as const;
 export const line = (max: number) =>
@@ -52,6 +57,8 @@ export const detailsSchema = z.strictObject({
   end: z.iso.datetime({ precision: 3 }),
   deadline: z.iso.datetime({ precision: 3 }),
   capacity: z.number().int().min(1).max(1000),
+  numbered: z.boolean().optional(),
+  groupLimit: z.number().int().min(1).max(6).optional(),
   waitlist: z.boolean(),
   listed: z.boolean(),
   certificates: z.boolean(),
@@ -71,6 +78,7 @@ export type Ticket = {
   answers: string[];
   registered: string;
   status: Status;
+  places?: number[];
   code?: string;
   checked?: string;
   certificate?: string;
@@ -95,6 +103,7 @@ export type Summary = {
 };
 export type Team = { email: string; role: Exclude<Role, 'owner'> };
 export type Workspace = Summary & {
+  occupied?: number[];
   cursor: string;
   ticket?: Ticket;
   roster?: Ticket[];
@@ -110,6 +119,8 @@ export const closeTime = (d: Details) =>
 export function issue(d: Details) {
   if (!detailsSchema.safeParse(d).success)
     return 'Check required fields, dates, question labels and size limits.';
+  if ((d.groupLimit ?? 1) > 1 && (!d.numbered || d.certificates))
+    return 'Group passes require numbered seating and no individual certificates.';
   if (Date.parse(d.end) <= Date.parse(d.start)) return 'End time must be after the start.';
   if (Date.parse(d.deadline) > Date.parse(d.start))
     return 'Registration must close by the start time.';
@@ -123,6 +134,30 @@ export function issue(d: Details) {
   )
     return 'Use at least two distinct choices or leave choices empty.';
   return '';
+}
+export function admissions(g: Pick<Ticket, 'places'>) {
+  return g.places?.length ?? 1;
+}
+export function reserved(guests: Ticket[]) {
+  return guests.reduce((n, g) => (g.status === 'waiting' ? n : n + admissions(g)), 0);
+}
+export function seatNames(g: Pick<Ticket, 'places'>) {
+  return g.places?.map(seatLabel).join(', ') ?? '';
+}
+export const rowSize = 10;
+export function seatLabel(seat: number) {
+  let row = Math.ceil(seat / rowSize);
+  let label = '';
+  while (row > 0) {
+    row--;
+    label = String.fromCharCode(65 + (row % 26)) + label;
+    row = Math.floor(row / 26);
+  }
+  return label + (((seat - 1) % rowSize) + 1);
+}
+export function freeSeat(capacity: number, occupied: Set<number>) {
+  for (let i = 1; i <= capacity; i++) if (!occupied.has(i)) return i;
+  return undefined;
 }
 export const seats = (e: Summary) => Math.max(0, e.details.capacity - e.confirmed - e.pending);
 export function availability(e: Summary, now = Date.now()) {

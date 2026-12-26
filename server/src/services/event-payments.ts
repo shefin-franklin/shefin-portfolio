@@ -1,3 +1,4 @@
+import { admissions } from '../shared/events.ts';
 import { z } from 'zod';
 import { origin } from '../config/env.ts';
 import { eventRoot } from '../shared/events.ts';
@@ -57,7 +58,7 @@ export async function checkout(id: string, user: string) {
     guest.creating = Date.now();
     return { guest, details: e.details };
   });
-  const amount = details.price * 100;
+  const amount = details.price * 100 * admissions(guest);
   let link;
   try {
     link = await provider('', {
@@ -110,7 +111,7 @@ export async function reconcile(id: string, user: string) {
   requireThat(
     link.id === guest.link &&
       link.reference_id === guest.key &&
-      link.amount === event.details.price * 100,
+      link.amount === event.details.price * 100 * admissions(guest),
     'Payment does not match this reservation.',
     409
   );

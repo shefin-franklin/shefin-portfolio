@@ -77,6 +77,16 @@ function Review({
   const checks = review(doc),
     issue = resumeIssue(doc);
   const { found, missing } = keywords(doc, job);
+  const plain = resumeText(doc).trim();
+  const [copied, notice] = useState('');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(plain);
+      notice('Resume text copied.');
+    } catch {
+      notice('Copy unavailable. Download the text instead.');
+    }
+  }
   return (
     <div className={s.stack}>
       <div className={s.row}>
@@ -114,7 +124,15 @@ function Review({
           <small>Compares up to 40 distinct terms. Only include skills you actually have.</small>
         </>
       )}
-      <button onClick={() => downloadText(doc)} disabled={!resumeText(doc).trim()}>
+      <details>
+        <summary>Text preview · {plain ? plain.split(/\s+/).length : 0} words</summary>
+        <p className='whitespace-pre-wrap'>{plain || 'Add content to preview your resume.'}</p>
+      </details>
+      <button disabled={!plain} onClick={() => void copy()}>
+        Copy plain text
+      </button>
+      {copied && <small role='status'>{copied}</small>}
+      <button onClick={() => downloadText(doc)} disabled={!plain}>
         Download plain text
       </button>
     </div>

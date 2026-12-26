@@ -7,7 +7,7 @@ import {
   activeOwner,
   type EventRecord
 } from '../models/events.ts';
-import { eventRoot, closeTime } from '../shared/events.ts';
+import { eventRoot, closeTime, reserved } from '../shared/events.ts';
 import { reconcile } from './event-payments.ts';
 
 export const emailEnabled = () => !!mailtrapConfig(process.env);
@@ -26,7 +26,7 @@ function due(e: EventRecord, now: number) {
     (e.phase === 'open' &&
       now < closeTime(e.details) &&
       e.guests.some((g) => g.status === 'waiting') &&
-      e.guests.filter((g) => g.status !== 'waiting').length < e.details.capacity)
+      reserved(e.guests) < e.details.capacity)
   );
 }
 export async function runEventJobs() {

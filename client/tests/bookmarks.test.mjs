@@ -69,3 +69,24 @@ test('sorting preserves editorial order and places undated entries last', () => 
   assert.deepEqual(browse({ sort: 'shortest' }, 'projects'), ['z', 'a', 'b']);
   assert.deepEqual(browse({}), ['z', 'a', 'b']);
 });
+
+test('reading time, undated items and project link filters compose with search', () => {
+  const rows = [
+    { ...cards[0], minutes: 8, hasDemo: true },
+    { ...cards[1], hasSource: true },
+    cards[2]
+  ];
+  const select = (section, values) =>
+    filterEntries(section, rows, new Set(), {
+      q: '',
+      tag: '',
+      saved: '',
+      sort: 'default',
+      ...values
+    }).results.map((row) => row.slug);
+  assert.deepEqual(select('blog', { scope: 'quick', sort: 'longest' }), ['b', 'a']);
+  assert.deepEqual(select('blog', { scope: 'long' }), ['z']);
+  assert.deepEqual(select('blog', { sort: 'oldest' }), ['a', 'b', 'z']);
+  assert.deepEqual(select('projects', { scope: 'demo', q: 'design' }), ['z']);
+  assert.deepEqual(select('projects', { scope: 'github' }), ['a']);
+});

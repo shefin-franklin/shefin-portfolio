@@ -76,7 +76,7 @@
 }
 .shell button.primary {
   background: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
   min-height: 2.7rem;
   border-color: transparent;
   font-size: 0.91rem;
@@ -109,7 +109,7 @@
 .art {
   padding: 4rem 2rem;
   background-image:
-    radial-gradient(closest-side, #a480ee30, transparent),
+    radial-gradient(closest-side, color-mix(in srgb, var(--primary) 10%, transparent), transparent),
     radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 0.8px, transparent 1px);
   background-size:
     100% 100%,

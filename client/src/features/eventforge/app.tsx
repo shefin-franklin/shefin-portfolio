@@ -14,7 +14,6 @@ import {
   eventRoot,
   categories,
   availability,
-  accents,
   seats
 } from '#shared/events';
 import { useToolMember, type Member } from '../tools/member';
@@ -71,6 +70,8 @@ function Hub({ member }: { member: Member | null }) {
     member && params.has('create') ? 'build' : member && params.has('mine') ? 'mine' : 'discover';
   const search = params.get('q')?.slice(0, 72) ?? '';
   const category = params.get('category') ?? '',
+    order = params.get('order') ?? '',
+    available = params.get('available') === '1' ? '1' : '',
     fee = params.get('fee') ?? '',
     period = params.get('period') ?? '',
     group = params.get('group') ?? '';
@@ -87,10 +88,16 @@ function Hub({ member }: { member: Member | null }) {
       eventRoot + (next.size ? '?' + next : '')
     );
   }
+  function from() {
+    if (period !== 'tomorrow') return '';
+    const start = new Date();
+    start.setHours(24, 0, 0, 0);
+    return start.toISOString();
+  }
   function until() {
     if (!period) return '';
     const end = new Date();
-    end.setHours(24 * (period === 'today' ? 1 : 7), 0, 0, 0);
+    end.setHours(24 * (period === 'today' ? 1 : period === 'tomorrow' ? 2 : 7), 0, 0, 0);
     return end.toISOString();
   }
   const mine = useQuery({
@@ -102,7 +109,7 @@ function Hub({ member }: { member: Member | null }) {
     refetchInterval: 30000
   });
   const directory = useQuery({
-    queryKey: ['events-discover', search, category, fee, period, page],
+    queryKey: ['events-discover', search, category, fee, period, order, available, page],
     queryFn: ({ signal }) =>
       request<{ events: Summary[]; more: boolean }>(
         'discover?' +
@@ -111,7 +118,10 @@ function Hub({ member }: { member: Member | null }) {
             search: search.trim(),
             category,
             fee,
-            until: until()
+            until: until(),
+            from: from(),
+            order,
+            available
           }),
         undefined,
         undefined,
@@ -151,64 +161,51 @@ function Hub({ member }: { member: Member | null }) {
             (a, b) => (group === 'past' ? -1 : 1) * a.details.start.localeCompare(b.details.start)
           )
       : (directory.data?.events ?? []);
-  const filtered = screen === 'mine' ? !!group : !!(category || search || fee || period);
-  const reset = () => go({ q: '', fee: '', period: '', category: '', group: '' });
+  const filtered =
+    screen === 'mine' ? !!group : !!(category || search || fee || period || available || order);
+  const reset = () =>
+    go({ q: '', fee: '', period: '', category: '', group: '', available: '', order: '' });
   if (screen === 'build' && !mine.isError && !mine.data) return <p>Preparing event builder…</p>;
   return (
     <>
-      <div className={screen === 'mine' ? s.libraryHero : s.hero}>
-        <div className={s.rings} />
-        <div>
-          <span className={s.kicker}>
-            {screen === 'mine' ? 'Personal library' : 'Workshops · Meetups · Festivals'}
-          </span>
-          <h2>
-            {screen === 'mine' ? (
-              'My events & tickets'
-            ) : (
-              <>
-                Find your next event.
-                <br />
-                <em>Or host one.</em>
-              </>
-            )}
-          </h2>
-          {screen !== 'mine' && (
-            <p>Manage registrations, scan tickets at the door and issue attendance certificates.</p>
-          )}
-          {member ? (
-            <button disabled={!mine.data} onClick={() => go({ create: '1' })}>
-              <Icons.add size={18} />
-              Create event
-            </button>
-          ) : (
-            <Link className={s.cta} href={'/auth/sign-in?next=' + eventRoot}>
-              Sign in to host <Icons.arrowRight size={17} />
-            </Link>
-          )}
-        </div>
-        <div className={s.stub} aria-hidden='true'>
-          <span>EventForge</span>
-          <Icons.qrCode size={68} />
-          <strong>ADMIT ONE</strong>
-          <i />
-        </div>
-      </div>
       {mine.isError && screen !== 'mine' && (
         <button onClick={() => void mine.refetch()}>Retry loading your account</button>
       )}
       <div className={s.filters}>
         <div className={s.tabs}>
-          <button aria-pressed={screen === 'discover'} onClick={() => go({ mine: '', create: '' })}>
-            Discover
-          </button>
+          {!member ? (
+            <h2>Discover events</h2>
+          ) : (
+            <button
+              aria-pressed={screen === 'discover'}
+              onClick={() => go({ mine: '', create: '' })}
+            >
+              Discover
+            </button>
+          )}
           {member && (
             <button aria-pressed={screen === 'mine'} onClick={() => go({ mine: '1', create: '' })}>
               My events &amp; tickets
             </button>
           )}
         </div>
-        {screen === 'mine' ? (
+        <div className={s.hubActions}>
+          {member ? (
+            <button className={s.primary} disabled={!mine.data} onClick={() => go({ create: '1' })}>
+              <Icons.add size={18} /> Create event
+            </button>
+          ) : (
+            <Link className={s.cta} href={'/auth/sign-in?next=' + eventRoot}>
+              Sign in to host <Icons.arrowRight size={17} />
+            </Link>
+          )}
+          {member && (
+            <button onClick={() => go({ mine: '1', group: 'tickets', create: '' })}>
+              My tickets
+            </button>
+          )}
+        </div>
+        {screen === 'mine' && (
           <select
             aria-label='Show my events'
             value={group}
@@ -219,8 +216,6 @@ function Hub({ member }: { member: Member | null }) {
             <option value='team'>Hosting &amp; staff</option>
             <option value='past'>Past &amp; cancelled</option>
           </select>
-        ) : (
-          <small>Times shown in {new Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
         )}
       </div>
       {screen === 'discover' && (
@@ -261,6 +256,7 @@ function Hub({ member }: { member: Member | null }) {
           <select aria-label='When' value={period} onChange={(e) => go({ period: e.target.value })}>
             <option value=''>Any date</option>
             <option value='today'>Today</option>
+            <option value='tomorrow'>Tomorrow</option>
             <option value='week'>Next 7 days</option>
           </select>
           <select
@@ -272,6 +268,26 @@ function Hub({ member }: { member: Member | null }) {
             <option value='free'>Free</option>
             <option value='paid'>Paid</option>
           </select>
+          <select
+            aria-label='Sort events'
+            value={order}
+            onChange={(e) => go({ order: e.target.value })}
+          >
+            <option value=''>Soonest first</option>
+            <option value='price'>Lowest price</option>
+            <option value='popular'>Most booked</option>
+          </select>
+          <label className={s.check}>
+            <input
+              type='checkbox'
+              checked={!!available}
+              onChange={(e) => go({ available: e.target.checked ? '1' : '' })}
+            />
+            Seats available
+          </label>
+          <small className={s.zone}>
+            Times shown in {new Intl.DateTimeFormat().resolvedOptions().timeZone}
+          </small>
         </div>
       )}
       {filtered && (
@@ -324,7 +340,10 @@ function Hub({ member }: { member: Member | null }) {
                 <p>
                   <Icons.clock size={15} /> {when(e.details.start)}
                 </p>
-                <p>{e.details.venue}</p>
+                <p>
+                  {e.details.venue}
+                  {e.details.numbered ? ' · Numbered seats' : ''}
+                </p>
               </div>
               <div className={s.cardFoot}>
                 <div>
@@ -424,9 +443,7 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
           <div className={s.inner}>
             <div className={s.row}>
               <strong>{d.category}</strong>
-              <span className={s.badge} style={{ background: accents[d.theme] }}>
-                {availability(e)}
-              </span>
+              <span className={s.badge}>{availability(e)}</span>
             </div>
             <h2 className={s.title}>{d.title}</h2>
             <p>Hosted by {d.host}</p>
@@ -436,6 +453,16 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
             </strong>
             <small>{new Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
             <strong>{d.venue}</strong>
+            <a
+              className={s.link}
+              href={
+                'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.venue)
+              }
+              target='_blank'
+              rel='noreferrer'
+            >
+              Find venue on map ↗
+            </a>
             {e.phase !== 'draft' && e.phase !== 'cancelled' && availability(e) !== 'Ended' && (
               <button
                 className={s.calendar}
@@ -489,6 +516,9 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
                 e.id,
                 e.details.questions,
                 e.details.price,
+                e.details.numbered,
+                e.details.groupLimit,
+                e.ticket?.places,
                 e.ticket?.registered
               ])}
               event={e}

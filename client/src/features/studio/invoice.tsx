@@ -228,6 +228,24 @@ export default function InvoiceEditor() {
             <div className={s.stack} key={i}>
               <div className={s.row}>
                 <strong>Item {i + 1}</strong>
+                {items.length < 8 && (
+                  <button
+                    type='button'
+                    aria-label={'Duplicate item ' + (i + 1)}
+                    onClick={() => setItems(items.toSpliced(i + 1, 0, { ...item }))}
+                  >
+                    Duplicate
+                  </button>
+                )}
+                {i > 0 && (
+                  <button
+                    type='button'
+                    aria-label={'Move item ' + (i + 1) + ' up'}
+                    onClick={() => setItems(items.toSpliced(i - 1, 2, item, items[i - 1]))}
+                  >
+                    Move up
+                  </button>
+                )}
                 {items.length > 1 && (
                   <button type='button' onClick={() => setItems(items.filter((_, j) => i !== j))}>
                     Remove

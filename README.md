@@ -34,7 +34,7 @@ Local development can show sample content while Express is offline. Check API he
 
 ### Everyday tools
 
-Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. All 12 editors share a responsive header and a violet theme in light and dark mode. The shared styles live in `client/src/features/tools/surface.module.css`. PDF processing libraries load on demand.
+Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. All 12 editors inherit the portfolio’s typeface, palette, surfaces and appearance settings. Search or filter by category, then use the bookmark icon to pin a tool in this browser. The shared styles live in `client/src/features/tools/surface.module.css`. PDF processing libraries load on demand.
 
 | Route | Workflow |
 | --- | --- |
@@ -63,7 +63,11 @@ Certificate Studio requires the API and MongoDB for issuance and verification. U
 
 Run the API with MongoDB. Open [EventForge](http://localhost:3000/tools/eventforge) and sign in with a verified portfolio account to host or register. Drafts are private to the team. Publishing makes the page available to anyone with its link. Enable public discovery to include it in search. Event times display in each visitor’s local time zone. The banner uses the existing artwork and optional Cloudinary configuration.
 
-Filter discovery by category, price or date. **My events & tickets** separates registrations, hosting duties and past or cancelled events. Download an event as an iCalendar file with **Add to calendar**. This is a snapshot, so import a fresh copy if the event changes.
+Filter discovery by category, price, date and remaining capacity. Sort by start time, lowest price or confirmed admissions. **My events & tickets** separates registrations, hosting duties and past or cancelled events. Download an event as an iCalendar file with **Add to calendar**. This is a snapshot, so import a fresh copy if the event changes.
+
+General admission is the default. For reserved seats, choose **Numbered seating**. Rows run from the front in groups of ten with a partial last row when needed. With certificates disabled, a host can allow up to six seats on a single QR pass. The booking contact answers the form once and everyone enters together. The fee applies per seat. A waitlist entry is always for one person. If a seat opens before the deadline, the system assigns it automatically.
+
+The server checks seat availability on submission. Choosing seats on screen does not reserve them. Before the registration deadline and check-in, the buyer may change seats while keeping the same quantity. Changing a confirmed booking replaces its QR code. The roster and exports show the assigned seats.
 
 Attendees may edit their name and answers before registration closes and before check-in. Saving a change replaces an issued QR code. If a ticket is lost or shared by mistake, use **Replace ticket code** before admission. Each replacement invalidates all older copies. Download the updated PDF. Attendance certificates use the event creator’s time zone for new events. Older events without a saved zone use UTC.
 
@@ -146,6 +150,10 @@ In production, MongoDB shares per-account authentication limits, OAuth stage lim
 - The API creates indexes at startup for inbox ordering, activity by application and date, visit day ranges and quota expiration. The workspace reuses creator and creation-time indexes for both tools.
 
 ## My account
+
+### Reading and browsing
+
+Filter posts by reading time or projects by demo and GitHub availability. Search, topic, sort and saved-item choices work together in the URL. On a detail page, choose larger text or print a copy. Authors can use `## Heading` on a line by itself for a section heading and blocks of `- list item` lines for lists. Two or more headings generate section links. Article text stays plain text without embedded HTML.
 
 ### Saved posts and projects
 

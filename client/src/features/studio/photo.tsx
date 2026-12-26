@@ -19,6 +19,7 @@ const presets = [
 
 export default function Photo() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [turns, rotate] = useState(0);
   const [bitmap, setBitmap] = useState<ImageBitmap>();
   const [preset, setPreset] = useState('0');
   const [width, setWidth] = useState('413'),
@@ -42,17 +43,24 @@ export default function Photo() {
   useEffect(() => {
     if (!bitmap || !valid || !ref.current) return;
     const ctx = ref.current.getContext('2d')!;
+    const width = turns % 2 ? bitmap.height : bitmap.width;
+    const height = turns % 2 ? bitmap.width : bitmap.height;
     const scale =
       mode === 'crop'
-        ? (Math.max(w / bitmap.width, h / bitmap.height) * Number(zoom)) / 100
-        : Math.min(w / bitmap.width, h / bitmap.height);
-    const dw = bitmap.width * scale,
-      dh = bitmap.height * scale;
+        ? (Math.max(w / width, h / height) * Number(zoom)) / 100
+        : Math.min(w / width, h / height);
+    const dw = width * scale,
+      dh = height * scale;
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bitmap, ((w - dw) * Number(x)) / 100, ((h - dh) * Number(y)) / 100, dw, dh);
-  }, [valid, bitmap, w, h, x, y, zoom, mode]);
+    ctx.save();
+    ctx.translate(((w - dw) * Number(x)) / 100 + dw / 2, ((h - dh) * Number(y)) / 100 + dh / 2);
+    ctx.rotate((turns * Math.PI) / 2);
+    ctx.scale(scale, scale);
+    ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+    ctx.restore();
+  }, [valid, bitmap, w, h, x, y, zoom, mode, turns]);
   async function open(file: File) {
     if (
       file.size > 20 * 1024 ** 2 ||
@@ -67,6 +75,7 @@ export default function Photo() {
       throw Error('Use an image under 48 megapixels.');
     }
     centre();
+    rotate(0);
     setBitmap(image);
   }
   async function save() {
@@ -171,6 +180,28 @@ export default function Photo() {
               <option value='fit'>Fit with white margins</option>
             </select>
           </label>
+          {bitmap && (
+            <div className={s.actions}>
+              <button
+                type='button'
+                onClick={() => {
+                  rotate((turns + 1) % 4);
+                  centre();
+                }}
+              >
+                Rotate 90°
+              </button>
+              <button
+                type='button'
+                onClick={() => {
+                  rotate(0);
+                  centre();
+                }}
+              >
+                Reset framing
+              </button>
+            </div>
+          )}
           {mode === 'crop' && (
             <>
               <Field

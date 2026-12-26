@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pages, selectionError } from '../src/features/studio/pages.ts';
+import { pages, retainedPages, selectionError } from '../src/features/studio/pages.ts';
 import { parseRoster } from '../src/features/studio/roster.ts';
 import { vcard, blankContact } from '../src/features/studio/contact.ts';
 import { totals, emptyLine } from '../src/features/studio/billing.ts';
 
+test('page removal keeps source order and prevents empty outputs', () => {
+  assert.deepEqual(retainedPages('4,2-3,2', 5), [0, 4]);
+  for (const v of ['', '1-5', '6']) assert.throws(() => retainedPages(v, 5));
+});
 test('PDF selections preserve order and reject malformed or unbounded ranges', () => {
   assert.deepEqual(pages('4, 1-2,2', 4), [3, 0, 1]);
   assert.deepEqual(pages('', 2), [0, 1]);

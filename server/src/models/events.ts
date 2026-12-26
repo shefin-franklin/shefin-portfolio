@@ -8,6 +8,9 @@ import {
   type Details,
   type Summary,
   type Ticket,
+  freeSeat,
+  admissions,
+  reserved,
   closeTime
 } from '../shared/events.ts';
 
@@ -57,10 +60,10 @@ export function summary(e: EventRecord, user?: string): Summary {
     waiting = 0,
     checked = 0;
   for (const g of e.guests) {
-    if (g.status === 'confirmed') confirmed++;
+    if (g.status === 'confirmed') confirmed += admissions(g);
     else if (g.status === 'waiting') waiting++;
-    else pending++;
-    if (g.checked) checked++;
+    else pending += admissions(g);
+    if (g.checked) checked += admissions(g);
   }
   return {
     id: e['_id'],
@@ -81,6 +84,7 @@ export function ticket(g: Guest, e: EventRecord, own = false): Ticket {
     registered: g.registered,
     answers: g.answers,
     status: g.status,
+    places: g.places,
     checked: g.checked,
     certificate: g.certificate,
     certificateDate: g.certificateDate,
@@ -112,17 +116,22 @@ export function confirm(g: Guest) {
   notify(g, 'Your registration is confirmed. Sign in to open your entry pass.');
 }
 export function admit(g: Guest, e: EventRecord, now: number) {
+  if (e.details.numbered && !g.places) {
+    const seat = freeSeat(e.details.capacity, new Set(e.guests.flatMap((row) => row.places ?? [])));
+    requireThat(seat, 'No seats left.');
+    g.places = [seat];
+  }
   if (!e.details.price) {
     confirm(g);
     return;
   }
   g.status = 'payment';
   g.until = now + 30 * 60000;
-  notify(g, 'A seat is reserved for 30 minutes. Open the event to complete payment.');
+  notify(g, 'Your booking is reserved for 30 minutes. Open the event to complete payment.');
 }
 export function promote(e: EventRecord, now = Date.now()) {
   if (e.phase !== 'open' || now >= closeTime(e.details)) return;
-  let available = e.details.capacity - e.guests.filter((g) => g.status !== 'waiting').length;
+  let available = e.details.capacity - reserved(e.guests);
   for (const g of e.guests) {
     if (available <= 0) break;
     if (g.status === 'waiting') {

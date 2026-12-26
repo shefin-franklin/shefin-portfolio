@@ -1,3 +1,4 @@
+import { seatNames, admissions } from '#shared/events';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icons } from '@/components/icons';
@@ -77,7 +78,10 @@ export function Manage({
   const matched = list.filter(
     (g) =>
       (filter === 'all' || filter === rosterStatus(g)) &&
-      [g.name, g.email].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+      [g.name, g.email, g.places ? seatNames(g) : '']
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
   );
   const send = (op: string, warning?: string) => {
     if (warning && !confirm(warning)) return;
@@ -131,7 +135,9 @@ export function Manage({
             <div className={s.row}>
               <span>Arrivals in the last 15 minutes</span>
               <strong>
-                {list.filter((g) => g.checked && Date.parse(g.checked) >= now - 900000).length}
+                {list
+                  .filter((g) => g.checked && Date.parse(g.checked) >= now - 900000)
+                  .reduce((total, g) => total + admissions(g), 0)}
               </strong>
             </div>
             {e.details.certificates && (
@@ -257,7 +263,7 @@ export function Manage({
             </details>
           )}
           <div className={s.row}>
-            <h3>Participants · {matched.length}</h3>
+            <h3>Bookings · {matched.length}</h3>
             <div className={s.actions}>
               {(['Excel', 'PDF'] as const).map((format) => (
                 <button
@@ -280,7 +286,7 @@ export function Manage({
             <input
               type='search'
               aria-label='Find participant'
-              placeholder='Search names and emails'
+              placeholder='Search name, email or seat'
               value={query}
               onChange={(ev) => search(ev.target.value)}
             />
@@ -313,6 +319,7 @@ export function Manage({
               <details key={g.registered + g.email}>
                 <summary>
                   {g.name} · {rosterStatus(g)}
+                  {g.places && ' · Seats ' + seatNames(g)}
                 </summary>
                 <div className={s.stack}>
                   <p>

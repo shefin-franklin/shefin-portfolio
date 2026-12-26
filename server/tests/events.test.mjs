@@ -38,6 +38,7 @@ test('EventForge access, ticket races, promotions, delivery, checkout, verificat
   let payment,
     paid = false,
     mismatch = false;
+  let expectedAmount = 12000;
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     if (String(url).startsWith(api)) return real(url, init);
     if (String(url).startsWith('https://sandbox.api.mailtrap.io/')) {
@@ -47,7 +48,7 @@ test('EventForge access, ticket races, promotions, delivery, checkout, verificat
     assert.ok(String(url).startsWith('https://api.razorpay.com/v1/payment_links'));
     if (init.method === 'POST') {
       const data = JSON.parse(init.body);
-      assert.equal(data.amount, 12000);
+      assert.equal(data.amount, expectedAmount);
       payment = {
         id: 'plink_UnitTest',
         amount: data.amount,
@@ -59,7 +60,7 @@ test('EventForge access, ticket races, promotions, delivery, checkout, verificat
       };
     }
     return Response.json(
-      paid ? { ...payment, status: 'paid', amount_paid: mismatch ? 1 : 12000 } : payment
+      paid ? { ...payment, status: 'paid', amount_paid: mismatch ? 1 : expectedAmount } : payment
     );
   });
   const password = randomUUID(),
@@ -244,6 +245,52 @@ test('EventForge access, ticket races, promotions, delivery, checkout, verificat
   await a(paidId, { op: 'withdraw' }, 409);
   await host(paidId, { op: 'cancel', version: 2 });
   assert.equal((await a(paidId)).phase, 'cancelled');
+  const plan = { ...event, capacity: 2, numbered: true, category: 'Cinema' };
+  const film = (await host('create', plan, 201)).id;
+  await host(film, { op: 'publish', version: 1 });
+  const booking = { ...registration, version: 2, places: [2] };
+  await one(film, { ...booking, places: [3] }, 400);
+  await one(film, { ...booking, places: undefined }, 409);
+  const race = await Promise.all([one(film, booking, 0), two(film, booking, 0)]);
+  assert.deepEqual(race.toSorted(), [200, 409]);
+  const [winner, other] = race[0] === 200 ? [one, two] : [two, one];
+  assert.deepEqual((await other(film)).occupied, [2]);
+  assert.equal((await (await fetch(api + 'events/public/' + film)).json()).occupied, undefined);
+  await host(film, { op: 'edit', version: 2, details: { ...plan, capacity: 1 } }, 409);
+  await host(film, { op: 'edit', version: 2, details: { ...plan, numbered: false } }, 409);
+  await winner(film, { ...booking, op: 'updateRegistration', places: [1] });
+  await other(film, booking);
+  await winner(film, { ...booking, op: 'updateRegistration' }, 409);
+  const discover = async (query) =>
+    (await (await fetch(api + 'events/discover?category=Cinema&' + query)).json()).events;
+  assert.equal((await discover('order=popular'))[0].id, film);
+  assert.deepEqual(await discover('available=1'), []);
+  assert.deepEqual(await discover('from=' + time(90)), []);
+  await staff(film, { ...booking, places: undefined });
+  assert.equal((await staff(film)).ticket.status, 'waiting');
+  await winner(film, { op: 'withdraw' });
+  assert.equal((await staff(film)).ticket.places[0], 1);
+  assert.deepEqual((await host(film)).occupied, [1, 2]);
+  const group = { ...plan, certificates: false, groupLimit: 3, price: 120, capacity: 4 };
+  const groupId = (await host('create', group, 201)).id;
+  await host(groupId, { op: 'publish', version: 1 });
+  await one(groupId, { ...booking, places: [1, 1] }, 400);
+  await one(groupId, { ...booking, places: [1, 2, 3, 4] }, 400);
+  await one(groupId, { ...booking, places: [2, 1, 3] });
+  assert.equal((await host(groupId)).pending, 3);
+  await two(groupId, { ...booking, places: [3, 4] }, 409);
+  await one(groupId, { ...booking, op: 'updateRegistration', places: [2] }, 409);
+  expectedAmount = 36000;
+  paid = false;
+  await one(groupId, { op: 'checkout' });
+  paid = true;
+  await one(groupId, { op: 'refresh' });
+  const pass = (await one(groupId)).ticket;
+  assert.deepEqual(pass.places, [1, 2, 3]);
+  assert.equal((await discover('order=popular'))[0].confirmed, 3);
+  await host(groupId, { op: 'scan', code: pass.code });
+  assert.equal((await host(groupId)).checked, 3);
+  await host(groupId, { op: 'scan', code: pass.code }, 409);
   await removeAccount(await accounts.findOne({ _id: 'first@example.org' }));
   assert.equal(
     await db.collection('events').countDocuments({ 'guests.email': 'first@example.org' }),

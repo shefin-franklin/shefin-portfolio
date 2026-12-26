@@ -269,6 +269,21 @@ export default function ImageStudio() {
       say('Downloaded PDF · ' + bytes(file.byteLength));
     });
   }
+  function copyImage() {
+    if (!current) return;
+    void task(async (signal) => {
+      if (!navigator.clipboard?.write || !window.ClipboardItem)
+        throw Error('Copy unavailable. Download the edited image instead.');
+      const blob = exportFile(
+        current.source,
+        current.history.edit,
+        { ...out, format: 'png', limit: '' },
+        signal
+      );
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      say('Edited image copied as PNG.');
+    });
+  }
   function save(batch = false, measure = false) {
     if (!current) return;
     void task(async (signal) => {
@@ -571,6 +586,9 @@ export default function ImageStudio() {
                       Apply edits to all images
                     </button>
                   )}
+                  <button disabled={!ready} onClick={copyImage}>
+                    Copy as PNG
+                  </button>
                   <button className={s.primary} disabled={!ready} onClick={() => save()}>
                     <Icons.download size={17} />
                     Download {out.format === 'webp' ? 'WebP' : out.format.toUpperCase()}

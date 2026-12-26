@@ -39,6 +39,9 @@ function Editor() {
     [date, setDate] = useState('');
   const [names, setNames] = useState<string[]>([]),
     [index, setIndex] = useState(0);
+  const unique = names.filter(
+    (name, i) => names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === i
+  );
   const [approval, approve] = useState('');
   const scope = JSON.stringify([member?.id, issuer, title, date, names]);
   const consent = !!member && approval === scope;
@@ -150,6 +153,24 @@ function Editor() {
           >
             Download sample CSV
           </button>
+          {unique.length < names.length && (
+            <div className={s.stack}>
+              <p role='status'>
+                {names.length - unique.length} repeated names. Keep them if they belong to different
+                people.
+              </p>
+              <button
+                type='button'
+                onClick={() => {
+                  setNames(unique);
+                  setIndex(0);
+                  setConsent(false);
+                }}
+              >
+                Keep first occurrence of each name
+              </button>
+            </div>
+          )}
           {names.length > 0 && (
             <label>
               Preview recipient · {names.length} total

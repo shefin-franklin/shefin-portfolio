@@ -9,6 +9,7 @@ import { DetailBookmark } from './bookmarks';
 import { CopyLink } from './copy-link';
 import { shortenerProject } from '#shared/shortener-project';
 import { qrProject } from '#shared/qr-project';
+import { ReaderTools } from './reader-tools';
 import { Cover } from './cover';
 import { entryParagraphs, summarize, postDate, type Entry, type Section } from './entries';
 import s from './collection.module.css';
@@ -45,7 +46,20 @@ export function Detail({
   const card = summarize(item);
   const { topics, date, minutes } = card;
   const source = URL.canParse(item.url) && new URL(item.url).hostname === 'github.com';
-  const paragraphs = entryParagraphs(item.content);
+  const blocks = entryParagraphs(item.content)
+    .flatMap((p) => p.split(/\r?\n(?=## )/))
+    .flatMap((p) => {
+      const match = /^## ([^\r\n]+)(?:\r?\n([\s\S]*))?$/.exec(p);
+      return match
+        ? [
+            { heading: true, text: match[1] },
+            ...(match[2] ? [{ heading: false, text: match[2] }] : [])
+          ]
+        : [{ heading: false, text: p }];
+    });
+  const headings = blocks.flatMap((block, i) =>
+    block.heading ? [{ id: 'section-' + i, text: block.text }] : []
+  );
   return (
     <div className={cn(s.page, s.detail)}>
       {!preview && (
@@ -101,11 +115,37 @@ export function Detail({
             {!preview && <CopyLink />}
           </div>
         )}
+        {!preview && <ReaderTools />}
         <Cover item={card} section={section} />
         <div className={s.prose}>
-          {paragraphs.map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
-          ))}
+          {!preview && headings.length > 1 && (
+            <details className={s.contents} open>
+              <summary>On this page</summary>
+              {headings.map((h) => (
+                <a key={h.id} href={'#' + h.id}>
+                  {h.text}
+                </a>
+              ))}
+            </details>
+          )}
+          {blocks.map(({ heading, text }, i) => {
+            if (heading)
+              return (
+                <h2 id={preview ? undefined : 'section-' + i} key={i}>
+                  {text}
+                </h2>
+              );
+            const lines = text.split(/\r?\n/);
+            if (lines.every((line) => line.startsWith('- ')))
+              return (
+                <ul key={i}>
+                  {lines.map((line, j) => (
+                    <li key={j}>{line.slice(2)}</li>
+                  ))}
+                </ul>
+              );
+            return <p key={i}>{text}</p>;
+          })}
         </div>
         {(!generator || item.url) && (
           <div className='flex flex-wrap items-center gap-3'>

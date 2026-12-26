@@ -191,6 +191,36 @@ export function Builder({
             />
           </label>
         </div>
+        <label className={s.check}>
+          <input
+            type='checkbox'
+            checked={!!draft.numbered}
+            disabled={locked}
+            onChange={(e) => patch({ numbered: e.target.checked, groupLimit: 1 })}
+          />{' '}
+          Numbered seating
+        </label>
+        <small>
+          {draft.numbered
+            ? 'Ten seats per row from the front. Waitlisted guests get one available seat. Turn off certificates to enable group passes.'
+            : 'General admission. One ticket per account.'}
+        </small>
+        {draft.numbered && !draft.certificates && (
+          <label>
+            Seats per booking
+            <select
+              value={draft.groupLimit ?? 1}
+              disabled={locked}
+              onChange={(e) => patch({ groupLimit: +e.target.value })}
+            >
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>
+                  {n === 1 ? 'Individual tickets' : 'Up to ' + n + ' · enter together'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {canCharge || draft.price ? (
           <>
             <label>
@@ -220,7 +250,9 @@ export function Builder({
               type='checkbox'
               disabled={k === 'certificates' && locked}
               checked={draft[k]}
-              onChange={(e) => patch({ [k]: e.target.checked })}
+              onChange={(e) =>
+                patch({ [k]: e.target.checked, ...(k === 'certificates' ? { groupLimit: 1 } : {}) })
+              }
             />
             {
               [
@@ -235,7 +267,7 @@ export function Builder({
         <small>Name and account email are included. Avoid asking for sensitive information.</small>
         {locked && (
           <small>
-            Questions, fee and certificate settings are locked while registrations exist.
+            Seating, questions, fee and certificate settings are locked while registrations exist.
           </small>
         )}
         {questions.map((q, i) => (
