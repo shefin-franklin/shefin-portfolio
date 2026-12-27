@@ -13,6 +13,8 @@ const groups: Record<ToolId, string> = {
   eventforge: 'Events',
   certificates: 'Events',
   resume: 'Documents',
+  compare: 'Documents',
+  study: 'Education',
   invoice: 'Documents',
   split: 'Data',
   csv: 'Data',

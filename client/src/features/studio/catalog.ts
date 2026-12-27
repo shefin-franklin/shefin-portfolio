@@ -16,6 +16,17 @@ export const catalog = {
     description:
       'Explore spreadsheets, clean duplicates, sort rows and export CSV or JSON on your device.'
   },
+  study: {
+    title: 'Study Deck',
+    icon: 'post',
+    description:
+      'Create flashcards, import questions from CSV, shuffle practice rounds and retry missed cards.'
+  },
+  compare: {
+    title: 'Text Compare',
+    icon: 'text',
+    description: 'Compare drafts or code line by line, filter changes and download a text report.'
+  },
   attendance: {
     title: 'Attendance Planner',
     icon: 'checks',
