@@ -1,99 +1,30 @@
 'use client';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { ToolIcon } from '../tools/surface';
-import { directory, toolIds, toolPath, type ToolId } from './catalog';
+import { directory, findTools, groups, parseGroup, toolPath, type Group } from './catalog';
+import { useSearchParams } from 'next/navigation';
+import { ToolArt } from './tool-art';
+import { usePins } from './use-pins';
 import collection from '../portfolio/collection.module.css';
 import s from './studio.module.css';
 
-const groups: Record<ToolId, string> = {
-  eventforge: 'Events',
-  certificates: 'Events',
-  resume: 'Documents',
-  pdf: 'Documents',
-  invoice: 'Documents',
-  compare: 'Documents',
-  image: 'Design',
-  photo: 'Design',
-  contrast: 'Design',
-  card: 'Design',
-  csv: 'Data',
-  split: 'Data',
-  qr: 'Sharing',
-  shortener: 'Sharing',
-  bio: 'Sharing',
-  study: 'Education',
-  gradescope: 'Education',
-  attendance: 'Education'
-};
-const key = 'tools:pinned';
+const filters: Group[] = ['All', ...groups, 'Pinned'];
+function choose(group: Group) {
+  const url = new URL(location.href);
+  if (group === 'All') url.searchParams.delete('group');
+  else url.searchParams.set('group', group);
+  window.history.replaceState(null, '', url);
+}
+
 export function Directory({ title, description }: { title: string; description: string }) {
   const [q, search] = useState('');
-  const [group, filter] = useState('All');
-  const [pins, setPins] = useState<ToolId[]>([]);
-  const [temporary, warn] = useState(false);
-  function choose(value: string) {
-    const url = new URL(location.href);
-    if (value === 'All') url.searchParams.delete('group');
-    else url.searchParams.set('group', value);
-    window.history.replaceState(null, '', url);
-    filter(value);
-  }
-  useEffect(() => {
-    const syncGroup = () => {
-      const value = new URLSearchParams(window.location.search).get('group');
-      filter(
-        value === 'Images'
-          ? 'Design'
-          : value && (value === 'Pinned' || Object.values(groups).includes(value))
-            ? value
-            : 'All'
-      );
-    };
-    syncGroup();
-    window.addEventListener('popstate', syncGroup);
-    return () => window.removeEventListener('popstate', syncGroup);
-  }, []);
-  useEffect(() => {
-    function read() {
-      try {
-        const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-        setPins(toolIds.filter((id) => Array.isArray(value) && value.includes(id)));
-      } catch {
-        warn(true);
-      }
-    }
-    read();
-    const sync = (event: StorageEvent) => {
-      if (!event.key || event.key === key) read();
-    };
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
-  function toggle(id: ToolId) {
-    const next = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id];
-    setPins(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      warn(false);
-    } catch {
-      warn(true);
-    }
-  }
-  const words = q.toLowerCase().trim().split(/\s+/);
-  const results = toolIds
-    .filter((id) => {
-      const tool = directory[id];
-      const text = [tool.title, tool.description, groups[id], id].join(' ').toLowerCase();
-      return (
-        (group === 'All' || (group === 'Pinned' ? pins.includes(id) : groups[id] === group)) &&
-        words.every((w) => text.includes(w))
-      );
-    })
-    .toSorted((a, b) => Number(pins.includes(b)) - Number(pins.includes(a)));
+  const group = parseGroup(useSearchParams().get('group'));
+  const { pins, toggle, temporary } = usePins();
+  const results = findTools(q, group, pins);
   return (
     <>
       <div className={collection.intro}>
@@ -119,9 +50,10 @@ export function Directory({ title, description }: { title: string; description: 
       </div>
       <div className={collection.toolbar}>
         <div className='flex flex-wrap gap-1' role='group' aria-label='Tool categories'>
-          {['All', ...new Set(Object.values(groups)), 'Pinned'].map((name) => (
+          {filters.map((name) => (
             <Button
               size='sm'
+              className='min-h-9 rounded-full px-3'
               key={name}
               aria-pressed={name === group}
               variant={name === group ? 'default' : 'ghost'}
@@ -162,9 +94,12 @@ export function Directory({ title, description }: { title: string; description: 
           return (
             <li key={id} className='relative'>
               <Link href={toolPath(id)} prefetch={false} className={s.tile}>
-                <div className={s.toolMeta}>
-                  <ToolIcon id={id} />
-                  {groups[id]}
+                <div>
+                  {group === 'All' && !q.trim() && !pins.length && <ToolArt id={id} />}
+                  <div className={s.toolMeta}>
+                    <ToolIcon id={id} />
+                    {tool.group}
+                  </div>
                 </div>
                 <h2>
                   {tool.title}
@@ -181,7 +116,7 @@ export function Directory({ title, description }: { title: string; description: 
                   aria-label={(pinned ? 'Unpin ' : 'Pin ') + tool.title}
                   title={pinned ? 'Unpin from this browser' : 'Pin in this browser'}
                 >
-                  <Icons.bookmark fill={pinned ? 'currentColor' : 'none'} />
+                  {pinned ? <Icons.bookmarked /> : <Icons.bookmark />}
                 </Button>
               </div>
             </li>

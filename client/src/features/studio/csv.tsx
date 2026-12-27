@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { defaults, readCsv, transform, exportData } from './csv-data';
+import { defaults, readCsv, readJsonTable, transform, exportData } from './csv-data';
 import { Field, useTask } from './ui';
 import { download } from './files';
 import s from './studio.module.css';
@@ -19,7 +19,8 @@ export default function Csv() {
   }
   async function load(file?: File) {
     if (file && file.size > 2000000) throw Error('Choose a file up to 2 MB.');
-    const next = readCsv(file ? await file.text() : sample);
+    const raw = file ? await file.text() : sample;
+    const next = file?.name.toLowerCase().endsWith('.json') ? readJsonTable(raw) : readCsv(raw);
     setData(next);
     setSource(file?.name ?? 'Sample inventory');
     setOptions(defaults);
@@ -61,10 +62,10 @@ export default function Csv() {
           </div>
         </div>
         <label>
-          CSV or TSV file
+          CSV, TSV or JSON file
           <input
             type='file'
-            accept='.csv,.tsv'
+            accept='.csv,.tsv,.json'
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
@@ -73,8 +74,9 @@ export default function Csv() {
           />
         </label>
         <small>
-          Local processing only. Use UTF-8, one header row and up to 2 MB. Commas, tabs, semicolons
-          and pipes are detected automatically.
+          Files stay in this browser. Choose a UTF-8 file up to 2 MB with a header row or a JSON
+          array of flat records. Study Deck and Attendance Planner backups are supported. JSON nulls
+          become empty cells.
         </small>
         {status}
       </div>

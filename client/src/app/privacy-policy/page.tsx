@@ -15,9 +15,9 @@ export default function PrivacyPolicy() {
         the publishing dashboard, link pages, short links, QR codes and application accounts hosted
         here. See <Link href='#account-deletion'>how to delete your account</Link>.
       </p>
-      <h2>Document and photo tools</h2>
+      <h2>Document, image and data tools</h2>
       <p>
-        PDF Studio, Image Studio, PhotoFit, InvoiceCraft and CardForge process files in your
+        PDF Studio, Image Studio, CSV Studio, InvoiceCraft and SplitLedger process files in your
         browser. If you save client details in InvoiceCraft, they remain in that browser profile
         until you remove them or clear site data.
       </p>

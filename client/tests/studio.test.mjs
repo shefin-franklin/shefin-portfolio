@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pages, retainedPages, selectionError } from '../src/features/studio/pages.ts';
 import { parseRoster } from '../src/features/studio/roster.ts';
-import { vcard, blankContact } from '../src/features/studio/contact.ts';
 import { totals, emptyLine } from '../src/features/studio/billing.ts';
 
 test('page removal keeps source order and prevents empty outputs', () => {
@@ -39,14 +38,6 @@ test('CSV reads only names, accepts quoted commas and rejects invalid rows', () 
   ])
     assert.throws(() => parseRoster(input));
 });
-test('contact files escape delimiters and fold UTF-8 text at 75 bytes', () => {
-  const name = 'É'.repeat(50);
-  const file = vcard({ ...blankContact, name, company: 'A,B;C\nD' });
-  assert.ok(file.endsWith('END:VCARD\r\n'));
-  assert.ok(file.includes('ORG:A\\,B\\;C\\nD'));
-  assert.ok(file.replaceAll('\r\n ', '').includes('FN:' + name));
-  for (const line of file.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
-});
 test('GST entries balance down to the paise for both tax treatments', () => {
   const items = [
     { ...emptyLine, price: '100.10', quantity: '3' },
@@ -64,13 +55,12 @@ test('GST entries balance down to the paise for both tax treatments', () => {
   assert.throws(() => totals([{ ...emptyLine, price: '2.345' }], true));
 });
 
-import { validPhone } from '#shared/content-lines';
-import { printDensity } from '../src/features/studio/density.ts';
-test('Contact numbers need digits and optional blank fields are omitted', () => {
+import { validPhone, fold, escapeText } from '#shared/content-lines';
+import { printDensity } from '../src/features/image-studio/density.ts';
+test('Contact numbers need digits and a valid prefix', () => {
   for (const v of ['-----', '+++++', '90+12345678', '1234567890123456'])
     assert.equal(validPhone(v), false);
   assert.equal(validPhone('+91 90000 00000'), true);
-  assert.doesNotMatch(vcard({ ...blankContact, phone: '   ', role: ' ' }), /TEL;|TITLE:/);
   assert.throws(() => parseRoster('name\nA\u202eB'));
 });
 test('Odd tax amounts do not accumulate in one GST component', () => {
@@ -81,7 +71,7 @@ test('Odd tax amounts do not accumulate in one GST component', () => {
   assert.equal(tax.total, totals(items, true).total);
   assert.throws(() => totals([{ ...emptyLine, quantity: '1e2' }], false));
 });
-test('PhotoFit writes a single 300 ppi density header without accumulating extra metadata', async () => {
+test('Image Studio writes a single 300 ppi density header without accumulating extra metadata', async () => {
   for (const [type, head] of [
     ['image/jpeg', [255, 216, 255, 219]],
     ['image/png', [137, 80, 78, 71]]
@@ -135,4 +125,11 @@ test('A maximum-size invoice retains exact totals and balanced tax across pages'
   assert.equal(BigInt(result.total), 40n * 9999999999n * 9999n * 2n);
   assert.equal(result.cgst, result.sgst);
   assert.equal(result.base, result.cgst + result.sgst);
+});
+
+test('Shared content lines escape delimiters and fold at 75 UTF-8 bytes', () => {
+  const name = 'É'.repeat(50) + ', A;B\nC';
+  const line = fold('FN:' + escapeText(name));
+  assert.equal(line.replaceAll('\r\n ', ''), 'FN:' + 'É'.repeat(50) + '\\, A\\;B\\nC');
+  for (const part of line.split('\r\n')) assert.ok(Buffer.byteLength(part) <= 75);
 });

@@ -67,3 +67,36 @@ test('Reject malformed and over-limit sheets without returning partial data', ()
   ])
     assert.throws(() => readCsv(text));
 });
+
+import { readJsonTable } from '../src/features/studio/csv-data.ts';
+
+test('CSV Studio reads retired app backups and preserves multi-line cells', () => {
+  const cards = readJsonTable(
+    JSON.stringify([
+      { question: 'What?', answer: 'a\nb' },
+      { answer: '=9', question: 'Next?' }
+    ])
+  );
+  assert.deepEqual(cards.rows, [
+    ['What?', 'a\nb'],
+    ['Next?', '=9']
+  ]);
+  assert.match(exportData(cards.columns, cards.rows, false), /'=9/);
+  assert.deepEqual(readJsonTable(exportData(cards.columns, cards.rows, true)), cards);
+  assert.deepEqual(readJsonTable('[{"name":"English","held":12,"attended":0,"target":80}]').rows, [
+    ['English', '12', '0', '80']
+  ]);
+});
+test('JSON import rejects nested, inconsistent, unsafe and oversized tables', () => {
+  for (const bad of [
+    'null',
+    '[null]',
+    '[{}]',
+    '[]',
+    '[{"x":{}}]',
+    '[{"a":1},{"b":2}]',
+    '[{"x":9007199254740993}]',
+    JSON.stringify(Array.from({ length: 10001 }, () => ({ a: 1 })))
+  ])
+    assert.throws(() => readJsonTable(bad));
+});

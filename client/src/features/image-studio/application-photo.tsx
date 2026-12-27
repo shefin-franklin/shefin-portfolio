@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { printDensity } from './density';
-import { compress } from '../image-studio/model';
-import { Field, useTask } from './ui';
-import { download, toBlob } from './files';
-import s from './studio.module.css';
+import { compress } from './model';
+import { Field, useTask } from '../studio/ui';
+import { download, toBlob } from '../studio/files';
+import s from '../studio/studio.module.css';
 
 const presets = [
   ['Passport · 35 × 45 mm at 300 ppi', 413, 531],
@@ -17,7 +17,7 @@ const presets = [
   ['Custom dimensions', 0, 0]
 ] as const;
 
-export default function Photo() {
+export default function ApplicationPhoto() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [turns, rotate] = useState(0);
   const [bitmap, setBitmap] = useState<ImageBitmap>();
@@ -88,7 +88,7 @@ export default function Photo() {
         return preset === '0' || preset === '1' ? printDensity(file) : file;
       }
     );
-    download('photofit-' + w + 'x' + h + (format === 'jpeg' ? '.jpg' : '.png'), blob);
+    download('application-' + w + 'x' + h + (format === 'jpeg' ? '.jpg' : '.png'), blob);
     return 'Downloaded ' + w + ' × ' + h + ' px · ' + (blob.size / 1024).toFixed(1) + ' KB';
   }
   return (

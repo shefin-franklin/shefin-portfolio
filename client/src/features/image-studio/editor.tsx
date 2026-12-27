@@ -371,6 +371,11 @@ export default function ImageStudio() {
             </>
           }
         >
+          {!current && (
+            <div className={s.bottom}>
+              <Link href='/tools/image?mode=photo'>Passport photo or signature →</Link>
+            </div>
+          )}
           {current && (
             <div className={s.group}>
               <button disabled={blocked} onClick={() => remove(true)}>
@@ -645,9 +650,6 @@ export default function ImageStudio() {
             </p>
           </>
         )}
-        <div className={s.bottom}>
-          Need a passport photo or signature? <Link href='/tools/photo'>Open PhotoFit →</Link>
-        </div>
       </div>
     </ToolSurface>
   );

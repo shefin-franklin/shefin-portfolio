@@ -50,3 +50,22 @@ test('sample project and blog links point to existing repository files and direc
     assert.ok(kind === 'tree' ? target?.isDirectory() : target?.isFile(), url);
   }
 });
+
+import { findTools, parseGroup, parsePins, groups } from '../src/features/studio/catalog.ts';
+
+test('directory keeps one entry per application and maps legacy pins and categories', () => {
+  assert.equal(toolIds.length, 12);
+  assert.deepEqual(parsePins('["study","image","photo","card","unknown","qr"]'), ['image', 'qr']);
+  assert.equal(parseGroup('Design'), 'Documents');
+  assert.equal(parseGroup('Education'), 'Data');
+  assert.equal(parseGroup('unknown'), 'All');
+  assert.deepEqual(findTools('', 'Pinned', ['pdf']), ['pdf']);
+  assert.equal(findTools('', 'All', ['csv'])[0], 'csv');
+  assert.deepEqual(findTools('  Résumé PDF ', 'Documents', []), ['resume']);
+  assert.deepEqual(findTools('signature', 'Events', []), []);
+  assert.deepEqual(findTools('photofit', 'All', []), ['image']);
+  assert.deepEqual(
+    groups.flatMap((group) => findTools('', group, [])).toSorted(),
+    toolIds.toSorted()
+  );
+});

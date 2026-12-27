@@ -3,6 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 // Keep old bookmarks useful without treating arbitrary URLs as valid tools.
 const retired = new Set([
   'angle-units',
+  'compare',
+  'contrast',
   'annulus',
   'area',
   'arithmetic-series',
@@ -108,6 +110,10 @@ const retired = new Set([
   'z-score'
 ]);
 export default async function Page({ params }: { params: Promise<{ utility: string }> }) {
-  if (retired.has((await params).utility)) redirect('/tools');
+  const { utility } = await params;
+  if (utility === 'photo') redirect('/tools/image?mode=photo');
+  if (utility === 'card') redirect('/qr');
+  if (utility === 'study' || utility === 'attendance') redirect('/tools/csv');
+  if (retired.has(utility)) redirect('/tools');
   notFound();
 }

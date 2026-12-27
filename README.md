@@ -32,7 +32,7 @@ Open [localhost:3000](http://localhost:3000). The dev command starts Next.js on 
 
 Local development can show sample content while Express is offline. Check API health before testing sign-in or saving changes. Stop the dev command with Ctrl+C and use `docker compose stop` to keep the database volume.
 
-### Everyday tools
+### Tools
 
 Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. All 12 editors inherit the portfolio’s typeface, palette, surfaces and appearance settings. Search or filter by category, then use the bookmark icon to pin a tool in this browser. The shared styles live in `client/src/features/tools/surface.module.css`. PDF processing libraries load on demand.
 
@@ -42,16 +42,17 @@ Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects pag
 | `/tools/resume` | Build a resume with a live A4 preview, choose a template, compare job keywords locally and export PDF or plain text. |
 | `/tools/pdf` | Preview original pages locally, reorder and merge up to 300 pages, split ranges, rotate or add text. Compression handles up to 75 pages and can be cancelled. It rasterises the pages. Keep the original for searchable text, links and forms. |
 | `/tools/image` | Edit, crop and resize images, remove a flat background color, add a watermark or convert a batch to JPEG, PNG or WebP. |
-| `/tools/photo` | Crop or fit an image, choose pixel dimensions and export PNG or size-limited JPEG. Check application requirements before submitting. |
+| `/tools/image?mode=photo` | Crop or fit an image, choose pixel dimensions and export PNG or size-limited JPEG. Check application requirements before submitting. |
 | `/tools/invoice` | Prepare an invoice with up to eight items. Choose the correct GST treatment and verify rates. Saved clients are local to the current browser profile. |
-| `/tools/card` | Download a business card, a QR image or a vCard. The QR code embeds the contact details directly. |
+| `/tools/csv` | Filter, sort and export CSV, TSV and flat JSON data locally. Open legacy Study Deck and Attendance Planner JSON backups here. |
+| `/tools/split` | Divide expenses, review balances and export a settlement plan. |
 | `/tools/certificates` | Preview a UTF-8 CSV with a `name` column. Sign in to issue up to 50 certificates per batch, redownload the ZIP or revoke the batch. |
 | `/qr` | Customize and download QR codes. |
 | `/url-shortener` | Shorten links, manage destinations and view click counts. |
 | `/link-in-bio` | Publish a page with your links and social profiles. |
 | `/gradescope` | Calculate KTU B.Tech SGPA and CGPA and plan target grades. |
 
-Image Studio processes up to 20 files in a tab, with a 20 MB limit per image and 100 MB combined. Use **Select crop** on the original, then adjust the output size and framing. **Apply edits to all images** copies the current settings while keeping individual crop selections. Percentage resizing scales each cropped image independently. Export settings apply to the entire batch. In **Export**, you can also combine the queue into one PDF, with a portrait or landscape A4 page per image. Images stay in memory until you close or reload the page. Re-encoding produces a still image without the original EXIF data. For passport and signature sizes, use PhotoFit. Its two print presets set 300 ppi in the downloaded JPEG or PNG. The optional JPEG file size limit includes the print metadata.
+Image Studio processes up to 20 files in a tab, with a 20 MB limit per image and 100 MB combined. Use **Select crop** on the original, then adjust the output size and framing. **Apply edits to all images** copies the current settings while keeping individual crop selections. Percentage resizing scales each cropped image independently. Export settings apply to the entire batch. In **Export**, you can also combine the queue into one PDF, with a portrait or landscape A4 page per image. Images stay in memory until you close or reload the page. Re-encoding produces a still image without the original EXIF data. For passport and signature sizes, select **Passport photo or signature** in Image Studio. Its two print presets set 300 ppi in the downloaded JPEG or PNG. The optional JPEG file size limit includes the print metadata.
 
 ResumeForge saves one draft in this browser by default. **Draft & backup settings** lets you disable autosave or move drafts between devices as JSON. Keep backups private. If a character is unsupported by the built-in PDF fonts, use **Print** and save as PDF with the browser’s fonts. The checklist and job keyword comparison are writing aids. They cannot predict an employer’s screening results.
 
