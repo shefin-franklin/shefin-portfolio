@@ -3,7 +3,7 @@
 import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import { download } from '../studio/files';
 import Link from 'next/link';
-import { useSyncExternalStore, useState } from 'react';
+import { useSyncExternalStore, useState, useEffect, useRef } from 'react';
 import { z } from 'zod';
 import {
   average,
@@ -106,18 +106,36 @@ export function GradeScope({ projectHref }: { projectHref?: string }) {
   return <Workbook key={String(mounted)} mounted={mounted} projectHref={projectHref} />;
 }
 
-function restore(mounted: boolean) {
+function restore(mounted: boolean): {
+  sheet: Sheet;
+  status: 'loading' | 'saved' | 'unavailable';
+  raw?: string | null;
+} {
   if (!mounted) return { sheet: fresh(), status: 'loading' as const };
   try {
     const raw = localStorage.getItem(key);
-    return { sheet: raw ? saved.parse(JSON.parse(raw)) : fresh(), status: 'saved' as const };
+    return { raw, sheet: raw ? saved.parse(JSON.parse(raw)) : fresh(), status: 'saved' as const };
   } catch {
     return { sheet: fresh(), status: 'unavailable' as const };
   }
 }
 
 function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: string }) {
-  const [{ sheet, status: storage }, setWorkbook] = useState(() => restore(mounted));
+  const [{ sheet, status: storage, raw }, setWorkbook] = useState(() => restore(mounted));
+  const baseline = useRef(raw);
+  const [conflict, setConflict] = useState(false);
+  useEffect(() => {
+    function changed(event: StorageEvent) {
+      if (
+        (event.key === key || event.key === null) &&
+        event.storageArea === localStorage &&
+        localStorage.getItem(key) !== baseline.current
+      )
+        setConflict(true);
+    }
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
   const [importStatus, notify] = useState('');
   async function load(file: File) {
     try {
@@ -132,10 +150,17 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
     }
   }
   const [overall, setOverall] = useState(false);
-  function save(next: Sheet, clear = false) {
+  function save(next: Sheet, clear = false, overwrite = false) {
     try {
+      if (!overwrite && (conflict || localStorage.getItem(key) !== baseline.current)) {
+        setConflict(true);
+        setWorkbook({ sheet: next, status: 'unavailable' });
+        return;
+      }
       if (clear) localStorage.removeItem(key);
       else localStorage.setItem(key, JSON.stringify(next));
+      baseline.current = clear ? null : JSON.stringify(next);
+      setConflict(false);
       setWorkbook({ sheet: next, status: 'saved' });
     } catch {
       setWorkbook({ sheet: next, status: 'unavailable' });
@@ -257,7 +282,7 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
                   <td>{r.name || 'Course ' + (i + 1)}</td>
                   <td>{r.credits}</td>
                   <td>
-                    {r.grade === 'exclude' || r.credits === '0'
+                    {r.grade === 'exclude' || value(r.credits, 100) === 0
                       ? 'Excluded'
                       : r.grade === 'points'
                         ? r.points
@@ -324,6 +349,40 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
           <button onClick={reset}>Clear all</button>
         </div>
       </ToolHeader>
+      {conflict && (
+        <div className={s.box} role='alert'>
+          <p>
+            The saved workbook changed or could not be read. Autosave is paused. Back up your edits
+            before switching copies.
+          </p>
+          <div className={s.tools}>
+            <button
+              onClick={() => {
+                const next = restore(true);
+                if (next.status !== 'saved') {
+                  notify('Cannot read the saved copy.');
+                  return;
+                }
+                if (!confirm('Discard this tab’s edits and load the saved workbook?')) return;
+                baseline.current = next.raw;
+                setWorkbook(next);
+                setConflict(false);
+                notify('');
+              }}
+            >
+              Load saved copy
+            </button>
+            <button
+              onClick={() => {
+                if (confirm('Overwrite the saved workbook with this tab’s copy?'))
+                  save(sheet, false, true);
+              }}
+            >
+              Keep this copy
+            </button>
+          </div>
+        </div>
+      )}
       {importStatus && (
         <p role='status' className='print:hidden'>
           {importStatus}
@@ -800,11 +859,13 @@ function Workbook({ mounted, projectHref }: { mounted: boolean; projectHref?: st
             </p>
           </div>
           <p className={s.note}>
-            {storage === 'saved'
-              ? 'Saved in this browser only.'
-              : storage === 'loading'
-                ? 'Loading your sheet…'
-                : 'Local saving unavailable. Print to keep a copy.'}{' '}
+            {conflict
+              ? 'Unsaved changes in this tab.'
+              : storage === 'saved'
+                ? 'Saved in this browser only.'
+                : storage === 'loading'
+                  ? 'Loading your sheet…'
+                  : 'Local saving unavailable. Print to keep a copy.'}{' '}
             {projectHref && (
               <Link prefetch={false} href={projectHref}>
                 Project notes ↗

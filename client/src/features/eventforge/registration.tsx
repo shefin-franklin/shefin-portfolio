@@ -28,7 +28,7 @@ export function Registration({
   const [answers, answer] = useState<string[]>(g?.answers ?? []);
   const [editing, edit] = useState(false);
   const canEdit = !!g && !g.checked && now < Date.parse(d.deadline);
-  const state = availability(e);
+  const state = availability(e, now);
   const [choice, select] = useState<number[]>(g?.places ?? []);
   const taken = new Set(e.occupied);
   for (const n of g?.places ?? []) taken.delete(n);

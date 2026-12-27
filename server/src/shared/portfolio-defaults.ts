@@ -1,3 +1,4 @@
+import { splitEntry, csvEntry } from './data-projects.ts';
 import { gradeEntry } from './grade-project.ts';
 import { bioEntry } from './bio-project.ts';
 import { shortenerEntry } from './shortener-project.ts';
@@ -23,6 +24,8 @@ export const initial: Portfolio = {
     { ...qrEntry },
     { ...gradeEntry },
     { ...bioEntry },
+    { ...splitEntry },
+    { ...csvEntry },
     {
       title: 'My portfolio and publishing dashboard',
       slug: 'personal-portfolio',

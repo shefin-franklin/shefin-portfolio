@@ -12,9 +12,13 @@ export type Invoice = {
   inter: boolean;
   items: Line[];
 };
+// Keep the paise as integers, even for totals that exceed the precision of decimal rupees.
 export const money = (paise: number) =>
+  (paise < 0 ? '-' : '') +
   '₹' +
-  (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  Math.floor(Math.abs(paise) / 100).toLocaleString('en-IN') +
+  '.' +
+  String(Math.abs(paise) % 100).padStart(2, '0');
 
 // Price and percentage have at most two decimals. Work in paise and basis points.
 function hundredths(value: string) {

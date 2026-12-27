@@ -1,3 +1,4 @@
+import { splitEntry, csvEntry } from '../shared/data-projects.ts';
 import { gradeEntry, isGradeProject } from '../shared/grade-project.ts';
 import { commit, collection, load } from './portfolio-store.ts';
 import { fitsPortfolio } from './portfolio-workflow.ts';
@@ -11,8 +12,26 @@ export const seedGradeProject = () => seedProject('gradeSeeded', gradeEntry, isG
 export const seedBioProject = () => seedProject('bioSeeded', bioEntry, isBioProject);
 export const seedQrProject = () => seedProject('qrSeeded', qrEntry, isQrProject);
 export const seedShortener = () => seedProject('shortenerSeeded', shortenerEntry, isShortener);
+export async function seedDataProjects() {
+  for (const [key, entry] of [
+    ['csvSeeded', csvEntry],
+    ['splitSeeded', splitEntry]
+  ] as const) {
+    await seedProject(
+      key,
+      entry,
+      (item) => item.slug === entry.slug || item.demo?.replace(/\/$/, '') === entry.demo
+    );
+  }
+}
 async function seedProject(
-  marker: 'gradeSeeded' | 'bioSeeded' | 'qrSeeded' | 'shortenerSeeded',
+  marker:
+    | 'splitSeeded'
+    | 'csvSeeded'
+    | 'gradeSeeded'
+    | 'bioSeeded'
+    | 'qrSeeded'
+    | 'shortenerSeeded',
   entry: typeof qrEntry,
   matches: typeof isQrProject
 ) {

@@ -19,6 +19,8 @@ type Stored = Portfolio & {
   bioSeeded?: boolean;
   shortenerSeeded?: boolean;
   qrSeeded?: boolean;
+  splitSeeded?: boolean;
+  csvSeeded?: boolean;
   window?: Window;
   modified?: PageDates;
   submissions?: Submission[];
@@ -45,6 +47,8 @@ export async function load() {
     bioSeeded: !doc || !!doc.bioSeeded,
     shortenerSeeded: !doc || !!doc.shortenerSeeded,
     qrSeeded: !doc || !!doc.qrSeeded,
+    splitSeeded: !doc || !!doc.splitSeeded,
+    csvSeeded: !doc || !!doc.csvSeeded,
     window: doc?.window,
     modified: doc?.modified ?? {},
     original: structuredClone(approved),
@@ -207,6 +211,8 @@ export async function commit(state: State) {
         bioSeeded: state.bioSeeded,
         shortenerSeeded: state.shortenerSeeded,
         qrSeeded: state.qrSeeded,
+        splitSeeded: state.splitSeeded,
+        csvSeeded: state.csvSeeded,
         modified,
         ...(state.window && { window: state.window }),
         revision: revision + 1,

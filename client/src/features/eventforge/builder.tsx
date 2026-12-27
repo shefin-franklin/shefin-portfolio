@@ -38,17 +38,34 @@ function local(iso: string) {
 export function Builder({
   name,
   entry,
+  template,
   canCharge,
   save,
   cancel
 }: {
   name: string;
   entry?: Workspace;
+  template?: Details;
   canCharge: boolean;
   save: (d: Details, version: number) => Promise<void>;
   cancel: () => void;
 }) {
-  const [draft, set] = useState(() => entry?.details ?? blank(name));
+  const [draft, set] = useState(
+    () =>
+      entry?.details ??
+      (template
+        ? {
+            ...template,
+            listed: false,
+            banner: '',
+            start: '',
+            end: '',
+            deadline: '',
+            price: canCharge ? template.price : 0,
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+          }
+        : blank(name))
+  );
   const [version] = useState(entry?.version ?? 0);
   const { busy, run, status } = useTask();
   const patch = (p: Partial<Details>) => set((prev) => ({ ...prev, ...p }));
@@ -85,6 +102,12 @@ export function Builder({
             Cancel
           </button>
         </div>
+        {template && (
+          <p>
+            New private draft. Choose dates and review pricing. Bookings, team members and banner
+            images stay with the original event.
+          </p>
+        )}
         {attended && (
           <small>
             Attendance has started. The title, host and start time are locked to preserve

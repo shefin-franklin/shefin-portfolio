@@ -14,6 +14,8 @@ const groups: Record<ToolId, string> = {
   certificates: 'Events',
   resume: 'Documents',
   invoice: 'Documents',
+  split: 'Data',
+  csv: 'Data',
   pdf: 'Documents',
   image: 'Images',
   photo: 'Images',

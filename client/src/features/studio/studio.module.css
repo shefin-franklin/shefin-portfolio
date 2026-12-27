@@ -220,3 +220,34 @@
     font-size: 16px;
   }
 }
+.csvTable {
+  min-width: 0;
+  overflow: auto;
+  max-height: 28rem;
+  border: 1px solid var(--line);
+  border-radius: var(--tool-control);
+}
+.csvTable table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.88rem;
+}
+.csvTable th,
+.csvTable td {
+  padding: 0.7rem 1rem;
+  min-width: 8rem;
+  max-width: 25rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border-bottom: 1px solid var(--line);
+}
+.csvTable th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  font-weight: 600;
+}
+.csvTable tbody tr:nth-child(odd) {
+  background: var(--tint);
+}

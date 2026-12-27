@@ -5,6 +5,17 @@ export const catalog = {
     description:
       'Discover events, manage registrations, scan QR tickets and issue attendance certificates.'
   },
+  split: {
+    title: 'SplitLedger',
+    icon: 'creditCard',
+    description: 'Split group expenses by shares, balance payments and export a settlement plan.'
+  },
+  csv: {
+    title: 'CSV Studio',
+    icon: 'dashboard',
+    description:
+      'Explore spreadsheets, clean duplicates, sort rows and export CSV or JSON on your device.'
+  },
   resume: {
     title: 'ResumeForge',
     icon: 'post',

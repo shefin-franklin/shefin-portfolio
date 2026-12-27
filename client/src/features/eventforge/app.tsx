@@ -1,7 +1,7 @@
 'use client';
 import { ToolHeader, ToolSurface } from '@/features/tools/surface';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { RequestError } from '@/lib/http';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -355,8 +355,38 @@ function Hub({ member }: { member: Member | null }) {
     </>
   );
 }
+// Registration, payment and scanner controls must change at the boundary even
+// when polling is delayed or a background tab is restored.
+function useSchedule(event: Workspace | undefined, updated: number) {
+  const [tick, update] = useState(0);
+  useEffect(() => {
+    if (!event) return;
+    const { start, end, deadline } = event.details;
+    const until = event.ticket?.until;
+    const refresh = () => update(Date.now());
+    const now = Date.now();
+    const boundaries = [
+      Date.parse(start) - 7200000,
+      Date.parse(start),
+      Date.parse(end),
+      Date.parse(deadline),
+      ...(until ? [until - 960000, until] : [])
+    ];
+    const next = Math.min(...boundaries.filter((time) => time > Math.max(tick, updated)));
+    const timer = window.setTimeout(refresh, Math.min(next - now + 1, 2147483647));
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [event, tick, updated]);
+  return Math.max(updated, tick);
+}
+
 function Detail({ id, member, scanner }: { id: string; member: Member | null; scanner?: boolean }) {
   const [editing, edit] = useState(false);
+  const [copying, copy] = useState(false);
+  const router = useRouter();
   const q = useQuery({
     queryKey: ['event', id, member?.id],
     queryFn: async ({ signal, client, queryKey }) => {
@@ -375,9 +405,15 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
     gcTime: 0
   });
   const e = q.data;
+  const now = useSchedule(e, q.dataUpdatedAt);
   if (
     q.isError &&
-    !(editing && e && q.error instanceof RequestError && (!q.error.status || q.error.status >= 500))
+    !(
+      (editing || copying) &&
+      e &&
+      q.error instanceof RequestError &&
+      (!q.error.status || q.error.status >= 500)
+    )
   )
     return (
       <div className={s.panel}>
@@ -400,7 +436,21 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
         Sign in as staff
       </Link>
     );
-  if (scanner) return <Scanner event={e} act={act} now={q.dataUpdatedAt} />;
+  if (scanner) return <Scanner event={e} act={act} now={now} />;
+  if (copying && member && e.role === 'owner')
+    return (
+      <Builder
+        template={e.details}
+        name={member.name}
+        canCharge={!!e.canCharge}
+        cancel={() => copy(false)}
+        save={async (details) => {
+          const result = await request<Result>('create', member.id, details);
+          router.push(eventRoot + '/' + result.id);
+          copy(false);
+        }}
+      />
+    );
   if (editing && member && e.roster)
     return (
       <Builder
@@ -423,7 +473,7 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
           <div className={s.inner}>
             <div className={s.row}>
               <strong>{d.category}</strong>
-              <span className={s.badge}>{availability(e)}</span>
+              <span className={s.badge}>{availability(e, now)}</span>
             </div>
             <h2 className={s.title}>{d.title}</h2>
             <p>Hosted by {d.host}</p>
@@ -443,7 +493,7 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
             >
               Find venue on map ↗
             </a>
-            {e.phase !== 'draft' && e.phase !== 'cancelled' && availability(e) !== 'Ended' && (
+            {e.phase !== 'draft' && e.phase !== 'cancelled' && availability(e, now) !== 'Ended' && (
               <button
                 className={s.calendar}
                 onClick={() =>
@@ -471,7 +521,7 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
                 'This event was cancelled.'
               ) : (
                 <>
-                  Registration {q.dataUpdatedAt >= Date.parse(d.deadline) ? 'closed' : 'closes'}{' '}
+                  Registration {now >= Date.parse(d.deadline) ? 'closed' : 'closes'}{' '}
                   {when(d.deadline)} · {seats(e)} of {d.capacity} places left
                 </>
               )}
@@ -484,6 +534,7 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
               Jump to event dashboard ↓
             </a>
           )}
+          {e.role === 'owner' && <button onClick={() => copy(true)}>Duplicate event</button>}
           {e.phase === 'draft' ? (
             <div className={s.panel}>
               <h2>Private draft</h2>
@@ -491,7 +542,7 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
             </div>
           ) : (
             <Registration
-              now={q.dataUpdatedAt}
+              now={now}
               key={JSON.stringify([
                 e.id,
                 e.details.questions,
@@ -509,7 +560,7 @@ function Detail({ id, member, scanner }: { id: string; member: Member | null; sc
           {e.phase !== 'draft' && e.phase !== 'cancelled' && <Share event={e} />}
         </div>
       </div>
-      {e.role && <Manage now={q.dataUpdatedAt} event={e} act={act} edit={() => edit(true)} />}
+      {e.role && <Manage now={now} event={e} act={act} edit={() => edit(true)} />}
     </>
   );
 }
