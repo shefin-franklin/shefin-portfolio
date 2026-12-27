@@ -251,3 +251,51 @@
 .csvTable tbody tr:nth-child(odd) {
   background: var(--tint);
 }
+.meter {
+  position: relative;
+  height: 0.65rem;
+  background: var(--tint);
+  border-radius: 1rem;
+}
+.meter span {
+  display: block;
+  border-radius: inherit;
+  height: 100%;
+  background: var(--primary);
+}
+.meter i {
+  position: absolute;
+  top: -0.2rem;
+  height: 1.05rem;
+  width: 2px;
+  background: var(--ink);
+  outline: 1px solid var(--panel);
+}
+.colorField {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 1rem;
+  align-items: end;
+}
+.panel .colorField input[type='color'] {
+  cursor: pointer;
+  padding: 0.18rem;
+  height: 3rem;
+}
+.colorPreview {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: var(--tool-radius);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.colorPreview strong {
+  font-size: clamp(4rem, 9vw, 7rem);
+  line-height: 1;
+  letter-spacing: -0.07em;
+}
+.colorPreview span:first-of-type {
+  font-size: 24px;
+  line-height: 1.25;
+}

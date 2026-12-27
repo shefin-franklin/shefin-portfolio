@@ -16,6 +16,17 @@ export const catalog = {
     description:
       'Explore spreadsheets, clean duplicates, sort rows and export CSV or JSON on your device.'
   },
+  attendance: {
+    title: 'Attendance Planner',
+    icon: 'checks',
+    description:
+      'Track class attendance by course and calculate how many sessions you need to reach your target.'
+  },
+  contrast: {
+    title: 'Contrast Studio',
+    icon: 'palette',
+    description: 'Check WCAG color contrast, preview accessible text and export CSS colors.'
+  },
   resume: {
     title: 'ResumeForge',
     icon: 'post',

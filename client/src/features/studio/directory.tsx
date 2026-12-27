@@ -23,7 +23,9 @@ const groups: Record<ToolId, string> = {
   bio: 'Sharing',
   shortener: 'Sharing',
   qr: 'Sharing',
-  gradescope: 'Education'
+  gradescope: 'Education',
+  attendance: 'Education',
+  contrast: 'Design'
 };
 const key = 'tools:pinned';
 export function Directory({ title, description }: { title: string; description: string }) {
