@@ -1,4 +1,5 @@
 'use client';
+import { lab, type Utility } from '../lab/registry';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,10 @@ import collection from '../portfolio/collection.module.css';
 import s from './studio.module.css';
 
 const groups: Record<ToolId, string> = {
+  ...(Object.fromEntries(Object.entries(lab).map(([k, v]) => [k, v.group])) as Record<
+    Utility,
+    string
+  >),
   eventforge: 'Events',
   certificates: 'Events',
   resume: 'Documents',
@@ -35,6 +40,24 @@ export function Directory({ title, description }: { title: string; description: 
   const [group, filter] = useState('All');
   const [pins, setPins] = useState<ToolId[]>([]);
   const [temporary, warn] = useState(false);
+  function choose(value: string) {
+    const url = new URL(location.href);
+    if (value === 'All') url.searchParams.delete('group');
+    else url.searchParams.set('group', value);
+    window.history.replaceState(null, '', url);
+    filter(value);
+  }
+  useEffect(() => {
+    const syncGroup = () => {
+      const value = new URLSearchParams(window.location.search).get('group');
+      filter(
+        value && (value === 'Pinned' || Object.values(groups).includes(value)) ? value : 'All'
+      );
+    };
+    syncGroup();
+    window.addEventListener('popstate', syncGroup);
+    return () => window.removeEventListener('popstate', syncGroup);
+  }, []);
   useEffect(() => {
     function read() {
       try {
@@ -103,7 +126,7 @@ export function Directory({ title, description }: { title: string; description: 
               key={name}
               aria-pressed={name === group}
               variant={name === group ? 'default' : 'ghost'}
-              onClick={() => filter(name)}
+              onClick={() => choose(name)}
             >
               {name === 'Pinned' && <Icons.bookmark />}
               {name}
@@ -125,7 +148,7 @@ export function Directory({ title, description }: { title: string; description: 
           <Button
             variant='outline'
             onClick={() => {
-              filter('All');
+              choose('All');
               search('');
             }}
           >

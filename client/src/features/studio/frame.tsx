@@ -2,13 +2,14 @@ import collection from '../portfolio/collection.module.css';
 import { Directory } from './directory';
 import { siteOrigin } from '@/lib/site-origin';
 import { ToolSurface, ToolHeader } from '../tools/surface';
-import { catalog, toolPath, type Studio } from './catalog';
+import { catalog, toolIds, toolPath, type Studio } from './catalog';
 import s from './studio.module.css';
 import type { ReactNode } from 'react';
 
 const hub = {
   title: 'Everyday tools',
-  description: 'Create documents, edit images, manage events and share your work.'
+  description:
+    toolIds.length + ' tools for study, design, engineering, documents and everyday tasks.'
 };
 export async function metadataFor(id?: Studio) {
   const { title, description } = id ? catalog[id] : hub;

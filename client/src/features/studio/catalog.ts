@@ -1,3 +1,4 @@
+import { lab } from '../lab/registry.ts';
 export const catalog = {
   eventforge: {
     title: 'EventForge',
@@ -74,7 +75,8 @@ export const catalog = {
     title: 'Certificate Studio',
     icon: 'badgeCheck',
     description: 'Turn a CSV roster into personalised certificates with verification links.'
-  }
+  },
+  ...lab
 } as const;
 export type Studio = keyof typeof catalog;
 export const tools = Object.keys(catalog) as Studio[];

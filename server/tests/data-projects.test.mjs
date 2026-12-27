@@ -19,7 +19,7 @@ test('Data projects respect existing drafts, revisions and deliberate deletions'
   const { initial } = await import('../dist/shared/portfolio-defaults.js');
   const { csvEntry, splitEntry } = await import('../dist/shared/data-projects.js');
   const { load, collection, commit } = await import('../dist/services/portfolio-store.js');
-  const { seedDataProjects } = await import('../dist/services/seed-projects.js');
+  const { seedDataProjects, seedLabProjects } = await import('../dist/services/seed-projects.js');
   const custom = { ...csvEntry, slug: 'private-csv', published: false, title: 'My edited draft' };
   await collection.insertOne({ ...initial, _id: 'site', revision: 7, projects: [custom] });
   await seedDataProjects();
@@ -31,4 +31,19 @@ test('Data projects respect existing drafts, revisions and deliberate deletions'
   assert.ok(await commit(state));
   await seedDataProjects();
   assert.deepEqual((await load()).approved.projects, [custom]);
+
+  const { labProjects } = await import('../dist/shared/lab-projects.js');
+  const draft = { ...labProjects[0], slug: 'private-lab', published: false };
+  await collection.updateOne(
+    { _id: 'site' },
+    { $unset: { labSeeded: 1 }, $push: { projects: draft } }
+  );
+  await seedLabProjects();
+  await seedLabProjects();
+  const updated = await load();
+  assert.deepEqual(updated.approved.projects, [custom, draft, ...labProjects.slice(1)]);
+  updated.approved.projects.pop();
+  assert.ok(await commit(updated));
+  await seedLabProjects();
+  assert.deepEqual((await load()).approved.projects, updated.approved.projects);
 });

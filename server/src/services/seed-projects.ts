@@ -1,3 +1,4 @@
+import { labProjects } from '../shared/lab-projects.ts';
 import { splitEntry, csvEntry } from '../shared/data-projects.ts';
 import { gradeEntry, isGradeProject } from '../shared/grade-project.ts';
 import { commit, collection, load } from './portfolio-store.ts';
@@ -65,4 +66,41 @@ async function seedProject(
   // commit checks the revision and records the previous version for recovery.
   if (!(await commit(state)))
     console.warn(entry.title + ' project seed deferred after a concurrent portfolio change.');
+}
+
+// Apply the collection in a single revision so a partial update cannot split the set.
+export async function seedLabProjects() {
+  if (
+    !(await collection.findOne(
+      { _id: 'site', labSeeded: { $ne: true } },
+      { projection: { _id: 1 } }
+    ))
+  )
+    return;
+  const state = await load();
+  if (state.labSeeded) return;
+  const site = state.approved;
+  const missing = labProjects.filter(
+    (entry) => !site.projects.some((item) => item.slug === entry.slug || item.demo === entry.demo)
+  );
+  if (!missing.length) {
+    await collection.updateOne(
+      { _id: 'site', revision: site.revision },
+      { $set: { labSeeded: true } }
+    );
+    return;
+  }
+  if (
+    state.submissions.some((s) => s.area === 'projects') ||
+    site.projects.length + missing.length > 100
+  ) {
+    console.warn(
+      'Tool collection deferred until pending project reviews and capacity are resolved.'
+    );
+    return;
+  }
+  site.projects.push(...missing.map((entry) => ({ ...entry })));
+  state.labSeeded = true;
+  if (!fitsPortfolio(site, state.submissions) || !(await commit(state)))
+    console.warn('Tool collection deferred. Check portfolio size or concurrent edits.');
 }
