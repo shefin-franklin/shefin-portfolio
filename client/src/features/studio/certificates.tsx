@@ -8,7 +8,7 @@ import QueryProvider from '@/components/layout/query-provider';
 import { useToolMember } from '@/features/tools/member';
 import { Field, useTask } from './ui';
 import { parseRoster } from './roster';
-import { paint, exportBatch } from './certificate-pdf';
+import { paint, exportBatch, exportCertificates } from './certificate-pdf';
 import { download } from './files';
 import s from './studio.module.css';
 
@@ -246,19 +246,19 @@ function Editor() {
                     <small>
                       {batch.issuer} · {batch.recipients.length} recipients
                     </small>
-                    <details>
-                      <summary>Verification links</summary>
-                      {batch.recipients.map((r) => (
-                        <div key={r.id}>
-                          <Link prefetch={false} href={'/tools/certificates/verify/' + r.id}>
-                            {r.name}
-                          </Link>
-                        </div>
-                      ))}
-                    </details>
+                    <small>
+                      Combined PDFs contain all recipients. Share individual files privately.
+                    </small>
+                    <RecipientDownloads batch={batch} run={run} />
                     <div className={s.actions}>
                       <button type='button' onClick={() => void run(() => exportBatch(batch))}>
                         Download ZIP
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => void run(() => exportCertificates(batch))}
+                      >
+                        Combined PDF
                       </button>
                       <button type='button' onClick={() => void run(() => revoke(batch))}>
                         Revoke batch
@@ -273,5 +273,49 @@ function Editor() {
         </div>
       </fieldset>
     </form>
+  );
+}
+
+function RecipientDownloads({
+  batch,
+  run
+}: {
+  batch: CertificateBatch;
+  run: ReturnType<typeof useTask>['run'];
+}) {
+  const [search, setSearch] = useState('');
+  const results = batch.recipients.filter((r) =>
+    r.name.toLowerCase().includes(search.trim().toLowerCase())
+  );
+  return (
+    <details>
+      <summary>Verification links and individual PDFs</summary>
+      <div className={s.stack}>
+        <Field
+          type='search'
+          label='Find a recipient'
+          value={search}
+          onValue={setSearch}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault();
+          }}
+        />
+        {!results.length && <small>No matching recipients.</small>}
+        {results.map((r) => (
+          <div key={r.id} className={s.row}>
+            <Link prefetch={false} href={'/tools/certificates/verify/' + r.id}>
+              {r.name}
+            </Link>
+            <button
+              type='button'
+              aria-label={'Download PDF for ' + r.name}
+              onClick={() => void run(() => exportCertificates(batch, r))}
+            >
+              Download PDF
+            </button>
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }

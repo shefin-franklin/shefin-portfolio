@@ -7,6 +7,7 @@ export type Invoice = {
   client: Party;
   number: string;
   date: string;
+  due?: string;
   place: string;
   inter: boolean;
   items: Line[];

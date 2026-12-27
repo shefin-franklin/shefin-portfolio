@@ -95,3 +95,44 @@ test('PhotoFit writes a single 300 ppi density header without accumulating extra
     else assert.equal(view.getUint32(41), 11811);
   }
 });
+
+test('Invoice drafts round-trip incomplete entries and reject invalid or oversized backups', async () => {
+  const { readInvoice, maxItems } = await import('../src/features/studio/invoice-draft.ts');
+  const party = { name: 'Example', address: '', gstin: '' };
+  const data = {
+    version: 1,
+    seller: party,
+    client: party,
+    number: 'INV-9',
+    date: '2027-01-01',
+    due: '',
+    place: '',
+    inter: false,
+    items: Array.from({ length: maxItems }, () => ({ ...emptyLine }))
+  };
+  assert.deepEqual(readInvoice(JSON.stringify(data)), data);
+  for (const bad of [
+    { version: 2 },
+    { due: '2027-02-29' },
+    { items: [] },
+    { items: [...data.items, emptyLine] },
+    { items: [{ ...emptyLine, price: 'junk' }] },
+    { seller: null }
+  ]) {
+    assert.throws(() => readInvoice(JSON.stringify({ ...data, ...bad })), /InvoiceCraft/);
+  }
+  assert.throws(() => readInvoice(' '.repeat(100001)), /100 KB/);
+});
+
+test('A maximum-size invoice retains exact totals and balanced tax across pages', () => {
+  const items = Array.from({ length: 40 }, () => ({
+    ...emptyLine,
+    price: '99999999.99',
+    quantity: '9999',
+    rate: '100'
+  }));
+  const result = totals(items, false);
+  assert.equal(BigInt(result.total), 40n * 9999999999n * 9999n * 2n);
+  assert.equal(result.cgst, result.sgst);
+  assert.equal(result.base, result.cgst + result.sgst);
+});

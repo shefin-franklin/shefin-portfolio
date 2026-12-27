@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { contactSheet } from '../studio/contact-sheet';
 import { exportFile, type Source } from './render';
 import { type Settings } from './model';
 
@@ -8,11 +9,16 @@ export async function imagePdf(
   pages: { source: Source; edit: Settings }[],
   signal: AbortSignal,
   progress: (n: number) => void,
-  gallery: boolean
+  gallery: boolean,
+  layout: string
 ) {
   const pdf = await PDFDocument.create();
   pdf.setTitle('Image collection');
   const font = gallery ? await pdf.embedFont(StandardFonts.HelveticaBold) : null;
+  const sheets =
+    layout === '2' || layout === '4' || layout === '6'
+      ? await contactSheet(layout === '2' ? 2 : layout === '4' ? 4 : 6)
+      : null;
   let total = 0;
   for (const [i, { source, edit }] of pages.entries()) {
     signal.throwIfAborted();
@@ -26,8 +32,13 @@ export async function imagePdf(
     total += bytes.size;
     if (total > 80 * 1024 ** 2)
       throw Error('These pages exceed 80 MB. Resize the images before creating a PDF.');
+    if (sheets) {
+      await sheets.add(await bytes.arrayBuffer(), 'Image ' + (i + 1));
+      continue;
+    }
     const photo = await pdf.embedJpg(await bytes.arrayBuffer());
-    const [width, height] = photo.width > photo.height ? [842, 595] : [595, 842];
+    const [short, long] = layout === 'Letter' ? [612, 792] : [595, 842];
+    const [width, height] = photo.width > photo.height ? [long, short] : [short, long];
     const page = pdf.addPage([width, height]);
     const scale = Math.min(
       (width - (gallery ? 64 : 0)) / photo.width,
@@ -60,5 +71,5 @@ export async function imagePdf(
     }
   }
   signal.throwIfAborted();
-  return pdf.save();
+  return sheets ? sheets.save() : pdf.save();
 }

@@ -222,3 +222,122 @@ export async function report(e: Workspace, list: Ticket[], format: 'Excel' | 'PD
   if (!pages.length) throw Error('No bookings to export.');
   download('participants.pdf', await publish('Attendance report - ' + e.details.title, pages));
 }
+
+export async function poster(e: Workspace, url: string) {
+  const d = e.details,
+    accent = accents[d.theme];
+  const page = new Sheet(595, 842);
+  const timeZone = d.timeZone ?? 'UTC';
+  const date = new Date(d.start).toLocaleString('en-GB', {
+    timeZone,
+    dateStyle: 'full',
+    timeStyle: 'short'
+  });
+  const label = (value: string, y: number) =>
+    page.text(value, 38, y, 510, 11, { font: 'bold', color: accent });
+  page.box(0, 0, 595, 335, accent);
+  for (let i = 0; i < 29; i++) {
+    page.path(
+      `M 0 ${263 + i * 2} C 160 ${440 - i * 9} 355 ${170 + i * 7} 595 ${280 + i}`,
+      white,
+      0.42
+    );
+  }
+  page.text(d.category.toUpperCase(), 38, 39, 315, 12, { font: 'bold', color: white });
+  page.text(d.price ? 'INR ' + d.price.toLocaleString('en-IN') : 'Free entry', 362, 36, 195, 16, {
+    align: 'right',
+    font: 'bold',
+    color: white
+  });
+  page.text(d.title, 36, 65, 522, 45, {
+    font: 'bold',
+    lines: 4,
+    leading: 1.05,
+    color: white,
+    centerHeight: 180
+  });
+  label('HOSTED BY', 363);
+  page.text(d.host, 38, 385, 519, 20, { lines: 2, font: 'bold' });
+  label('STARTS', 451);
+  page.text(date + ' · ' + timeZone, 38, 473, 519, 18, { font: 'bold', lines: 2 });
+  label('VENUE', 535);
+  page.text(d.venue, 38, 558, 519, 16, { lines: 3 });
+  page.rule(38, 641, 519, accent);
+  page.text('Explore the event', 38, 685, 333, 26, { font: 'bold', color: accent });
+  page.text('Scan or click to see availability and registration details.', 38, 727, 325, 14, {
+    lines: 2
+  });
+  page.text(url, 38, 781, 335, 10, { font: 'mono', lines: 2 });
+  page.qr(url, 397, 654, 162);
+  page.link(38, 654, 521, 162, url);
+  download('event-poster.pdf', await publish('Event poster - ' + d.title, [page]));
+}
+
+export async function doorList(e: Workspace, list: Ticket[]) {
+  const guests = list.filter((g) => g.status === 'confirmed' && !g.checked);
+  if (!guests.length) throw Error('No confirmed bookings awaiting check-in in this selection.');
+  const sheets: Sheet[] = [];
+  const accent = accents[e.details.theme],
+    limit = 16;
+  const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  for (let start = 0; start < guests.length; start += limit) {
+    const page = new Sheet(595, 842);
+    sheets.push(page);
+    page.box(0, 0, 595, 6, accent);
+    page.text('EVENTFORGE / DOOR LIST', 32, 28, 265, 10, { font: 'bold', color: accent });
+    page.text(stamp, 310, 28, 253, 10, { align: 'right', color: muted });
+    page.text(e.details.title, 32, 52, 531, 21, { lines: 2, font: 'bold' });
+    page.text(
+      'Confirmed bookings awaiting check-in · ' + guests.length + ' matching bookings',
+      32,
+      115,
+      531,
+      11
+    );
+    page.box(32, 140, 531, 25, ink);
+    const columns = [
+      ['#', 39, 29],
+      ['Booking name', 72, 163],
+      ['Admit', 246, 34],
+      ['Seats', 291, 105],
+      ['Time / signature', 405, 146]
+    ] as const;
+    columns.forEach(([title, x, w]) =>
+      page.text(title, x, 148, w, 9, { font: 'bold', color: white })
+    );
+    guests.slice(start, start + limit).forEach((g, j) => {
+      const y = 165 + j * 37;
+      const fields = [
+        String(start + j + 1),
+        g.name,
+        String(admissions(g)),
+        seatNames(g) || 'General'
+      ];
+      fields.forEach((value, k) =>
+        page.text(value, columns[k][1], y + 2, columns[k][2], 10, {
+          centerHeight: 33,
+          lines: 3,
+          font: k === 1 ? 'bold' : 'sans'
+        })
+      );
+      page.rule(32, y + 37, 531);
+    });
+    page.text(
+      'Private · Printed snapshot only. Record each arrival in EventForge.',
+      32,
+      786,
+      417,
+      10,
+      { color: muted }
+    );
+    page.text(
+      'Page ' + sheets.length + ' of ' + Math.ceil(guests.length / limit),
+      452,
+      786,
+      111,
+      10,
+      { align: 'right', font: 'bold' }
+    );
+  }
+  download('door-list.pdf', await publish('Door list - ' + e.details.title, sheets));
+}

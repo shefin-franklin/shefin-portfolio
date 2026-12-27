@@ -44,6 +44,17 @@ export function Share({ event: e }: { event: Workspace }) {
           >
             Save QR
           </button>
+          <button
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const { poster } = await import('./exports');
+                await poster(e, url);
+              })
+            }
+          >
+            Download event poster
+          </button>
         </div>
         {status}
       </div>
@@ -70,6 +81,7 @@ export function Manage({
     [role, assign] = useState('volunteer');
   const [query, search] = useState(''),
     [filter, select] = useState('all');
+  const [sort, setSort] = useState('original');
   const staff = e.role === 'owner' || e.role === 'organizer';
   const active =
     e.phase !== 'cancelled' && (e.phase === 'draft' || now < Date.parse(e.details.end));
@@ -83,6 +95,10 @@ export function Manage({
         .toLowerCase()
         .includes(query.trim().toLowerCase())
   );
+  if (sort === 'name') matched.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === 'newest') matched.sort((a, b) => b.registered.localeCompare(a.registered));
+  if (sort === 'seat')
+    matched.sort((a, b) => (a.places?.[0] ?? Infinity) - (b.places?.[0] ?? Infinity));
   const send = (op: string, warning?: string) => {
     if (warning && !confirm(warning)) return;
     void run(async () => {
@@ -265,6 +281,17 @@ export function Manage({
           <div className={s.row}>
             <h3>Bookings · {matched.length}</h3>
             <div className={s.actions}>
+              <button
+                disabled={!matched.some((g) => g.status === 'confirmed' && !g.checked)}
+                onClick={() =>
+                  void run(async () => {
+                    const { doorList } = await import('./exports');
+                    await doorList(e, matched);
+                  })
+                }
+              >
+                Door list PDF
+              </button>
               {(['Excel', 'PDF'] as const).map((format) => (
                 <button
                   key={format}
@@ -310,7 +337,17 @@ export function Manage({
               ))}
             </select>
           </div>
+          <label>
+            Sort bookings
+            <select value={sort} onChange={(ev) => setSort(ev.target.value)}>
+              <option value='original'>Default order</option>
+              <option value='name'>Name A–Z</option>
+              <option value='seat'>Seat number</option>
+              <option value='newest'>Newest registration</option>
+            </select>
+          </label>
           <small>
+            The door list includes only confirmed bookings awaiting entry and omits email addresses.
             PDF summarizes the filtered roster. Excel includes answers and feedback. Keep these
             files private.
           </small>

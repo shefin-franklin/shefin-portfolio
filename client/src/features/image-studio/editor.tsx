@@ -33,6 +33,7 @@ export default function ImageStudio() {
   const [selected, select] = useState(0);
   const [mode, setMode] = useState<Mode>('edit');
   const [tab, setTab] = useState<(typeof tabs)[number]>('Size');
+  const [paper, setPaper] = useState('A4');
   const [gallery, setGallery] = useState(true);
   const [out, setOut] = useState(defaultOutput);
   const [hover, highlight] = useState(false);
@@ -264,7 +265,8 @@ export default function ImageStudio() {
         items.map(({ source, history }) => ({ source, edit: history.edit })),
         signal,
         (n) => show('Rendering page ' + n + ' of ' + items.length + '…'),
-        gallery
+        gallery,
+        paper
       );
       signal.throwIfAborted();
       download('image-studio.pdf', file);
@@ -604,20 +606,34 @@ export default function ImageStudio() {
                 </div>
                 {tab === 'Export' && (
                   <div className={s.pdf}>
-                    <label className={s.check}>
-                      <input
-                        type='checkbox'
-                        checked={gallery}
-                        onChange={(e) => setGallery(e.target.checked)}
-                      />
-                      Gallery margins and page numbers
+                    <label>
+                      PDF layout
+                      <select value={paper} onChange={(e) => setPaper(e.target.value)}>
+                        <option value='A4'>A4 · one image</option>
+                        <option value='Letter'>US Letter · one image</option>
+                        {[2, 4, 6].map((n) => (
+                          <option key={n} value={n}>
+                            A4 contact sheet · {n} images
+                          </option>
+                        ))}
+                      </select>
                     </label>
+                    {(paper === 'A4' || paper === 'Letter') && (
+                      <label className={s.check}>
+                        <input
+                          type='checkbox'
+                          checked={gallery}
+                          onChange={(e) => setGallery(e.target.checked)}
+                        />
+                        Gallery margins and page numbers
+                      </label>
+                    )}
                     <button disabled={invalidQueue} onClick={createPdf}>
                       <Icons.fileTypePdf size={17} />
                       Download PDF
                     </button>
                     <small>
-                      One A4 page per image, in queue order. Pages use 92% JPEG quality and flatten
+                      Images follow the queue order. Pages use 92% JPEG quality and flatten
                       transparency.
                     </small>
                   </div>

@@ -1,5 +1,5 @@
 import type { CertificateBatch, CertificateRecord } from '#shared/certificates';
-import { zip } from './files';
+import { download, zip } from './files';
 import { Sheet, publish } from './press';
 
 const pine = '#103f39',
@@ -104,11 +104,23 @@ export function certificateFile(record: CertificateRecord, url: string, attendan
     design(record, url, attendance)
   ]);
 }
+const verificationUrl = (id: string) => window.location.origin + '/tools/certificates/verify/' + id;
+
+export async function exportCertificates(
+  batch: CertificateBatch,
+  recipient?: CertificateBatch['recipients'][number]
+) {
+  const records = recipient ? [recipient] : batch.recipients;
+  const sheets = records.map((r) => design({ ...batch, name: r.name }, verificationUrl(r.id)));
+  const bytes = await publish(batch.title, sheets);
+  download(recipient ? 'certificate-' + recipient.id + '.pdf' : 'certificate-batch.pdf', bytes);
+}
+
 export async function exportBatch(batch: CertificateBatch) {
   const files: Record<string, Uint8Array> = {};
   const links = [];
   for (const [i, recipient] of batch.recipients.entries()) {
-    const url = window.location.origin + '/tools/certificates/verify/' + recipient.id;
+    const url = verificationUrl(recipient.id);
     const file = 'certificate-' + String(i + 1).padStart(2, '0') + '.pdf';
     files[file] = await certificateFile({ ...batch, name: recipient.name }, url);
     links.push({ file, name: recipient.name, url });

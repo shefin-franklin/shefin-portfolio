@@ -16,6 +16,12 @@ const modes = {
   Annotate: 'Add a text label to the selected pages. Other pages stay in place.',
   'Number pages':
     'Add a centered footer with the original page number and total on selected pages.',
+  Handout:
+    'Arrange selected pages on A4 for printing. This creates flattened images without interactive links or selectable text.',
+  'Export images':
+    'Save pages as PNG or JPEG up to 3000 pixels per side. Multiple pages download as a ZIP.',
+  'Extract text':
+    'Download selectable text in page order as a UTF-8 text file. Scanned images require OCR. Columns may read out of order.',
   Compress:
     'For scanned documents up to 75 pages. Converts every page to a JPEG, removing searchable text, links and forms. Small PDFs can grow.'
 };
@@ -79,11 +85,13 @@ export default function Pdf() {
   const [position, setPosition] = useState('Top');
   const [alignment, setAlignment] = useState('Left');
   const [ink, setInk] = useState('Teal');
+  const [perSheet, setPerSheet] = useState<2 | 4 | 6>(4);
+  const [format, setFormat] = useState<'png' | 'jpeg'>('png');
   const [quality, setQuality] = useState('0.7');
   const { busy, run, status, clear } = useTask();
-  const compression = useRef<AbortController | null>(null);
+  const operation = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState('');
-  useEffect(() => () => compression.current?.abort(), []);
+  useEffect(() => () => operation.current?.abort(), []);
   const total = files.reduce((n, f) => n + f.size, 0);
   function resetFeedback() {
     clear();
@@ -101,11 +109,26 @@ export default function Pdf() {
 
     if (selectionIssue) throw Error(selectionIssue);
     setPreview(null);
-    if (mode === 'Compress') {
+    if (
+      mode === 'Compress' ||
+      mode === 'Handout' ||
+      mode === 'Export images' ||
+      mode === 'Extract text'
+    ) {
       const controller = new AbortController();
-      compression.current = controller;
+      operation.current = controller;
       setProgress('Opening PDF…');
       try {
+        if (mode !== 'Compress') {
+          const { extract } = await import('./extract');
+          return await extract(
+            files[0],
+            range,
+            mode === 'Extract text' ? 'text' : mode === 'Handout' ? perSheet : format,
+            controller.signal,
+            setProgress
+          );
+        }
         const { compress } = await import('./compress');
         controller.signal.throwIfAborted();
         const data = await compress(
@@ -121,10 +144,12 @@ export default function Pdf() {
         return 'Downloaded ' + size(data.length) + ' · saved ' + size(total - data.length);
       } catch (error) {
         if (controller.signal.aborted)
-          return 'Compression cancelled. Your original file is unchanged.';
+          return mode !== 'Compress'
+            ? 'Export cancelled.'
+            : 'Compression cancelled. Your original file is unchanged.';
         throw error;
       } finally {
-        compression.current = null;
+        operation.current = null;
         setProgress('');
       }
     }
@@ -284,6 +309,21 @@ export default function Pdf() {
               onValue={setRange}
             />
           )}
+          {mode === 'Handout' && (
+            <label>
+              Pages per sheet
+              <select
+                value={perSheet}
+                onChange={(e) =>
+                  setPerSheet(e.target.value === '2' ? 2 : e.target.value === '6' ? 6 : 4)
+                }
+              >
+                <option value='2'>2 · landscape</option>
+                <option value='4'>4 · portrait</option>
+                <option value='6'>6 · portrait</option>
+              </select>
+            </label>
+          )}
           {mode === 'Rotate' && (
             <label>
               Angle
@@ -293,6 +333,18 @@ export default function Pdf() {
                     {n}°
                   </option>
                 ))}
+              </select>
+            </label>
+          )}
+          {mode === 'Export images' && (
+            <label>
+              Image format
+              <select
+                value={format}
+                onChange={(e) => setFormat(e.target.value === 'png' ? 'png' : 'jpeg')}
+              >
+                <option value='png'>PNG · lossless</option>
+                <option value='jpeg'>JPEG · smaller files</option>
               </select>
             </label>
           )}
@@ -423,8 +475,8 @@ export default function Pdf() {
       {progress && (
         <div className={s.row}>
           <span role='status'>{progress}</span>
-          <button type='button' onClick={() => compression.current?.abort()}>
-            Cancel compression
+          <button type='button' onClick={() => operation.current?.abort()}>
+            {mode === 'Compress' ? 'Cancel compression' : 'Cancel export'}
           </button>
         </div>
       )}

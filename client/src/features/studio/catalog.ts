@@ -20,7 +20,7 @@ export const catalog = {
   pdf: {
     title: 'PDF Studio',
     icon: 'fileTypePdf',
-    description: 'Merge, split, rotate, label, number or compress PDF pages.'
+    description: 'Organize PDFs, extract text or images and print compact handouts.'
   },
   photo: {
     title: 'PhotoFit',
@@ -30,7 +30,7 @@ export const catalog = {
   invoice: {
     title: 'InvoiceCraft',
     icon: 'fileTypeDoc',
-    description: 'Manage clients, calculate Indian GST and download an itemised invoice.'
+    description: 'Manage clients, save drafts and create multi-page GST invoices.'
   },
   card: {
     title: 'CardForge',

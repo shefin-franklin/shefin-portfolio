@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { emptyParty, emptyLine, money, totals, type Party, type Line } from './billing';
+import { maxItems, readInvoice } from './invoice-draft';
 import { Field, useTask } from './ui';
 import { download } from './files';
 import { invoicePdf } from './invoice-pdf';
@@ -73,12 +74,14 @@ export default function InvoiceEditor() {
   const [clients, setClients] = useState<Client[]>(),
     [selected, setSelected] = useState('');
   const [number, setNumber] = useState('INV-001'),
+    [due, setDue] = useState(''),
     [date, setDate] = useState(''),
     [place, setPlace] = useState('');
   const [inter, setInter] = useState(false);
   const [items, setItems] = useState([emptyLine]);
   const { busy, status, run } = useTask();
   const storage = useTask();
+  const drafts = useTask();
   function update(i: number, changes: Partial<Line>) {
     setItems(items.map((item, j) => (i === j ? { ...item, ...changes } : item)));
   }
@@ -126,9 +129,26 @@ export default function InvoiceEditor() {
     if (action === 'delete') setClient(emptyParty);
     return action === 'save' ? 'Client saved on this browser.' : 'Client removed.';
   }
+  const draft = { version: 1, seller, client, number, date, due, place, items, inter };
+  async function restore(file: File) {
+    if (file.size > 100000) throw Error('Draft exceeds 100 KB.');
+    const next = readInvoice(await file.text());
+    if (!confirm('Replace the current invoice with this draft?')) return;
+    setSeller(next.seller);
+    setClient(next.client);
+    setNumber(next.number);
+    setDate(next.date);
+    setDue(next.due);
+    setPlace(next.place);
+    setInter(next.inter);
+    setItems(next.items);
+    setSelected('');
+    storage.clear();
+    return 'Invoice restored.';
+  }
   async function save() {
     if (!bill) throw Error(problem);
-    const pdf = await invoicePdf({ seller, client, number, date, place, items, inter });
+    const pdf = await invoicePdf(draft);
     download('invoice-' + number.replaceAll('/', '-') + '.pdf', pdf);
   }
   return (
@@ -138,10 +158,46 @@ export default function InvoiceEditor() {
         void run(save);
       }}
     >
-      <fieldset disabled={busy} className={s.grid}>
+      <fieldset disabled={busy || drafts.busy} className={s.grid}>
         <div className={s.stack}>
           <div className={s.panel}>
             <h2>Invoice details</h2>
+            <details>
+              <summary>Draft backup &amp; restore</summary>
+              <div className={s.stack}>
+                <small>
+                  Keep an editable copy on your device. Drafts include client and tax details.
+                </small>
+                <button
+                  type='button'
+                  onClick={() =>
+                    void drafts.run(async () => {
+                      const data = readInvoice(JSON.stringify(draft));
+                      download(
+                        'invoice-draft.json',
+                        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+                      );
+                      return 'Draft downloaded.';
+                    })
+                  }
+                >
+                  Download draft
+                </button>
+                <label>
+                  Restore draft
+                  <input
+                    type='file'
+                    accept='.json'
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) void drafts.run(() => restore(file));
+                    }}
+                  />
+                </label>
+                {drafts.status}
+              </div>
+            </details>
             <div className={s.fields}>
               <Field
                 label='Invoice number'
@@ -153,6 +209,13 @@ export default function InvoiceEditor() {
               />
               <Field label='Issue date' type='date' required value={date} onValue={setDate} />
             </div>
+            <Field
+              label='Payment due (optional)'
+              type='date'
+              min={date || undefined}
+              value={due}
+              onValue={setDue}
+            />
             <PartyFields value={seller} onChange={setSeller} seller />
             <Field
               label='Place of supply (state and code)'
@@ -228,7 +291,7 @@ export default function InvoiceEditor() {
             <div className={s.stack} key={i}>
               <div className={s.row}>
                 <strong>Item {i + 1}</strong>
-                {items.length < 8 && (
+                {items.length < maxItems && (
                   <button
                     type='button'
                     aria-label={'Duplicate item ' + (i + 1)}
@@ -302,7 +365,7 @@ export default function InvoiceEditor() {
               <hr />
             </div>
           ))}
-          {items.length < 8 && (
+          {items.length < maxItems && (
             <button type='button' onClick={() => setItems([...items, emptyLine])}>
               + Add item
             </button>
@@ -339,7 +402,7 @@ export default function InvoiceEditor() {
           </button>
           {status}
           <small>
-            Up to eight items. Verify rates, registration details and tax requirements before
+            Up to {maxItems} items. Verify rates, registration details and tax requirements before
             issuing. This tool does not file returns or register e-invoices.
           </small>
         </div>
