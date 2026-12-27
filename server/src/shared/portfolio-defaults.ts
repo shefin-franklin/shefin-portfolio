@@ -1,4 +1,3 @@
-import { labProjects } from './lab-projects.ts';
 import { splitEntry, csvEntry } from './data-projects.ts';
 import { gradeEntry } from './grade-project.ts';
 import { bioEntry } from './bio-project.ts';
@@ -27,7 +26,6 @@ export const initial: Portfolio = {
     { ...bioEntry },
     { ...splitEntry },
     { ...csvEntry },
-    ...labProjects.map((item) => ({ ...item })),
     {
       title: 'My portfolio and publishing dashboard',
       slug: 'personal-portfolio',

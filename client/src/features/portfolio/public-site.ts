@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { fetchResponse } from '@/lib/http';
 import { apiOrigin } from '@/lib/api-origin';
 import { initial } from '#shared/portfolio-defaults';
@@ -76,6 +76,14 @@ export const resolvePage = cache(async (section?: Section, slug?: string) => {
   if (result === offline) return null;
   const site: Site = result;
   const page = publicPage(site, view, slug, site.pageModified);
-  if (page.kind === 'missing') notFound();
+  if (page.kind === 'missing') {
+    if (
+      section === 'projects' &&
+      slug &&
+      /^(money|math|geometry|units|writing|developer|time|engineering)-lab$/.test(slug)
+    )
+      redirect('/projects');
+    notFound();
+  }
   return page;
 });

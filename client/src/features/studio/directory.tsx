@@ -1,5 +1,4 @@
 'use client';
-import { lab, type Utility } from '../lab/registry';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -11,28 +10,24 @@ import collection from '../portfolio/collection.module.css';
 import s from './studio.module.css';
 
 const groups: Record<ToolId, string> = {
-  ...(Object.fromEntries(Object.entries(lab).map(([k, v]) => [k, v.group])) as Record<
-    Utility,
-    string
-  >),
   eventforge: 'Events',
   certificates: 'Events',
   resume: 'Documents',
-  compare: 'Documents',
-  study: 'Education',
-  invoice: 'Documents',
-  split: 'Data',
-  csv: 'Data',
   pdf: 'Documents',
-  image: 'Images',
-  photo: 'Images',
-  card: 'Sharing',
-  bio: 'Sharing',
-  shortener: 'Sharing',
+  invoice: 'Documents',
+  compare: 'Documents',
+  image: 'Design',
+  photo: 'Design',
+  contrast: 'Design',
+  card: 'Design',
+  csv: 'Data',
+  split: 'Data',
   qr: 'Sharing',
+  shortener: 'Sharing',
+  bio: 'Sharing',
+  study: 'Education',
   gradescope: 'Education',
-  attendance: 'Education',
-  contrast: 'Design'
+  attendance: 'Education'
 };
 const key = 'tools:pinned';
 export function Directory({ title, description }: { title: string; description: string }) {
@@ -51,7 +46,11 @@ export function Directory({ title, description }: { title: string; description: 
     const syncGroup = () => {
       const value = new URLSearchParams(window.location.search).get('group');
       filter(
-        value && (value === 'Pinned' || Object.values(groups).includes(value)) ? value : 'All'
+        value === 'Images'
+          ? 'Design'
+          : value && (value === 'Pinned' || Object.values(groups).includes(value))
+            ? value
+            : 'All'
       );
     };
     syncGroup();
@@ -163,14 +162,15 @@ export function Directory({ title, description }: { title: string; description: 
           return (
             <li key={id} className='relative'>
               <Link href={toolPath(id)} prefetch={false} className={s.tile}>
-                <div className={s.row}>
+                <div className={s.toolMeta}>
                   <ToolIcon id={id} />
+                  {groups[id]}
                 </div>
-                <h2>{tool.title}</h2>
+                <h2>
+                  {tool.title}
+                  <Icons.arrowRight size={18} aria-hidden />
+                </h2>
                 <p>{tool.description}</p>
-                <span className='text-muted-foreground mt-3 inline-flex items-center gap-2 text-sm'>
-                  Open tool <Icons.arrowRight size={16} aria-hidden />
-                </span>
               </Link>
               <div className={collection.bookmark}>
                 <Button
@@ -178,7 +178,7 @@ export function Directory({ title, description }: { title: string; description: 
                   size='icon'
                   onClick={() => toggle(id)}
                   aria-pressed={pinned}
-                  aria-label={'Pin ' + tool.title}
+                  aria-label={(pinned ? 'Unpin ' : 'Pin ') + tool.title}
                   title={pinned ? 'Unpin from this browser' : 'Pin in this browser'}
                 >
                   <Icons.bookmark fill={pinned ? 'currentColor' : 'none'} />

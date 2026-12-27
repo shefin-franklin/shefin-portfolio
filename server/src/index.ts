@@ -3,7 +3,7 @@ import { cleanArtwork } from './services/artwork.ts';
 import { finishRemovals } from './services/account-removal.ts';
 import { clearGuestLinks } from './models/short-links.ts';
 import {
-  seedLabProjects,
+  archiveLabProjects,
   seedDataProjects,
   seedGradeProject,
   seedBioProject,
@@ -31,8 +31,8 @@ await seedGradeProject().catch(() =>
 await seedDataProjects().catch(() =>
   console.warn('Data project seed deferred. Check stored portfolio data.')
 );
-await seedLabProjects().catch(() =>
-  console.warn('Tool collection seed deferred. Check stored portfolio data.')
+await archiveLabProjects().catch(() =>
+  console.warn('Tool collection archive deferred. Check stored portfolio data.')
 );
 const cleanup = () =>
   void clearGuestLinks().catch(() => console.warn('Guest link cleanup deferred.'));

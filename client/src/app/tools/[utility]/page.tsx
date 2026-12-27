@@ -1,22 +1,113 @@
-import { notFound } from 'next/navigation';
-import { Frame, metadataFor } from '@/features/studio/frame';
-import { isUtility } from '@/features/lab/registry';
-import Editor from '@/features/lab/editor';
+import { notFound, redirect } from 'next/navigation';
 
-type Props = { params: Promise<{ utility: string }> };
-async function resolveTool({ params }: Props) {
-  const { utility } = await params;
-  if (!isUtility(utility)) notFound();
-  return utility;
-}
-export async function generateMetadata(props: Props) {
-  return metadataFor(await resolveTool(props));
-}
-export default async function Page(props: Props) {
-  const id = await resolveTool(props);
-  return (
-    <Frame id={id}>
-      <Editor key={id} id={id} />
-    </Frame>
-  );
+// Keep old bookmarks useful without treating arbitrary URLs as valid tools.
+const retired = new Set([
+  'angle-units',
+  'annulus',
+  'area',
+  'arithmetic-series',
+  'aspect-fit',
+  'base64-text',
+  'battery-runtime',
+  'break-even',
+  'byte-count',
+  'calendar-day',
+  'case-switch',
+  'circle',
+  'clean-spacing',
+  'clock-zone',
+  'combinations',
+  'common-multiples',
+  'compound-growth',
+  'cone',
+  'css-units',
+  'cuboid',
+  'cylinder',
+  'date-distance',
+  'date-shift',
+  'electricity-cost',
+  'energy',
+  'extract-emails',
+  'find-replace',
+  'force',
+  'frequency',
+  'fuel-budget',
+  'geometric-series',
+  'hex-color',
+  'hourly-rate',
+  'html-escape',
+  'identifier-style',
+  'inflation-cost',
+  'initials',
+  'json-format',
+  'json-path',
+  'kinetic-energy',
+  'length',
+  'line-equation',
+  'line-sort',
+  'loan-payment',
+  'logarithm',
+  'mass',
+  'matrix-inverse',
+  'meeting-cost',
+  'monthly-investment',
+  'number-base',
+  'number-lines',
+  'number-summary',
+  'ohms-law',
+  'percent-change',
+  'pixel-density',
+  'playback',
+  'point-distance',
+  'polygon',
+  'potential-energy',
+  'power',
+  'pressure',
+  'profit-margin',
+  'quadratic-roots',
+  'query-json',
+  'ratio-reducer',
+  'rc-filter',
+  'reading-plan',
+  'reading-time',
+  'rectangle',
+  'resistor-pair',
+  'right-triangle',
+  'running-pace',
+  'sale-discount',
+  'savings-target',
+  'sector',
+  'shift-hours',
+  'simple-interest',
+  'slug-maker',
+  'speed',
+  'sphere',
+  'storage',
+  'study-blocks',
+  'tax-breakdown',
+  'temperature',
+  'text-reverse',
+  'transfer-time',
+  'trapezoid',
+  'travel-time',
+  'triangle',
+  'unicode-points',
+  'unique-lines',
+  'unit-price',
+  'unix-time',
+  'url-codec',
+  'url-inspector',
+  'voltage-divider',
+  'volume',
+  'wave-length',
+  'weighted-average',
+  'word-count',
+  'word-frequency',
+  'workdays',
+  'year-progress',
+  'z-score'
+]);
+export default async function Page({ params }: { params: Promise<{ utility: string }> }) {
+  if (retired.has((await params).utility)) redirect('/tools');
+  notFound();
 }

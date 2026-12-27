@@ -50,7 +50,7 @@ export async function load() {
     qrSeeded: !doc || !!doc.qrSeeded,
     splitSeeded: !doc || !!doc.splitSeeded,
     csvSeeded: !doc || !!doc.csvSeeded,
-    labSeeded: !doc || !!doc.labSeeded,
+    labSeeded: !!doc?.labSeeded,
     window: doc?.window,
     modified: doc?.modified ?? {},
     original: structuredClone(approved),

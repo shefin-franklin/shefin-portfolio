@@ -4,7 +4,6 @@ import { statSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { isUtility } from '../src/features/lab/registry.ts';
 import { initial } from '#shared/portfolio-defaults';
 import { isToolPath, toolIds, toolPath } from '../src/features/studio/catalog.ts';
 import { repo } from '../src/config/repository.ts';
@@ -16,15 +15,7 @@ test('each tool links to a distinct editor and activates Tools in navigation', (
   assert.equal(new Set(paths).size, paths.length);
   for (const path of paths) {
     assert.ok(isToolPath(path), path);
-    assert.ok(
-      statSync(
-        root +
-          'client/src/app' +
-          (isUtility(path.slice(7)) ? '/tools/[utility]' : path) +
-          '/page.tsx'
-      ).isFile(),
-      path
-    );
+    assert.ok(statSync(root + 'client/src/app' + path + '/page.tsx').isFile(), path);
   }
   assert.ok(isToolPath('/tools'));
   assert.ok(isToolPath('/tools/eventforge/example'));

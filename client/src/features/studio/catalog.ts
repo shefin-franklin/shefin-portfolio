@@ -1,82 +1,74 @@
-import { lab } from '../lab/registry.ts';
 export const catalog = {
   eventforge: {
     title: 'EventForge',
     icon: 'calendar',
-    description:
-      'Discover events, manage registrations, scan QR tickets and issue attendance certificates.'
-  },
-  split: {
-    title: 'SplitLedger',
-    icon: 'creditCard',
-    description: 'Split group expenses by shares, balance payments and export a settlement plan.'
-  },
-  csv: {
-    title: 'CSV Studio',
-    icon: 'dashboard',
-    description:
-      'Explore spreadsheets, clean duplicates, sort rows and export CSV or JSON on your device.'
-  },
-  study: {
-    title: 'Study Deck',
-    icon: 'post',
-    description:
-      'Create flashcards, import questions from CSV, shuffle practice rounds and retry missed cards.'
-  },
-  compare: {
-    title: 'Text Compare',
-    icon: 'text',
-    description: 'Compare drafts or code line by line, filter changes and download a text report.'
-  },
-  attendance: {
-    title: 'Attendance Planner',
-    icon: 'checks',
-    description:
-      'Track class attendance by course and calculate how many sessions you need to reach your target.'
-  },
-  contrast: {
-    title: 'Contrast Studio',
-    icon: 'palette',
-    description: 'Check WCAG color contrast, preview accessible text and export CSS colors.'
+    description: 'Manage registrations, scan QR tickets and issue attendance certificates.'
   },
   resume: {
     title: 'ResumeForge',
     icon: 'post',
-    description:
-      'Build a resume with a live preview, check it against a job description and download a PDF.'
+    description: 'Build a resume, compare it with a job description and export a PDF.'
   },
   image: {
     title: 'Image Studio',
     icon: 'photoEdit',
-    description:
-      'Crop, resize, adjust colors and add watermarks. Compress or convert a batch of images in your browser.'
+    description: 'Crop, resize and watermark images, or compress and convert them in batches.'
   },
   pdf: {
     title: 'PDF Studio',
     icon: 'fileTypePdf',
     description: 'Organize PDFs, extract text or images and print compact handouts.'
   },
-  photo: {
-    title: 'PhotoFit',
-    icon: 'media',
-    description: 'Crop a passport photo or resize a signature to fit an application form.'
+  certificates: {
+    title: 'Certificate Studio',
+    icon: 'badgeCheck',
+    description: 'Turn a CSV roster into personalised certificates with verification links.'
   },
   invoice: {
     title: 'InvoiceCraft',
     icon: 'fileTypeDoc',
     description: 'Manage clients, save drafts and create multi-page GST invoices.'
   },
+  csv: {
+    title: 'CSV Studio',
+    icon: 'dashboard',
+    description: 'Sort spreadsheets, remove duplicate rows and export CSV or JSON.'
+  },
+  compare: {
+    title: 'Text Compare',
+    icon: 'text',
+    description: 'Compare drafts or code line by line, filter changes and download a text report.'
+  },
+  contrast: {
+    title: 'Contrast Studio',
+    icon: 'palette',
+    description: 'Check WCAG color contrast, preview accessible text and export CSS colors.'
+  },
+  photo: {
+    title: 'PhotoFit',
+    icon: 'media',
+    description: 'Crop a passport photo or resize a signature to fit an application form.'
+  },
   card: {
     title: 'CardForge',
     icon: 'creditCard',
     description: 'Design a digital business card with a scannable contact and a vCard file.'
   },
-  certificates: {
-    title: 'Certificate Studio',
-    icon: 'badgeCheck',
-    description: 'Turn a CSV roster into personalised certificates with verification links.'
+  split: {
+    title: 'SplitLedger',
+    icon: 'creditCard',
+    description: 'Split group expenses by shares, balance payments and export a settlement plan.'
   },
-  ...lab
+  study: {
+    title: 'Study Deck',
+    icon: 'post',
+    description: 'Build flashcards from a CSV, practise in rounds and review missed questions.'
+  },
+  attendance: {
+    title: 'Attendance Planner',
+    icon: 'checks',
+    description: 'Track attendance by course and plan the sessions needed to reach your target.'
+  }
 } as const;
 export type Studio = keyof typeof catalog;
 export const tools = Object.keys(catalog) as Studio[];

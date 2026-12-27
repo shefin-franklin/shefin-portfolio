@@ -215,7 +215,7 @@ test('accounts, private records, preferences and session revocation', async (t) 
   );
   assert.deepEqual(calculator.blog, []);
   for (const entries of [site.projects, site.blog]) {
-    assert.equal(entries.length, entries === site.projects ? 24 : 10);
+    assert.equal(entries.length, entries === site.projects ? 16 : 10);
     assert.equal(new Set(entries.map((entry) => entry.slug)).size, entries.length);
     assert.ok(
       entries.every(
