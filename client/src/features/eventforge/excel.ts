@@ -1,4 +1,10 @@
 import { zipSync, strToU8 } from 'fflate';
+function column(index: number) {
+  let result = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
+    result = String.fromCharCode(65 + ((n - 1) % 26)) + result;
+  return result;
+}
 const xml = (v: string) =>
   v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 // All attendee content uses inline string cells, including values beginning with "=".
@@ -28,7 +34,7 @@ export function workbook(rows: string[][]) {
           .map(
             (cell, j) =>
               '<c r="' +
-              String.fromCharCode(65 + j) +
+              column(j) +
               (i + 1) +
               '" t="inlineStr"><is><t xml:space="preserve">' +
               xml(cell) +

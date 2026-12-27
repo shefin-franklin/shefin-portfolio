@@ -1,3 +1,4 @@
+import { FormError } from '../models/forms.ts';
 import { EventError } from '../models/events.ts';
 import { ArtworkUnavailable } from '../services/artwork.ts';
 import { randomUUID } from 'node:crypto';
@@ -27,6 +28,7 @@ function failure(status: number, code: string, error: string) {
 }
 
 function classify(err: unknown) {
+  if (err instanceof FormError) return failure(err.status, 'FORM_ERROR', err.message);
   if (err instanceof EventError) return failure(err.status, 'EVENT_ERROR', err.message);
   if (err instanceof ArtworkUnavailable)
     return failure(

@@ -172,6 +172,10 @@ async function referenced(asset: Asset) {
     .collection<{ details: Images }>('events')
     .find({ owner: asset.owner }, { projection: { 'details.banner': 1 } }))
     if (uses(e.details)) return true;
+  for await (const f of db
+    .collection<{ config: Images }>('forms')
+    .find({ owner: asset.owner }, { projection: { 'config.banner': 1 } }))
+    if (uses(f.config)) return true;
   return false;
 }
 

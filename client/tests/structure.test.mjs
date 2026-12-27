@@ -54,7 +54,7 @@ test('sample project and blog links point to existing repository files and direc
 import { findTools, parseGroup, parsePins, groups } from '../src/features/studio/catalog.ts';
 
 test('directory keeps one entry per application and maps legacy pins and categories', () => {
-  assert.equal(toolIds.length, 12);
+  assert.equal(toolIds.length, 13);
   assert.deepEqual(parsePins('["study","image","photo","card","unknown","qr"]'), ['image', 'qr']);
   assert.equal(parseGroup('Design'), 'Documents');
   assert.equal(parseGroup('Education'), 'Data');

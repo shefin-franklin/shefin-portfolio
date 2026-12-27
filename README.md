@@ -34,11 +34,12 @@ Local development can show sample content while Express is offline. Check API he
 
 ### Tools
 
-Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. All 12 editors inherit the portfolio’s typeface, palette, surfaces and appearance settings. Search or filter by category, then use the bookmark icon to pin a tool in this browser. The shared styles live in `client/src/features/tools/surface.module.css`. PDF processing libraries load on demand.
+Open [Tools](http://localhost:3000/tools) from the portfolio or the Projects page. All 13 editors inherit the portfolio’s typeface, palette, surfaces and appearance settings. Search or filter by category, then use the bookmark icon to pin a tool in this browser. The shared styles live in `client/src/features/tools/surface.module.css`. PDF processing libraries load on demand.
 
 | Route | Workflow |
 | --- | --- |
 | `/tools/eventforge` | Publish events, register for tickets, manage the door and download attendance reports or certificates. |
+| `/tools/formforge` | Build surveys and quizzes with conditional pages, private responses and verifiable certificates. See the [FormForge guide](docs/formforge.md). |
 | `/tools/resume` | Build a resume with a live A4 preview, choose a template, compare job keywords locally and export PDF or plain text. |
 | `/tools/pdf` | Preview original pages locally, reorder and merge up to 300 pages, split ranges, rotate or add text. Compression handles up to 75 pages and can be cancelled. It rasterises the pages. Keep the original for searchable text, links and forms. |
 | `/tools/image` | Edit, crop and resize images, remove a flat background color, add a watermark or convert a batch to JPEG, PNG or WebP. |

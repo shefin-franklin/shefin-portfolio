@@ -178,6 +178,11 @@ export function Manage({
             Open scanner
           </a>
         )}
+        {e.role === 'owner' && active && e.phase !== 'draft' && (
+          <a className={s.cta} href={'/tools/formforge?event=' + e.id}>
+            Create feedback form
+          </a>
+        )}
         {staff && active && (
           <>
             <button

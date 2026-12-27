@@ -24,7 +24,7 @@ const baseConfig: NextConfig = {
     ];
     return [
       {
-        source: '/:path*',
+        source: '/:path((?!embed/formforge/).*)',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
@@ -34,6 +34,18 @@ const baseConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
           }
+        ]
+      },
+      {
+        source: '/embed/formforge/:id',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors https: 'self'; object-src 'none'; base-uri 'self'"
+          },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }
         ]
       },
       {

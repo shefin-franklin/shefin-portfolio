@@ -21,6 +21,13 @@ export const directory = {
     description: 'Crop, compress and convert images, or prepare passport photos and signatures.',
     keywords: 'design resize watermark batch photofit jpeg png webp'
   },
+  formforge: {
+    title: 'FormForge',
+    group: 'Events',
+    icon: 'checks',
+    description: 'Build forms and graded quizzes, collect responses and issue certificates.',
+    keywords: 'survey feedback signup registration poll upload'
+  },
   pdf: {
     title: 'PDF Studio',
     group: 'Documents',

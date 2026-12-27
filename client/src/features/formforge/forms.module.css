@@ -1,0 +1,262 @@
+.shell {
+  --bg: var(--background);
+  --panel: var(--card);
+  --line: var(--border);
+  --sub: var(--muted-foreground);
+  --ink: var(--foreground);
+  --brand: var(--primary);
+  min-height: 70vh;
+  color: var(--ink);
+}
+.shell :is(fieldset, section, aside, div, label) {
+  min-width: 0;
+}
+.shell fieldset {
+  margin: 0;
+}
+.shell :is(h1, h2) {
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.shell h2 {
+  font-size: 1.22rem;
+}
+.shell :is(p, small) {
+  color: var(--sub);
+  white-space: pre-line;
+}
+.shell small {
+  font-size: 0.85rem;
+}
+.shell .danger,
+.shell [role='alert'] {
+  color: var(--destructive);
+}
+.shell a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.stack,
+.card,
+.body,
+.list {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.shell .row,
+.toolbar,
+.check,
+.option,
+.list button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.toolbar {
+  justify-content: space-between;
+  gap: 1rem;
+}
+.shell .toolbar select {
+  width: min(100%, 19rem);
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+.card,
+.paper,
+.side {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: var(--tool-radius);
+}
+.side {
+  position: sticky;
+  top: 5rem;
+  background: var(--dots), var(--mat);
+  overflow: auto;
+  max-height: calc(100dvh - 6rem);
+}
+.two,
+.metrics {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.metrics h2 {
+  margin: 0.5rem 0;
+}
+.shell label,
+.shell legend {
+  font-size: 0.91rem;
+  font-weight: 550;
+}
+.shell label:not(.check, .option) {
+  display: grid;
+  gap: 0.45rem;
+}
+.shell input:not([type='checkbox'], [type='radio']),
+.shell select,
+.shell textarea,
+.shell button,
+.option {
+  font: inherit;
+  font-size: 0.91rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0.68rem 0.82rem;
+  border-radius: var(--tool-control);
+  max-width: 100%;
+  min-height: 2.65rem;
+}
+.shell :is(input:not([type='checkbox'], [type='radio']), textarea, select, progress) {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.shell input[type='file']::file-selector-button {
+  color: var(--sub);
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+.shell input:is([type='checkbox'], [type='radio']) {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  accent-color: var(--brand);
+}
+.shell :is(button, summary, .option, select) {
+  cursor: pointer;
+}
+.shell button {
+  font-weight: 550;
+}
+.shell :is(button[aria-pressed='true'], button.primary) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+.shell button:hover:not(:disabled),
+.option:has(:checked) {
+  border-color: var(--tool-accent);
+}
+.shell :is(button, input, select):disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.shell progress {
+  height: 0.46rem;
+  accent-color: var(--brand);
+}
+.list {
+  gap: 0.42rem;
+}
+.list button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  text-align: left;
+}
+.list button[draggable='true'] {
+  cursor: grab;
+}
+.list button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--tint);
+  border-color: var(--tool-accent);
+}
+.list button span {
+  color: var(--sub);
+  font-size: 0.8rem;
+}
+.list strong {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paper {
+  padding: 0;
+  overflow: hidden;
+  width: min(100%, 42rem);
+  margin: 0 auto;
+  border-top: 5px solid var(--brand);
+  box-shadow: var(--tool-shadow);
+}
+.banner {
+  width: 100%;
+  aspect-ratio: 3;
+  object-fit: cover;
+}
+.body {
+  padding: clamp(1rem, 3vw, 2rem);
+  gap: 1.15rem;
+}
+.body h1 {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+.brand {
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.shell .paper button.primary {
+  background: var(--brand);
+  color: white;
+}
+.paper legend {
+  margin-bottom: 0.6rem;
+}
+.paper fieldset {
+  gap: 1.3rem;
+}
+.paper .option {
+  gap: 0.42rem;
+}
+.paper .check {
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+.shell details {
+  padding: 1rem;
+  border-radius: var(--tool-control);
+  background: var(--mat);
+}
+.shell details[open] summary {
+  margin-bottom: 1rem;
+}
+.shell summary {
+  font-weight: 550;
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.4rem 0;
+}
+@media (max-width: 900px) {
+  .columns,
+  .two,
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    display: none;
+  }
+  .shell input:not([type='checkbox'], [type='radio']),
+  .shell select,
+  .shell textarea {
+    font-size: 1rem;
+  }
+}

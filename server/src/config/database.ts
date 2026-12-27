@@ -30,6 +30,9 @@ export async function connect() {
       'details.start'
     ].map((key) => db.collection('events').createIndex({ [key]: 1 })),
     db.collection('resumes').createIndex({ id: 1 }, { unique: true }),
+    db.collection('forms').createIndex({ owner: 1, slot: 1 }, { unique: true }),
+    db.collection('forms').createIndex({ 'team.user': 1 }),
+    db.collection('forms').createIndex({ 'rows.certificate': 1 }),
     db.collection('certificates').createIndex({ owner: 1, created: -1 }),
     db.collection('certificates').createIndex({ 'recipients.id': 1 }, { unique: true }),
     pages.createIndex({ handles: 1 }, { sparse: true, unique: true }),

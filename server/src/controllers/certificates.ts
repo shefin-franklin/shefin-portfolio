@@ -1,3 +1,4 @@
+import { forms } from '../models/forms.ts';
 import { events, activeOwner } from '../models/events.ts';
 import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
@@ -28,6 +29,17 @@ export const verifyCertificate: RequestHandler = async (req, res) => {
     { projection: { 'recipients.$': 1, title: 1, issuer: 1, date: 1 } }
   );
   if (!batch) {
+    const form = await forms.findOne(
+      { 'rows.certificate': id },
+      { projection: { 'rows.$': 1, owner: 1, 'config.title': 1, 'config.issuer': 1 } }
+    );
+    if (form && (await activeOwner(form.owner)))
+      return res.json({
+        name: form.rows[0].name,
+        title: form.config.title,
+        issuer: form.config.issuer,
+        date: form.rows[0].at.slice(0, 10)
+      });
     const event = await events.findOne(
       { 'guests.certificate': id, phase: { $ne: 'cancelled' } },
       { projection: { 'guests.$': 1, owner: 1, 'details.title': 1, 'details.host': 1 } }

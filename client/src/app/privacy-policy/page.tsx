@@ -37,6 +37,21 @@ export default function PrivacyPolicy() {
         the batch or deleting your account removes those records. Copies of downloaded files may
         still exist.
       </p>
+      <h2>FormForge</h2>
+      <p>
+        When you submit a form we store your name, email, answers, uploaded file and any quiz score.
+        The form owner and their team can read and export responses. Owners can grant API access to
+        response data excluding attachments. Email alerts go to the owner. Configured webhooks
+        receive the form and response identifiers and submission time. Certificate verification
+        links reveal the recipient name, title, issuer and date. Contact the form owner to remove a
+        submission. Deleting a response or form revokes the associated certificates. Downloads may
+        remain.
+      </p>
+      <p>
+        A draft may be kept in this browser tab during sign-in. Saved forms and responses remain
+        until removed by the owner or the owner’s account is deleted. Banners can be stored on
+        Cloudinary. Anyone with a published link can open the form, including through an embed.
+      </p>
       <h2>EventForge</h2>
       <p>
         Anyone with a published event link can see its details, banner, host, public contact and
